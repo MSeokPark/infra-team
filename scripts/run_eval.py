@@ -42,7 +42,8 @@ def is_report(data):
 
 def report_file(answer):
     """The exact report the skill wrote to its scratch directory and passed to the checker, if named."""
-    for match in reversed(re.findall(r"(/[^\s`'\"()]+\.json)", answer)):
+    # POSIX (/tmp/...) and Windows (C:\\Users\\... or C:/...) absolute paths.
+    for match in reversed(re.findall(r"((?:[A-Za-z]:[\\/]|/)[^\s`'\"()<>|]+\.json)", answer)):
         path = Path(match)
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
