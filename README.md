@@ -6,7 +6,7 @@ Infrastructure design and readiness reviews for Claude Code and Codex. The workf
 
 ## Install from GitHub
 
-Requirements are Python 3.11+ and a current Claude Code or Codex CLI. The installer uses the Python standard library on macOS, Linux and WSL. Clone this repository or download the ZIP from [Releases](https://github.com/MSeokPark/infra-team/releases).
+Requirements are Python 3.11+ and a current Claude Code or Codex CLI. The installer uses the Python standard library on macOS, native Windows, Linux and WSL. Clone this repository or download the ZIP from [Releases](https://github.com/MSeokPark/infra-team/releases).
 
 ```bash
 git clone https://github.com/MSeokPark/infra-team.git infra-team
@@ -25,6 +25,27 @@ The install defaults to user scope and registers 6 core roles and 6 optional spe
 | Codex | `~/.agents/skills/infra-team/SKILL.md` | `~/.codex/agents/infra-*.toml` | `.agents/skills/infra-team/` and `.codex/agents/` |
 
 User scope honors `CLAUDE_CONFIG_DIR` and `CODEX_HOME` for platform config locations unless `--root` is set. Codex user skills remain under `~/.agents/skills/`. For Codex project agents, open a trusted repository only after inspecting its configuration and overlapping agent definitions. Use a single scope per project to avoid conflicting definitions. See [Claude skills](https://code.claude.com/docs/en/skills), [Claude subagents](https://code.claude.com/docs/en/sub-agents), [Codex skills](https://learn.chatgpt.com/docs/build-skills) and [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents).
+
+## OS and cloud environments
+
+| Environment | Execution and installation |
+|---|---|
+| macOS and Linux | Use `python3` and the CLI installed for that host. |
+| Windows native | Run the `py -3` examples below in PowerShell. User paths start at `%USERPROFILE%`. |
+| WSL | Use `python3` and install the Linux CLI within the distribution. |
+| Red Hat and Azure Linux | Use a supported Python 3.11+ interpreter. On hosts with an older default Python, call the newer interpreter explicitly, such as `python3.11`. |
+| Azure VMs and other clouds | Follow the procedure for the guest OS, such as RHEL, Azure Linux, Ubuntu, or Windows. The skill has no cloud SDK requirement. |
+
+```powershell
+py -3 scripts/validate.py --package
+py -3 scripts/install.py install --platform codex --dry-run
+py -3 scripts/install.py install --platform codex
+py -3 scripts/install.py status --platform codex
+```
+
+Use `--platform claude` for Claude Code. Replace `python3` in the remaining examples with `py -3` or the available Python executable on Windows. For a project install, pass the project name or path to `--root`, quoted if it contains spaces. Avoid mixing native Windows and WSL installations in the same target directory.
+
+The common skill files, policy rules, and profile logic are platform-neutral. The host CLI and the controls it enforces depend on its operating-system support. CI covers native Windows, macOS and Ubuntu for installation and Codex discovery. It also runs the package and installer suite in Debian, Fedora, Red Hat UBI 8/9 and Azure Linux 3 containers. A container pass establishes compatibility of the Python package and lifecycle, independently of authenticated agent execution on that distribution.
 
 ## Run a review
 
@@ -139,7 +160,7 @@ The ownership manifest and file checksums protect any existing ECC files and ref
 
 ## Publish and test
 
-CI runs the package check and regression suite on Ubuntu and macOS. For each release, use the same version in `VERSION`, the Git tag, and the ZIP filename. The archive requires no release-specific build step.
+CI verifies the native OS and Linux distribution matrix above. For each release, use the same version in `VERSION`, the Git tag, and the ZIP filename. The archive requires no release-specific build step.
 
 ```bash
 python3 scripts/render_adapters.py --check

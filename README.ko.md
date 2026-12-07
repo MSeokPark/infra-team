@@ -12,7 +12,7 @@ ECC [`/dev-team`](https://github.com/affaan-m/ECC/tree/main/skills/dev-team)의 
 
 ## Infra Team 설치 및 등록
 
-macOS·Linux·WSL에서 Python 3.11 이상과 최신 Claude Code 또는 Codex CLI가 필요합니다.
+macOS·Windows 네이티브·Linux·WSL에서 Python 3.11 이상과 최신 Claude Code 또는 Codex CLI가 필요합니다.
 
 Python 패키지의 추가 설치는 필요하지 않습니다.
 
@@ -73,6 +73,41 @@ Codex 사용자 스킬은 표준 `~/.agents/skills/`에 둡니다.
 한 프로젝트에서는 한 설치 범위를 사용하면 중복 선택을 피할 수 있습니다.
 
 [Claude 스킬](https://code.claude.com/docs/en/skills) · [Claude 서브에이전트](https://code.claude.com/docs/en/sub-agents) · [Codex 스킬](https://learn.chatgpt.com/docs/build-skills) · [Codex 서브에이전트](https://learn.chatgpt.com/docs/agent-configuration/subagents)
+
+## OS와 클라우드별 설치
+
+| 환경 | 설치 기준 |
+|---|---|
+| macOS·Linux | 시스템에서 사용할 Python 3.11 이상과 해당 OS의 Claude Code 또는 Codex CLI |
+| Windows 네이티브 | PowerShell에서 `py -3` 사용, 사용자 경로는 `%USERPROFILE%` 기준 |
+| WSL | 배포판 안의 Linux CLI와 `python3` 사용 |
+| Red Hat 계열·Azure Linux | 기본 Python이 낮으면 `python3.11`처럼 지원 버전의 실행 파일을 지정 |
+| Azure VM·다른 클라우드 | VM의 게스트 OS에 맞춰 설치, 클라우드 SDK 불필요 |
+
+Windows PowerShell에서 Codex에 등록할 때는 다음 순서로 실행합니다.
+
+```powershell
+py -3 scripts/validate.py --package
+py -3 scripts/install.py install --platform codex --dry-run
+py -3 scripts/install.py install --platform codex
+py -3 scripts/install.py status --platform codex
+```
+
+Claude Code에 등록하려면 `--platform claude`를 사용합니다.
+
+이후 예시의 `python3`도 Windows에서는 `py -3` 또는 사용 가능한 Python 실행 파일로 바꿉니다.
+
+경로에 공백이 있으면 `--root "C:\경로\대상 저장소"`처럼 따옴표로 묶습니다.
+
+Windows와 WSL을 함께 쓸 때는 각각의 환경에서 별도의 설치 경로를 사용합니다.
+
+스킬 본문과 정책·프로필은 OS 공통입니다.
+
+실제 모델 실행과 권한은 해당 운영체제를 지원하는 Claude Code 또는 Codex CLI에 따릅니다.
+
+검증은 Windows·macOS·Ubuntu 네이티브 러너와 Debian·Fedora·Red Hat UBI 8/9·Azure Linux 3 컨테이너에서 실행합니다.
+
+컨테이너 검증은 패키지와 설치 수명주기를 확인하며, 각 배포판의 로그인된 모델 실행은 별도 검증 항목입니다.
 
 ## Infra Team 실행
 
@@ -287,7 +322,7 @@ python3 scripts/install.py uninstall --platform codex
 
 ## GitHub 등록과 검증
 
-GitHub Actions에서 Ubuntu와 macOS 검증을 실행합니다.
+GitHub Actions에서 네이티브 OS와 Linux 배포판 검증을 실행합니다.
 
 릴리스할 때는 Git 태그, 배포 ZIP 이름, `VERSION`을 같은 버전으로 맞춥니다.
 

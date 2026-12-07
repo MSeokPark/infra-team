@@ -33,7 +33,9 @@ v1.0.0은 Ubuntu와 macOS의 GitHub Actions에서 패키지 검사와 회귀 테
 
 ## Open verification / 미검증
 
-- Authenticated model turns and live native subagent dispatch, parallel execution, and OS/tool enforcement inside those child turns were unverified on both platforms. This host rejected the nested Codex macOS sandbox probe. / 양쪽 플랫폼의 인증된 모델 턴, 실제 네이티브 위임 및 병렬 실행, 자식 턴의 도구·OS 권한 집행은 미검증. 현재 호스트에서 Codex의 중첩 macOS 샌드박스가 실행되지 않음.
+- Authenticated Codex scenarios ran on macOS. Authenticated model dispatch on Claude Code and on other Codex hosts is separate from CI package and discovery checks. / Mac Codex에서 인증된 합성 시나리오를 실행했습니다.
+
+  Claude Code와 다른 Codex 호스트의 인증된 위임은 CI의 패키지·탐지 검사와 별도입니다.
 - Local WSL installation and live ECC-to-Infra Team handoff remain unverified. / 로컬 WSL 설치와 실제 ECC에서 Infra Team으로 전달하는 과정은 미검증.
 - Applicability of the included profiles to a particular customer's environments requires customer evidence. The validator cannot establish source authenticity or prove who performed a review. / 고객별 프로필 적용은 별도 근거가 필요하며 검증기는 출처의 진위나 실행 주체를 증명하지 못함.
 

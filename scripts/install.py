@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import fcntl
 import hashlib
 import json
 import os
@@ -14,23 +13,42 @@ import sys
 import tempfile
 from pathlib import Path, PurePosixPath
 
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
+
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "infra-team"
 MANIFEST = ".infra-team-install.json"
+WINDOWS_LOCK = ".infra-team-install.lock"
+RESERVED_PATH_NAMES = {"CON", "PRN", "AUX", "NUL"} | {
+    f"{prefix}{index}" for prefix in ("COM", "LPT") for index in range(1, 10)
+}
 
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def redirected(path):
+    try:
+        metadata = path.lstat()
+    except FileNotFoundError:
+        return False
+    return stat.S_ISLNK(metadata.st_mode) or bool(
+        getattr(metadata, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    )
+
+
 def inside(path, leaf_type):
-    """Reject symlink components and non-regular leaves, including dangling links."""
+    """Reject redirections, including Windows junctions and dangling links."""
     current = Path(path.anchor)
     for part in path.parts[1:-1]:
         current /= part
-        if current.is_symlink() or (current.exists() and not current.is_dir()):
+        if redirected(current) or (current.exists() and not current.is_dir()):
             raise ValueError(f"Unsafe directory component: {current}")
-    if path.is_symlink() or (path.exists() and not leaf_type(path)):
+    if redirected(path) or (path.exists() and not leaf_type(path)):
         raise ValueError(f"Unsafe destination: {path}")
     return path
 
@@ -63,15 +81,15 @@ def inventory(platform, core_only):
         relative = path.relative_to(SKILL)
         if "__pycache__" in relative.parts or path.name == ".DS_Store":
             continue
-        if path.is_symlink():
-            raise ValueError(f"Unexpected source symlink: {path}")
+        if redirected(path):
+            raise ValueError(f"Unexpected source redirection: {path}")
         if path.is_file():
             result[f"skill/{relative.as_posix()}"] = path.read_bytes()
     if "skill/SKILL.md" not in result:
         raise ValueError("Missing source SKILL.md")
     core = {"principal", "platform", "network", "security", "reliability"}
     for path in sorted((ROOT / "adapters" / platform).iterdir()):
-        if path.is_symlink() or not path.is_file():
+        if redirected(path) or not path.is_file():
             raise ValueError(f"Unexpected native agent source: {path}")
         if not core_only or path.stem == "infra-design-auditor" or any(
             path.stem == f"infra-{role}-architect" for role in core
@@ -86,7 +104,10 @@ def inventory(platform, core_only):
 def destination(key, locations, platform):
     group, subpath = key.split("/", 1)
     parts = PurePosixPath(subpath).parts
-    if not parts or any(part in (".", "..") or not re.fullmatch(r"[\w.-]+", part) for part in parts):
+    if not parts or any(
+        not re.fullmatch(r"[\w.-]+", part) or part.endswith(".")
+        or part.split(".")[0].upper() in RESERVED_PATH_NAMES for part in parts
+    ):
         raise ValueError(f"Unsafe manifest entry: {key}")
     if group == "agent":
         suffix = "md" if platform == "claude" else "toml"
@@ -118,7 +139,7 @@ def skill_tree(skill):
     paths = set()
     for path in skill.rglob("*"):
         # Python can create this cache when a user imports the installed checker.
-        if path.is_symlink() or not (path.is_file() or path.is_dir()):
+        if redirected(path) or not (path.is_file() or path.is_dir()):
             raise ValueError(f"Unmanaged skill entry: {path}")
         paths.add(path.relative_to(skill))
     return paths
@@ -130,7 +151,12 @@ def preflight(old, new, locations, platform):
         raise ValueError(f"Existing unowned skill directory: {skill}")
     owned = set()
     existing = {}
+    seen = set()
     for key in sorted(old.keys() | new.keys()):
+        normalized = key.casefold()
+        if normalized in seen:
+            raise ValueError(f"Case-insensitive path conflict: {key}")
+        seen.add(normalized)
         path = destination(key, locations, platform)
         before = read_file(path)
         if key in old:
@@ -162,7 +188,10 @@ def place(path, data, expected):
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
-        if expected is None:
+        if expected is None and os.name == "nt":
+            # Windows rename fails if the destination already exists.
+            os.rename(temporary, path)
+        elif expected is None:
             os.link(temporary, path)
         else:
             os.chmod(temporary, stat.S_IMODE(path.stat().st_mode))
@@ -208,6 +237,17 @@ def apply(changes, skill):
 @contextlib.contextmanager
 def locked(config):
     inside(config, Path.is_dir).mkdir(parents=True, exist_ok=True)
+    if os.name == "nt":
+        # Retain the lock pathname so another process cannot acquire a replacement
+        # file while a previous installer still holds an open handle to this one.
+        path = inside(config / WINDOWS_LOCK, Path.is_file)
+        descriptor = os.open(path, os.O_CREAT | os.O_RDWR | os.O_BINARY, 0o600)
+        try:
+            msvcrt.locking(descriptor, msvcrt.LK_NBLCK, 1)
+            yield
+        finally:
+            os.close(descriptor)
+        return
     descriptor = os.open(config, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)

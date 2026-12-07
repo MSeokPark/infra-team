@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -96,6 +97,7 @@ class InstallerTests(unittest.TestCase):
         self.run_install("uninstall", success=False)
         self.assertEqual(extra.read_bytes(), b"preserve")
 
+    @unittest.skipIf(os.name == "nt", "Windows redirection tested with an unprivileged junction")
     def test_refuses_symlink_parent_and_dangling_symlink_file(self):
         config = self.root / ".claude"
         dest = self.root / "external"
@@ -107,6 +109,17 @@ class InstallerTests(unittest.TestCase):
         agents = config / "agents"
         agents.mkdir(parents=True)
         (agents / "infra-principal-architect.md").symlink_to(dest / "missing")
+        self.run_install("install", success=False)
+        self.assertEqual(list(dest.iterdir()), [])
+
+    @unittest.skipUnless(os.name == "nt", "Windows directory junction")
+    def test_refuses_windows_junction_without_touching_target(self):
+        config = self.root / ".claude"
+        dest = self.root / "external"
+        dest.mkdir()
+        subprocess.run(["cmd.exe", "/d", "/c", "mklink", "/J", str(config), str(dest)],
+                       check=True, capture_output=True)
+        self.addCleanup(config.rmdir)
         self.run_install("install", success=False)
         self.assertEqual(list(dest.iterdir()), [])
 
@@ -136,7 +149,15 @@ class InstallerTests(unittest.TestCase):
         self.run_install("uninstall", success=False)
         self.assertTrue((config / "skills/infra-team/SKILL.md").exists())
 
-    def test_serializes_installers_with_directory_lock(self):
+    def test_serializes_installers_across_processes(self):
         with install.locked(self.root / ".claude"):
             self.run_install("install", success=False)
         self.run_install("install")
+
+    def test_rejects_windows_devices_and_case_collisions(self):
+        locations = {"skill": self.root / "skill", "agent": self.root / "agents"}
+        for bad in ("skill/NUL.md", "skill/references/AUX", "skill/SKILL.md."):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "Unsafe manifest entry"):
+                install.destination(bad, locations, "claude")
+        with self.assertRaisesRegex(ValueError, "Case-insensitive path conflict"):
+            install.preflight({}, {"skill/SKILL.md": b"a", "skill/skill.md": b"b"}, locations, "claude")

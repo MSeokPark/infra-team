@@ -8,11 +8,13 @@ permissions:
 jobs:
   validate:
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     env:
       PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -20,5 +22,53 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
-      - run: python3 scripts/validate.py --package
-      - run: python3 -m unittest discover -s tests -v
+      - run: python scripts/validate.py --package
+      - run: python -m unittest discover -s tests -v
+      - run: npm install --global @openai/codex@0.171.0 --no-audit --no-fund
+      - run: python scripts/check_codex_discovery.py
+
+  linux-distro:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: Debian 12
+            image: debian:12-slim
+            setup: apt-get update && apt-get install -y --no-install-recommends python3
+          - distro: Fedora 45
+            image: fedora:45
+            setup: dnf install -y python3
+          - distro: Red Hat UBI 8
+            image: registry.access.redhat.com/ubi8/python-311:latest
+            setup: "true"
+          - distro: Red Hat UBI 9
+            image: registry.access.redhat.com/ubi9/python-311:latest
+            setup: "true"
+          - distro: Azure Linux 3
+            image: mcr.microsoft.com/azurelinux/base/core:3.0
+            setup: tdnf install -y python3
+    name: package and tests (${{ matrix.distro }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Run the distribution's Python in a read-only container
+        shell: bash
+        env:
+          BASE_IMAGE: ${{ matrix.image }}
+          PYTHON_SETUP: ${{ matrix.setup }}
+        run: |
+          context="$(mktemp -d)"
+          docker build --build-arg "BASE_IMAGE=$BASE_IMAGE"             --build-arg "PYTHON_SETUP=$PYTHON_SETUP" -t infra-team-ci -f - "$context" <<'DOCKERFILE'
+          ARG BASE_IMAGE
+          FROM ${BASE_IMAGE}
+          USER 0
+          ARG PYTHON_SETUP
+          RUN /bin/sh -ec "$PYTHON_SETUP"
+          DOCKERFILE
+          docker run --rm --network none --read-only --tmpfs /tmp             --env PYTHONDONTWRITEBYTECODE=1 --env PYTHONUTF8=1             --volume "$GITHUB_WORKSPACE:/src:ro" --workdir /src --entrypoint /bin/sh             infra-team-ci -ec '
+              python3 --version
+              python3 scripts/validate.py --package
+              python3 -m unittest discover -s tests -v
+            '

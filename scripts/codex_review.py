@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 from queue import Empty, Queue
 import re
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -23,13 +24,16 @@ import policy
 
 
 def codex_command():
+    executable = shutil.which("codex.exe") if os.name == "nt" else None
+    executable = executable or shutil.which("codex")
+    policy.require(executable is not None, "Codex CLI executable was not found on PATH")
     home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
     config = home / "config.toml"
     names = ()
     if config.is_file():
         with config.open("rb") as stream:
             names = tomllib.load(stream).get("mcp_servers", {}).keys()
-    command = ["codex", "app-server"]
+    command = [executable, "app-server"]
     for feature in ("apps", "plugins", "hooks", "memories", "shell_tool", "request_permissions_tool"):
         command.extend(("--disable", feature))
     command.extend(("-c", "notify=[]", "-c", "web_search=disabled"))
@@ -293,13 +297,16 @@ def main():
                 result = review(CodexSession(process, args.timeout), directory, report, snapshot,
                                 candidate.decode("utf-8"), args.profile)
             finally:
-                process.terminate()
+                process.stdin.close()
                 try:
                     process.wait(timeout=5)
                 except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait()
-                process.stdin.close()
+                    process.terminate()
+                    try:
+                        process.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait()
                 process.stdout.close()
         policy.require(policy.file_digest(args.candidate) == snapshot, "Candidate changed during review")
         print(json.dumps(result, ensure_ascii=False, indent=2))
