@@ -6,6 +6,7 @@ import argparse
 import datetime as dt
 import hashlib
 import html
+import io
 import json
 import re
 import sys
@@ -13,6 +14,10 @@ from pathlib import Path
 from uuid import UUID
 
 SKILL = Path(__file__).resolve().parents[1]
+SELF_ATTESTED_BLOCKER = "Self-attested schema 1 report: structural checks only, approval requires a schema 2 runtime receipt"
+EXIT_CODES = {"APPROVE": 0, "CONDITIONAL": 2, "REJECT": 3}
+EXIT_MISMATCH = 1
+EXIT_ERROR = 4
 GATES = {
     "G01": ("필수 구성 및 버전 호환성", {"VERIFIED", "DOCUMENTED"}),
     "G02": ("최소 권한 및 보안 설정", {"VERIFIED", "DOCUMENTED"}),
@@ -285,6 +290,9 @@ def markdown_text(value):
 
 def render_actions(result):
     lines = [f"## {result['decision']}", ""]
+    if result.get("run_provenance") == "self_attested":
+        lines.extend([f"**Provenance** · self-attested (structural result: {result['structural_decision']}). "
+                      "Not an approval; a schema 2 runtime receipt is required for APPROVE.", ""])
     if result["score"] is not None:
         lines.extend([f"**Score** · {result['score']}/100", ""])
     if not result["reported_decision_matches"]:
@@ -377,7 +385,7 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
                 "Unknown audit check")
         require(all(isinstance(entry, dict) for entry in audit_checks.values()),
                 "Audit checks must be objects")
-    provenance = "legacy_reported"
+    provenance = "self_attested"
     if report["schema_version"] == 1 and not permit_legacy:
         record_blocker("SCHEMA", "Legacy schema approval not enabled",
                        "Use the report and approval workflow supported by the current host.",
@@ -438,6 +446,14 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
         computed = "REJECT"
     elif blockers or "UNKNOWN" in statuses.values():
         computed = "CONDITIONAL"
+    # A schema 1 report is written and labelled by the same session that is being judged:
+    # its run IDs, evidence classes and audit statuses are self-attested. Structural checks
+    # may pass, but the final decision is capped at CONDITIONAL. Only a schema 2 report with
+    # a live runtime receipt can reach APPROVE.
+    structural = computed
+    if report["schema_version"] == 1 and computed == "APPROVE":
+        computed = "CONDITIONAL"
+        blockers.append(SELF_ATTESTED_BLOCKER)
     actions = gate_next_actions(statuses, audit_checks, evidence, profile_checks, primary_claims)
     actions.extend(readiness_actions)
     if strict and (total is None or total < 90):
@@ -452,7 +468,9 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
             "evidence": [],
         })
     return {
-        "decision": computed, "checks": statuses, "blockers": blockers, "score": total,
+        "decision": computed, "structural_decision": structural,
+        "approval_eligible": report["schema_version"] == 2 and provenance == "runtime_receipt",
+        "checks": statuses, "blockers": blockers, "score": total,
         "next_actions": actions,
         "run_provenance": provenance,
         "reported_decision_matches": report.get("reported_decision") == computed,
@@ -460,6 +478,10 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
 
 
 def main():
+    for stream in (sys.stdout, sys.stderr):
+        # Korean gate names must survive cp1252/cp949 consoles and pipes on Windows.
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     routing = commands.add_parser("route")
@@ -486,7 +508,7 @@ def main():
             return 0
         else:
             if args.report == "-":
-                report = read_json(sys.stdin)
+                report = read_json(io.TextIOWrapper(sys.stdin.buffer, encoding="utf-8"))
             else:
                 with Path(args.report).open(encoding="utf-8") as stream:
                     report = read_json(stream)
@@ -496,14 +518,14 @@ def main():
                 with args.runs.open(encoding="utf-8") as stream:
                     runs = read_json(stream)
             result = decision(report, args.profile, candidate_digest, runs, permit_legacy=args.legacy)
-            code = (1 if not result["reported_decision_matches"] else
-                    {"APPROVE": 0, "CONDITIONAL": 2, "REJECT": 3}[result["decision"]])
+            code = (EXIT_MISMATCH if not result["reported_decision_matches"] else
+                    EXIT_CODES[result["decision"]])
         print(render_actions(result) if args.command == "check" and args.format == "markdown"
               else json.dumps(result, ensure_ascii=False, indent=2))
         return code
     except (OSError, ValueError, TypeError) as error:
         print(f"Validation error: {error}", file=sys.stderr)
-        return 1
+        return EXIT_ERROR
 
 
 if __name__ == "__main__":

@@ -51,7 +51,7 @@ class PolicyTests(unittest.TestCase):
     def test_complete_report_approves_each_profile(self):
         for profile in policy.PROFILE_NAMES:
             with self.subTest(profile=profile):
-                self.assertEqual(self.validate(passing_report(profile), profile)["decision"], "APPROVE")
+                self.assertEqual(self.validate(passing_report(profile), profile)["structural_decision"], "APPROVE")
 
     def test_version_conflict_beats_perfect_score(self):
         report = passing_report()
@@ -59,7 +59,7 @@ class PolicyTests(unittest.TestCase):
         report["score"] = {key: dict(points=limit, reason="illustrative", evidence=["E02"])
                            for key, limit in policy.RUBRIC.items()}
         result = self.validate(report)
-        self.assertEqual((result["decision"], result["score"]), ("REJECT", 100))
+        self.assertEqual((result["structural_decision"], result["score"]), ("REJECT", 100))
         self.assertFalse(result["reported_decision_matches"])
 
     def test_change_direction_precedes_evidence_request(self):
@@ -67,7 +67,7 @@ class PolicyTests(unittest.TestCase):
         report["evidence"]["E01"]["class"] = "CONTRADICTED"
         report["audit"]["checks"]["G03"]["evidence"] = []
         outcome = self.validate(report)
-        self.assertEqual(outcome["decision"], "REJECT")
+        self.assertEqual(outcome["structural_decision"], "REJECT")
         actions = outcome["next_actions"]
         self.assertEqual([(item["check"], item["priority"], item["status"]) for item in actions],
                          [("G01", "P0", "FAIL"), ("G03", "P1", "UNKNOWN")])
@@ -83,7 +83,7 @@ class PolicyTests(unittest.TestCase):
         report["audit"] = None
         outcome = self.validate(report, digest=None)
         actions = {item["check"]: item for item in outcome["next_actions"]}
-        self.assertEqual(outcome["decision"], "CONDITIONAL")
+        self.assertEqual(outcome["structural_decision"], "CONDITIONAL")
         self.assertEqual(actions["REVIEW"]["owner_role"], "infra-platform-architect")
         self.assertEqual(actions["AUDIT"]["owner_role"], "infra-design-auditor")
         self.assertIn("hash matches", actions["SNAPSHOT"]["acceptance"])
@@ -93,7 +93,7 @@ class PolicyTests(unittest.TestCase):
         report["evidence"]["E11"]["class"] = "CONTRADICTED"
         outcome = self.validate(report)
         action = next(item for item in outcome["next_actions"] if item["check"] == "G07")
-        self.assertEqual((outcome["decision"], action["priority"]), ("REJECT", "P0"))
+        self.assertEqual((outcome["structural_decision"], action["priority"]), ("REJECT", "P0"))
         self.assertEqual(action["related_checks"], ["C01"])
         self.assertIn("E11", action["evidence"])
 
@@ -127,7 +127,7 @@ class PolicyTests(unittest.TestCase):
                         self.validate(report)
                     continue
                 result = self.validate(report)
-                self.assertEqual(result["decision"], "CONDITIONAL")
+                self.assertEqual(result["structural_decision"], "CONDITIONAL")
                 self.assertEqual(result["checks"]["G01"], "UNKNOWN")
 
     def test_backups_require_actual_restore_when_data_persists(self):
@@ -146,32 +146,32 @@ class PolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CONTRADICTED"):
             self.validate(report)
         report["evidence"]["E03"]["class"] = "CONTRADICTED"
-        self.assertEqual(self.validate(report)["decision"], "REJECT")
+        self.assertEqual(self.validate(report)["structural_decision"], "REJECT")
 
     def test_offline_registry_and_unauthorized_change_block(self):
         for profile, check in (("air-gapped", "P-AIR-01"), ("default", "G08")):
             report = passing_report(profile)
             report["audit"]["checks"][check]["status"] = "FAIL"
-            self.assertEqual(self.validate(report, profile)["decision"], "REJECT")
+            self.assertEqual(self.validate(report, profile)["structural_decision"], "REJECT")
 
     def test_profile_cannot_be_downgraded(self):
         with self.assertRaisesRegex(ValueError, "profile"):
             self.validate(passing_report("default"), "financial")
         report = passing_report("financial")
         del report["audit"]["checks"]["P-FIN-04"]
-        self.assertEqual(self.validate(report, "financial")["decision"], "CONDITIONAL")
+        self.assertEqual(self.validate(report, "financial")["structural_decision"], "CONDITIONAL")
 
     def test_unverified_key_claim_blocks_g07(self):
         report = passing_report()
         del report["audit"]["checks"]["C01"]
         result = self.validate(report)
         self.assertEqual(result["checks"]["G07"], "UNKNOWN")
-        self.assertEqual(result["decision"], "CONDITIONAL")
+        self.assertEqual(result["structural_decision"], "CONDITIONAL")
 
     def test_audit_missing_stale_or_same_run(self):
         report = passing_report()
         report["audit"] = None
-        self.assertEqual(self.validate(report)["decision"], "CONDITIONAL")
+        self.assertEqual(self.validate(report)["structural_decision"], "CONDITIONAL")
         report = passing_report()
         report["audit"]["snapshot"] = "0" * 64
         with self.assertRaisesRegex(ValueError, "snapshot"):
@@ -183,20 +183,20 @@ class PolicyTests(unittest.TestCase):
 
     def test_no_candidate_or_required_reviewer_is_conditional(self):
         report = passing_report()
-        self.assertEqual(self.validate(report, digest=None)["decision"], "CONDITIONAL")
+        self.assertEqual(self.validate(report, digest=None)["structural_decision"], "CONDITIONAL")
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             self.validate(report, digest="0" * 64)
         del report["design_runs"]["infra-platform-architect"]
-        self.assertEqual(self.validate(report)["decision"], "CONDITIONAL")
+        self.assertEqual(self.validate(report)["structural_decision"], "CONDITIONAL")
 
     def test_critical_risk_requires_verified_closure(self):
         report = passing_report()
         report["risks"]["R01"] = dict(severity="CRITICAL", status="OPEN", description="Risk")
-        self.assertEqual(self.validate(report)["decision"], "REJECT")
+        self.assertEqual(self.validate(report)["structural_decision"], "REJECT")
         report["risks"]["R01"].update(status="CLOSED", closure_evidence=["E02"])
-        self.assertEqual(self.validate(report)["decision"], "REJECT")
+        self.assertEqual(self.validate(report)["structural_decision"], "REJECT")
         report["risks"]["R01"]["closure_evidence"] = ["E10"]
-        self.assertEqual(self.validate(report)["decision"], "APPROVE")
+        self.assertEqual(self.validate(report)["structural_decision"], "APPROVE")
 
     def test_routing_modes_profiles_and_optional_gpu(self):
         for mode in policy.MODES:
@@ -222,7 +222,10 @@ class PolicyTests(unittest.TestCase):
             def run(data):
                 return subprocess.run(command, input=data, text=True, capture_output=True, check=False)
 
-            self.assertEqual(run(json.dumps(report)).returncode, 0)
+            # A perfect schema 1 report is capped: reporting APPROVE is a mismatch.
+            self.assertEqual(run(json.dumps(report)).returncode, 1)
+            report["reported_decision"] = "CONDITIONAL"
+            self.assertEqual(run(json.dumps(report)).returncode, 2)
             report["audit"]["checks"]["G01"]["status"] = "UNKNOWN"
             report["reported_decision"] = "CONDITIONAL"
             self.assertEqual(run(json.dumps(report)).returncode, 2)
@@ -231,6 +234,43 @@ class PolicyTests(unittest.TestCase):
             self.assertEqual(run(json.dumps(report)).returncode, 3)
             report["reported_decision"] = "APPROVE"
             self.assertEqual(run(json.dumps(report)).returncode, 1)
-            self.assertEqual(run('{"profile":"default","profile":"financial"}').returncode, 1)
+            self.assertEqual(run('{"profile":"default","profile":"financial"}').returncode, policy.EXIT_ERROR)
             candidate.write_bytes(b"changed candidate")
-            self.assertEqual(run(json.dumps(report)).returncode, 1)
+            self.assertEqual(run(json.dumps(report)).returncode, policy.EXIT_ERROR)
+
+class SelfAttestedCapTests(unittest.TestCase):
+    """A schema 1 report is written by the session it judges, so it must never approve."""
+
+    def test_forged_perfect_legacy_report_cannot_approve(self):
+        report = passing_report()
+        report["audit"]["run_id"] = "anything-different"
+        result = policy.decision(report, "default", DIGEST, permit_legacy=True)
+        self.assertEqual(result["structural_decision"], "APPROVE")
+        self.assertEqual(result["decision"], "CONDITIONAL")
+        self.assertEqual(result["run_provenance"], "self_attested")
+        self.assertFalse(result["approval_eligible"])
+        self.assertIn(policy.SELF_ATTESTED_BLOCKER, result["blockers"])
+
+    def test_legacy_reject_is_not_softened(self):
+        report = passing_report()
+        report["audit"]["checks"]["G01"]["status"] = "FAIL"
+        self.assertEqual(policy.decision(report, "default", DIGEST)["decision"], "REJECT")
+
+    def test_markdown_states_provenance(self):
+        result = policy.decision(passing_report(), "default", DIGEST)
+        self.assertIn("self-attested", policy.render_actions(result))
+
+    def test_cli_handles_korean_output_without_utf8_mode(self):
+        import os
+        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONUTF8", "PYTHONIOENCODING")}
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        report = passing_report()
+        report["reported_decision"] = "CONDITIONAL"
+        report["audit"]["checks"]["G01"]["status"] = "UNKNOWN"
+        result = subprocess.run([sys.executable, "-B", str(SCRIPTS / "policy.py"), "check", "-", "--legacy",
+                                 "--profile", "default", "--format", "markdown"],
+                                input=json.dumps(report, ensure_ascii=False).encode("utf-8"),
+                                capture_output=True, env=env, check=False)
+        self.assertEqual(result.returncode, 2, result.stderr.decode("utf-8", "replace"))
+        self.assertIn("CONDITIONAL", result.stdout.decode("utf-8"))
+

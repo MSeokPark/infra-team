@@ -28,6 +28,24 @@ jobs:
       - run: python scripts/check_cli_discovery.py codex
       - run: python scripts/check_cli_discovery.py claude
 
+  host-defaults:
+    # No PYTHONUTF8 / PYTHONDONTWRITEBYTECODE: reproduce what users actually run, so
+    # bytecode caches and non-UTF-8 consoles cannot hide installer or encoding bugs.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+      - run: python -O scripts/validate.py --package
+      - run: python -m unittest discover -s tests -v
+
   linux-distro:
     runs-on: ubuntu-latest
     strategy:

@@ -198,7 +198,7 @@ python3 scripts/validate.py route migration --depth standard --profile kubernete
 python3 scripts/validate.py check report.json --profile kubernetes --candidate candidate.md
 ```
 
-종료 코드는 0 APPROVE, 2 CONDITIONAL, 3 REJECT, 1 입력 또는 판단 불일치입니다.
+종료 코드는 0 APPROVE, 2 CONDITIONAL, 3 REJECT, 1 보고 판단 불일치, 4 입력 오류입니다. schema 1 보고서(Claude Code 경로)는 자기신고이므로 최대 CONDITIONAL로 제한되며, 구조 검사 통과 여부는 `structural_decision`에 표시됩니다. APPROVE는 Codex 런타임 영수증이 있는 schema 2 보고서에서만 나옵니다. 검사기는 일관성을 확인할 뿐 증거의 사실 여부를 검증하지 않습니다.
 
 강제 조건 FAIL 한 건이면 100점이어도 반려합니다.
 
