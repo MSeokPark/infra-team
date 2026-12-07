@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Verify the installed skill and native role discovery without a model login."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def executable(name):
+    native = shutil.which(f"{name}.exe") if os.name == "nt" else None
+    return native or shutil.which(name) or sys.exit(f"{name} CLI executable was not found on PATH")
+
+
+def check_codex(project, home, env):
+    codex_home = home / ".codex"
+    codex_home.mkdir()
+    path = json.dumps(str(project), ensure_ascii=False)
+    (codex_home / "config.toml").write_text(
+        f'cli_auth_credentials_store = "file"\n[projects.{path}]\ntrust_level = "trusted"\n',
+        encoding="utf-8",
+    )
+    env["CODEX_HOME"] = str(codex_home)
+    result = subprocess.run(
+        [executable("codex"), "debug", "prompt-input", "--disable", "apps", "--disable", "plugins",
+         "--disable", "hooks", "-c", "sandbox_mode=read-only", "$infra-team review --depth quick"],
+        cwd=project, env=env, capture_output=True, encoding="utf-8", timeout=90, check=False,
+    )
+    if result.returncode:
+        raise SystemExit(result.stderr or "Codex prompt preview failed")
+    json.loads(result.stdout)
+    roles = {path.stem for path in (ROOT / "adapters/codex").glob("*.toml")}
+    missing = roles - {role for role in roles if role in result.stdout}
+    if missing or "Evidence-driven infrastructure planning" not in result.stdout:
+        raise SystemExit(f"Native Codex skill or roles missing: {sorted(missing)}")
+    print(f"Native Codex discovered the skill and {len(roles)} roles in an isolated project.")
+
+
+def check_claude(project, home, env):
+    config = home / ".claude"
+    config.mkdir()
+    env.update(CLAUDE_CONFIG_DIR=str(config), CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1")
+    debug = home / "claude-discovery.log"
+    result = subprocess.run(
+        [executable("claude"), "--print", "--agent", "infra-design-auditor", "--permission-mode", "plan",
+         "--strict-mcp-config", "--debug-file", str(debug), "--tools", "Agent,Read,Grep,Glob",
+         "--", "/infra-team review --depth quick"],
+        cwd=project, env=env, capture_output=True, encoding="utf-8", timeout=90, check=False,
+    )
+    output = result.stdout + result.stderr
+    if "not logged in" not in output.lower() or "not found" in output.lower():
+        raise SystemExit(output or "Claude startup did not reach the expected sign-in boundary")
+    logs = debug.read_text(encoding="utf-8")
+    if not any("Loaded " in line and "unique skills" in line and "project: 1" in line
+               for line in logs.splitlines()):
+        raise SystemExit("Claude did not discover the isolated project skill")
+    print("Native Claude Code discovered the project skill and the named auditor before sign-in.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("platform", choices=("codex", "claude"))
+    args = parser.parse_args()
+    with TemporaryDirectory(prefix="infra team discovery ") as directory:
+        root = Path(directory).resolve()
+        project, home = root / "project", root / "home"
+        project.mkdir()
+        home.mkdir()
+        env = {key: value for key, value in os.environ.items()
+               if not key.startswith(("ANTHROPIC_", "CLAUDE_CODE_", "OPENAI_", "CODEX_API_KEY"))}
+        env.update(HOME=str(home), USERPROFILE=str(home), PYTHONUTF8="1")
+        subprocess.run(["git", "-C", project, "init", "--quiet"], env=env, check=True)
+        subprocess.run([sys.executable, ROOT / "scripts/install.py", "install", "--platform", args.platform,
+                        "--scope", "project", "--root", project], env=env, check=True,
+                       stdout=subprocess.DEVNULL)
+        if args.platform == "codex":
+            check_codex(project, home, env)
+        else:
+            check_claude(project, home, env)
+
+
+if __name__ == "__main__":
+    main()

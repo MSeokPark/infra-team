@@ -107,6 +107,8 @@ Windows와 WSL을 함께 쓸 때는 각각의 환경에서 별도의 설치 경�
 
 검증은 Windows·macOS·Ubuntu 네이티브 러너와 Debian·Fedora·Red Hat UBI 8/9/10·Azure Linux 3·Amazon Linux 2023·Alpine 컨테이너에서 실행합니다.
 
+네이티브 러너에서 Claude Code와 Codex의 로그인 전 스킬 탐지까지 확인합니다.
+
 컨테이너 검증은 패키지와 설치 수명주기를 확인하며, 각 배포판의 로그인된 모델 실행은 별도 검증 항목입니다.
 
 ## Infra Team 실행

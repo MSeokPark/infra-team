@@ -45,7 +45,7 @@ py -3 scripts/install.py status --platform codex
 
 Use `--platform claude` for Claude Code. Replace `python3` in the remaining examples with `py -3` or the available Python executable on Windows. For a project install, pass the project name or path to `--root`, quoted if it contains spaces. Avoid mixing native Windows and WSL installations in the same target directory.
 
-The common skill files, policy rules, and profile logic are platform-neutral. The host CLI and the controls it enforces depend on its operating-system support. CI covers native Windows, macOS and Ubuntu for installation and Codex discovery. It also runs the package and installer suite in Debian, Fedora, Red Hat UBI 8/9/10, Azure Linux 3, Amazon Linux 2023 and Alpine containers. A container pass establishes compatibility of the Python package and lifecycle, independently of authenticated agent execution on that distribution.
+The common skill files, policy rules, and profile logic are platform-neutral. The host CLI and the controls it enforces depend on its operating-system support. CI covers native Windows, macOS and Ubuntu for installation and unauthenticated Claude Code and Codex discovery. It also runs the package and installer suite in Debian, Fedora, Red Hat UBI 8/9/10, Azure Linux 3, Amazon Linux 2023 and Alpine containers. A container pass establishes compatibility of the Python package and lifecycle, independently of authenticated agent execution on that distribution.
 
 ## Run a review
 

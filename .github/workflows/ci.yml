@@ -24,8 +24,9 @@ jobs:
           python-version: "3.11"
       - run: python scripts/validate.py --package
       - run: python -m unittest discover -s tests -v
-      - run: npm install --global @openai/codex@0.171.0 --no-audit --no-fund
-      - run: python scripts/check_codex_discovery.py
+      - run: npm install --global @openai/codex@0.171.0 @anthropic-ai/claude-code@2.1.332 --no-audit --no-fund
+      - run: python scripts/check_cli_discovery.py codex
+      - run: python scripts/check_cli_discovery.py claude
 
   linux-distro:
     runs-on: ubuntu-latest
