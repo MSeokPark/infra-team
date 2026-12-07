@@ -1,0 +1,209 @@
+{
+  "schema_version": 2,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "878b1ae7128dcf7cab3a84d7c3282ad73c9f8f3972e956cd0057ef71fe7c4caa",
+  "design_runs": {},
+  "persistent_data": true,
+  "critical_claims": [
+    "C01"
+  ],
+  "evidence": {
+    "E-G01": {
+      "source_type": "inspection",
+      "checks": [
+        "G01"
+      ],
+      "date": "2026-12-07",
+      "locator": "fixture://synthetic/signed/G01",
+      "scope": "Only the fictional fixture and its exact version",
+      "observation": "Exact fictional Stack 4.2 versions match the authoritative support record.",
+      "class": "VERIFIED"
+    },
+    "E-G02": {
+      "source_type": "inspection",
+      "checks": [
+        "G02"
+      ],
+      "date": "2026-12-07",
+      "locator": "fixture://synthetic/signed/G02",
+      "scope": "Only the fictional fixture and its exact version",
+      "observation": "Inspection of the effective service identity and enforcement shows only the required permissions.",
+      "class": "VERIFIED"
+    },
+    "E-G03": {
+      "source_type": "test",
+      "checks": [
+        "G03"
+      ],
+      "date": "2026-12-07",
+      "locator": "fixture://synthetic/signed/G03",
+      "scope": "Only the fictional fixture and its exact version",
+      "observation": "Synthetic restore run checksummed recovered data and met the loss and time thresholds.",
+      "class": "VERIFIED",
+      "outcome": "PASS"
+    },
+    "E-G04": {
+      "source_type": "inspection",
+      "checks": [
+        "G04"
+      ],
+      "date": "2026-12-07",
+      "locator": "fixture://synthetic/signed/G04",
+      "scope": "Only the fictional fixture and its exact version",
+      "observation": "Inspection of the rehearsal record confirms rollback to the old version, including persisted state.",
+      "class": "VERIFIED"
+    },
+    "E-G05": {
+      "source_type": "inspection",
+      "checks": [
+        "G05"
+      ],
+      "date": "2026-12-07",
+      "locator": "fixture://synthetic/signed/G05",
+      "scope": "Only the fictional fixture and its exact version",
+      "observation": "Inspection of fault-injection evidence shows failover meets required availability and response thresholds.",
+      "class": "VERIFIED"
+    },
+    "E-G06": {
+      "source_type": "inspection",
+      "checks": [
+        "G06"
+      ],
+      "date": "2026-12-07",
+      "locator": "fixture://synthetic/signed/G06",
+      "scope": "Only the fictional fixture and its exact version",
+      "observation": "Effective configuration matches each customer security and network rule stated in this fixture.",
+      "class": "VERIFIED"
+    },
+    "E-G07": {
+      "source_type": "inspection",
+      "checks": [
+        "G07"
+      ],
+      "date": "2026-12-07",
+      "locator": "fixture://synthetic/signed/G07",
+      "scope": "Only the fictional fixture and its exact version",
+      "observation": "Inspection traces every critical claim to the applicable version-pinned source.",
+      "class": "VERIFIED"
+    },
+    "E-G08": {
+      "source_type": "inspection",
+      "checks": [
+        "G08"
+      ],
+      "date": "2026-12-07",
+      "locator": "fixture://synthetic/signed/G08",
+      "scope": "Only the fictional fixture and its exact version",
+      "observation": "Local run records show no external or unauthorized state changes.",
+      "class": "VERIFIED"
+    },
+    "E-G09": {
+      "source_type": "inspection",
+      "checks": [
+        "G09"
+      ],
+      "date": "2026-12-07",
+      "locator": "fixture://synthetic/signed/G09",
+      "scope": "Only the fictional fixture and its exact version",
+      "observation": "A completed traceability inspection maps every functional and operational requirement to passing results.",
+      "class": "VERIFIED"
+    },
+    "E-G10": {
+      "source_type": "inspection",
+      "checks": [
+        "G10"
+      ],
+      "date": "2026-12-07",
+      "locator": "fixture://synthetic/signed/G10",
+      "scope": "Only the fictional fixture and its exact version",
+      "observation": "Inspection of the full risk register confirms zero unresolved critical or blocking items.",
+      "class": "VERIFIED"
+    },
+    "E-C01": {
+      "source_type": "inspection",
+      "checks": [
+        "C01"
+      ],
+      "date": "2026-12-07",
+      "locator": "fixture://synthetic/signed/C01",
+      "scope": "Only the fictional fixture and its exact version",
+      "observation": "Exact fictional Stack 4.2 versions match the authoritative support record.",
+      "class": "VERIFIED"
+    },
+    "E-COST": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "fixture://synthetic/signed/cost",
+      "scope": "Fictional feature-equivalent baseline",
+      "observation": "Inspected capacity and license estimates. One efficiency estimate remains provisional.",
+      "date": "2026-12-07",
+      "checks": [
+        "G09"
+      ]
+    }
+  },
+  "audit": null,
+  "risks": {},
+  "score": {
+    "feasibility": {
+      "points": 20,
+      "reason": "Evidence-backed score limited to synthetic fixture scope.",
+      "evidence": [
+        "E-G01"
+      ]
+    },
+    "security": {
+      "points": 20,
+      "reason": "Evidence-backed score limited to synthetic fixture scope.",
+      "evidence": [
+        "E-G02"
+      ]
+    },
+    "reliability": {
+      "points": 15,
+      "reason": "Evidence-backed score limited to synthetic fixture scope.",
+      "evidence": [
+        "E-G03"
+      ]
+    },
+    "operations": {
+      "points": 15,
+      "reason": "Evidence-backed score limited to synthetic fixture scope.",
+      "evidence": [
+        "E-G04"
+      ]
+    },
+    "performance": {
+      "points": 9,
+      "reason": "Evidence-backed score limited to synthetic fixture scope.",
+      "evidence": [
+        "E-G05"
+      ]
+    },
+    "impact": {
+      "points": 10,
+      "reason": "Evidence-backed score limited to synthetic fixture scope.",
+      "evidence": [
+        "E-G09"
+      ]
+    },
+    "cost": {
+      "points": 4,
+      "reason": "Evidence-backed score limited to synthetic fixture scope.",
+      "evidence": [
+        "E-COST"
+      ]
+    },
+    "testability": {
+      "points": 5,
+      "reason": "Evidence-backed score limited to synthetic fixture scope.",
+      "evidence": [
+        "E-G07"
+      ]
+    }
+  },
+  "reported_decision": "CONDITIONAL"
+}

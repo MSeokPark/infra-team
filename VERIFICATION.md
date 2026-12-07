@@ -20,6 +20,17 @@ v1.0.0은 Ubuntu와 macOS의 GitHub Actions에서 패키지 검사와 회귀 테
 | Project scope / 프로젝트 범위 | In a separate temporary repository, Codex found the skill and the core-only roles and Claude Code resolved the installed project auditor and skill. / 별도 임시 저장소에서 Codex 핵심 역할·스킬과 Claude Code 프로젝트 감사자·스킬을 확인. |
 | Independent scenario / 독립 시나리오 | A separate reviewer ran quick/default routing and the checker on a synthetic stateful upgrade. The candidate hash matched and the checker returned CONDITIONAL (exit 2). Wrong-minor compatibility notes, absent restore proof, and missing independent audit stayed UNKNOWN. / 별도 검토자가 합성 업그레이드 시나리오로 라우팅과 정책 검사 실행. 후보 해시 일치 및 종료 코드 2 확인. |
 
+## Design coverage / 설계안 적용 범위
+
+| Requirement / 요구사항 | Implementation and evidence / 적용 및 근거 |
+|---|---|
+| Roles, modes, depth, profiles / 역할, 모드, 깊이, 프로필 | 12 native roles per platform, 7 modes, 3 depths and 5 profiles. Package and routing checks cover the combinations. |
+| Intake, discovery, design, review, audit, gate / 검토 순서 | Skill workflow and architecture checklist. The Codex evidence-only path reviews an existing frozen candidate and runs design and audit as separate native turns. |
+| Evidence, scoring and hard gates / 근거, 점수, 승인 조건 | G01–G10, profile conditions, claim-level evidence, minimum verified score and non-overridable gate failures. Schema 2 requires a fresh native audit to approve. |
+| Read-only and prompt injection / 읽기 전용과 지시문 차단 | Evidence-only Codex sessions with independent input attestation, restricted tools, disabled MCP entries, and a Mac OS write-denial check. |
+| Markdown, Mermaid, ADR and risks / 산출물 | Architecture, threat model, incident, migration, review, ADR and risk templates. Save the report and receipt with the frozen candidate to preserve review history. |
+| Installation and integrations / 설치와 연계 | File ownership checks and rollback tests. ECC and BMAD handoff guides support explicit transfer of approved artifacts. |
+
 ## Open verification / 미검증
 
 - Authenticated model turns and live native subagent dispatch, parallel execution, and OS/tool enforcement inside those child turns were unverified on both platforms. This host rejected the nested Codex macOS sandbox probe. / 양쪽 플랫폼의 인증된 모델 턴, 실제 네이티브 위임 및 병렬 실행, 자식 턴의 도구·OS 권한 집행은 미검증. 현재 호스트에서 Codex의 중첩 macOS 샌드박스가 실행되지 않음.

@@ -4,7 +4,7 @@ Use [decision.json](../templates/decision.json) as the skeleton. The JSON contra
 
 | Field | Meaning / 의미 |
 |---|---|
-| `schema_version` | Integer 1 / 정수 1 |
+| `schema_version` | Integer 2 for Codex runtime receipts. Schema 1 reads existing or Claude Code reports / Codex 런타임 증적은 2, 기존 또는 Claude Code 보고서는 1 |
 | `mode`, `depth`, `profile`, `specialists` | Selected route, with specialist short names / 경로와 전문가 짧은 이름 |
 | `snapshot` | Lowercase SHA-256 of the candidate / 후보 원본 바이트의 SHA-256 |
 | `design_runs` | Map of completed native roles to distinct execution IDs / 완료 역할별 실행 ID |
@@ -13,14 +13,16 @@ Use [decision.json](../templates/decision.json) as the skeleton. The JSON contra
 | `evidence` | Map of IDs to evidence records / 근거 목록 |
 | `audit` | null, or `role`, `run_id`, `snapshot` and `checks` / 독립 감사 결과 |
 | `risks` | Map of risk IDs to `severity`, `description`, `status` and optional `closure_evidence` |
-| `score` | null, or all eight rubric items with `points`, `reason`, `evidence` |
+| `score` | all eight evidence-backed rubric items for schema 2 approval, or null for an incomplete score with `points`, `reason`, `evidence` |
 | `reported_decision` | One of APPROVE, CONDITIONAL, REJECT / 기재된 판단 |
 
 **Evidence record / 근거 필드.** `class`, `source_type`, `locator`, `scope`, `observation`, `date` (ISO date), `checks` (gate/profile/claim IDs). Valid source types by class are VERIFIED → test or inspection, DOCUMENTED → official, upstream or customer_policy, INFERRED → analysis, UNKNOWN → unavailable, CONTRADICTED → test, inspection, official, upstream or customer_policy. A test also needs `outcome` (PASS or FAIL). A failed test must be CONTRADICTED. For G03, the passing test must concern restoration when persistent data is in scope. Profile conditions marked `test` also require actual test evidence for the testable part, supplemented with evidence for the other constraints.
 
 **Audit checks / 감사 판정.** The role is `infra-design-auditor`, the run ID must differ from all design runs, and the snapshot must match. Each check maps to `status`, `reason`, and `evidence` (IDs linked to that check). Omission yields UNKNOWN. For valid PASS entry examples, see the tests. A closed BLOCKER or CRITICAL must reference VERIFIED closure evidence tagged G10. Allowed risk statuses are OPEN and CLOSED.
 
-The validator reads local input only. It checks report consistency and the candidate hash. Humans or the reviewing agent must verify true provenance, execution identity, test relevance and completeness against original artifacts.
+The checker runs with Python 3.9+ and reads local input only. Schema 2 requires a separate `--runs` receipt before APPROVE. The repository’s Codex review command captures it directly from its authenticated local runtime. It validates role, parent thread, completion and distinct review and audit turns. The validator compares the receipt against the candidate hash and a canonical SHA-256 of the full report except its claimed decision. The runner also checks that each native reviewer echoed the complete input and preserves design findings in the receipt-bound report. A task path or an ID copied from an assistant’s narrative is insufficient.
+
+Schema 1 retains explicit legacy structural validation for existing callers and Claude Code reports with `--legacy`. The checker labels that result `legacy_reported`; omitting `--legacy` blocks a schema 1 approval. It does not establish Codex runtime provenance. A receipt replay checks integrity and cannot create a schema 2 approval. The Codex runner can approve only during fresh local capture, after all required checks and scoring thresholds pass. Assess source authenticity, test relevance and coverage against original artifacts.
 
 | Exit | Meaning / 의미 |
 |---|---|

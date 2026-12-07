@@ -168,7 +168,7 @@ class PolicyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             candidate = Path(directory) / "candidate.md"
             candidate.write_bytes(CANDIDATE)
-            command = [sys.executable, str(SCRIPTS / "policy.py"), "check", "-", "--profile",
+            command = [sys.executable, str(SCRIPTS / "policy.py"), "check", "-", "--legacy", "--profile",
                        "default", "--candidate", str(candidate)]
             report = passing_report()
 

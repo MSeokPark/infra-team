@@ -111,6 +111,18 @@ Try the [sample decision](examples/decision.json) with the [sample candidate](ex
 python3 scripts/validate.py check examples/decision.json --profile default --candidate examples/candidate.md
 ```
 
+## Validate a Codex decision with native execution evidence
+
+Use this from a repository checkout with a signed-in Codex CLI. The verified path was tested with Codex 0.171.0 and the runner uses Python 3.11 or newer. An ordinary installed policy check supports Python 3.9 or newer, including the macOS system interpreter.
+
+```bash
+python3 scripts/codex_review.py examples/synthetic-ready.json --profile default --candidate examples/synthetic-ready.md
+```
+
+Supply an existing candidate file and a report containing the approvals scope, review route, and evidence. The runner sends those inputs to Codex, so use material cleared for your configured model. It checks the candidate hash, opens an ephemeral read-only session with network access disabled for tools, and runs design review and audit in separate turns. It verifies native thread UUIDs, role and parent metadata, and successful completion directly against Codex. It takes the gate checks from the independent auditor's output and prints the report, runtime receipt, and validator result to stdout.
+
+`APPROVE` for a schema 2 report requires the verified receipt. A task path shown by the model alone leaves approval blocked. Scores of 90–100 qualify only with all hard gates satisfied. Scores of 75–89 remain conditional and scores below 75 are rejected. To replay an archived result, save the output's `report` and `runs` objects separately and use `scripts/validate.py check report.json --profile default --candidate candidate.md --runs runs.json`. Replaying an unsigned receipt verifies integrity and does not grant approval. The synthetic example's approval has no implications for a production system.
+
 ## Update and uninstall
 
 Use the same platform, scope and root as the original installation. Check out the intended release before running update.

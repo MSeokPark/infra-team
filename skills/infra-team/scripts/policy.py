@@ -9,6 +9,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from uuid import UUID
 
 SKILL = Path(__file__).resolve().parents[1]
 GATES = {
@@ -77,6 +78,34 @@ def read_json(stream):
     return json.load(stream, object_pairs_hook=distinct_object)
 
 
+def file_digest(path):
+    sha256 = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            sha256.update(block)
+    return sha256.hexdigest()
+
+
+def report_digest(report):
+    material = {key: value for key, value in report.items() if key != "reported_decision"}
+    canonical = json.dumps(material, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def verified_run_ids(receipt, report, snapshot, designers, audit):
+    require(isinstance(receipt, dict) and receipt.get("source") == "codex-app-server",
+            "Unsupported run receipt")
+    require(receipt.get("snapshot") == snapshot, "Run receipt snapshot mismatch")
+    require(receipt.get("report_sha256") == report_digest(report), "Run receipt report digest mismatch")
+    require(isinstance(audit, dict) and receipt.get("audit_run") == audit.get("run_id")
+            and receipt.get("design_runs") == designers, "Run receipt does not match report")
+    identifiers = [receipt.get("parent_thread"), receipt.get("design_turn"),
+                   receipt.get("audit_turn"), receipt["audit_run"], *designers.values()]
+    require(unique_strings(identifiers), "Run receipt needs distinct runtime identifiers")
+    for identifier in identifiers:
+        require(str(UUID(identifier)) == identifier, "Run receipt needs canonical runtime UUIDs")
+
+
 def profile(name):
     require(name in PROFILE_NAMES, f"Unsupported profile: {name}")
     with (SKILL / "profiles" / f"{name}.json").open(encoding="utf-8") as stream:
@@ -143,7 +172,7 @@ def assess_check(check_id, entry, accepted, evidence, test_required):
     return "UNKNOWN"
 
 
-def score_report(scoring, evidence):
+def score_report(scoring, evidence, strict=False):
     if scoring is None:
         return None
     require(isinstance(scoring, dict) and scoring.keys() == RUBRIC.keys(),
@@ -156,15 +185,16 @@ def score_report(scoring, evidence):
         require(type(points) is int and 0 <= points <= limit, f"{key}: Expected an integer from 0 to {limit}")
         require(string(item.get("reason")), f"{key}: A score reason is required")
         require(unique_strings(ids) and set(ids) <= evidence.keys(), f"{key}: Invalid evidence IDs")
-        require(points == 0 or any(evidence[i]["class"] in {"VERIFIED", "DOCUMENTED", "INFERRED"}
-                                   for i in ids), f"{key}: A positive score requires evidence")
+        accepted = {"VERIFIED", "DOCUMENTED"} if strict else {"VERIFIED", "DOCUMENTED", "INFERRED"}
+        require(points == 0 or any(evidence[i]["class"] in accepted for i in ids),
+                f"{key}: A positive score requires applicable evidence")
         total += points
     return total
 
 
-def decision(report, profile_name, candidate_digest=None):
+def decision(report, profile_name, candidate_digest=None, runs=None, *, live_capture=False, permit_legacy=True):
     require(isinstance(report, dict) and type(report.get("schema_version")) is int
-            and report["schema_version"] == 1, "Expected schema_version 1")
+            and report["schema_version"] in (1, 2), "Expected schema_version 1 or 2")
     require(report.get("profile") == profile_name, "Report profile differs from requested profile")
     require(report.get("mode") in MODES and report.get("depth") in ("quick", "standard", "deep"),
             "Invalid mode or depth")
@@ -213,6 +243,17 @@ def decision(report, profile_name, candidate_digest=None):
                 "Unknown audit check")
         require(all(isinstance(entry, dict) for entry in audit_checks.values()),
                 "Audit checks must be objects")
+    provenance = "legacy_reported"
+    if report["schema_version"] == 1 and not permit_legacy:
+        blockers.append("Legacy schema approval not enabled")
+    if runs is not None:
+        verified_run_ids(runs, report, snapshot, designers, audit)
+        provenance = "runtime_receipt" if live_capture else "receipt_replayed"
+        if report["schema_version"] == 2 and not live_capture:
+            blockers.append("Receipt replay is not live runtime provenance")
+    elif report["schema_version"] == 2:
+        provenance = "unverified"
+        blockers.append("Native run provenance unverified")
 
     contradicted = {check for item in evidence.values() if item["class"] == "CONTRADICTED"
                     for check in item["checks"]}
@@ -246,14 +287,20 @@ def decision(report, profile_name, candidate_digest=None):
             ):
                 statuses["G10"] = "FAIL"
 
-    total = score_report(report.get("score"), evidence)
+    strict = report["schema_version"] == 2
+    total = score_report(report.get("score"), evidence, strict)
+    if strict and total is None:
+        blockers.append("Evidence-backed score incomplete")
+    elif strict and 75 <= total < 90:
+        blockers.append("Score below approval threshold")
     computed = "APPROVE"
-    if "FAIL" in statuses.values():
+    if "FAIL" in statuses.values() or (strict and total is not None and total < 75):
         computed = "REJECT"
     elif blockers or "UNKNOWN" in statuses.values():
         computed = "CONDITIONAL"
     return {
         "decision": computed, "checks": statuses, "blockers": blockers, "score": total,
+        "run_provenance": provenance,
         "reported_decision_matches": report.get("reported_decision") == computed,
     }
 
@@ -270,22 +317,30 @@ def main():
     check.add_argument("report", help="JSON path or - for stdin")
     check.add_argument("--profile", choices=PROFILE_NAMES, required=True)
     check.add_argument("--candidate", type=Path, help="Frozen candidate file required for APPROVE")
+    check.add_argument("--runs", type=Path, help="Separate runtime receipt for schema 2 approval")
+    check.add_argument("--legacy", action="store_true", help="Allow legacy structural approval for schema 1")
+    fingerprint = commands.add_parser("hash")
+    fingerprint.add_argument("candidate", type=Path)
     args = parser.parse_args()
     try:
         if args.command == "route":
             result = route(args.mode, args.depth, args.profile, args.specialist)
             code = 0
+        elif args.command == "hash":
+            print(file_digest(args.candidate))
+            return 0
         else:
             if args.report == "-":
                 report = read_json(sys.stdin)
             else:
                 with Path(args.report).open(encoding="utf-8") as stream:
                     report = read_json(stream)
-            candidate_digest = None
-            if args.candidate is not None:
-                with args.candidate.open("rb") as stream:
-                    candidate_digest = hashlib.file_digest(stream, "sha256").hexdigest()
-            result = decision(report, args.profile, candidate_digest)
+            candidate_digest = file_digest(args.candidate) if args.candidate is not None else None
+            runs = None
+            if args.runs is not None:
+                with args.runs.open(encoding="utf-8") as stream:
+                    runs = read_json(stream)
+            result = decision(report, args.profile, candidate_digest, runs, permit_legacy=args.legacy)
             code = (1 if not result["reported_decision_matches"] else
                     {"APPROVE": 0, "CONDITIONAL": 2, "REJECT": 3}[result["decision"]])
         print(json.dumps(result, ensure_ascii=False, indent=2))

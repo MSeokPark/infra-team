@@ -225,6 +225,42 @@ python3 scripts/validate.py check report.json --profile kubernetes --candidate c
 python3 scripts/validate.py check examples/decision.json --profile default --candidate examples/candidate.md
 ```
 
+## Codex 실제 실행 기록으로 승인 검증
+
+GitHub에서 복제한 저장소에서 로그인된 Codex CLI와 Python 3.11 이상으로 실행합니다.
+
+이 경로는 Codex CLI 0.171.0에서 검증했습니다.
+
+설치된 정책 검증기만 실행할 때는 macOS 기본 Python을 포함한 Python 3.9 이상을 사용할 수 있습니다.
+
+```bash
+python3 scripts/codex_review.py examples/synthetic-ready.json --profile default --candidate examples/synthetic-ready.md
+```
+
+실제 사용 시에는 동결한 후보 파일과 검토 범위·경로·근거가 담긴 JSON 보고서를 넘깁니다.
+
+입력 두 파일의 내용이 설정된 모델로 전달되므로 모델에 보낼 수 있는 자료를 사용합니다.
+
+검토 도구는 임시 읽기 전용 Codex 세션에서 설계 검토와 독립 감사 턴을 분리합니다.
+
+Codex가 반환한 에이전트 UUID, 역할, 상위 세션, 완료 상태를 대조하고 독립 감사자가 작성한 게이트 판정을 검증합니다.
+
+스키마 2에서 별도의 실행 증적이 빠지면 `APPROVE`를 차단합니다.
+
+90점 이상이어도 필수 게이트를 모두 통과해야 승인할 수 있습니다.
+
+75–89점은 CONDITIONAL이며 75점 미만은 REJECT입니다.
+
+결과의 `report`와 `runs` 객체를 각각 파일에 보관하면 아래 명령으로 재검증할 수 있습니다.
+
+```bash
+python3 scripts/validate.py check report.json --profile default --candidate candidate.md --runs runs.json
+```
+
+저장된 실행 증적의 재검증은 무결성만 확인하며 새 승인을 내리지 않습니다.
+
+예시의 `APPROVE`는 합성 자료의 결과입니다.
+
 ## 업데이트와 제거
 
 설치에 사용한 플랫폼, 범위, 루트를 그대로 지정합니다.
