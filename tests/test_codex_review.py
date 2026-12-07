@@ -6,7 +6,7 @@ from test_policy import DIGEST, passing_report
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from codex_review import collect_phase, policy, reviewed_input
+from codex_review import collect_phase, policy, require_completed_turn, reviewed_input
 
 
 class CodexReviewTests(unittest.TestCase):
@@ -33,6 +33,14 @@ class CodexReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "complete input"):
             reviewed_input('{"reviewed_input":{"snapshot":"sha"}}',
                            {"snapshot": "sha", "evidence": {"E01": "required evidence"}})
+
+    def test_failed_native_turn_reports_cause_and_cannot_verify(self):
+        events = self.events()
+        events[2]["params"]["turn"].update(status="failed", error={"message": "provider unavailable"})
+        with self.assertRaisesRegex(ValueError, "Native reviewer turn ended with status failed: provider unavailable"):
+            collect_phase(events, "parent", "review")
+        with self.assertRaisesRegex(ValueError, "Codex review turn ended with status interrupted"):
+            require_completed_turn({"status": "interrupted", "error": None}, "Codex review turn")
 
     @staticmethod
     def events():

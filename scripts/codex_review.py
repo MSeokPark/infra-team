@@ -39,6 +39,15 @@ def codex_command():
     return command
 
 
+def require_completed_turn(turn, label):
+    if turn["status"] == "completed":
+        return
+    error = turn.get("error") or {}
+    message = error.get("message")
+    detail = f": {message[:500]}" if policy.string(message) else ""
+    raise ValueError(f"{label} ended with status {turn['status']}{detail}")
+
+
 class CodexSession:
     def __init__(self, process, timeout):
         self.process = process
@@ -118,7 +127,7 @@ class CodexSession:
         completed = next(event["params"]["turn"] for event in phase_events
                          if event["method"] == "turn/completed"
                          and event["params"]["threadId"] == parent and event["params"]["turn"]["id"] == turn)
-        policy.require(completed["status"] == "completed", "Codex review turn failed")
+        require_completed_turn(completed, "Codex review turn")
         runs = collect_phase(phase_events, parent, turn)
         policy.require(len(runs) == len(required_roles), "Missing or extra native reviewers")
         reviews = {}
@@ -149,7 +158,7 @@ def collect_phase(events, parent, turn):
             if sender != parent:
                 child_turn = params["turn"]
                 policy.require(sender not in child_turns, "Native reviewer ran more than one turn")
-                child_turns[sender] = (child_turn["id"], child_turn["status"])
+                child_turns[sender] = child_turn
             continue
         item = params["item"]
         if sender == parent and params["turnId"] == turn and item["type"] == "subAgentActivity":
@@ -165,9 +174,10 @@ def collect_phase(events, parent, turn):
     policy.require(set(children) == completed == child_turns.keys(), "Native reviewer completion unverified")
     result = {}
     for run, path in children.items():
-        child_turn, status = child_turns[run]
-        output = outputs.get((run, child_turn))
-        policy.require(status == "completed" and policy.string(output), "Native reviewer output missing")
+        child_turn = child_turns[run]
+        require_completed_turn(child_turn, "Native reviewer turn")
+        output = outputs.get((run, child_turn["id"]))
+        policy.require(policy.string(output), "Native reviewer output missing")
         result[run] = {"path": path, "output": output}
     return result
 
