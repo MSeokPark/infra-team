@@ -23,6 +23,12 @@
 
 위험이 남아 있으면 단순 수락이나 점수로 G10을 통과할 수 없다.
 
+감사 check의 FAIL에는 반례가 필요하다.
+해당 check에 연결된 CONTRADICTED 근거가 있거나, 감사 check 항목의 선택 필드 `risks`가 심각도 HIGH·CRITICAL·BLOCKER인 OPEN 위험 ID를 인용해야 한다.
+둘 다 없으면 검증기가 해당 check를 UNKNOWN으로 낮추고 "Unsupported FAIL downgraded to UNKNOWN: <check>" blocker를 남긴다.
+존재하지 않는 위험 ID를 인용하면 검증 오류다.
+근거가 없거나 미검증이면 FAIL이 아니라 UNKNOWN이다.
+
 - **REJECT**는 필수 FAIL 또는 미해결 Critical/Blocker가 하나 이상 있을 때 사용한다.
 - **CONDITIONAL**은 확인된 FAIL이 없고 하나 이상의 필수 UNKNOWN, 미완료 리뷰 또는 독립 감사 공백이 있을 때 사용한다.
 
@@ -37,7 +43,8 @@
 
 각 항목에서 확인된 충족 범위만 점수를 주고, 빠진 요구나 불확실성을 사유에 기록한다.
 
-승인에는 독립 감사자가 매긴 점수 90점 이상이 필요하다. 작성자 점수는 참고값이다.
+승인에는 독립 감사자가 매긴 점수 90점 이상이 필요하다.
+작성자 점수는 참고값이다.
 
 75–89점은 보완이 필요하고 75점 미만은 반려한다.
 

@@ -44,6 +44,15 @@ def passing_report(profile="default"):
     )
 
 
+def fail_check(report, check, reason=None):
+    """Mark an audited check FAIL with a recorded counterexample (an open HIGH risk)."""
+    report["risks"]["R-FAIL"] = {"severity": "HIGH", "status": "OPEN",
+                                 "description": f"synthetic counterexample for {check}"}
+    report["audit"]["checks"][check].update(status="FAIL", risks=["R-FAIL"])
+    if reason is not None:
+        report["audit"]["checks"][check]["reason"] = reason
+
+
 class PolicyTests(unittest.TestCase):
     def validate(self, report, profile="default", digest=DIGEST):
         return policy.decision(report, profile, digest)
@@ -99,8 +108,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_markdown_rendering_keeps_external_report_text_inert(self):
         report = passing_report()
-        check = report["audit"]["checks"]["G01"]
-        check.update(status="FAIL", reason="<script>test</script>\n# misleading heading")
+        fail_check(report, "G01", "<script>test</script>\n# misleading heading")
         result = self.validate(report)
         rendered = policy.render_actions(result)
         self.assertTrue(rendered.startswith("## REJECT"))
@@ -151,7 +159,7 @@ class PolicyTests(unittest.TestCase):
     def test_offline_registry_and_unauthorized_change_block(self):
         for profile, check in (("air-gapped", "P-AIR-01"), ("default", "G08")):
             report = passing_report(profile)
-            report["audit"]["checks"][check]["status"] = "FAIL"
+            fail_check(report, check)
             self.assertEqual(self.validate(report, profile)["structural_decision"], "REJECT")
 
     def test_profile_cannot_be_downgraded(self):
@@ -229,7 +237,7 @@ class PolicyTests(unittest.TestCase):
             report["audit"]["checks"]["G01"]["status"] = "UNKNOWN"
             report["reported_decision"] = "CONDITIONAL"
             self.assertEqual(run(json.dumps(report)).returncode, 2)
-            report["audit"]["checks"]["G01"]["status"] = "FAIL"
+            fail_check(report, "G01")
             report["reported_decision"] = "REJECT"
             self.assertEqual(run(json.dumps(report)).returncode, 3)
             report["reported_decision"] = "APPROVE"
@@ -237,6 +245,60 @@ class PolicyTests(unittest.TestCase):
             self.assertEqual(run('{"profile":"default","profile":"financial"}').returncode, policy.EXIT_ERROR)
             candidate.write_bytes(b"changed candidate")
             self.assertEqual(run(json.dumps(report)).returncode, policy.EXIT_ERROR)
+
+class UnsupportedFailTests(unittest.TestCase):
+    """FAIL needs a counterexample; missing or unverified evidence is UNKNOWN, not FAIL."""
+
+    def test_fail_without_counterexample_becomes_unknown(self):
+        report = passing_report()
+        report["audit"]["checks"]["G03"]["status"] = "FAIL"
+        result = policy.decision(report, "default", DIGEST)
+        self.assertEqual(result["checks"]["G03"], "UNKNOWN")
+        self.assertEqual(result["structural_decision"], "CONDITIONAL")
+        self.assertIn("Unsupported FAIL downgraded to UNKNOWN: G03", result["blockers"])
+
+    def test_closed_or_low_risk_does_not_support_a_fail(self):
+        for severity, status in (("HIGH", "CLOSED"), ("MEDIUM", "OPEN")):
+            report = passing_report()
+            fail_check(report, "G03")
+            report["risks"]["R-FAIL"].update(severity=severity, status=status)
+            with self.subTest(severity=severity, status=status):
+                self.assertEqual(policy.decision(report, "default", DIGEST)["checks"]["G03"], "UNKNOWN")
+
+    def test_open_high_risk_or_contradiction_keeps_the_fail(self):
+        report = passing_report()
+        fail_check(report, "G03")
+        self.assertEqual(policy.decision(report, "default", DIGEST)["structural_decision"], "REJECT")
+        report = passing_report()
+        report["audit"]["checks"]["G01"]["status"] = "FAIL"
+        evidence_id = report["audit"]["checks"]["G01"]["evidence"][0]
+        report["evidence"][evidence_id]["class"] = "CONTRADICTED"
+        self.assertEqual(policy.decision(report, "default", DIGEST)["checks"]["G01"], "FAIL")
+
+    def test_unknown_risk_reference_is_an_error(self):
+        report = passing_report()
+        report["audit"]["checks"]["G03"].update(status="FAIL", risks=["R-NONE"])
+        with self.assertRaisesRegex(ValueError, "risk IDs"):
+            policy.decision(report, "default", DIGEST)
+
+
+class PluginNamespaceTests(unittest.TestCase):
+    """Plugin installs prefix agent names with infra-team:; reports may record either form."""
+
+    def test_namespaced_roles_match_the_route(self):
+        report = passing_report()
+        report["design_runs"] = {f"infra-team:{role}": run for role, run in report["design_runs"].items()}
+        report["audit"]["role"] = f"infra-team:{policy.AUDITOR}"
+        result = policy.decision(report, "default", DIGEST)
+        self.assertEqual(result["structural_decision"], "APPROVE")
+
+    def test_duplicate_role_under_both_names_is_rejected(self):
+        report = passing_report()
+        role, run = next(iter(report["design_runs"].items()))
+        report["design_runs"][f"infra-team:{role}"] = run + "-other"
+        with self.assertRaisesRegex(ValueError, "Duplicate reviewer role"):
+            policy.decision(report, "default", DIGEST)
+
 
 class SelfAttestedCapTests(unittest.TestCase):
     """A schema 1 report is written by the session it judges, so it must never approve."""
@@ -253,7 +315,7 @@ class SelfAttestedCapTests(unittest.TestCase):
 
     def test_legacy_reject_is_not_softened(self):
         report = passing_report()
-        report["audit"]["checks"]["G01"]["status"] = "FAIL"
+        fail_check(report, "G01")
         self.assertEqual(policy.decision(report, "default", DIGEST)["decision"], "REJECT")
 
     def test_markdown_states_provenance(self):

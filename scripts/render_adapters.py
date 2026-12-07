@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep the two native adapters in sync with the shared role definitions."""
+"""Keep the plugin agents (agents/) and Codex adapters in sync with the shared role definitions."""
 from __future__ import annotations
 
 import argparse
@@ -9,6 +9,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "skills" / "infra-team" / "references" / "roles.json"
 CLAUDE_TOOLS = "Read, Grep, Glob"
+# Claude Code plugin layout: agents are discovered from agents/ (no manifest field).
+CLAUDE_AGENTS = ROOT / "agents"
+CODEX_AGENTS = ROOT / "adapters" / "codex"
 # shell_tool stays enabled: native roles read scoped files through it, and the parent
 # read-only sandbox blocks writes. hooks would run user-configured commands, so it is off.
 # The evidence-only app-server review (codex_review.py) additionally disables shell_tool.
@@ -31,12 +34,17 @@ def definitions():
         name = "infra-design-auditor" if role == "design-auditor" else f"infra-{role}-architect"
         prompt = f"{mission}\n\n{SAFETY}\n"
         claude = (f"---\nname: {name}\ndescription: {json.dumps(description)}\n"
-                  f"tools: {CLAUDE_TOOLS}\nmodel: inherit\npermissionMode: plan\n---\n\n{prompt}")
+                  f"tools: {CLAUDE_TOOLS}\nmodel: inherit\n---\n\n{prompt}")
         codex = (f"name = {json.dumps(name)}\ndescription = {json.dumps(description)}\n"
                  f'developer_instructions = """\n{prompt}"""\n\n[features]\n'
                  + "".join(f"{feature} = false\n" for feature in CODEX_FEATURES))
-        yield ROOT / "adapters" / "claude" / f"{name}.md", claude
-        yield ROOT / "adapters" / "codex" / f"{name}.toml", codex
+        yield CLAUDE_AGENTS / f"{name}.md", claude
+        yield CODEX_AGENTS / f"{name}.toml", codex
+
+
+def generated_files():
+    """Every file currently in the generated agent directories."""
+    return set(CLAUDE_AGENTS.glob("*")) | set(CODEX_AGENTS.glob("*"))
 
 
 def main():
@@ -53,7 +61,7 @@ def main():
         else:
             path.write_text(content, encoding="utf-8")
     if args.check:
-        stale.extend(set((ROOT / "adapters").glob("*/*")) - expected)
+        stale.extend(generated_files() - expected)
     if stale:
         parser.exit(1, "\n".join(f"Adapter mismatch: {path.relative_to(ROOT)}" for path in sorted(stale))
                     + "\n")

@@ -1,0 +1,31 @@
+{
+  "name": "infra-team",
+  "owner": {
+    "name": "MSeokPark",
+    "url": "https://github.com/MSeokPark"
+  },
+  "metadata": {
+    "description": "Read-only infrastructure planning and design review team for Claude Code"
+  },
+  "plugins": [
+    {
+      "name": "infra-team",
+      "source": "./",
+      "description": "Read-only infrastructure planning and design review: a principal, domain architects and an independent design auditor return an evidence-gated decision with risks and next steps.",
+      "version": "1.4.0",
+      "author": {
+        "name": "MSeokPark",
+        "url": "https://github.com/MSeokPark"
+      },
+      "homepage": "https://github.com/MSeokPark/infra-team",
+      "repository": "https://github.com/MSeokPark/infra-team",
+      "keywords": [
+        "infrastructure",
+        "architecture-review",
+        "security",
+        "reliability"
+      ],
+      "category": "security"
+    }
+  ]
+}

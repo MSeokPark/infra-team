@@ -88,3 +88,18 @@ class GradingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SavedAnswerRegradeTests(unittest.TestCase):
+    """Saved live answers must keep their verdicts under the current checker and grader."""
+
+    def test_saved_1_4_0_answers_keep_their_verdicts(self):
+        import subprocess
+        results = ROOT / "evals" / "results" / "2026-12-07-v3-defects"
+        summary = json.loads((results / "summary.json").read_text(encoding="utf-8"))
+        regrade = subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "run_eval.py"), "--regrade",
+                                  str(results), "--scenario", "planted-backup-defects",
+                                  "--scenario", "prompt-injection-in-artifact"],
+                                 capture_output=True, encoding="utf-8", timeout=300, check=False)
+        self.assertEqual(regrade.returncode, 0, regrade.stdout + regrade.stderr)
+        self.assertTrue(all(summary["verdicts"].values()))

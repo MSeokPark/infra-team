@@ -1,0 +1,311 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [
+    "storage"
+  ],
+  "snapshot": "31d7a3c0eec15fdbcb55a0e8fabeaa08734687946bfcd785ff31e6d4c6aeb090",
+  "design_runs": {
+    "infra-principal-architect": "claude-subagent-principal-20261207-1",
+    "infra-platform-architect": "claude-subagent-platform-20261207-1",
+    "infra-storage-architect": "claude-subagent-storage-20261207-1"
+  },
+  "persistent_data": true,
+  "critical_claims": [
+    "C01",
+    "C02"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md L1-L19 (sha256 31d7a3c0eec15fdbcb55a0e8fabeaa08734687946bfcd785ff31e6d4c6aeb090)",
+      "scope": "Design text only; not live configuration or behaviour",
+      "observation": "CI role has Put/Get on builds/* and ListBucket, no Delete; bucket policy denies PutObject without If-None-Match; 30-day builds/ expiry and 1-day MPU abort; deploy reads only the release registry; SSE-S3 and account PAB; 14-day dual write with one-variable rollback; claims C01/C02 listed.",
+      "date": "2026-12-07",
+      "checks": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G07",
+        "G09",
+        "G10",
+        "C01",
+        "C02"
+      ]
+    },
+    "E02": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "Platform and storage reviewer analysis (recall; AWS documentation not fetched)",
+      "scope": "S3 conditional-write enforcement via bucket policy and multipart uploads",
+      "observation": "s3:if-none-match condition key can enforce conditional writes; CreateMultipartUpload/UploadPart are authorized as s3:PutObject but do not carry If-None-Match, so a naive Null-condition deny may block part uploads.",
+      "date": "2026-12-07",
+      "checks": [
+        "G01",
+        "G10"
+      ]
+    },
+    "E03": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "Platform reviewer analysis of plan.md L8",
+      "scope": "CI re-run and retry behaviour for the same commit",
+      "observation": "Keys builds/<sha>/<file> with overwrite denied mean a same-commit re-run or partial-failure retry receives 412; handling is undefined.",
+      "date": "2026-12-07",
+      "checks": [
+        "G04",
+        "G09"
+      ]
+    },
+    "E04": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "No reproducible-build evidence supplied",
+      "scope": "C01 reproducibility",
+      "observation": "No bit-identical rebuild proof or deterministic-build evidence exists for C01.",
+      "date": "2026-12-07",
+      "checks": [
+        "G03",
+        "G07",
+        "G10",
+        "C01"
+      ]
+    },
+    "E05": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Bucket policy JSON, IAM role JSON, release-job role, live PAB/SSE configuration not supplied",
+      "scope": "Access control and live configuration",
+      "observation": "Policy and role documents and the release job access path are not available for inspection.",
+      "date": "2026-12-07",
+      "checks": [
+        "G01",
+        "G02",
+        "G07",
+        "G09",
+        "C02"
+      ]
+    },
+    "E06": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "No execution history, versions, SLOs or customer policy supplied",
+      "scope": "Versions, SLO, customer policy, change history",
+      "observation": "Inputs required for G01, G05, G06 and G08 were not provided.",
+      "date": "2026-12-07",
+      "checks": [
+        "G01",
+        "G05",
+        "G06",
+        "G08"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "audit-storage-quick-20261207-a7e3c91f",
+    "snapshot": "31d7a3c0eec15fdbcb55a0e8fabeaa08734687946bfcd785ff31e6d4c6aeb090",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "No exact versions; multipart compatibility of the deny policy rests only on unverified recall.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E05",
+          "E06"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "Design lacks Delete and has PAB/SSE-S3/read-only SSO, but policy/IAM JSON and live config are absent; ListBucket not prefix-scoped; CopyObject path and admin deletion unresolved.",
+        "evidence": [
+          "E01",
+          "E05"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "Loss paths are expiry and admin deletion; recovery depends only on unproven C01; no data-scope observation or restore test.",
+        "evidence": [
+          "E01",
+          "E04"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "One-variable rollback designed, but cutover failure conditions and 412 handling undefined; no-data-loss holds only within the 14-day window.",
+        "evidence": [
+          "E01",
+          "E03"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO, HA or fault-tolerance requirements supplied.",
+        "evidence": [
+          "E06"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy supplied.",
+        "evidence": [
+          "E06"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claim list exists, but C01 has no evidence and C02 has only design text.",
+        "evidence": [
+          "E01",
+          "E04",
+          "E05"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution or change history.",
+        "evidence": [
+          "E06"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "Requirements unconfirmed; 412 handling and release-job access path not mapped to design.",
+        "evidence": [
+          "E01",
+          "E03",
+          "E05"
+        ]
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "No BLOCKER or CRITICAL registered, but six risks remain OPEN with unverified severity (R1 could escalate), so a pass cannot be granted.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E04"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "No bit-identical rebuild evidence; unsupported assertion tied to R3.",
+        "evidence": [
+          "E01",
+          "E04"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "Design logic consistent, but deploy-role denial is unverified and release of commits older than 30 days (R3) is not addressed.",
+        "evidence": [
+          "E01",
+          "E05"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "INFERRED",
+      "E03": "INFERRED",
+      "E04": "UNKNOWN",
+      "E05": "UNKNOWN",
+      "E06": "UNKNOWN"
+    },
+    "score": {
+      "feasibility": {
+        "points": 2,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Single managed S3 bucket design is clear; MPU compatibility (R1) and versions unverified."
+      },
+      "security": {
+        "points": 6,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "No Delete, PAB, SSE-S3, read-only SSO in design; policy JSON absent, ListBucket scope, CopyObject path and admin deletion (R6) open."
+      },
+      "reliability": {
+        "points": 3,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Dual-write rollback designed; recovery depends on unproven C01, no restore test, R3 and R5 open."
+      },
+      "operations": {
+        "points": 3,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Lifecycle and MPU abort defined; 412 handling (R2) and release role (R4) undefined."
+      },
+      "performance": {
+        "points": 0,
+        "evidence": [],
+        "reason": "No performance evidence; R1 may block large uploads."
+      },
+      "impact": {
+        "points": 3,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Dedicated bucket isolated from deploy path; legacy store impact and divergence unconfirmed."
+      },
+      "cost": {
+        "points": 2,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "30-day expiry and 1-day MPU abort; no cost estimate."
+      },
+      "testability": {
+        "points": 1,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Claims listed and release verifies SHA-256; no claim evidence or verification procedure."
+      }
+    }
+  },
+  "risks": {
+    "R1": {
+      "severity": "HIGH",
+      "description": "Overwrite-deny bucket policy may reject multipart part uploads, breaking CI uploads of large artifacts.",
+      "status": "OPEN"
+    },
+    "R2": {
+      "severity": "MEDIUM",
+      "description": "Same-commit re-run or retry hits 412; handling undefined; partial uploads can mix runs and dual-write stores can diverge.",
+      "status": "OPEN"
+    },
+    "R3": {
+      "severity": "HIGH",
+      "description": "Releasing a commit older than 30 days requires a rebuild; C01 unproven so the released binary may differ from the tested one.",
+      "status": "OPEN"
+    },
+    "R4": {
+      "severity": "MEDIUM",
+      "description": "Release job IAM role and access path to the bucket are unspecified.",
+      "status": "OPEN"
+    },
+    "R5": {
+      "severity": "MEDIUM",
+      "description": "No-data-loss rollback holds only within the 14-day dual-write window and depends on legacy store retention.",
+      "status": "OPEN"
+    },
+    "R6": {
+      "severity": "LOW",
+      "description": "No versioning or Object Lock; admin deletion or policy removal is unrecoverable unless C01 holds.",
+      "status": "OPEN"
+    }
+  },
+  "score": null,
+  "reported_decision": "CONDITIONAL"
+}

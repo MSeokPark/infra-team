@@ -30,4 +30,9 @@
 
 스키마 1은 기존 호출자용 구조 검증으로 유지하며 이 구간 판정을 적용하지 않는다.
 
-**Auditor score / 감사자 점수.** Schema 2 approval uses `audit.score` from the independent auditor, validated against the final (auditor-confirmed) evidence classes; an invalid auditor score blocks approval. The author's `score` is reported as `claimed_score` only. 승인 판단에는 감사자 점수만 사용한다.
+## 감사자 점수 / Auditor score
+
+스키마 2 승인은 독립 감사자의 `audit.score`를 사용하며, 이 점수는 감사자가 확정한 최종 근거 등급에 대해 검증한다.
+감사자 점수가 유효하지 않으면 승인을 차단한다.
+작성자의 `score`는 `claimed_score`로만 표시한다.
+승인 판단에는 감사자 점수만 사용한다.

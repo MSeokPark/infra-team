@@ -18,10 +18,17 @@
 
 일반 블로그나 모델 자체 답변은 출처 발굴에만 활용한다.
 
-반증 기록이 걸린 게이트는 재설계 및 신규 근거로 해소될 때까지 실패로 유지한다.
+CONTRADICTED 근거가 걸린 게이트는 재설계 및 신규 근거로 해소될 때까지 실패로 유지한다.
 
 충돌하는 문서의 적용 버전이 불명확하면 UNKNOWN으로 둔다.
 
 근거 URL, 로그, 토큰, 인증 정보는 필요한 최소 범위만 전달하고 비밀값은 마스킹한다.
 
-작성자가 붙인 등급은 제안값이다. 독립 감사자는 작성자 등급을 보지 않고 근거마다 등급을 매기며, 최종 등급은 둘 중 낮은 쪽이다. 어느 한쪽이 CONTRADICTED이면 CONTRADICTED이고, 감사자가 분류하지 않은 근거는 UNKNOWN이다.
+작성자가 붙인 등급은 제안값이다.
+독립 감사자는 작성자 등급을 보지 않고 근거마다 등급을 매기며, 최종 등급은 둘 중 낮은 쪽이다.
+어느 한쪽이 CONTRADICTED이면 CONTRADICTED이고, 감사자가 분류하지 않은 근거는 UNKNOWN이다.
+
+감사 check의 FAIL에는 반례가 필요하다.
+해당 check에 연결된 CONTRADICTED 근거가 있거나, 감사 check 항목의 `risks`가 심각도 HIGH·CRITICAL·BLOCKER인 OPEN 위험 ID를 인용해야 한다.
+둘 다 없으면 검증기가 UNKNOWN으로 낮추고 "Unsupported FAIL downgraded to UNKNOWN: <check>" blocker를 남긴다.
+근거가 없거나 미검증이면 FAIL이 아니라 UNKNOWN이다.

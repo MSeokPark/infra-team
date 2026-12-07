@@ -7,7 +7,8 @@ import re
 import sys
 import tomllib
 
-from render_adapters import CATALOG, ROOT, definitions
+import check_doc_style
+from render_adapters import CATALOG, ROOT, definitions, generated_files
 
 SKILL = ROOT / "skills" / "infra-team"
 sys.path.insert(0, str(SKILL / "scripts"))
@@ -24,15 +25,48 @@ def check(condition, message="Package check failed"):
         raise PackageError(message)
 
 
+def frontmatter(text):
+    """Parse the simple YAML front matter of SKILL.md: top-level scalars and one nested map level."""
+    lines = text.splitlines()
+    check(lines and lines[0] == "---" and "---" in lines[1:], "SKILL.md front matter")
+    result, parent = {}, None
+    for line in lines[1:lines.index("---", 1)]:
+        match = re.fullmatch(r"( *)([A-Za-z][\w-]*):(?: (.*))?", line)
+        check(match, f"Unsupported front matter line: {line}")
+        indent, key, value = match.groups()
+        value = (value or "").strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        if indent:
+            check(parent is not None, f"Unexpected indentation: {line}")
+            result[parent][key] = value
+        elif value:
+            result[key], parent = value, None
+        else:
+            result[key], parent = {}, key
+    return result
+
+
 def package():
     role_names = set(policy.DESIGNERS + policy.SPECIALISTS + ("design-auditor",))
     check(set(json.loads(CATALOG.read_text(encoding="utf-8"))) == role_names, "Role catalog drift")
     skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-    header = skill.split("---", 2)[1].strip().splitlines()
-    check(header[0] == "name: infra-team" and header[1].startswith("description: "), "Skill metadata")
-    check(0 < len(header[1].removeprefix("description: ")) <= 1024, "Skill description length")
-    check(len(header) == 2 or (len(header) == 3 and header[2].startswith("argument-hint: ")),
-          "Unexpected skill frontmatter keys")
+    header = frontmatter(skill)
+    check(header.get("name") == "infra-team", "Skill name")
+    check(0 < len(header.get("description", "")) <= 1024, "Skill description length")
+    check(set(header) <= {"name", "description", "argument-hint", "metadata"},
+          f"Unexpected skill frontmatter keys: {sorted(set(header) - {'name', 'description', 'argument-hint', 'metadata'})}")
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    check(re.fullmatch(r"\d+\.\d+\.\d+", version), "VERSION must be MAJOR.MINOR.PATCH")
+    check(header.get("metadata", {}).get("version") == version, "SKILL.md metadata version differs from VERSION")
+    plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+    check(plugin.get("name") == "infra-team" and plugin.get("version") == version, "plugin.json name or version")
+    check(plugin.get("skills") == ["./skills/"], "plugin.json skills must be [\"./skills/\"]")
+    check(not {"agents", "hooks", "commands"} & set(plugin), "plugin.json must rely on agents/ auto-discovery")
+    entries = [entry for entry in market.get("plugins", []) if entry.get("name") == "infra-team"]
+    check(len(entries) == 1 and entries[0].get("version") == version and entries[0].get("source") == "./",
+          "marketplace.json entry name, version or source")
     documents = [*SKILL.rglob("*.md"), *ROOT.glob("*.md"), *(ROOT / "docs").glob("*.md"),
                  *(ROOT / "evals").glob("*.md")]
     for document in documents:
@@ -52,7 +86,11 @@ def package():
                 "name", "description", "developer_instructions", "features"
             }, f"Invalid native agent fields: {path}")
             check(values["features"] and not any(values["features"].values()))
-    check(native == set((ROOT / "adapters").glob("*/*")), "Unexpected adapter files")
+    check(native == generated_files(), "Unexpected files in agents/ or adapters/codex/")
+    check(not (ROOT / "adapters" / "claude").exists(), "Claude agents belong in agents/")
+    style = [f"{path.relative_to(ROOT)}:{number}: {message}" for path in check_doc_style.documents()
+             for number, message in check_doc_style.violations(path.read_text(encoding="utf-8"))]
+    check(not style, "Documentation style:\n" + "\n".join(style[:20]))
     for name in policy.PROFILE_NAMES:
         profile = policy.profile(name)
         check(profile["name"] == name)
@@ -68,7 +106,7 @@ def package():
                 route = policy.route(mode, depth, name)
                 check(all((SKILL / "templates" / filename).is_file()
                           for filename in route["templates"]), "Missing report template")
-    print(f"Package verified: {len(role_names)} roles × 2 platforms, "
+    print(f"Package verified: version {version}, {len(role_names)} roles × 2 platforms, "
           f"{len(policy.PROFILE_NAMES)} profiles, {len(policy.MODES)} modes, {len(seen)} profile checks")
 
 
