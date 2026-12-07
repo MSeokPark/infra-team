@@ -2,7 +2,22 @@
 
 2026-12-07 · macOS · Python 3.14.7 · Claude Code 2.1.332 · Codex CLI 0.171.0
 
-## Executed / 실행 완료
+## 1.3.1 changes / 1.3.1 변경 (2026-12-07)
+
+| Change / 변경 | Evidence / 근거 |
+|---|---|
+| Schema 1 (Claude Code) reports are self-attested and capped at CONDITIONAL; `structural_decision` keeps the uncapped result. / schema 1 보고서는 자기신고로 최대 CONDITIONAL. | `tests/test_policy.py` `SelfAttestedCapTests` |
+| Exit code 4 for invalid input, 1 only for a reported-decision mismatch. / 입력 오류 4, 보고 불일치 1. | `test_cli_exit_codes_and_candidate_hash` |
+| UTF-8 stdin/stdout regardless of console encoding. / 콘솔 인코딩과 무관한 UTF-8 입출력. | `test_cli_handles_korean_output_without_utf8_mode`, CI `host-defaults` |
+| Installer ignores and removes host caches (`__pycache__`, `.DS_Store`, ...), `install --repair`, 0644 new files, `--allow-symlinked-config`. / 설치기 캐시 무시, 복구, 권한, 링크된 설정. | `tests/test_install.py` `InstallerRecoveryTests` |
+| Every bundled example is checked for its documented decision and exit code. / 예제 판정 회귀 검사. | `tests/test_examples.py` |
+| SKILL.md uses `<skill-dir>` absolute script paths so `/infra-team` works from any project. / 스킬 디렉터리 절대 경로. | See the end-to-end record below. |
+
+Local: 56 tests pass (1 Windows-only skip) and `python -O scripts/validate.py --package` passes.
+
+The checker verifies structure and consistency. It does not verify that evidence is true. / 검사기는 일관성만 검증하며 증거의 사실 여부는 검증하지 않습니다.
+
+## Earlier record (v1.0.0) / 이전 기록
 
 Ubuntu and macOS passed the package checks and 22 regression tests for v1.0.0.
 

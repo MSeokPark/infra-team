@@ -106,7 +106,7 @@ python3 scripts/validate.py route migration --depth standard --profile kubernete
 python3 scripts/validate.py check report.json --profile kubernetes --candidate candidate.md
 ```
 
-Report exit codes are 0 APPROVE, 2 CONDITIONAL, 3 REJECT and 1 invalid input or decision mismatch. Any hard failure yields REJECT regardless of score. An unverified mandatory item, missing audit, missing review, or unchecked candidate fingerprint blocks approval. Review source authenticity, test relevance and true review independence against the original artifacts. See the [policy](skills/infra-team/references/en/policy.md), [report contract](skills/infra-team/references/report-format.md) and [templates](skills/infra-team/templates/).
+Report exit codes are 0 APPROVE, 2 CONDITIONAL, 3 REJECT, 1 reported-decision mismatch and 4 invalid input. A schema 1 report (the Claude Code path) is self-attested and is capped at CONDITIONAL; its `structural_decision` field shows whether every structural check passed. Only a schema 2 report with a live Codex runtime receipt can reach APPROVE. The checker verifies consistency, not the truth of the evidence. Any hard failure yields REJECT regardless of score. An unverified mandatory item, missing audit, missing review, or unchecked candidate fingerprint blocks approval. Review source authenticity, test relevance and true review independence against the original artifacts. See the [policy](skills/infra-team/references/en/policy.md), [report contract](skills/infra-team/references/report-format.md) and [templates](skills/infra-team/templates/).
 
 Try the [sample decision](examples/decision.json) with the [sample candidate](examples/candidate.md). The expected result is CONDITIONAL.
 

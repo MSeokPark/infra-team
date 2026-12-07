@@ -22,6 +22,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "infra-team"
 MANIFEST = ".infra-team-install.json"
 WINDOWS_LOCK = ".infra-team-install.lock"
+# Files that hosts and tools create on their own inside an installed skill. They are never
+# owned, never block update or uninstall, and are removed with the skill.
+DISPOSABLE_NAMES = {".DS_Store", "Thumbs.db", "desktop.ini", "__pycache__"}
+DISPOSABLE_SUFFIXES = (".pyc", ".pyo")
 RESERVED_PATH_NAMES = {"CON", "PRN", "AUX", "NUL"} | {
     f"{prefix}{index}" for prefix in ("COM", "LPT") for index in range(1, 10)
 }
@@ -53,6 +57,16 @@ def inside(path, leaf_type):
     return path
 
 
+def disposable(relative):
+    return any(part in DISPOSABLE_NAMES for part in relative.parts) or relative.name.endswith(DISPOSABLE_SUFFIXES)
+
+
+def default_mode(directory=False):
+    mask = os.umask(0)
+    os.umask(mask)
+    return (0o777 if directory else 0o666) & ~mask
+
+
 def read_file(path):
     inside(path, Path.is_file)
     return path.read_bytes() if path.exists() else None
@@ -60,6 +74,7 @@ def read_file(path):
 
 def targets(args):
     root = (args.root or (Path.home() if args.scope == "user" else Path.cwd())).expanduser()
+    home_link = args.root is None and args.allow_symlinked_config
     root = root.resolve(strict=True)
     if not root.is_dir():
         raise ValueError(f"Root must be an existing directory: {root}")
@@ -71,6 +86,12 @@ def targets(args):
             config = Path(os.environ[variable]).expanduser().absolute()
             if ".." in config.parts:
                 raise ValueError(f"Invalid {variable} path: {config}")
+    if home_link and config.exists():
+        # Dotfile managers often link ~/.claude or ~/.codex elsewhere in the home directory.
+        resolved = config.resolve(strict=True)
+        if args.scope == "user" and not resolved.is_relative_to(Path.home().resolve()):
+            raise ValueError(f"Linked config must stay inside the home directory: {resolved}")
+        config = resolved
     skill_parent = config if args.platform == "claude" else root / ".agents"
     return config, {"skill": skill_parent / "skills" / "infra-team", "agent": config / "agents"}
 
@@ -136,19 +157,23 @@ def manifest(data, platform):
 
 
 def skill_tree(skill):
-    paths = set()
+    """Return (managed paths, disposable paths) found in an installed skill directory."""
+    paths, junk = set(), set()
+    if not skill.exists():
+        return paths, junk
     for path in skill.rglob("*"):
-        # Python can create this cache when a user imports the installed checker.
         if redirected(path) or not (path.is_file() or path.is_dir()):
             raise ValueError(f"Unmanaged skill entry: {path}")
-        paths.add(path.relative_to(skill))
-    return paths
+        relative = path.relative_to(skill)
+        (junk if disposable(relative) else paths).add(relative)
+    return paths, junk
 
 
-def preflight(old, new, locations, platform):
+def preflight(old, new, locations, platform, repair=False):
     skill = inside(locations["skill"], Path.is_dir)
-    if skill.exists() and not old:
-        raise ValueError(f"Existing unowned skill directory: {skill}")
+    if skill.exists() and not old and not repair:
+        raise ValueError(f"Existing unowned skill directory: {skill} (rerun install with --repair "
+                         "to adopt files left by an interrupted install)")
     owned = set()
     existing = {}
     seen = set()
@@ -165,13 +190,18 @@ def preflight(old, new, locations, platform):
             if key.startswith("skill/"):
                 relative = path.relative_to(skill)
                 owned.update([relative, *(parent for parent in relative.parents if parent != Path("."))])
-        elif before is not None:
+        elif before is not None and not (repair and key in new and digest(before) == digest(new[key])):
             raise ValueError(f"Existing unowned file: {path}")
+        elif before is not None and key.startswith("skill/"):
+            # --repair: identical bytes to this release, left by an interrupted install.
+            relative = path.relative_to(skill)
+            owned.update([relative, *(parent for parent in relative.parents if parent != Path("."))])
         existing[path] = before
-    extras = skill_tree(skill) - owned
+    managed, junk = skill_tree(skill)
+    extras = managed - owned
     if extras:
         raise ValueError(f"Unowned content in skill directory: {skill / min(extras)}")
-    return existing
+    return existing, sorted((skill / item for item in junk), key=lambda p: -len(p.parts))
 
 
 def place(path, data, expected):
@@ -180,7 +210,7 @@ def place(path, data, expected):
     if data is None:
         path.unlink()
         return
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(mode=default_mode(directory=True), parents=True, exist_ok=True)
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".infra-team-", delete=False) as stream:
@@ -192,6 +222,7 @@ def place(path, data, expected):
             # Windows rename fails if the destination already exists.
             os.rename(temporary, path)
         elif expected is None:
+            os.chmod(temporary, default_mode())
             os.link(temporary, path)
         else:
             os.chmod(temporary, stat.S_IMODE(path.stat().st_mode))
@@ -209,6 +240,17 @@ def prune(skill, paths):
     for parent in sorted(parents, key=lambda path: -len(path.parts)):
         if inside(parent, Path.is_dir).is_dir() and not any(parent.iterdir()):
             parent.rmdir()
+
+
+def discard(junk):
+    for path in junk:
+        if redirected(path):
+            raise ValueError(f"Unmanaged skill entry: {path}")
+        if path.is_dir():
+            if not any(path.iterdir()):
+                path.rmdir()
+        elif path.exists():
+            path.unlink()
 
 
 def apply(changes, skill):
@@ -276,7 +318,8 @@ def run(args, config, locations):
 
     core_only = args.core_only if args.core_only is not None else metadata.get("core_only", False)
     new = inventory(args.platform, core_only) if args.action != "uninstall" else {}
-    existing = preflight(old, new, locations, args.platform)
+    repair = args.action == "install" and args.repair
+    existing, junk = preflight(old, new, locations, args.platform, repair)
     next_data = {destination(key, locations, args.platform): value for key, value in new.items()}
     changes = [(path, before, next_data.get(path)) for path, before in existing.items()
                if before != next_data.get(path)]
@@ -291,7 +334,12 @@ def run(args, config, locations):
     for path, before, after in changes:
         operation = "remove" if after is None else "add" if before is None else "replace"
         print(f"{operation:7} {path}")
+    for path in junk:
+        print(f"{'discard':7} {path}")
     if not args.dry_run:
+        # Host-generated caches are not owned; drop them so stale bytecode and empty
+        # directories never outlive the files they belong to.
+        discard(junk)
         apply(changes, locations["skill"])
     print(f"{args.platform}: {args.action} {'preview' if args.dry_run else 'complete'} "
           f"({len(changes)} changes)")
@@ -304,11 +352,17 @@ def main():
     parser.add_argument("--scope", choices=("user", "project"), default="user")
     parser.add_argument("--root", type=Path, help="Existing home/project root override for an isolated install")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--repair", action="store_true",
+                        help="install: adopt files identical to this release left by an interrupted install")
+    parser.add_argument("--allow-symlinked-config", action="store_true",
+                        help="Follow a linked ~/.claude or ~/.codex that resolves inside the home directory")
     agents = parser.add_mutually_exclusive_group()
     agents.add_argument("--core-only", dest="core_only", action="store_true")
     agents.add_argument("--with-specialists", dest="core_only", action="store_false")
     parser.set_defaults(core_only=None)
     args = parser.parse_args()
+    if args.repair and args.action != "install":
+        parser.error("--repair only applies to install.")
     if args.core_only is not None and args.action not in ("install", "update"):
         parser.error("Agent selection only applies to install and update.")
     try:

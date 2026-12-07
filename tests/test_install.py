@@ -185,3 +185,68 @@ class InstallerTests(unittest.TestCase):
                 install.destination(bad, locations, "claude")
         with self.assertRaisesRegex(ValueError, "Case-insensitive path conflict"):
             install.preflight({}, {"skill/SKILL.md": b"a", "skill/skill.md": b"b"}, locations, "claude")
+
+
+class InstallerRecoveryTests(unittest.TestCase):
+    """Regressions for the cache, interruption, permission and linked-config cases."""
+
+    setUp = InstallerTests.setUp
+    run_install = InstallerTests.run_install
+
+    skill_rel = ".claude/skills/infra-team"
+
+    def test_host_caches_do_not_block_update_or_uninstall(self):
+        self.run_install("install")
+        skill = self.root / self.skill_rel
+        cache = skill / "scripts" / "__pycache__"
+        cache.mkdir()
+        (cache / "policy.cpython-312.pyc").write_bytes(b"bytecode")
+        (skill / ".DS_Store").write_bytes(b"finder")
+        self.run_install("status")
+        self.run_install("update")
+        self.assertFalse(cache.exists())
+        (skill / ".DS_Store").write_bytes(b"finder")
+        self.run_install("uninstall")
+        self.assertFalse(skill.exists())
+
+    def test_repair_adopts_files_from_an_interrupted_install(self):
+        self.run_install("install")
+        (self.root / ".claude" / install.MANIFEST).unlink()
+        failure = self.run_install("install", success=False)
+        self.assertIn("--repair", failure.stderr)
+        self.run_install("install", "claude", "--repair")
+        self.run_install("status")
+        self.run_install("uninstall")
+        self.assertFalse((self.root / self.skill_rel).exists())
+
+    def test_repair_never_adopts_modified_files(self):
+        self.run_install("install")
+        (self.root / ".claude" / install.MANIFEST).unlink()
+        skill_md = self.root / self.skill_rel / "SKILL.md"
+        skill_md.write_bytes(b"local edit")
+        self.run_install("install", "claude", "--repair", success=False)
+        self.assertEqual(skill_md.read_bytes(), b"local edit")
+
+    @unittest.skipIf(os.name == "nt", "POSIX permission bits")
+    def test_new_files_are_readable_by_other_accounts(self):
+        previous = os.umask(0o022)
+        self.addCleanup(os.umask, previous)
+        self.run_install("install")
+        mode = (self.root / self.skill_rel / "SKILL.md").stat().st_mode & 0o777
+        self.assertEqual(mode, 0o644)
+
+    @unittest.skipIf(os.name == "nt", "POSIX symlinked dotfiles")
+    def test_linked_home_config_requires_opt_in(self):
+        dotfiles = self.root / "dotfiles" / "claude"
+        dotfiles.mkdir(parents=True)
+        (self.root / ".claude").symlink_to(dotfiles, target_is_directory=True)
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
+        env["HOME"] = str(self.root)
+        command = [sys.executable, str(ROOT / "scripts" / "install.py"), "install", "--platform", "claude"]
+        refused = subprocess.run(command, capture_output=True, text=True, env=env, check=False)
+        self.assertEqual(refused.returncode, 1, refused.stdout)
+        self.assertEqual(list(dotfiles.iterdir()), [])
+        allowed = subprocess.run([*command, "--allow-symlinked-config"], capture_output=True, text=True,
+                                 env=env, check=False)
+        self.assertEqual(allowed.returncode, 0, allowed.stdout + allowed.stderr)
+        self.assertTrue((dotfiles / "skills" / "infra-team" / "SKILL.md").is_file())
