@@ -105,7 +105,7 @@ Windows와 WSL을 함께 쓸 때는 각각의 환경에서 별도의 설치 경�
 
 실제 모델 실행과 권한은 해당 운영체제를 지원하는 Claude Code 또는 Codex CLI에 따릅니다.
 
-검증은 Windows·macOS·Ubuntu 네이티브 러너와 Debian·Fedora·Red Hat UBI 8/9·Azure Linux 3 컨테이너에서 실행합니다.
+검증은 Windows·macOS·Ubuntu 네이티브 러너와 Debian·Fedora·Red Hat UBI 8/9/10·Azure Linux 3·Amazon Linux 2023·Alpine 컨테이너에서 실행합니다.
 
 컨테이너 검증은 패키지와 설치 수명주기를 확인하며, 각 배포판의 로그인된 모델 실행은 별도 검증 항목입니다.
 

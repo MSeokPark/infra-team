@@ -45,9 +45,20 @@ jobs:
           - distro: Red Hat UBI 9
             image: registry.access.redhat.com/ubi9/python-311:latest
             setup: "true"
+          - distro: Red Hat UBI 10
+            image: registry.access.redhat.com/ubi10/python-312-minimal:latest
+            setup: "true"
+            python: python3.12
           - distro: Azure Linux 3
             image: mcr.microsoft.com/azurelinux/base/core:3.0
             setup: tdnf install -y python3
+          - distro: Amazon Linux 2023
+            image: public.ecr.aws/amazonlinux/amazonlinux:2023
+            setup: dnf install -y python3.11
+            python: python3.11
+          - distro: Alpine 3.22
+            image: alpine:3.22
+            setup: apk add --no-cache python3
     name: package and tests (${{ matrix.distro }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -58,6 +69,7 @@ jobs:
         env:
           BASE_IMAGE: ${{ matrix.image }}
           PYTHON_SETUP: ${{ matrix.setup }}
+          PYTHON_EXE: ${{ matrix.python || 'python3' }}
         run: |
           context="$(mktemp -d)"
           docker build --build-arg "BASE_IMAGE=$BASE_IMAGE"             --build-arg "PYTHON_SETUP=$PYTHON_SETUP" -t infra-team-ci -f - "$context" <<'DOCKERFILE'
@@ -67,8 +79,8 @@ jobs:
           ARG PYTHON_SETUP
           RUN /bin/sh -ec "$PYTHON_SETUP"
           DOCKERFILE
-          docker run --rm --network none --read-only --tmpfs /tmp             --env PYTHONDONTWRITEBYTECODE=1 --env PYTHONUTF8=1             --volume "$GITHUB_WORKSPACE:/src:ro" --workdir /src --entrypoint /bin/sh             infra-team-ci -ec '
-              python3 --version
-              python3 scripts/validate.py --package
-              python3 -m unittest discover -s tests -v
+          docker run --rm --network none --read-only --tmpfs /tmp             --env PYTHONDONTWRITEBYTECODE=1 --env PYTHONUTF8=1 --env PYTHON_EXE             --volume "$GITHUB_WORKSPACE:/src:ro" --workdir /src --entrypoint /bin/sh             infra-team-ci -ec '
+              "$PYTHON_EXE" --version
+              "$PYTHON_EXE" scripts/validate.py --package
+              "$PYTHON_EXE" -m unittest discover -s tests -v
             '
