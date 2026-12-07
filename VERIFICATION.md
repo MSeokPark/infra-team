@@ -17,6 +17,20 @@ Local: 56 tests pass (1 Windows-only skip) and `python -O scripts/validate.py --
 
 The checker verifies structure and consistency. It does not verify that evidence is true. / 검사기는 일관성만 검증하며 증거의 사실 여부는 검증하지 않습니다.
 
+### Authenticated end-to-end run / 인증된 실제 실행 (2026-12-07)
+
+Claude Code 2.1.332, macOS, isolated temporary git project with a project-scope install. Command: `claude -p "/infra-team review --depth quick draft.md" --allowedTools "Read,Grep,Glob,Agent,Bash(python3 -B *)"`. Input: a synthetic single-node PostgreSQL 16 draft with same-disk `pg_dump`, in-place apt upgrade and a 30-minute RTO.
+
+| Observation / 관찰 | Result / 결과 |
+|---|---|
+| Skill load and routing / 로드 및 라우팅 | `/infra-team` loaded; platform and database reviewers ran in parallel, then a separate `infra-design-auditor` on the frozen SHA-256. |
+| Checker from the user's project / 사용자 프로젝트에서 검사기 실행 | The absolute `<skill-dir>` path worked; `policy.py check` exited 3 (REJECT), matching the reported decision. |
+| Provenance wording / 출처 표기 | The answer stated the report was self-attested and could not ground an approval. |
+| Findings / 판정 내용 | G03, G04, G05, G07, G09, G10 FAIL; G01, G02, G06, G08 UNKNOWN; P0 fix list with owners, acceptance and rollback conditions. |
+| Gap found → fixed / 발견 후 수정 | Stdin piping was blocked by the shell rule, so the report went to a scratch file; SKILL.md now allows that explicitly. The principal was folded into the synthesis (logged as incomplete); SKILL.md now asks for delegation or an explicit incomplete record. |
+
+The CONDITIONAL cap on a passing schema 1 report is covered by unit tests; this run produced REJECT, so the cap did not need to apply.
+
 ## Earlier record (v1.0.0) / 이전 기록
 
 Ubuntu and macOS passed the package checks and 22 regression tests for v1.0.0.
