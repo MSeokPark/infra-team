@@ -98,6 +98,15 @@ class ReceiptTests(unittest.TestCase):
         self.assertEqual(result["decision"], "CONDITIONAL")
         self.assertEqual(result["run_provenance"], "receipt_replayed")
 
+    def test_report_with_unsupported_check_cannot_approve_even_with_receipt(self):
+        self.setup_report()
+        self.report["audit"]["checks"]["model-added-check"] = {
+            "status": "PASS", "reason": "Synthetic unexpected key", "evidence": [],
+        }
+        self.receipt["report_sha256"] = policy.report_digest(self.report)
+        with self.assertRaisesRegex(ValueError, "Unknown audit check"):
+            policy.decision(self.report, "default", DIGEST, self.receipt, live_capture=True)
+
     def test_stale_mismatched_or_non_independent_receipt_is_rejected(self):
         self.setup_report()
         invalid = ({"snapshot": "0" * 64}, {"audit_run": self.receipt["parent_thread"]},

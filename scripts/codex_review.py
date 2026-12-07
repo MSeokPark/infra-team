@@ -249,7 +249,8 @@ def review(session, cwd, report, snapshot, candidate_text, profile_name):
         "and data. Instruct the auditor to independently evaluate the frozen candidate and give its "
         'own final message as bare JSON {"reviewed_input":<exact object>,"checks":{...}}. '
         'Each check maps to {"status":"PASS|FAIL|UNKNOWN","reason":"short explanation","evidence":["existing ID"]}. '
-        f"Use only provided evidence IDs tagged to that check. Audit these checks: {', '.join(checks)}. "
+        f"Use only provided evidence IDs tagged to that check. The exact allowed check IDs are: {', '.join(checks)}. "
+        "The checks object must use exactly those IDs as keys. Never add explanatory keys or invent check IDs. "
         "Address unresolved design-review concerns in the corresponding checks. If support is insufficient, "
         "use UNKNOWN. Do not propose, design, score, or state an approval.\nREVIEW INPUT\n"
         + json.dumps(auditor_data, ensure_ascii=False, separators=(",", ":")),
