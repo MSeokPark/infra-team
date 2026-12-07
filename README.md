@@ -46,6 +46,42 @@ Select `infra-team` in the skill picker or use `$infra-team validate --depth dee
 
 Agent prompts and filesystem controls have different enforcement scopes. Review supplied artifacts locally. The workflow does not grant access to infrastructure or authorize an implementation. The Python checker reads its inputs and prints output to stdout.
 
+## Install ECC and hand off a design
+
+If ECC is already installed, skip registration for that platform.
+
+**Claude Code** · run these commands inside Claude Code.
+
+```text
+/plugin marketplace add https://github.com/affaan-m/ECC
+/plugin install ecc@ecc
+```
+
+Open a new session and invoke `/ecc:dev-team`. A manually registered copy may appear as `/dev-team`.
+
+**Codex** · use the terminal commands below.
+
+```bash
+codex plugin marketplace add affaan-m/ECC
+codex plugin add ecc@ecc
+codex plugin list --json
+```
+
+Open a new Codex session, type `$` or run `/skills`, and select ECC's `dev-team`. Use one ECC installation method per platform. See the [ECC installation guide](https://github.com/affaan-m/ECC#claude-code-details) and [ECC Codex plugin documentation](https://github.com/affaan-m/ECC/blob/main/.codex-plugin/README.md).
+
+Run `dev-team` to define requirements and acceptance criteria. Bring those results into the dedicated Infra Team review session. Once the design is approved, hand the ADR, verification criteria, and rollback triggers to the implementation team. The dedicated Codex command above disables plugins. Launch ECC separately in a session where its plugin is enabled.
+
+## Register another standalone skill
+
+Copy the entire folder containing `SKILL.md` and its supporting files. Use the publisher's marketplace instructions when the skill is packaged as a plugin.
+
+| Platform | User scope | Project scope | Invoke |
+|---|---|---|---|
+| Claude Code | `~/.claude/skills/<skill>/SKILL.md` | `.claude/skills/<skill>/SKILL.md` | `/<skill>` |
+| Codex | `~/.agents/skills/<skill>/SKILL.md` | `.agents/skills/<skill>/SKILL.md` | `/skills` or the `$` picker |
+
+Use this repository's installer for Infra Team so the required native agents are registered alongside the skill.
+
 ## Modes and outputs
 
 | Mode | Output |

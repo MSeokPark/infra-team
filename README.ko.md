@@ -2,31 +2,79 @@
 
 [English](README.md) · [검증 기록](VERIFICATION.md)
 
-Claude Code와 Codex에서 인프라 기획, 설계 검토, 이행 준비를 수행하는 읽기 전용 팀입니다. ECC [`/dev-team`](https://github.com/affaan-m/ECC/tree/main/skills/dev-team)의 공통 브리핑, 역할별 결과, 종합 의견 구성을 참고했습니다. 동결 후보에 대해 독립 감사를 실행하고 기계적 검증으로 승인 조건을 확인합니다.
+[Infra Team 설치](#infra-team-설치-및-등록) · [ECC 등록](#ecc-설치와-infra-team-연계) · [다른 스킬 등록](#다른-skillmd-스킬-등록)
 
-## GitHub에서 설치 및 등록
+Claude Code와 Codex에서 인프라 기획, 설계 검토, 이행 준비를 수행하는 읽기 전용 팀입니다.
 
-macOS·Linux·WSL에서 Python 3.11 이상과 최신 Claude Code 또는 Codex CLI가 필요합니다. Python 패키지의 추가 설치는 필요하지 않습니다. 아래 명령으로 저장소를 복제하거나 [릴리스 ZIP](https://github.com/MSeokPark/infra-team/releases)을 내려받아 설치합니다.
+ECC [`/dev-team`](https://github.com/affaan-m/ECC/tree/main/skills/dev-team)의 공통 브리핑, 역할별 결과, 종합 의견 구성을 참고했습니다.
+
+동결 후보에 대해 독립 감사를 실행하고 기계적 검증으로 승인 조건을 확인합니다.
+
+## Infra Team 설치 및 등록
+
+macOS·Linux·WSL에서 Python 3.11 이상과 최신 Claude Code 또는 Codex CLI가 필요합니다.
+
+Python 패키지의 추가 설치는 필요하지 않습니다.
+
+아래 명령으로 저장소를 복제하거나 [릴리스 ZIP](https://github.com/MSeokPark/infra-team/releases)을 내려받아 설치합니다.
 
 ```bash
 git clone https://github.com/MSeokPark/infra-team.git infra-team
 cd infra-team
 python3 scripts/validate.py --package
-python3 scripts/install.py install --platform claude --dry-run
-python3 scripts/install.py install --platform claude
-python3 scripts/install.py install --platform codex
 ```
 
-기본 설치 범위는 사용자 계정이며 핵심 6개와 선택 전문가 6개를 등록합니다. `--core-only`로 핵심만 설치할 수 있습니다. 단, 선택한 프로필이나 작업에 필요한 전문가가 없으면 해당 검토는 미완료입니다. 한 저장소에만 등록하려면 `--scope project --root /path/to/target-repository`를 붙입니다. 설치와 업데이트 후 새 세션에서 확인합니다.
+Claude Code와 Codex 중 사용하는 플랫폼의 명령을 실행합니다.
+
+**Claude Code**
+
+```bash
+python3 scripts/install.py install --platform claude --dry-run
+python3 scripts/install.py install --platform claude
+python3 scripts/install.py status --platform claude
+```
+
+**Codex**
+
+```bash
+python3 scripts/install.py install --platform codex --dry-run
+python3 scripts/install.py install --platform codex
+python3 scripts/install.py status --platform codex
+```
+
+기본 설치 범위는 사용자 계정이며 핵심 6개와 선택 전문가 6개를 등록합니다.
+
+`--core-only`로 핵심만 설치할 수 있습니다.
+
+단, 선택한 프로필이나 작업에 필요한 전문가가 없으면 해당 검토는 미완료입니다.
+
+한 저장소에만 등록하려면 대상 저장소의 경로를 지정합니다.
+
+```bash
+python3 scripts/install.py install --platform claude --scope project --root /path/to/target-repository
+python3 scripts/install.py install --platform codex --scope project --root /path/to/target-repository
+```
+
+설치와 업데이트 후 새 세션에서 확인합니다.
 
 | 플랫폼 | 사용자 스킬 | 사용자 에이전트 | 프로젝트 등록 |
 |---|---|---|---|
 | Claude Code | `~/.claude/skills/infra-team/SKILL.md` | `~/.claude/agents/infra-*.md` | `.claude/skills/infra-team/`, `.claude/agents/` |
 | Codex | `~/.agents/skills/infra-team/SKILL.md` | `~/.codex/agents/infra-*.toml` | `.agents/skills/infra-team/`, `.codex/agents/` |
 
-사용자 범위의 설정 위치는 `CLAUDE_CONFIG_DIR`와 `CODEX_HOME`을 따릅니다. `--root`를 주면 격리된 루트 밑의 표준 경로를 사용합니다. Codex 사용자 스킬은 표준 `~/.agents/skills/`에 둡니다. 프로젝트 설정과 중복 정의를 확인한 뒤 신뢰할 수 있는 저장소에서 프로젝트 에이전트를 로드하세요. 한 프로젝트에서는 한 설치 범위를 사용하면 중복 선택을 피할 수 있습니다. [Claude 스킬](https://code.claude.com/docs/en/skills) · [Claude 서브에이전트](https://code.claude.com/docs/en/sub-agents) · [Codex 스킬](https://learn.chatgpt.com/docs/build-skills) · [Codex 서브에이전트](https://learn.chatgpt.com/docs/agent-configuration/subagents)
+사용자 범위의 설정 위치는 `CLAUDE_CONFIG_DIR`와 `CODEX_HOME`을 따릅니다.
 
-## 사용
+`--root`를 주면 격리된 루트 밑의 표준 경로를 사용합니다.
+
+Codex 사용자 스킬은 표준 `~/.agents/skills/`에 둡니다.
+
+프로젝트 설정과 중복 정의를 확인한 뒤 신뢰할 수 있는 저장소에서 프로젝트 에이전트를 로드하세요.
+
+한 프로젝트에서는 한 설치 범위를 사용하면 중복 선택을 피할 수 있습니다.
+
+[Claude 스킬](https://code.claude.com/docs/en/skills) · [Claude 서브에이전트](https://code.claude.com/docs/en/sub-agents) · [Codex 스킬](https://learn.chatgpt.com/docs/build-skills) · [Codex 서브에이전트](https://learn.chatgpt.com/docs/agent-configuration/subagents)
+
+## Infra Team 실행
 
 **Claude Code**에서 대상 디렉터리로 이동한 뒤 전용 세션을 엽니다.
 
@@ -34,7 +82,13 @@ python3 scripts/install.py install --platform codex
 claude --permission-mode plan --strict-mcp-config --tools 'Agent,Read,Grep,Glob'
 ```
 
-세션에 `/infra-team migration --depth standard --profile kubernetes docs/migration.md의 이행 계획을 검토해줘`를 입력합니다. 네이티브 에이전트는 Read·Grep·Glob만 사용합니다. 위 실행 방식은 셸을 열지 않으므로, 동결 후보와 JSON 보고서를 받아 별도 터미널에서 Python 검증기를 실행합니다. 실행 전에는 확인된 실패가 있으면 REJECT, 그 외 잠정 판단은 CONDITIONAL입니다.
+세션에 `/infra-team migration --depth standard --profile kubernetes docs/migration.md의 이행 계획을 검토해줘`를 입력합니다.
+
+네이티브 에이전트는 Read·Grep·Glob만 사용합니다.
+
+위 실행 방식은 셸을 열지 않으므로, 동결 후보와 JSON 보고서를 받아 별도 터미널에서 Python 검증기를 실행합니다.
+
+실행 전에는 확인된 실패가 있으면 REJECT, 그 외 잠정 판단은 CONDITIONAL입니다.
 
 **Codex**에서는 상위 세션부터 읽기 전용으로 켭니다.
 
@@ -42,7 +96,85 @@ claude --permission-mode plan --strict-mcp-config --tools 'Agent,Read,Grep,Glob'
 codex --sandbox read-only --ask-for-approval never --disable apps --disable plugins
 ```
 
-스킬 선택 메뉴에서 `infra-team`을 고르거나 `$infra-team validate --depth deep --profile air-gapped docs/의 설계와 구현이 일치하는지 검토해줘`를 입력합니다. 권한 선택 UI가 있다면 위임 전에 읽기 전용을 선택합니다. Codex 에이전트는 상위 세션의 권한 및 MCP를 상속합니다. 쓰기 가능한 MCP나 훅을 제외한 전용 환경이나 조직에서 승인한 읽기 전용 설정에서 실행합니다. [Codex 권한 문서](https://learn.chatgpt.com/docs/agent-approvals-security)
+스킬 선택 메뉴에서 `infra-team`을 고르거나 `$infra-team validate --depth deep --profile air-gapped docs/의 설계와 구현이 일치하는지 검토해줘`를 입력합니다.
+
+권한 선택 UI가 있다면 위임 전에 읽기 전용을 선택합니다.
+
+Codex 에이전트는 상위 세션의 권한 및 MCP를 상속합니다.
+
+쓰기 가능한 MCP나 훅을 제외한 전용 환경이나 조직에서 승인한 읽기 전용 설정에서 실행합니다.
+
+[Codex 권한 문서](https://learn.chatgpt.com/docs/agent-approvals-security)
+
+## ECC 설치와 Infra Team 연계
+
+ECC가 이미 설치되어 있으면 해당 플랫폼의 등록 단계를 건너뜁니다.
+
+### Claude Code에서 ECC 등록
+
+Claude Code 세션 안에서 다음 두 명령을 순서대로 입력합니다.
+
+```text
+/plugin marketplace add https://github.com/affaan-m/ECC
+/plugin install ecc@ecc
+```
+
+새 세션에서 `/ecc:dev-team`을 입력합니다.
+
+직접 복사해 등록한 ECC 스킬은 설치 방식에 따라 `/dev-team`으로 표시될 수 있습니다.
+
+### Codex에서 ECC 등록
+
+터미널에서 다음 명령을 실행합니다.
+
+```bash
+codex plugin marketplace add affaan-m/ECC
+codex plugin add ecc@ecc
+codex plugin list --json
+```
+
+목록에서 `ecc@ecc`를 확인합니다.
+
+새 Codex 세션에서 `/skills` 또는 `$` 메뉴를 열고 ECC의 `dev-team`을 선택합니다.
+
+같은 플랫폼에 ECC를 설치할 때는 한 가지 등록 방식만 사용합니다.
+
+[ECC 공식 설치 안내](https://github.com/affaan-m/ECC#claude-code-details) · [ECC Codex 플러그인 안내](https://github.com/affaan-m/ECC/blob/main/.codex-plugin/README.md) · [Claude Code 플러그인 스킬 명명법](https://code.claude.com/docs/en/skills)
+
+### 함께 쓰는 순서
+
+1. ECC `dev-team`에서 범위, 요구사항과 수용 기준을 정리합니다.
+2. 그 결과를 읽기 전용 Infra Team 세션에 붙여 넣고 Claude Code에서는 `/infra-team`, Codex에서는 `$infra-team`을 호출합니다.
+3. Infra Team이 `APPROVE`를 반환하면 ADR, 검증 조건과 롤백 기준을 ECC 구현 계획에 전달합니다.
+
+위에서 제시한 Codex의 읽기 전용 실행 명령에는 `--disable plugins`가 있으므로, ECC는 플러그인이 활성화된 별도 세션에서 호출합니다.
+
+## 다른 SKILL.md 스킬 등록
+
+스킬 제공자가 플러그인 설치를 안내하면 해당 마켓플레이스 명령을 사용합니다.
+
+독립 스킬이라면 `SKILL.md`와 `references/` 같은 동봉 파일이 포함된 스킬 디렉터리 전체를 다음 위치에 둡니다.
+
+| 플랫폼 | 사용자 전체 | 프로젝트 한 곳 | 호출 |
+|---|---|---|---|
+| Claude Code | `~/.claude/skills/<skill>/SKILL.md` | `.claude/skills/<skill>/SKILL.md` | `/<skill>` |
+| Codex | `~/.agents/skills/<skill>/SKILL.md` | `.agents/skills/<skill>/SKILL.md` | `/skills` 또는 `$` 메뉴 |
+
+예를 들어 `my-skill/SKILL.md`가 들어 있는 폴더를 사용자 범위에 복사하려면, 한 플랫폼을 선택해 다음 예시를 실행합니다.
+
+```bash
+# Claude Code
+mkdir -p ~/.claude/skills
+test ! -e ~/.claude/skills/my-skill && test ! -L ~/.claude/skills/my-skill && cp -R /path/to/my-skill ~/.claude/skills/
+
+# Codex
+mkdir -p ~/.agents/skills
+test ! -e ~/.agents/skills/my-skill && test ! -L ~/.agents/skills/my-skill && cp -R /path/to/my-skill ~/.agents/skills/
+```
+
+새 세션에서 스킬이 표시되는지 확인합니다.
+
+Infra Team은 스킬과 네이티브 에이전트가 함께 필요하므로 이 저장소의 설치 스크립트를 사용합니다.
 
 ## 모드, 역할 및 산출물
 
@@ -56,18 +188,38 @@ codex --sandbox read-only --ask-for-approval never --disable apps --disable plug
 | `incident` | 장애 타임라인과 복구 검증 |
 | `validate` | 설계와 구현 간 차이, 남은 시험 항목 |
 
-주관 설계, 플랫폼, 네트워크, 보안, 신뢰성, 독립 감사가 핵심 6개 역할입니다. GPU, DB, 스토리지, 클라우드, 암호화, 비용 전문가는 필요할 때만 동원합니다. `quick`은 모드별 최소 구성, `standard`는 기본 구성, `deep`은 핵심 전체입니다. 모든 깊이에서 독립 감사 누락은 승인을 차단합니다.
+주관 설계, 플랫폼, 네트워크, 보안, 신뢰성, 독립 감사가 핵심 6개 역할입니다.
 
-프로필은 [일반](skills/infra-team/profiles/default.json), [폐쇄망](skills/infra-team/profiles/air-gapped.json), [금융권](skills/infra-team/profiles/financial.json), [Kubernetes](skills/infra-team/profiles/kubernetes.json), [AI 인프라](skills/infra-team/profiles/ai-infrastructure.json)입니다. 금융권 프로필은 이전 설계의 고객 정책 예시이며 해당 요구가 적용되는 환경에서 사용합니다.
+GPU, DB, 스토리지, 클라우드, 암호화, 비용 전문가는 필요할 때만 동원합니다.
+
+`quick`은 모드별 최소 구성, `standard`는 기본 구성, `deep`은 핵심 전체입니다.
+
+모든 깊이에서 독립 감사 누락은 승인을 차단합니다.
+
+프로필은 [일반](skills/infra-team/profiles/default.json), [폐쇄망](skills/infra-team/profiles/air-gapped.json), [금융권](skills/infra-team/profiles/financial.json), [Kubernetes](skills/infra-team/profiles/kubernetes.json), [AI 인프라](skills/infra-team/profiles/ai-infrastructure.json)입니다.
+
+금융권 프로필은 이전 설계의 고객 정책 예시이며 해당 요구가 적용되는 환경에서 사용합니다.
 
 ```bash
 python3 scripts/validate.py route migration --depth standard --profile kubernetes --specialist database
 python3 scripts/validate.py check report.json --profile kubernetes --candidate candidate.md
 ```
 
-종료 코드는 0 APPROVE, 2 CONDITIONAL, 3 REJECT, 1 입력 또는 판단 불일치입니다. 강제 조건 FAIL 한 건이면 100점이어도 반려합니다. 필수 UNKNOWN, 검토·감사 누락, 후보 해시 미검증은 승인을 차단합니다. 검증기는 보고서 일관성과 후보 파일 해시를 확인합니다. 출처 진위, 실험 적합성, 감사 실행 주체는 원자료로 확인합니다. [승인 조건](skills/infra-team/references/decision-gates.md) · [근거 정책](skills/infra-team/references/evidence-policy.md) · [보고서 계약](skills/infra-team/references/report-format.md) · [템플릿](skills/infra-team/templates/)
+종료 코드는 0 APPROVE, 2 CONDITIONAL, 3 REJECT, 1 입력 또는 판단 불일치입니다.
 
-[예시 보고서](examples/decision.json)와 [예시 후보](examples/candidate.md)로 검증을 실행할 수 있습니다. 기대 결과는 CONDITIONAL입니다.
+강제 조건 FAIL 한 건이면 100점이어도 반려합니다.
+
+필수 UNKNOWN, 검토·감사 누락, 후보 해시 미검증은 승인을 차단합니다.
+
+검증기는 보고서 일관성과 후보 파일 해시를 확인합니다.
+
+출처 진위, 실험 적합성, 감사 실행 주체는 원자료로 확인합니다.
+
+[승인 조건](skills/infra-team/references/decision-gates.md) · [근거 정책](skills/infra-team/references/evidence-policy.md) · [보고서 계약](skills/infra-team/references/report-format.md) · [템플릿](skills/infra-team/templates/)
+
+[예시 보고서](examples/decision.json)와 [예시 후보](examples/candidate.md)로 검증을 실행할 수 있습니다.
+
+기대 결과는 CONDITIONAL입니다.
 
 ```bash
 python3 scripts/validate.py check examples/decision.json --profile default --candidate examples/candidate.md
@@ -75,7 +227,9 @@ python3 scripts/validate.py check examples/decision.json --profile default --can
 
 ## 업데이트와 제거
 
-설치에 사용한 플랫폼, 범위, 루트를 그대로 지정합니다. 업데이트할 릴리스의 파일을 먼저 확보합니다.
+설치에 사용한 플랫폼, 범위, 루트를 그대로 지정합니다.
+
+업데이트할 릴리스의 파일을 먼저 확보합니다.
 
 ```bash
 python3 scripts/install.py status --platform codex
@@ -85,11 +239,21 @@ python3 scripts/install.py uninstall --platform codex --dry-run
 python3 scripts/install.py uninstall --platform codex
 ```
 
-설치 목록과 체크섬으로 관리 파일을 확인합니다. 기존 ECC와 사용자 설정은 수정하지 않습니다. 대상 경로에 기존 설치, 심볼릭 링크, 수정 파일, 관리 디렉터리 내 추가 파일이 발견되면 작업을 중단합니다. 충돌 시 로컬 작업을 먼저 보존하고 원본 릴리스와 대조하세요. 작업 중 쓰기 오류는 롤백하며, 프로세스 강제 종료 후에는 영향 경로를 확인하고 원본 패키지나 백업에서 복구한 뒤 재시도하세요.
+설치 목록과 체크섬으로 관리 파일을 확인합니다.
+
+기존 ECC와 사용자 설정은 수정하지 않습니다.
+
+대상 경로에 기존 설치, 심볼릭 링크, 수정 파일, 관리 디렉터리 내 추가 파일이 발견되면 작업을 중단합니다.
+
+충돌 시 로컬 작업을 먼저 보존하고 원본 릴리스와 대조하세요.
+
+작업 중 쓰기 오류는 롤백하며, 프로세스 강제 종료 후에는 영향 경로를 확인하고 원본 패키지나 백업에서 복구한 뒤 재시도하세요.
 
 ## GitHub 등록과 검증
 
-GitHub Actions에서 Ubuntu와 macOS 검증을 실행합니다. 릴리스할 때는 Git 태그, 배포 ZIP 이름, `VERSION`을 같은 버전으로 맞춥니다.
+GitHub Actions에서 Ubuntu와 macOS 검증을 실행합니다.
+
+릴리스할 때는 Git 태그, 배포 ZIP 이름, `VERSION`을 같은 버전으로 맞춥니다.
 
 ```bash
 python3 scripts/render_adapters.py --check

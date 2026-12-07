@@ -4,6 +4,12 @@
 
 ## Executed / 실행 완료
 
+Ubuntu and macOS passed the package checks and 22 regression tests for v1.0.0.
+
+v1.0.0은 Ubuntu와 macOS의 GitHub Actions에서 패키지 검사와 회귀 테스트 22개를 통과했습니다.
+
+[GitHub Actions run / 실행 기록](https://github.com/MSeokPark/infra-team/actions/runs/47727936929)
+
 | Check / 항목 | Outcome / 결과 |
 |---|---|
 | Package / 패키지 구조 | The shared skill, relative references, TOML, both adapter sets, 5 profiles, 7 modes and 13 profile checks passed validation. / 공통 스킬, 상대 참조, TOML, 어댑터, 프로필, 모드 및 프로필 조건 검사 통과. |
@@ -17,7 +23,7 @@
 ## Open verification / 미검증
 
 - Authenticated model turns and live native subagent dispatch, parallel execution, and OS/tool enforcement inside those child turns were unverified on both platforms. This host rejected the nested Codex macOS sandbox probe. / 양쪽 플랫폼의 인증된 모델 턴, 실제 네이티브 위임 및 병렬 실행, 자식 턴의 도구·OS 권한 집행은 미검증. 현재 호스트에서 Codex의 중첩 macOS 샌드박스가 실행되지 않음.
-- GitHub Actions is configured for Linux and macOS. GitHub-hosted execution and Linux/WSL behavior remain unverified. / GitHub Actions 구성은 포함되어 있으며, GitHub 러너에서의 실행과 Linux·WSL 동작은 미검증.
+- Local WSL installation and live ECC-to-Infra Team handoff remain unverified. / 로컬 WSL 설치와 실제 ECC에서 Infra Team으로 전달하는 과정은 미검증.
 - Applicability of the included profiles to a particular customer's environments requires customer evidence. The validator cannot establish source authenticity or prove who performed a review. / 고객별 프로필 적용은 별도 근거가 필요하며 검증기는 출처의 진위나 실행 주체를 증명하지 못함.
 
-The tests used temporary configuration directories and synthetic data. Existing user configuration, ECC installation, GitHub repositories and operational environments were outside the changes. / 테스트는 임시 설정 경로와 합성 데이터를 사용했으며 실제 사용자 설정, ECC 및 GitHub 저장소, 운영 환경에는 변경이 없었습니다.
+The tests used temporary configuration directories and synthetic data. Local tests left the existing user configuration, ECC installation, and operational environments untouched. / 테스트는 임시 설정 경로와 합성 데이터를 사용했으며 실제 사용자 설정, ECC 및 운영 환경에는 변경이 없었습니다.
