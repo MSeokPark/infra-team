@@ -9,7 +9,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "skills" / "infra-team" / "references" / "roles.json"
 CLAUDE_TOOLS = "Read, Grep, Glob"
-CODEX_FEATURES = ("apps", "plugins", "memories", "request_permissions_tool")
+# shell_tool stays enabled: native roles read scoped files through it, and the parent
+# read-only sandbox blocks writes. hooks would run user-configured commands, so it is off.
+# The evidence-only app-server review (codex_review.py) additionally disables shell_tool.
+CODEX_FEATURES = ("apps", "plugins", "hooks", "memories", "request_permissions_tool")
 SAFETY = (
     "Perform read-only analysis of supplied artifacts and scoped repository files. "
     "Do not write files, run commands that change state, contact infrastructure, use credentials, "

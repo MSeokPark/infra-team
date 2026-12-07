@@ -242,17 +242,26 @@ def review(session, cwd, report, snapshot, candidate_text, profile_name):
         policy.require(policy.unique_strings(findings) and 0 < len(findings) <= 3,
                        "Native designer did not return findings")
         design_findings[role] = findings
-    auditor_data = {**data, "design_findings": design_findings}
+    # Hide author classifications so the auditor rules on each item without anchoring on them.
+    blind_evidence = {eid: {key: value for key, value in item.items() if key != "class"}
+                      for eid, item in data["evidence"].items()}
+    auditor_data = {**data, "evidence": blind_evidence, "design_findings": design_findings}
+    rubric = ", ".join(f"{key} (0-{limit})" for key, limit in policy.RUBRIC.items())
     audit_turn, audit_reviews = session.phase(
         parent,
         boundary + f"Use exactly one native role: {policy.AUDITOR}. Send only this message's instructions "
         "and data. Instruct the auditor to independently evaluate the frozen candidate and give its "
-        'own final message as bare JSON {"reviewed_input":<exact object>,"checks":{...}}. '
+        'own final message as bare JSON {"reviewed_input":<exact object>,"checks":{...},'
+        '"evidence_classes":{...},"score":{...}}. '
         'Each check maps to {"status":"PASS|FAIL|UNKNOWN","reason":"short explanation","evidence":["existing ID"]}. '
         f"Use only provided evidence IDs tagged to that check. The exact allowed check IDs are: {', '.join(checks)}. "
         "The checks object must use exactly those IDs as keys. Never add explanatory keys or invent check IDs. "
         "Address unresolved design-review concerns in the corresponding checks. If support is insufficient, "
-        "use UNKNOWN. Do not propose, design, score, or state an approval.\nREVIEW INPUT\n"
+        "use UNKNOWN. evidence_classes maps every evidence ID to VERIFIED, DOCUMENTED, INFERRED, UNKNOWN or "
+        "CONTRADICTED from its source_type, locator and observation. score has exactly these rubric keys: "
+        f"{rubric}; each maps to {{\"points\":int,\"reason\":\"short\",\"evidence\":[\"existing ID\"]}} and "
+        "positive points need evidence you classified VERIFIED or DOCUMENTED. "
+        "Do not propose, design, or state an approval.\nREVIEW INPUT\n"
         + json.dumps(auditor_data, ensure_ascii=False, separators=(",", ":")),
         [policy.AUDITOR],
     )
@@ -262,7 +271,8 @@ def review(session, cwd, report, snapshot, candidate_text, profile_name):
                   design_findings=design_findings,
                   design_runs={role: entry["run_id"] for role, entry in reviews.items()},
                   audit={"role": policy.AUDITOR, "run_id": auditor["run_id"],
-                         "snapshot": body["reviewed_input"]["snapshot"], "checks": body.get("checks")})
+                         "snapshot": body["reviewed_input"]["snapshot"], "checks": body.get("checks"),
+                         "evidence_classes": body.get("evidence_classes"), "score": body.get("score")})
     receipt = {"source": "codex-app-server", "snapshot": snapshot, "parent_thread": parent,
                "report_sha256": policy.report_digest(result),
                "design_turn": design_turn, "audit_turn": audit_turn,

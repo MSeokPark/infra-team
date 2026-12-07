@@ -66,6 +66,10 @@ class ReceiptTests(unittest.TestCase):
         self.report["schema_version"] = 2
         self.report["score"] = {key: {"points": limit, "reason": "Synthetic evidence", "evidence": ["E01"]}
                                 for key, limit in policy.RUBRIC.items()}
+        # The auditor confirms every class and owns the score that the threshold uses.
+        self.report["audit"]["evidence_classes"] = {eid: item["class"]
+                                                    for eid, item in self.report["evidence"].items()}
+        self.report["audit"]["score"] = self.report["score"]
         ids = [f"00000000-0000-4000-8000-{i:012}" for i in range(1, 10)]
         self.report["design_runs"] = dict(zip(self.report["design_runs"], ids[4:]))
         self.report["audit"]["run_id"] = ids[3]
@@ -146,13 +150,112 @@ class ReceiptTests(unittest.TestCase):
         self.setup_report()
         self.report["evidence"]["E01"].update({"class": "INFERRED", "source_type": "analysis"})
         self.receipt["report_sha256"] = policy.report_digest(self.report)
-        with self.assertRaisesRegex(ValueError, "applicable evidence"):
-            policy.decision(self.report, "default", DIGEST, self.receipt)
+        outcome = policy.decision(self.report, "default", DIGEST, self.receipt, live_capture=True)
+        self.assertTrue(any(b.startswith("Auditor score invalid") for b in outcome["blockers"]))
+        self.assertIsNone(outcome["score"])
+        self.assertNotEqual(outcome["decision"], "APPROVE")
 
     def test_receipted_audit_without_score_cannot_approve(self):
         self.setup_report()
-        self.report["score"] = None
+        self.report["audit"]["score"] = None
         self.receipt["report_sha256"] = policy.report_digest(self.report)
         outcome = policy.decision(self.report, "default", DIGEST, self.receipt, live_capture=True)
         self.assertIn("Evidence-backed score incomplete", outcome["blockers"])
         self.assertEqual(outcome["decision"], "CONDITIONAL")
+
+
+class AuditorClassificationTests(unittest.TestCase):
+    """The auditor, not the author, fixes the final evidence class and the approval score."""
+
+    setup_report = ReceiptTests.setup_report
+
+    def decide(self):
+        self.receipt["report_sha256"] = policy.report_digest(self.report)
+        return policy.decision(self.report, "default", DIGEST, self.receipt, live_capture=True)
+
+    def g03_evidence(self):
+        return next(eid for eid, item in self.report["evidence"].items() if item["checks"] == ["G03"])
+
+    def test_auditor_downgrade_blocks_a_verified_only_gate(self):
+        self.setup_report()
+        self.report["audit"]["evidence_classes"][self.g03_evidence()] = "INFERRED"
+        result = self.decide()
+        self.assertEqual(result["checks"]["G03"], "UNKNOWN")
+        self.assertEqual(result["decision"], "CONDITIONAL")
+        self.assertEqual(result["class_attestation"], "auditor")
+
+    def test_auditor_cannot_raise_an_author_class(self):
+        self.setup_report()
+        eid = self.g03_evidence()
+        self.report["evidence"][eid].update({"class": "INFERRED", "source_type": "analysis"})
+        self.report["evidence"][eid].pop("outcome", None)
+        self.report["audit"]["evidence_classes"][eid] = "VERIFIED"
+        result = self.decide()
+        self.assertEqual(result["checks"]["G03"], "UNKNOWN")
+        self.assertNotEqual(result["decision"], "APPROVE")
+
+    def test_unclassified_evidence_counts_as_unknown(self):
+        self.setup_report()
+        del self.report["audit"]["evidence_classes"][self.g03_evidence()]
+        self.assertEqual(self.decide()["checks"]["G03"], "UNKNOWN")
+
+    def test_auditor_contradiction_rejects(self):
+        self.setup_report()
+        self.report["audit"]["evidence_classes"]["E02"] = "CONTRADICTED"
+        result = self.decide()
+        self.assertEqual(result["checks"]["G02"], "FAIL")
+        self.assertEqual(result["decision"], "REJECT")
+
+    def test_missing_classification_blocks_approval(self):
+        self.setup_report()
+        del self.report["audit"]["evidence_classes"]
+        result = self.decide()
+        self.assertIn("Auditor did not classify the evidence", result["blockers"])
+        self.assertEqual(result["class_attestation"], "author")
+        self.assertEqual(result["decision"], "CONDITIONAL")
+
+    def test_author_score_alone_cannot_pass_threshold(self):
+        self.setup_report()
+        self.report["audit"]["score"] = None
+        result = self.decide()
+        self.assertEqual(result["claimed_score"], 100)
+        self.assertIsNone(result["score"])
+        self.assertEqual(result["decision"], "CONDITIONAL")
+
+    def test_classes_for_unknown_evidence_are_rejected(self):
+        self.setup_report()
+        self.report["audit"]["evidence_classes"]["E99"] = "VERIFIED"
+        result = self.decide()
+        self.assertTrue(any(b.startswith("Auditor classification invalid") for b in result["blockers"]))
+        self.assertEqual(result["decision"], "CONDITIONAL")
+
+    def test_partial_auditor_score_cannot_ride_on_claimed_score(self):
+        self.setup_report()
+        self.report["audit"]["score"] = {k: dict(v) for k, v in self.report["score"].items()}
+        self.report["audit"]["score"]["feasibility"]["points"] = 0  # auditor: 80, author: 100
+        result = self.decide()
+        self.assertEqual((result["claimed_score"], result["score"]), (100, 80))
+        self.assertEqual(result["decision"], "CONDITIONAL")
+
+    def test_score_citing_contradicted_evidence_blocks_instead_of_crashing(self):
+        self.setup_report()
+        self.report["audit"]["evidence_classes"]["E01"] = "CONTRADICTED"
+        result = self.decide()
+        self.assertEqual(result["decision"], "REJECT")
+        self.assertTrue(any(b.startswith("Auditor score invalid") for b in result["blockers"]))
+
+    def test_unclassified_ids_are_reported(self):
+        self.setup_report()
+        del self.report["audit"]["evidence_classes"]["E02"]
+        self.assertIn("Auditor left evidence unclassified", self.decide()["blockers"])
+
+    def test_inferred_closure_cannot_close_a_critical_risk(self):
+        self.setup_report()
+        eid = next(e for e, item in self.report["evidence"].items() if item["checks"] == ["G10"])
+        self.report["risks"] = {"R01": {"severity": "CRITICAL", "description": "Synthetic risk",
+                                        "status": "CLOSED", "closure_evidence": [eid]}}
+        self.report["audit"]["evidence_classes"][eid] = "INFERRED"
+        result = self.decide()
+        self.assertEqual(result["checks"]["G10"], "FAIL")
+        self.assertEqual(result["decision"], "REJECT")
+
