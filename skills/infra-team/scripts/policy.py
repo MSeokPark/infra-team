@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import hashlib
+import html
 import json
 import re
 import sys
@@ -23,6 +24,39 @@ GATES = {
     "G08": ("외부 시스템 변경 및 승인 이력", {"VERIFIED"}),
     "G09": ("필수 기능 및 운영 요구 추적", {"VERIFIED", "DOCUMENTED"}),
     "G10": ("미해결 Critical 및 Blocker 위험", {"VERIFIED"}),
+}
+GATE_NEXT_STEPS = {
+    # Suggested owner, change direction, evidence to collect, and acceptance check.
+    "G01": ("platform", "Select a supported component pair or keep the last supported baseline.",
+            "Obtain the support matrix for the exact source, target, and dependency versions.",
+            "The documented support matrix covers the exact combination and target environment."),
+    "G02": ("security", "Remove excess privileges and align effective settings to the required controls.",
+            "Inspect effective identities, privileges, secret handling, and security settings.",
+            "The effective permissions and controls comply with the applicable policy."),
+    "G03": ("reliability", "Add a recoverable backup or replication path and rehearse restoration.",
+            "Establish whether persistent data is in scope. For persistent data, capture an actual restore result.",
+            "A representative restore meets approved RPO/RTO and integrity checks, or inspection confirms no persistent data."),
+    "G04": ("platform", "Define what stops the rollout, what can be rolled back, and how retained state is recovered.",
+            "Collect the rollback procedure and rehearsal or applicable recovery evidence.",
+            "The scoped recovery path describes observable stop triggers, recoverable state, and a verified return to service."),
+    "G05": ("reliability", "Address the failure domain, capacity shortfall, or single point of failure.",
+            "Collect failure-domain, degraded-mode capacity, and recovery evidence for the stated service objectives.",
+            "The design meets approved availability and recovery targets under its required failure cases."),
+    "G06": ("security", "Bring the affected network or security flow within the customer policy.",
+            "Identify the applicable customer requirements and inspect effective flows and controls.",
+            "Each required flow or control has scoped evidence of policy compliance."),
+    "G07": ("principal", "Replace disputed claims with evidenced claims or revise the design that depends on them.",
+            "List the critical claims and trace each one to an applicable source or observation.",
+            "Every required claim has scoped supporting evidence and its contradictions are resolved."),
+    "G08": ("principal", "Stop further external changes and reconcile actions with the approved scope.",
+            "Compare execution records with the permitted change scope and approval history.",
+            "The reviewed record shows no unresolved unauthorized external changes."),
+    "G09": ("principal", "Address the missing requirement or get an explicit, recorded revision of its scope.",
+            "Map each mandatory functional and operational requirement to its design and verification evidence.",
+            "All mandatory requirements are accounted for with traceable evidence."),
+    "G10": ("principal", "Assign an owner and close each unresolved critical or blocking risk with evidence.",
+            "Review the risk register and obtain verifiable evidence for each severe risk's closure.",
+            "The current register has no unresolved Critical or Blocker risks."),
 }
 RUBRIC = {
     "feasibility": 20, "security": 20, "reliability": 15, "operations": 15,
@@ -192,6 +226,89 @@ def score_report(scoring, evidence, strict=False):
     return total
 
 
+def gate_next_actions(statuses, audit_checks, evidence, profile_checks, primary_claims):
+    evidence_by_check = {}
+    for evidence_id, item in evidence.items():
+        for check_id in item["checks"]:
+            evidence_by_check.setdefault(check_id, []).append(evidence_id)
+
+    actions = []
+    for check_id, status in statuses.items():
+        if status == "PASS":
+            continue
+        audited = audit_checks.get(check_id)
+        related = [claim for claim in primary_claims if statuses[claim] == status] if check_id == "G07" else []
+        sources = sorted({evidence_id for check in (check_id, *related)
+                          for evidence_id in evidence_by_check.get(check, ())})
+        counterevidence = any(evidence[evidence_id]["class"] == "CONTRADICTED" for evidence_id in sources)
+        if status == "FAIL" and counterevidence:
+            reason = "Counterevidence contradicts the required check."
+        elif audited is None:
+            reason = "The required check has no audit result."
+        elif audited["status"] != status:
+            reason = "The policy resolved the check differently from the submitted audit result."
+        else:
+            reason = audited["reason"]
+        if check_id in GATE_NEXT_STEPS:
+            role, change, verification, acceptance = GATE_NEXT_STEPS[check_id]
+        elif check_id in profile_checks:
+            condition = profile_checks[check_id]
+            label = condition.get("description_en", condition["description"])
+            role = "principal"
+            change = f"Bring the scoped design into compliance with this condition: {label}"
+            verification = f"Collect evidence for this profile condition: {label}"
+            acceptance = ("An executed test covers the required behavior, with applicable supporting evidence."
+                          if condition["test"] else "The scoped evidence satisfies the selected profile condition.")
+        else:
+            role = "principal"
+            change = "Revise the claim or the design that depends on it."
+            verification = "Verify the claim against the exact version, environment, and authoritative evidence."
+            acceptance = "The claim is supported by scoped evidence and any counterevidence is resolved."
+        actions.append({
+            "check": check_id,
+            "status": status,
+            "priority": "P0" if status == "FAIL" else "P1",
+            "owner_role": f"infra-{role}-architect",
+            "direction": change if status == "FAIL" else verification,
+            "acceptance": acceptance,
+            "reason": reason,
+            "evidence": sources,
+        })
+        if related:
+            actions[-1]["related_checks"] = related
+    return sorted(actions, key=lambda action: action["priority"])
+
+
+def markdown_text(value):
+    return re.sub(r"([\\`*_\[\]~])", r"\\\1", html.escape(" ".join(value.split()), quote=False))
+
+
+def render_actions(result):
+    lines = [f"## {result['decision']}", ""]
+    if result["score"] is not None:
+        lines.extend([f"**Score** · {result['score']}/100", ""])
+    if not result["reported_decision_matches"]:
+        lines.extend(["The reported decision differs from the computed decision.", ""])
+    if not result["next_actions"]:
+        lines.append("No corrective actions were identified by the policy checker.")
+    for action in result["next_actions"]:
+        lines.extend([
+            f"### {action['priority']} · {action['check']} · {action['status']}", "",
+            f"- **Change or verify** · {markdown_text(action['direction'])}",
+            f"- **Acceptance** · {markdown_text(action['acceptance'])}",
+            f"- **Suggested owner** · {markdown_text(action['owner_role'])}",
+            f"- **Reason** · {markdown_text(action['reason'])}",
+        ])
+        if action["evidence"]:
+            ids = ", ".join(markdown_text(evidence_id) for evidence_id in action["evidence"])
+            lines.append(f"- **Evidence** · {ids}")
+        if action.get("related_checks"):
+            checks = ", ".join(markdown_text(check_id) for check_id in action["related_checks"])
+            lines.append(f"- **Related checks** · {checks}")
+        lines.append("")
+    return "\n".join(lines).rstrip()
+
+
 def decision(report, profile_name, candidate_digest=None, runs=None, *, live_capture=False, permit_legacy=True):
     require(isinstance(report, dict) and type(report.get("schema_version")) is int
             and report["schema_version"] in (1, 2), "Expected schema_version 1 or 2")
@@ -213,7 +330,8 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
             "critical_claims must be a list of unique C01-format IDs")
     checks = dict(GATES)
     test_required = {"G03"} if persistent is True else set()
-    for setting in profile(profile_name)["checks"]:
+    profile_checks = {setting["id"]: setting for setting in profile(profile_name)["checks"]}
+    for setting in profile_checks.values():
         checks[setting["id"]] = (setting["description"], set(setting["accepted"]))
         if setting.get("test"):
             test_required.add(setting["id"])
@@ -226,13 +344,29 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
     plan = route(report["mode"], report["depth"], profile_name, specialists)
     required_roles = {plan["coordinator"], *plan["parallel"]}
     require(designers.keys() <= required_roles, "Completed reviewer is outside the selected route")
-    blockers = [f"Incomplete review: {role}" for role in sorted(required_roles - designers.keys())]
+    blockers = []
+    readiness_actions = []
+
+    def record_blocker(check, reason, direction, acceptance, role="infra-principal-architect"):
+        blockers.append(reason)
+        readiness_actions.append({
+            "check": check, "status": "UNKNOWN", "priority": "P1", "owner_role": role,
+            "direction": direction, "acceptance": acceptance, "reason": reason, "evidence": [],
+        })
+
+    for role in sorted(required_roles - designers.keys()):
+        record_blocker("REVIEW", f"Incomplete review: {role}", f"Complete the routed {role} review.",
+                       "The distinct native run and its findings are recorded.", role)
     if candidate_digest is None:
-        blockers.append("Candidate file SHA-256 unverified")
+        record_blocker("SNAPSHOT", "Candidate file SHA-256 unverified",
+                       "Supply the unchanged candidate file and compute its SHA-256.",
+                       "The candidate file hash matches the reviewed snapshot.")
     audit = report.get("audit")
     audit_checks = {}
     if audit is None:
-        blockers.append("Independent audit incomplete")
+        record_blocker("AUDIT", "Independent audit incomplete",
+                       "Run a fresh independent auditor against the frozen candidate.",
+                       "The separate auditor records evidence-linked rulings for the required checks.", AUDITOR)
     else:
         require(isinstance(audit, dict), "Expected an audit object")
         require(audit.get("role") == AUDITOR and string(audit.get("run_id"))
@@ -245,15 +379,21 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
                 "Audit checks must be objects")
     provenance = "legacy_reported"
     if report["schema_version"] == 1 and not permit_legacy:
-        blockers.append("Legacy schema approval not enabled")
+        record_blocker("SCHEMA", "Legacy schema approval not enabled",
+                       "Use the report and approval workflow supported by the current host.",
+                       "The report is checked under the intended schema and its provenance limits are explicit.")
     if runs is not None:
         verified_run_ids(runs, report, snapshot, designers, audit)
         provenance = "runtime_receipt" if live_capture else "receipt_replayed"
         if report["schema_version"] == 2 and not live_capture:
-            blockers.append("Receipt replay is not live runtime provenance")
+            record_blocker("PROVENANCE", "Receipt replay is not live runtime provenance",
+                           "Start a fresh Codex review with native evidence capture.",
+                           "Runtime identities, completion and the exact report and candidate are validated in the live run.")
     elif report["schema_version"] == 2:
         provenance = "unverified"
-        blockers.append("Native run provenance unverified")
+        record_blocker("PROVENANCE", "Native run provenance unverified",
+                       "Start a fresh Codex review with native evidence capture.",
+                       "Runtime identities, completion and the exact report and candidate are validated in the live run.")
 
     contradicted = {check for item in evidence.values() if item["class"] == "CONTRADICTED"
                     for check in item["checks"]}
@@ -298,8 +438,22 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
         computed = "REJECT"
     elif blockers or "UNKNOWN" in statuses.values():
         computed = "CONDITIONAL"
+    actions = gate_next_actions(statuses, audit_checks, evidence, profile_checks, primary_claims)
+    actions.extend(readiness_actions)
+    if strict and (total is None or total < 90):
+        actions.append({
+            "check": "SCORE",
+            "status": "FAIL" if total is not None and total < 75 else "UNKNOWN",
+            "priority": "P1",
+            "owner_role": "infra-principal-architect",
+            "direction": "Record justified scores for each rubric item and address any evidenced shortfalls.",
+            "acceptance": "The evidence-backed score reaches 90 or more without changing any hard-gate requirements.",
+            "reason": "The evidence-backed score is incomplete or below the approval threshold.",
+            "evidence": [],
+        })
     return {
         "decision": computed, "checks": statuses, "blockers": blockers, "score": total,
+        "next_actions": actions,
         "run_provenance": provenance,
         "reported_decision_matches": report.get("reported_decision") == computed,
     }
@@ -319,6 +473,7 @@ def main():
     check.add_argument("--candidate", type=Path, help="Frozen candidate file required for APPROVE")
     check.add_argument("--runs", type=Path, help="Separate runtime receipt for schema 2 approval")
     check.add_argument("--legacy", action="store_true", help="Allow legacy structural approval for schema 1")
+    check.add_argument("--format", choices=("json", "markdown"), default="json")
     fingerprint = commands.add_parser("hash")
     fingerprint.add_argument("candidate", type=Path)
     args = parser.parse_args()
@@ -343,7 +498,8 @@ def main():
             result = decision(report, args.profile, candidate_digest, runs, permit_legacy=args.legacy)
             code = (1 if not result["reported_decision_matches"] else
                     {"APPROVE": 0, "CONDITIONAL": 2, "REJECT": 3}[result["decision"]])
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+        print(render_actions(result) if args.command == "check" and args.format == "markdown"
+              else json.dumps(result, ensure_ascii=False, indent=2))
         return code
     except (OSError, ValueError, TypeError) as error:
         print(f"Validation error: {error}", file=sys.stderr)

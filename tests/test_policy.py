@@ -62,6 +62,53 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual((result["decision"], result["score"]), ("REJECT", 100))
         self.assertFalse(result["reported_decision_matches"])
 
+    def test_change_direction_precedes_evidence_request(self):
+        report = passing_report()
+        report["evidence"]["E01"]["class"] = "CONTRADICTED"
+        report["audit"]["checks"]["G03"]["evidence"] = []
+        outcome = self.validate(report)
+        self.assertEqual(outcome["decision"], "REJECT")
+        actions = outcome["next_actions"]
+        self.assertEqual([(item["check"], item["priority"], item["status"]) for item in actions],
+                         [("G01", "P0", "FAIL"), ("G03", "P1", "UNKNOWN")])
+        self.assertIn("supported", actions[0]["direction"])
+        self.assertEqual(actions[0]["evidence"], ["E01"])
+        self.assertIn("restore result", actions[1]["direction"])
+        self.assertIn("RPO/RTO", actions[1]["acceptance"])
+        self.assertEqual(self.validate(passing_report())["next_actions"], [])
+
+    def test_reviewer_and_audit_blockers_have_next_actions(self):
+        report = passing_report()
+        del report["design_runs"]["infra-platform-architect"]
+        report["audit"] = None
+        outcome = self.validate(report, digest=None)
+        actions = {item["check"]: item for item in outcome["next_actions"]}
+        self.assertEqual(outcome["decision"], "CONDITIONAL")
+        self.assertEqual(actions["REVIEW"]["owner_role"], "infra-platform-architect")
+        self.assertEqual(actions["AUDIT"]["owner_role"], "infra-design-auditor")
+        self.assertIn("hash matches", actions["SNAPSHOT"]["acceptance"])
+
+    def test_claim_failure_traces_its_evidence_through_g07(self):
+        report = passing_report()
+        report["evidence"]["E11"]["class"] = "CONTRADICTED"
+        outcome = self.validate(report)
+        action = next(item for item in outcome["next_actions"] if item["check"] == "G07")
+        self.assertEqual((outcome["decision"], action["priority"]), ("REJECT", "P0"))
+        self.assertEqual(action["related_checks"], ["C01"])
+        self.assertIn("E11", action["evidence"])
+
+    def test_markdown_rendering_keeps_external_report_text_inert(self):
+        report = passing_report()
+        check = report["audit"]["checks"]["G01"]
+        check.update(status="FAIL", reason="<script>test</script>\n# misleading heading")
+        result = self.validate(report)
+        rendered = policy.render_actions(result)
+        self.assertTrue(rendered.startswith("## REJECT"))
+        self.assertIn("P0 · G01 · FAIL", rendered)
+        self.assertIn("&lt;script&gt;", rendered)
+        self.assertNotIn("<script>", rendered)
+        self.assertNotIn("\n# misleading", rendered)
+
     def test_missing_or_insufficient_gate_evidence(self):
         for variant in ("missing", "empty", "inferred", "unknown", "unmatched"):
             with self.subTest(variant=variant):

@@ -218,6 +218,32 @@ python3 scripts/validate.py check report.json --profile kubernetes --candidate c
 python3 scripts/validate.py check examples/decision.json --profile default --candidate examples/candidate.md
 ```
 
+## 검토 후 무엇을 바꿔야 하나요?
+
+보고서에서 권고안을 현행·최소 변경안과 비교하고, 우선 수정할 대상과 이유를 확인할 수 있습니다.
+
+검증기는 판정과 별개로 게이트 ID, 근거 ID, 권장 담당 역할, 다음 행동과 완료 기준을 출력합니다.
+
+| 결과 | 보고서가 알려주는 다음 단계 |
+|---|---|
+| P0 · G01 FAIL | 지원되는 버전 조합을 선택하고 정확한 버전과 대상 환경이 공식 지원 범위에 들어오는지 확인합니다. |
+| P1 · G03 UNKNOWN | 백업에서 실제로 복원하고 합의한 RPO·RTO 및 데이터 무결성 기준을 충족하는지 기록합니다. |
+| 독립 감사 또는 실행 증적 누락 | 동결 후보를 대상으로 별도 감사와 필요한 실행 기록을 확보합니다. |
+
+추천 변경을 실제 환경에 적용하기 전에는 선행 조건, 중단 기준과 롤백 경로를 확인합니다.
+
+합성 예시에서 수정·검증 목록을 Markdown으로 확인할 수 있습니다.
+
+```bash
+python3 scripts/validate.py check examples/blocked-review.json --profile default --candidate examples/blocked-candidate.md --format markdown
+```
+
+예시의 종료 코드는 반려를 뜻하는 3입니다.
+
+조치 목록은 검증 계획으로 사용합니다.
+
+후보를 수정했다면 새 스냅샷과 근거로 다시 검토합니다.
+
 ## Codex 실제 실행 기록으로 승인 검증
 
 GitHub에서 복제한 저장소에서 로그인된 Codex CLI와 Python 3.11 이상으로 실행합니다.

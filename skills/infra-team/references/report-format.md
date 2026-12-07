@@ -24,6 +24,8 @@ The checker runs with Python 3.9+ and reads local input only. Schema 2 requires 
 
 Schema 1 retains explicit legacy structural validation for existing callers and Claude Code reports with `--legacy`. The checker labels that result `legacy_reported`; omitting `--legacy` blocks a schema 1 approval. It does not establish Codex runtime provenance. A receipt replay checks integrity and cannot create a schema 2 approval. The Codex runner can approve only during fresh local capture, after all required checks and scoring thresholds pass. Assess source authenticity, test relevance and coverage against original artifacts.
 
+**Action guidance / 수정 방향.** The result adds `next_actions` without requiring additional input fields. P0 lists confirmed hard-gate failures. P1 covers verification gaps, missing review prerequisites, and scoring work. Each entry includes the check ID, status, suggested owner role, direction, acceptance criterion, and linked evidence. G07 also links status-matching critical claims. `--format markdown` renders the same guidance and preserves validation exit codes. The suggestions never change gate status, the decision algorithm, or the native receipt requirements.
+
 | Exit | Meaning / 의미 |
 |---|---|
 | 0 | APPROVE |

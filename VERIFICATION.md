@@ -31,6 +31,12 @@ v1.0.0은 Ubuntu와 macOS의 GitHub Actions에서 패키지 검사와 회귀 테
 | Markdown, Mermaid, ADR and risks / 산출물 | Architecture, threat model, incident, migration, review, ADR and risk templates. Save the report and receipt with the frozen candidate to preserve review history. |
 | Installation and integrations / 설치와 연계 | File ownership checks and rollback tests. ECC and BMAD handoff guides support explicit transfer of approved artifacts. |
 
+## Dev Team review and action guidance / dev-team 검토 반영
+
+An isolated, authenticated Codex review used four independently completed native PM, Architect, Developer, and QA tasks with the upstream dev-team skill. The main recommendation was to turn failed gates into concrete changes and unverified gates into evidence requests while preserving decision and receipt behavior. The action items now link those directions to their gate, evidence, suggested owner, and measurable acceptance check.
+
+An archived v1.2.1 checker and the current checker were compared with the same four recorded reports in live-receipt, replay, and receipt-absent configurations. The existing verdict, checks, blockers, score, and provenance fields matched in all 12 comparisons. The action list is additive.
+
 ## Open verification / 미검증
 
 - Authenticated Codex scenarios ran on macOS. Authenticated model dispatch on Claude Code and on other Codex hosts is separate from CI package and discovery checks. / Mac Codex에서 인증된 합성 시나리오를 실행했습니다.

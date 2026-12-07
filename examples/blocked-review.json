@@ -1,0 +1,42 @@
+{
+  "schema_version": 2,
+  "mode": "migration",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "d020e5e7377519eaef6e5b60bf45aecda359c155339ef70a3571a5c6af531ca3",
+  "design_runs": {},
+  "persistent_data": true,
+  "critical_claims": [
+    "C01"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "CONTRADICTED",
+      "source_type": "upstream",
+      "locator": "blocked-candidate.md#synthetic-migration-review",
+      "scope": "Fictional orchestrator 2.4 and disk driver 1.8",
+      "observation": "The supplied synthetic compatibility record excludes the exact proposed combination.",
+      "date": "2026-12-07",
+      "checks": [
+        "G01",
+        "C01"
+      ]
+    },
+    "E02": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "blocked-candidate.md#synthetic-migration-review",
+      "scope": "Fictional persistent records and recovery availability",
+      "observation": "Daily backups are reported. No passing restore test is available.",
+      "date": "2026-12-07",
+      "checks": [
+        "G03"
+      ]
+    }
+  },
+  "audit": null,
+  "risks": {},
+  "score": null,
+  "reported_decision": "REJECT"
+}

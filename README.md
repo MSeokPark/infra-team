@@ -114,6 +114,22 @@ Try the [sample decision](examples/decision.json) with the [sample candidate](ex
 python3 scripts/validate.py check examples/decision.json --profile default --candidate examples/candidate.md
 ```
 
+## What to change after a review
+
+The review report compares the recommended direction against the current and minimum-change alternatives. It connects each blocked item to a component, suggested owner, acceptance check, and evidence. Proposed rollout changes include stop and rollback conditions.
+
+- **P0 · G01 FAIL** — move to a supported version pair and confirm that the exact candidate matches the applicable support matrix.
+- **P1 · G03 UNKNOWN** — capture a passing restore result and measure integrity and the agreed recovery thresholds.
+- **Audit or runtime evidence gap** — complete an independent review of the frozen candidate and capture the required evidence.
+
+Run the synthetic blocked example for an evidence-linked Markdown action list:
+
+```bash
+python3 scripts/validate.py check examples/blocked-review.json --profile default --candidate examples/blocked-candidate.md --format markdown
+```
+
+The example exits with code 3. The JSON output includes the same list under `next_actions`. Review a changed candidate as a new snapshot with updated evidence.
+
 ## Validate a Codex decision with native execution evidence
 
 Use this from a repository checkout with a signed-in Codex CLI. The verified path was tested with Codex 0.171.0 and the runner uses Python 3.11 or newer. An ordinary installed policy check supports Python 3.9 or newer, including the macOS system interpreter.
