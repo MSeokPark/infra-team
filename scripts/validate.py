@@ -33,14 +33,17 @@ def package():
     check(0 < len(header[1].removeprefix("description: ")) <= 1024, "Skill description length")
     check(len(header) == 2 or (len(header) == 3 and header[2].startswith("argument-hint: ")),
           "Unexpected skill frontmatter keys")
-    for document in SKILL.rglob("*.md"):
+    documents = [*SKILL.rglob("*.md"), *ROOT.glob("*.md"), *(ROOT / "docs").glob("*.md"),
+                 *(ROOT / "evals").glob("*.md")]
+    for document in documents:
         for target in re.findall(r"\]\(([^ ):]+)\)", document.read_text(encoding="utf-8")):
-            if not target.startswith("#"):
+            if not target.startswith(("#", "http://", "https://", "mailto:")):
                 check((document.parent / target).exists(), f"Broken reference: {document}: {target}")
     seen = set()
     native = set()
     for path, expected in definitions():
-        check(path.read_text(encoding="utf-8") == expected, f"Adapter needs regeneration: {path}")
+        check(path.is_file() and path.read_text(encoding="utf-8") == expected,
+              f"Adapter needs regeneration: {path}")
         native.add(path)
         if path.suffix == ".toml":
             with path.open("rb") as stream:

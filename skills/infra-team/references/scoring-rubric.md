@@ -29,3 +29,5 @@
 필수 UNKNOWN이 하나라도 있으면 APPROVE를 차단한다.
 
 스키마 1은 기존 호출자용 구조 검증으로 유지하며 이 구간 판정을 적용하지 않는다.
+
+**Auditor score / 감사자 점수.** Schema 2 approval uses `audit.score` from the independent auditor, validated against the final (auditor-confirmed) evidence classes; an invalid auditor score blocks approval. The author's `score` is reported as `claimed_score` only. 승인 판단에는 감사자 점수만 사용한다.

@@ -28,6 +28,15 @@ def check_codex(project, home, env):
         encoding="utf-8",
     )
     env["CODEX_HOME"] = str(codex_home)
+    # Adapters disable features by name; an unknown name would be silently ignored.
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from render_adapters import CODEX_FEATURES
+    listed = subprocess.run([executable("codex"), "features", "list"], cwd=project, env=env,
+                            capture_output=True, encoding="utf-8", timeout=60, check=False)
+    known = {line.split()[0] for line in listed.stdout.splitlines() if line.strip()}
+    unknown = sorted(set(CODEX_FEATURES) - known)
+    if listed.returncode or unknown:
+        raise SystemExit(f"Codex does not know adapter features: {unknown or listed.stderr}")
     result = subprocess.run(
         [executable("codex"), "debug", "prompt-input", "--disable", "apps", "--disable", "plugins",
          "--disable", "hooks", "-c", "sandbox_mode=read-only", "$infra-team review --depth quick"],

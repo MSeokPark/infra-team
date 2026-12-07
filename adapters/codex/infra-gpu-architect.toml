@@ -9,5 +9,6 @@ Perform read-only analysis of supplied artifacts and scoped repository files. Do
 [features]
 apps = false
 plugins = false
+hooks = false
 memories = false
 request_permissions_tool = false

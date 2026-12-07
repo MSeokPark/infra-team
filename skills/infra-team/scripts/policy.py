@@ -89,6 +89,7 @@ EVIDENCE_SOURCES = {
     "CONTRADICTED": {"test", "inspection", "official", "upstream", "customer_policy"},
 }
 SNAPSHOT = re.compile(r"[0-9a-f]{64}")
+CLASS_RANK = {"UNKNOWN": 0, "INFERRED": 1, "DOCUMENTED": 2, "VERIFIED": 3}
 
 
 def require(condition, message):
@@ -190,6 +191,29 @@ def validate_evidence(items, check_ids):
                     f"{evidence_id}: Record failed tests as CONTRADICTED")
         require(not (classification == "CONTRADICTED" and item.get("outcome") == "PASS"),
                 f"{evidence_id}: Counterevidence and test outcome disagree")
+
+
+def effective_evidence(evidence, audit_classes):
+    """Final evidence classes: the auditor may confirm, lower or contradict an author class, never raise it.
+
+    Evidence the auditor did not classify counts as UNKNOWN. With no classification at all
+    (audit_classes is None) the author's classes are returned unchanged for the caller to cap.
+    """
+    if audit_classes is None:
+        return evidence
+    require(isinstance(audit_classes, dict) and set(audit_classes) <= evidence.keys(),
+            "audit.evidence_classes must map existing evidence IDs")
+    require(all(value in EVIDENCE_SOURCES for value in audit_classes.values()),
+            "audit.evidence_classes has an invalid class")
+    result = {}
+    for evidence_id, item in evidence.items():
+        claimed, ruled = item["class"], audit_classes.get(evidence_id, "UNKNOWN")
+        if "CONTRADICTED" in (claimed, ruled):
+            final = "CONTRADICTED"
+        else:
+            final = min(claimed, ruled, key=CLASS_RANK.__getitem__)
+        result[evidence_id] = {**item, "class": final, "claimed_class": claimed}
+    return result
 
 
 def assess_check(check_id, entry, accepted, evidence, test_required):
@@ -385,6 +409,27 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
                 "Unknown audit check")
         require(all(isinstance(entry, dict) for entry in audit_checks.values()),
                 "Audit checks must be objects")
+    audit_classes = audit.get("evidence_classes") if isinstance(audit, dict) else None
+    claimed_evidence = evidence
+    try:
+        evidence = effective_evidence(evidence, audit_classes)
+    except ValueError as error:
+        # Malformed auditor output blocks approval; it must not discard the whole review.
+        record_blocker("CLASSIFICATION", f"Auditor classification invalid: {error}",
+                       "Have the independent auditor return a valid class for every evidence ID.",
+                       "audit.evidence_classes maps existing evidence IDs to valid classes.", AUDITOR)
+        audit_classes = None
+        evidence = effective_evidence(evidence, {})
+    if audit_classes is not None and set(audit_classes) != set(claimed_evidence):
+        record_blocker("CLASSIFICATION", "Auditor left evidence unclassified",
+                       "Have the independent auditor classify every evidence ID.",
+                       "audit.evidence_classes covers every evidence ID.", AUDITOR)
+    if report["schema_version"] == 2 and audit is not None and audit_classes is None:
+        # Author-labelled classes cannot carry an approval on their own.
+        record_blocker("CLASSIFICATION", "Auditor did not classify the evidence",
+                       "Have the independent auditor return a class for every evidence ID.",
+                       "audit.evidence_classes covers every evidence ID and no author class is raised.",
+                       AUDITOR)
     provenance = "self_attested"
     if report["schema_version"] == 1 and not permit_legacy:
         record_blocker("SCHEMA", "Legacy schema approval not enabled",
@@ -436,7 +481,31 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
                 statuses["G10"] = "FAIL"
 
     strict = report["schema_version"] == 2
-    total = score_report(report.get("score"), evidence, strict)
+    # The author's score is a claim. For schema 2 the threshold uses the auditor's score,
+    # backed by auditor-confirmed evidence classes.
+    try:
+        claimed_total = score_report(report.get("score"), claimed_evidence, strict and False)
+    except ValueError:
+        if not strict:
+            raise
+        claimed_total = None  # A schema 2 author score is only a claim; a malformed one is ignored.
+    audit_score = audit.get("score") if isinstance(audit, dict) else None
+    if strict:
+        try:
+            total = score_report(audit_score, evidence, True)
+        except ValueError as error:
+            total = None
+            record_blocker("SCORE", f"Auditor score invalid: {error}",
+                           "Have the auditor rescore using only evidence it classified VERIFIED or DOCUMENTED.",
+                           "Every positive rubric item cites evidence whose final class supports it.", AUDITOR)
+    elif isinstance(audit, dict) and audit.get("score") is not None:
+        # Schema 1 is capped anyway; still prefer the auditor's score when the skill recorded one.
+        try:
+            total = score_report(audit["score"], evidence, False)
+        except ValueError:
+            total = claimed_total
+    else:
+        total = claimed_total
     if strict and total is None:
         blockers.append("Evidence-backed score incomplete")
     elif strict and 75 <= total < 90:
@@ -470,7 +539,8 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
     return {
         "decision": computed, "structural_decision": structural,
         "approval_eligible": report["schema_version"] == 2 and provenance == "runtime_receipt",
-        "checks": statuses, "blockers": blockers, "score": total,
+        "checks": statuses, "blockers": blockers, "score": total, "claimed_score": claimed_total,
+        "class_attestation": "auditor" if audit_classes is not None else "author",
         "next_actions": actions,
         "run_provenance": provenance,
         "reported_decision_matches": report.get("reported_decision") == computed,
