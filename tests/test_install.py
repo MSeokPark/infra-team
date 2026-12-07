@@ -33,6 +33,30 @@ class InstallerTests(unittest.TestCase):
         self.run_install("install", "codex", "--scope", "project", "--dry-run")
         self.assertEqual(list(self.root.iterdir()), [])
 
+    def test_fresh_install_routes_and_checks_a_standalone_plan(self):
+        self.run_install("install", "codex")
+        self.assertFalse((self.root / ".codex/config.toml").exists())
+        self.assertFalse((self.root / ".codex/plugins").exists())
+        self.assertFalse((self.root / ".claude").exists())
+        skill = self.root / ".agents/skills/infra-team"
+        executable = [sys.executable, "-B", str(skill / "scripts/policy.py")]
+        route = subprocess.run([*executable, "route", "plan", "--depth", "quick"],
+                               capture_output=True, encoding="utf-8", check=True)
+        selected = json.loads(route.stdout)
+        self.assertEqual(selected["coordinator"], "infra-principal-architect")
+        self.assertEqual(selected["parallel"], ["infra-platform-architect"])
+        self.assertEqual(selected["after_candidate"], "infra-design-auditor")
+
+        candidate = self.root / "draft.md"
+        candidate.write_bytes(b"Internal API proposal. Recovery objective: 30 minutes.")
+        report = json.loads((skill / "templates/decision.json").read_text(encoding="utf-8"))
+        report.update(mode="plan", depth="quick", snapshot=hashlib.sha256(candidate.read_bytes()).hexdigest())
+        review = subprocess.run([*executable, "check", "-", "--profile", "default",
+                                 "--candidate", str(candidate)], input=json.dumps(report),
+                                capture_output=True, encoding="utf-8", check=False)
+        self.assertEqual(review.returncode, 2, review.stderr + review.stdout)
+        self.assertEqual(json.loads(review.stdout)["decision"], "CONDITIONAL")
+
     def test_both_platforms_install_update_uninstall_and_keep_ecc(self):
         for platform, scope, config, skill, suffix in (
             ("claude", "user", ".claude", ".claude/skills/infra-team", ".md"),

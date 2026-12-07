@@ -2,7 +2,17 @@
 
 [한국어](README.ko.md) · [Verification](VERIFICATION.md)
 
-Infrastructure design and readiness reviews for Claude Code and Codex. The workflow uses an ECC [`/dev-team`-style](https://github.com/affaan-m/ECC/tree/main/skills/dev-team) team brief, role findings and synthesis, followed by an independent audit and a machine-checked decision. The package can coexist with ECC.
+## What is Infra Team?
+
+Infra Team is a **standalone, read-only infrastructure planning and design review skill** for Claude Code and Codex. Start with one sentence about a new service, a proposed change, or a file to review. It builds the scope and acceptance criteria, compares the simplest viable alternatives, and identifies security, recovery, and rollout risks.
+
+| Use it when you need to | Get |
+|---|---|
+| Design infrastructure or compare technologies | Requirements, a minimal design, alternatives, and decision rationale |
+| Review a Kubernetes, cloud, or database change | Compatibility findings, operational risks, and verification and rollback criteria |
+| Decide whether a design is ready for implementation | Evidence by gate, open issues, and an APPROVE, CONDITIONAL, or REJECT verdict |
+
+Install Infra Team by itself and run it in either supported host. ECC, BMAD, and prior planning artifacts are optional. The workflow produces a design or review report and leaves implementation changes for a separate task.
 
 ## Install from GitHub
 
@@ -47,7 +57,15 @@ Use `--platform claude` for Claude Code. Replace `python3` in the remaining exam
 
 The common skill files, policy rules, and profile logic are platform-neutral. The host CLI and the controls it enforces depend on its operating-system support. CI covers native Windows, macOS and Ubuntu for installation and unauthenticated Claude Code and Codex discovery. It also runs the package and installer suite in Debian, Fedora, Red Hat UBI 8/9/10, Azure Linux 3, Amazon Linux 2023 and Alpine containers. A container pass establishes compatibility of the Python package and lifecycle, independently of authenticated agent execution on that distribution.
 
-## Run a review
+## Run Infra Team on its own
+
+Give it a goal and any important constraints, or point it at an existing draft or local file. It can produce a preliminary design and verification plan when the only input is a short request. Evidence gaps remain open in the result.
+
+| Request | Example arguments |
+|---|---|
+| New design | `plan --depth quick Design infrastructure for an internal API with a 30-minute recovery target.` |
+| Existing design | `review --profile kubernetes Check compatibility and rollback in docs/upgrade.md.` |
+| Readiness check | `validate --profile air-gapped Check docs/ for external registry dependencies.` |
 
 **Claude Code** · start a dedicated session from the target directory.
 
@@ -55,7 +73,7 @@ The common skill files, policy rules, and profile logic are platform-neutral. Th
 claude --permission-mode plan --strict-mcp-config --tools 'Agent,Read,Grep,Glob'
 ```
 
-Then enter `/infra-team migration --depth standard --profile kubernetes Review the upgrade plan in docs/migration.md.` The native agents only get Read, Grep and Glob. This dedicated CLI command does not expose a shell, so run the Python policy check separately after receiving the report and frozen candidate. Until then report the decision as provisional CONDITIONAL or REJECT.
+Then enter `/infra-team plan --depth quick Design infrastructure for an internal API.` The native agents only get Read, Grep and Glob. This dedicated CLI command does not expose a shell, so run the Python policy check separately after receiving the report and frozen candidate. Until then report the decision as provisional CONDITIONAL or REJECT.
 
 **Codex** · start a read-only parent session.
 
@@ -63,45 +81,9 @@ Then enter `/infra-team migration --depth standard --profile kubernetes Review t
 codex --sandbox read-only --ask-for-approval never --disable apps --disable plugins
 ```
 
-Select `infra-team` in the skill picker or use `$infra-team validate --depth deep --profile air-gapped Review files in docs/.` In clients with a permission picker, select Read only before delegation. The session's sandbox and approval settings apply to its subagents. Native role files disable supported capabilities but cannot override the parent sandbox or inherited MCP servers. Start with the organization's read-only MCP configuration or a dedicated environment without write-capable servers and hooks. For managed installations, use the permitted read-only profile or approval mode. [Codex permissions](https://learn.chatgpt.com/docs/agent-approvals-security)
+Select `infra-team` in the skill picker or use `$infra-team plan --depth quick Design infrastructure for an internal API.` In clients with a permission picker, select Read only before delegation. The session's sandbox and approval settings apply to its subagents. Native role files disable supported capabilities but cannot override the parent sandbox or inherited MCP servers. Start with the organization's read-only MCP configuration or a dedicated environment without write-capable servers and hooks. For managed installations, use the permitted read-only profile or approval mode. [Codex permissions](https://learn.chatgpt.com/docs/agent-approvals-security)
 
 Agent prompts and filesystem controls have different enforcement scopes. Review supplied artifacts locally. The workflow does not grant access to infrastructure or authorize an implementation. The Python checker reads its inputs and prints output to stdout.
-
-## Install ECC and hand off a design
-
-If ECC is already installed, skip registration for that platform.
-
-**Claude Code** · run these commands inside Claude Code.
-
-```text
-/plugin marketplace add https://github.com/affaan-m/ECC
-/plugin install ecc@ecc
-```
-
-Open a new session and invoke `/ecc:dev-team`. A manually registered copy may appear as `/dev-team`.
-
-**Codex** · use the terminal commands below.
-
-```bash
-codex plugin marketplace add affaan-m/ECC
-codex plugin add ecc@ecc
-codex plugin list --json
-```
-
-Open a new Codex session, type `$` or run `/skills`, and select ECC's `dev-team`. Use one ECC installation method per platform. See the [ECC installation guide](https://github.com/affaan-m/ECC#claude-code-details) and [ECC Codex plugin documentation](https://github.com/affaan-m/ECC/blob/main/.codex-plugin/README.md).
-
-Run `dev-team` to define requirements and acceptance criteria. Bring those results into the dedicated Infra Team review session. Once the design is approved, hand the ADR, verification criteria, and rollback triggers to the implementation team. The dedicated Codex command above disables plugins. Launch ECC separately in a session where its plugin is enabled.
-
-## Register another standalone skill
-
-Copy the entire folder containing `SKILL.md` and its supporting files. Use the publisher's marketplace instructions when the skill is packaged as a plugin.
-
-| Platform | User scope | Project scope | Invoke |
-|---|---|---|---|
-| Claude Code | `~/.claude/skills/<skill>/SKILL.md` | `.claude/skills/<skill>/SKILL.md` | `/<skill>` |
-| Codex | `~/.agents/skills/<skill>/SKILL.md` | `.agents/skills/<skill>/SKILL.md` | `/skills` or the `$` picker |
-
-Use this repository's installer for Infra Team so the required native agents are registered alongside the skill.
 
 ## Modes and outputs
 
@@ -143,6 +125,42 @@ python3 scripts/codex_review.py examples/synthetic-ready.json --profile default 
 Supply an existing candidate file and a report containing the approvals scope, review route, and evidence. The runner sends those inputs to Codex, so use material cleared for your configured model. It checks the candidate hash, opens an ephemeral read-only session with network access disabled for tools, and runs design review and audit in separate turns. It verifies native thread UUIDs, role and parent metadata, and successful completion directly against Codex. It takes the gate checks from the independent auditor's output and prints the report, runtime receipt, and validator result to stdout.
 
 `APPROVE` for a schema 2 report requires the verified receipt. A task path shown by the model alone leaves approval blocked. Scores of 90–100 qualify only with all hard gates satisfied. Scores of 75–89 remain conditional and scores below 75 are rejected. To replay an archived result, save the output's `report` and `runs` objects separately and use `scripts/validate.py check report.json --profile default --candidate candidate.md --runs runs.json`. Replaying an unsigned receipt verifies integrity and does not grant approval. The synthetic example's approval has no implications for a production system.
+
+## Optional ECC or BMAD handoff
+
+Use this section if you work with ECC or BMAD alongside Infra Team. Paste in an existing brief, PRD, or acceptance criteria to enrich the review. You can return the review to any implementation team and use the ECC commands below if you choose that integration.
+
+**Claude Code** · run these commands inside Claude Code.
+
+```text
+/plugin marketplace add https://github.com/affaan-m/ECC
+/plugin install ecc@ecc
+```
+
+Open a new session and invoke `/ecc:dev-team`. A manually registered copy may appear as `/dev-team`.
+
+**Codex** · use the terminal commands below.
+
+```bash
+codex plugin marketplace add affaan-m/ECC
+codex plugin add ecc@ecc
+codex plugin list --json
+```
+
+Open a new Codex session, type `$` or run `/skills`, and select ECC's `dev-team`. Use one ECC installation method per platform. See the [ECC installation guide](https://github.com/affaan-m/ECC#claude-code-details) and [ECC Codex plugin documentation](https://github.com/affaan-m/ECC/blob/main/.codex-plugin/README.md).
+
+The dedicated Codex session above disables plugins. Launch ECC separately in a session where its plugin is enabled.
+
+## Register another standalone skill
+
+Copy the entire folder containing `SKILL.md` and its supporting files. Use the publisher's marketplace instructions when the skill is packaged as a plugin.
+
+| Platform | User scope | Project scope | Invoke |
+|---|---|---|---|
+| Claude Code | `~/.claude/skills/<skill>/SKILL.md` | `.claude/skills/<skill>/SKILL.md` | `/<skill>` |
+| Codex | `~/.agents/skills/<skill>/SKILL.md` | `.agents/skills/<skill>/SKILL.md` | `/skills` or the `$` picker |
+
+Use this repository's installer for Infra Team so the required native agents are registered alongside the skill.
 
 ## Update and uninstall
 

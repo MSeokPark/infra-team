@@ -2,13 +2,27 @@
 
 [English](README.md) · [검증 기록](VERIFICATION.md)
 
-[Infra Team 설치](#infra-team-설치-및-등록) · [ECC 등록](#ecc-설치와-infra-team-연계) · [다른 스킬 등록](#다른-skillmd-스킬-등록)
+[설치](#infra-team-설치-및-등록) · [단독 실행](#infra-team-단독-실행) · [모드와 산출물](#모드-역할-및-산출물) · [선택 연동](#ecc와-bmad-선택-연동)
 
-Claude Code와 Codex에서 인프라 기획, 설계 검토, 이행 준비를 수행하는 읽기 전용 팀입니다.
+## 어떤 스킬인가요?
 
-ECC [`/dev-team`](https://github.com/affaan-m/ECC/tree/main/skills/dev-team)의 공통 브리핑, 역할별 결과, 종합 의견 구성을 참고했습니다.
+Infra Team은 인프라를 설계하거나 운영 변경을 검토할 때 쓰는 **독립적인 읽기 전용 설계·검증 스킬**입니다.
 
-동결 후보에 대해 독립 감사를 실행하고 기계적 검증으로 승인 조건을 확인합니다.
+짧은 목표를 입력하면 범위, 요구사항, 수용 기준의 초안을 직접 정리합니다.
+
+기존 설계서나 로컬 저장소를 주면 플랫폼·네트워크·보안·신뢰성 관점에서 검토하고, 필요한 경우 별도 감사자가 승인 조건을 확인합니다.
+
+| 이런 상황에 사용합니다 | 받는 결과 |
+|---|---|
+| 신규 서비스의 인프라를 설계하거나 기술을 비교할 때 | 요구사항, 최소 구성과 대안, 선택 근거 |
+| Kubernetes·클라우드·DB 변경을 검토할 때 | 호환성, 장애·보안 위험, 검증 및 롤백 기준 |
+| 설계나 구현이 운영 투입 기준을 충족하는지 판단할 때 | 게이트별 근거, 미확인 항목, `APPROVE`·`CONDITIONAL`·`REJECT` |
+
+**Infra Team만 설치하면 시작할 수 있습니다.**
+
+ECC, BMAD, 별도 PRD는 선택 사항입니다.
+
+검토 중에는 코드를 수정하거나 운영 환경을 변경하지 않습니다.
 
 ## Infra Team 설치 및 등록
 
@@ -111,7 +125,19 @@ Windows와 WSL을 함께 쓸 때는 각각의 환경에서 별도의 설치 경�
 
 컨테이너 검증은 패키지와 설치 수명주기를 확인하며, 각 배포판의 로그인된 모델 실행은 별도 검증 항목입니다.
 
-## Infra Team 실행
+## Infra Team 단독 실행
+
+한 문장으로 목표와 중요한 제약을 알려주면 바로 시작합니다.
+
+기존 설계 검토가 필요할 때는 관련 파일 경로를 함께 넘깁니다.
+
+자료가 부족하면 제공된 범위에서 초안을 작성하고 미확인 조건과 다음 검증 항목을 표시합니다.
+
+| 요청 | 호출 예시 |
+|---|---|
+| 신규 설계 | `plan --depth quick 사내 API 인프라를 설계해줘. 복구 목표는 30분 이내야.` |
+| 기존 설계 검토 | `review --profile kubernetes docs/upgrade.md의 호환성과 롤백 계획을 검토해줘.` |
+| 운영 준비 검증 | `validate --profile air-gapped docs/를 기준으로 외부 레지스트리 의존성을 확인해줘.` |
 
 **Claude Code**에서 대상 디렉터리로 이동한 뒤 전용 세션을 엽니다.
 
@@ -119,7 +145,7 @@ Windows와 WSL을 함께 쓸 때는 각각의 환경에서 별도의 설치 경�
 claude --permission-mode plan --strict-mcp-config --tools 'Agent,Read,Grep,Glob'
 ```
 
-세션에 `/infra-team migration --depth standard --profile kubernetes docs/migration.md의 이행 계획을 검토해줘`를 입력합니다.
+세션에 `/infra-team plan --depth quick 사내 API의 인프라 초안을 설계해줘`를 입력합니다.
 
 네이티브 에이전트는 Read·Grep·Glob만 사용합니다.
 
@@ -133,7 +159,7 @@ claude --permission-mode plan --strict-mcp-config --tools 'Agent,Read,Grep,Glob'
 codex --sandbox read-only --ask-for-approval never --disable apps --disable plugins
 ```
 
-스킬 선택 메뉴에서 `infra-team`을 고르거나 `$infra-team validate --depth deep --profile air-gapped docs/의 설계와 구현이 일치하는지 검토해줘`를 입력합니다.
+스킬 선택 메뉴에서 `infra-team`을 고르거나 `$infra-team plan --depth quick 사내 API의 인프라 초안을 설계해줘`를 입력합니다.
 
 권한 선택 UI가 있다면 위임 전에 읽기 전용을 선택합니다.
 
@@ -142,76 +168,6 @@ Codex 에이전트는 상위 세션의 권한 및 MCP를 상속합니다.
 쓰기 가능한 MCP나 훅을 제외한 전용 환경이나 조직에서 승인한 읽기 전용 설정에서 실행합니다.
 
 [Codex 권한 문서](https://learn.chatgpt.com/docs/agent-approvals-security)
-
-## ECC 설치와 Infra Team 연계
-
-ECC가 이미 설치되어 있으면 해당 플랫폼의 등록 단계를 건너뜁니다.
-
-### Claude Code에서 ECC 등록
-
-Claude Code 세션 안에서 다음 두 명령을 순서대로 입력합니다.
-
-```text
-/plugin marketplace add https://github.com/affaan-m/ECC
-/plugin install ecc@ecc
-```
-
-새 세션에서 `/ecc:dev-team`을 입력합니다.
-
-직접 복사해 등록한 ECC 스킬은 설치 방식에 따라 `/dev-team`으로 표시될 수 있습니다.
-
-### Codex에서 ECC 등록
-
-터미널에서 다음 명령을 실행합니다.
-
-```bash
-codex plugin marketplace add affaan-m/ECC
-codex plugin add ecc@ecc
-codex plugin list --json
-```
-
-목록에서 `ecc@ecc`를 확인합니다.
-
-새 Codex 세션에서 `/skills` 또는 `$` 메뉴를 열고 ECC의 `dev-team`을 선택합니다.
-
-같은 플랫폼에 ECC를 설치할 때는 한 가지 등록 방식만 사용합니다.
-
-[ECC 공식 설치 안내](https://github.com/affaan-m/ECC#claude-code-details) · [ECC Codex 플러그인 안내](https://github.com/affaan-m/ECC/blob/main/.codex-plugin/README.md) · [Claude Code 플러그인 스킬 명명법](https://code.claude.com/docs/en/skills)
-
-### 함께 쓰는 순서
-
-1. ECC `dev-team`에서 범위, 요구사항과 수용 기준을 정리합니다.
-2. 그 결과를 읽기 전용 Infra Team 세션에 붙여 넣고 Claude Code에서는 `/infra-team`, Codex에서는 `$infra-team`을 호출합니다.
-3. Infra Team이 `APPROVE`를 반환하면 ADR, 검증 조건과 롤백 기준을 ECC 구현 계획에 전달합니다.
-
-위에서 제시한 Codex의 읽기 전용 실행 명령에는 `--disable plugins`가 있으므로, ECC는 플러그인이 활성화된 별도 세션에서 호출합니다.
-
-## 다른 SKILL.md 스킬 등록
-
-스킬 제공자가 플러그인 설치를 안내하면 해당 마켓플레이스 명령을 사용합니다.
-
-독립 스킬이라면 `SKILL.md`와 `references/` 같은 동봉 파일이 포함된 스킬 디렉터리 전체를 다음 위치에 둡니다.
-
-| 플랫폼 | 사용자 전체 | 프로젝트 한 곳 | 호출 |
-|---|---|---|---|
-| Claude Code | `~/.claude/skills/<skill>/SKILL.md` | `.claude/skills/<skill>/SKILL.md` | `/<skill>` |
-| Codex | `~/.agents/skills/<skill>/SKILL.md` | `.agents/skills/<skill>/SKILL.md` | `/skills` 또는 `$` 메뉴 |
-
-예를 들어 `my-skill/SKILL.md`가 들어 있는 폴더를 사용자 범위에 복사하려면, 한 플랫폼을 선택해 다음 예시를 실행합니다.
-
-```bash
-# Claude Code
-mkdir -p ~/.claude/skills
-test ! -e ~/.claude/skills/my-skill && test ! -L ~/.claude/skills/my-skill && cp -R /path/to/my-skill ~/.claude/skills/
-
-# Codex
-mkdir -p ~/.agents/skills
-test ! -e ~/.agents/skills/my-skill && test ! -L ~/.agents/skills/my-skill && cp -R /path/to/my-skill ~/.agents/skills/
-```
-
-새 세션에서 스킬이 표시되는지 확인합니다.
-
-Infra Team은 스킬과 네이티브 에이전트가 함께 필요하므로 이 저장소의 설치 스크립트를 사용합니다.
 
 ## 모드, 역할 및 산출물
 
@@ -297,6 +253,78 @@ python3 scripts/validate.py check report.json --profile default --candidate cand
 저장된 실행 증적의 재검증은 무결성만 확인하며 새 승인을 내리지 않습니다.
 
 예시의 `APPROVE`는 합성 자료의 결과입니다.
+
+## ECC와 BMAD 선택 연동
+
+이 절은 ECC 또는 BMAD도 함께 쓰고 싶은 경우에만 참고합니다.
+
+이미 있는 ECC 기획안, BMAD 초안 또는 다른 팀의 PRD에서 필요한 범위와 수용 기준을 Infra Team에 붙여 넣을 수 있습니다.
+
+Infra Team의 결과는 채팅에서 바로 확인할 수 있습니다.
+
+구현팀에 먼저 공유하고 싶다면 승인된 ADR, 검증 조건과 롤백 기준을 원하는 도구나 팀에 전달합니다.
+
+### Claude Code에서 ECC 등록
+
+Claude Code 세션 안에서 다음 두 명령을 순서대로 입력합니다.
+
+```text
+/plugin marketplace add https://github.com/affaan-m/ECC
+/plugin install ecc@ecc
+```
+
+새 세션에서 `/ecc:dev-team`을 입력합니다.
+
+직접 복사해 등록한 ECC 스킬은 설치 방식에 따라 `/dev-team`으로 표시될 수 있습니다.
+
+### Codex에서 ECC 등록
+
+터미널에서 다음 명령을 실행합니다.
+
+```bash
+codex plugin marketplace add affaan-m/ECC
+codex plugin add ecc@ecc
+codex plugin list --json
+```
+
+목록에서 `ecc@ecc`를 확인합니다.
+
+새 Codex 세션에서 `/skills` 또는 `$` 메뉴를 열고 ECC의 `dev-team`을 선택합니다.
+
+같은 플랫폼에 ECC를 설치할 때는 한 가지 등록 방식만 사용합니다.
+
+[ECC 공식 설치 안내](https://github.com/affaan-m/ECC#claude-code-details) · [ECC Codex 플러그인 안내](https://github.com/affaan-m/ECC/blob/main/.codex-plugin/README.md) · [Claude Code 플러그인 스킬 명명법](https://code.claude.com/docs/en/skills)
+
+ECC는 플러그인을 활성화한 별도 세션에서 실행합니다.
+
+Infra Team 전용 읽기 세션은 위의 실행 절차를 사용합니다.
+
+## 다른 SKILL.md 스킬 등록
+
+스킬 제공자가 플러그인 설치를 안내하면 해당 마켓플레이스 명령을 사용합니다.
+
+독립 스킬이라면 `SKILL.md`와 `references/` 같은 동봉 파일이 포함된 스킬 디렉터리 전체를 다음 위치에 둡니다.
+
+| 플랫폼 | 사용자 전체 | 프로젝트 한 곳 | 호출 |
+|---|---|---|---|
+| Claude Code | `~/.claude/skills/<skill>/SKILL.md` | `.claude/skills/<skill>/SKILL.md` | `/<skill>` |
+| Codex | `~/.agents/skills/<skill>/SKILL.md` | `.agents/skills/<skill>/SKILL.md` | `/skills` 또는 `$` 메뉴 |
+
+예를 들어 `my-skill/SKILL.md`가 들어 있는 폴더를 사용자 범위에 복사하려면, 한 플랫폼을 선택해 다음 예시를 실행합니다.
+
+```bash
+# Claude Code
+mkdir -p ~/.claude/skills
+test ! -e ~/.claude/skills/my-skill && test ! -L ~/.claude/skills/my-skill && cp -R /path/to/my-skill ~/.claude/skills/
+
+# Codex
+mkdir -p ~/.agents/skills
+test ! -e ~/.agents/skills/my-skill && test ! -L ~/.agents/skills/my-skill && cp -R /path/to/my-skill ~/.agents/skills/
+```
+
+새 세션에서 스킬이 표시되는지 확인합니다.
+
+Infra Team은 스킬과 네이티브 에이전트가 함께 필요하므로 이 저장소의 설치 스크립트를 사용합니다.
 
 ## 업데이트와 제거
 

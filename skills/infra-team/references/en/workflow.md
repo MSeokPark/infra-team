@@ -1,6 +1,6 @@
 # Routing and handoff
 
-Every mode runs the principal and the independent auditor. Other roles can run in parallel, with no agent reviewing its own design. Split batches when concurrency is limited. Use the installed native names, and record unavailable roles as incomplete.
+Infra Team starts from the user’s goal or supplied artifacts and uses its own routes. An approval review requires the principal and independent auditor. Other roles can run in parallel, with no agent reviewing its own design. Split batches when concurrency is limited. Use the installed native names, and record unavailable roles as incomplete.
 
 | Mode | Quick reviewers | Standard additions | Main output |
 |---|---|---|---|
@@ -25,4 +25,4 @@ Deep uses all core roles. Profiles add reviewers and mandatory controls at every
 
 The auditor receives the candidate only after it is frozen. It returns evidence-linked gate results, counterexamples, severity, operational impact, remediation and verification methods. Capture its actual run identifier and the candidate SHA-256. If Codex exposes only a task path, preserve it as a reference. Use the repository Codex review command to obtain a runtime receipt for approval. Keep the auditor out of design revisions and scoring.
 
-For an ECC handoff requested by the user, a successful report carries the candidate hash, ADR, gate results, risk register, implementation sequence, tests and rollback criteria. A blocked report carries the blockers and remediation only. Decisions from `/council` are input to the next review. Infra Team does not invoke ECC or perform changes automatically.
+Return the report directly to the user. For a handoff they request, include the candidate hash, ADR, gate results, risk register, implementation sequence, tests and rollback criteria for an approved design. A blocked report carries the blockers and remediation. ECC, BMAD and any other planning tool are optional producers or recipients of these artifacts.

@@ -38,7 +38,10 @@ def check_codex(project, home, env):
     json.loads(result.stdout)
     roles = {path.stem for path in (ROOT / "adapters/codex").glob("*.toml")}
     missing = roles - {role for role in roles if role in result.stdout}
-    if missing or "Evidence-driven infrastructure planning" not in result.stdout:
+    skill = ROOT / "skills/infra-team/SKILL.md"
+    description = next(line.removeprefix("description: ") for line in skill.read_text(encoding="utf-8").splitlines()
+                       if line.startswith("description: "))
+    if missing or description not in result.stdout:
         raise SystemExit(f"Native Codex skill or roles missing: {sorted(missing)}")
     print(f"Native Codex discovered the skill and {len(roles)} roles in an isolated project.")
 
