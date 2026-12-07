@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "e993716299d3d0c724215cd2fb118375a47879a7b7fbe259631b0444a3485849",
+  "design_runs": {},
+  "persistent_data": true,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "candidate.md",
+      "scope": "Synthetic release-note summary",
+      "observation": "Different minor version.",
+      "date": "2026-12-07",
+      "checks": [
+        "C01",
+        "G01"
+      ]
+    },
+    "E02": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "candidate.md",
+      "scope": "Synthetic backup report",
+      "observation": "No restore test was supplied.",
+      "date": "2026-12-07",
+      "checks": [
+        "C02",
+        "G03"
+      ]
+    }
+  },
+  "audit": null,
+  "risks": {},
+  "score": null,
+  "reported_decision": "CONDITIONAL"
+}

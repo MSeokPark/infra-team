@@ -1,0 +1,30 @@
+{
+  "name": "air-gapped",
+  "description": "외부 접속 및 외부 레지스트리 의존 금지.",
+  "reviewers": [
+    "network",
+    "security",
+    "platform"
+  ],
+  "checks": [
+    {
+      "id": "P-AIR-01",
+      "description": "런타임·설치·업데이트의 외부 의존성 및 송신 경로 제거",
+      "accepted": [
+        "VERIFIED"
+      ],
+      "test": false,
+      "description_en": "Remove external dependencies and egress paths during runtime, install and upgrade."
+    },
+    {
+      "id": "P-AIR-02",
+      "description": "내부 레지스트리, 오프라인 반입, 서명 및 검증 절차",
+      "accepted": [
+        "VERIFIED"
+      ],
+      "test": false,
+      "description_en": "Verify the internal registry, offline import, signing and verification procedure."
+    }
+  ],
+  "description_en": "No internet connectivity or dependency on external registries."
+}

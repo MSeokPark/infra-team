@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "standard",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "0000000000000000000000000000000000000000000000000000000000000000",
+  "design_runs": {},
+  "persistent_data": null,
+  "critical_claims": [],
+  "evidence": {},
+  "audit": null,
+  "risks": {},
+  "score": null,
+  "reported_decision": "CONDITIONAL"
+}

@@ -1,0 +1,23 @@
+# Verification / 검증 기록
+
+2026-12-07 · macOS · Python 3.14.7 · Claude Code 2.1.332 · Codex CLI 0.171.0
+
+## Executed / 실행 완료
+
+| Check / 항목 | Outcome / 결과 |
+|---|---|
+| Package / 패키지 구조 | The shared skill, relative references, TOML, both adapter sets, 5 profiles, 7 modes and 13 profile checks passed validation. / 공통 스킬, 상대 참조, TOML, 어댑터, 프로필, 모드 및 프로필 조건 검사 통과. |
+| Installer / 설치 도구 | Temporary roots exercised both platforms, dry-run, upgrades, removal, checksum conflicts, concurrent operations, symlinks, rollback and ECC file preservation. / 임시 경로에서 두 플랫폼 설치·업데이트·제거, 충돌 차단, 오류 복구 및 ECC 보존 확인. |
+| Decision policy / 판정 정책 | Synthetic reports exercised APPROVE, CONDITIONAL and REJECT, and invalid input. A version conflict with 100 points still yielded REJECT. / 테스트 데이터로 승인·조건부·반려 및 입력 오류 검증. 호환성 위반은 100점이어도 반려. |
+| Codex native startup / Codex 등록 확인 | The CLI prompt preview from an isolated configuration included the installed skill and all 12 native role names. / 격리 환경의 CLI 프롬프트 미리보기에서 스킬과 네이티브 역할 12개 확인. |
+| Claude Code native startup / Claude Code 등록 확인 | CLI startup loaded the installed skill and resolved each of the 12 names selected with `--agent`. Model execution stopped at the login requirement. / 설치된 스킬 로드와 `--agent` 역할 12개 등록 확인. 모델 실행은 로그인 필요 단계에서 중단. |
+| Project scope / 프로젝트 범위 | In a separate temporary repository, Codex found the skill and the core-only roles and Claude Code resolved the installed project auditor and skill. / 별도 임시 저장소에서 Codex 핵심 역할·스킬과 Claude Code 프로젝트 감사자·스킬을 확인. |
+| Independent scenario / 독립 시나리오 | A separate reviewer ran quick/default routing and the checker on a synthetic stateful upgrade. The candidate hash matched and the checker returned CONDITIONAL (exit 2). Wrong-minor compatibility notes, absent restore proof, and missing independent audit stayed UNKNOWN. / 별도 검토자가 합성 업그레이드 시나리오로 라우팅과 정책 검사 실행. 후보 해시 일치 및 종료 코드 2 확인. |
+
+## Open verification / 미검증
+
+- Authenticated model turns and live native subagent dispatch, parallel execution, and OS/tool enforcement inside those child turns were unverified on both platforms. This host rejected the nested Codex macOS sandbox probe. / 양쪽 플랫폼의 인증된 모델 턴, 실제 네이티브 위임 및 병렬 실행, 자식 턴의 도구·OS 권한 집행은 미검증. 현재 호스트에서 Codex의 중첩 macOS 샌드박스가 실행되지 않음.
+- GitHub Actions is configured for Linux and macOS. GitHub-hosted execution and Linux/WSL behavior remain unverified. / GitHub Actions 구성은 포함되어 있으며, GitHub 러너에서의 실행과 Linux·WSL 동작은 미검증.
+- Applicability of the included profiles to a particular customer's environments requires customer evidence. The validator cannot establish source authenticity or prove who performed a review. / 고객별 프로필 적용은 별도 근거가 필요하며 검증기는 출처의 진위나 실행 주체를 증명하지 못함.
+
+The tests used temporary configuration directories and synthetic data. Existing user configuration, ECC installation, GitHub repositories and operational environments were outside the changes. / 테스트는 임시 설정 경로와 합성 데이터를 사용했으며 실제 사용자 설정, ECC 및 GitHub 저장소, 운영 환경에는 변경이 없었습니다.

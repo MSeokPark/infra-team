@@ -1,0 +1,39 @@
+{
+  "name": "kubernetes",
+  "description": "지원되는 Kubernetes 플랫폼과 워크로드 검토.",
+  "reviewers": [
+    "platform",
+    "network"
+  ],
+  "checks": [
+    {
+      "id": "P-K8S-01",
+      "description": "Kubernetes 버전 스큐와 CNI/CSI/컨트롤러 지원 범위",
+      "accepted": [
+        "VERIFIED",
+        "DOCUMENTED"
+      ],
+      "test": false,
+      "description_en": "Confirm Kubernetes version skew and CNI, CSI and controller support."
+    },
+    {
+      "id": "P-K8S-02",
+      "description": "워크로드 격리, RBAC 및 Pod 보안 정책의 실제 적용",
+      "accepted": [
+        "VERIFIED"
+      ],
+      "test": false,
+      "description_en": "Verify effective workload isolation, RBAC and pod security controls."
+    },
+    {
+      "id": "P-K8S-03",
+      "description": "드레인/중단 예산, 제어면/데이터 복구 및 업그레이드 순서",
+      "accepted": [
+        "VERIFIED"
+      ],
+      "test": false,
+      "description_en": "Verify draining, disruption budgets, control plane and data recovery, and upgrade order."
+    }
+  ],
+  "description_en": "Review a supported Kubernetes platform and its workloads."
+}

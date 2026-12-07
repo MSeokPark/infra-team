@@ -1,0 +1,57 @@
+{
+  "name": "financial",
+  "description": "이전 설계의 고객 정책 예시. 실제 고객과 적용 범위를 먼저 확인.",
+  "reviewers": [
+    "network",
+    "security",
+    "reliability"
+  ],
+  "checks": [
+    {
+      "id": "P-FIN-01",
+      "description": "Critical CVE 0건, High 위험 평가, 최소 권한 및 비밀 암호화",
+      "accepted": [
+        "VERIFIED"
+      ],
+      "test": false,
+      "description_en": "No critical CVEs. Assess high severity findings and verify least privilege and secret encryption."
+    },
+    {
+      "id": "P-FIN-02",
+      "description": "적용 범위에 맞는 KCMVP 검증 및 Kubernetes 사용 시 Pod Security restricted",
+      "accepted": [
+        "VERIFIED"
+      ],
+      "test": false,
+      "description_en": "Verify applicable KCMVP scope and restricted Pod Security where Kubernetes is used."
+    },
+    {
+      "id": "P-FIN-03",
+      "description": "인터넷·NodePort 금지, 내부 레지스트리 및 네트워크 분리",
+      "accepted": [
+        "VERIFIED"
+      ],
+      "test": false,
+      "description_en": "Prohibit Internet and NodePort access. Verify the internal registry and network segmentation."
+    },
+    {
+      "id": "P-FIN-04",
+      "description": "HA, 롤백, 복원 테스트 및 감사 로그 확인",
+      "accepted": [
+        "VERIFIED"
+      ],
+      "test": true,
+      "description_en": "Verify HA, rollback, an executed restore test and audit logs."
+    },
+    {
+      "id": "P-FIN-05",
+      "description": "force push, 자동 merge 및 자동 삭제 통제",
+      "accepted": [
+        "VERIFIED"
+      ],
+      "test": false,
+      "description_en": "Verify controls for force pushes, automated merges and automated deletion."
+    }
+  ],
+  "description_en": "Example customer policy from the original design. Confirm actual scope with the customer."
+}

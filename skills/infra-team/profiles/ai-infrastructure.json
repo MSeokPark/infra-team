@@ -1,0 +1,40 @@
+{
+  "name": "ai-infrastructure",
+  "description": "GPU, 모델 서빙 및 AI 워크로드 운영 검토.",
+  "reviewers": [
+    "platform",
+    "reliability",
+    "gpu"
+  ],
+  "checks": [
+    {
+      "id": "P-AI-01",
+      "description": "GPU/드라이버/CUDA/서빙 런타임 지원 매트릭스",
+      "accepted": [
+        "VERIFIED",
+        "DOCUMENTED"
+      ],
+      "test": false,
+      "description_en": "Check GPU, driver, CUDA and serving runtime compatibility."
+    },
+    {
+      "id": "P-AI-02",
+      "description": "워크로드 대표 벤치마크 및 GPU 장애·교체 영향",
+      "accepted": [
+        "VERIFIED"
+      ],
+      "test": true,
+      "description_en": "Test a representative workload and measure GPU failure and replacement impact."
+    },
+    {
+      "id": "P-AI-03",
+      "description": "모델 아티팩트의 출처, 용량, 스케줄링 및 접근 격리",
+      "accepted": [
+        "VERIFIED"
+      ],
+      "test": false,
+      "description_en": "Verify model provenance, capacity, scheduling and access isolation."
+    }
+  ],
+  "description_en": "Review GPU, model serving and AI workload operations."
+}

@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""Install, update or remove one Infra Team platform's native files."""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import fcntl
+import hashlib
+import json
+import os
+import re
+import stat
+import sys
+import tempfile
+from pathlib import Path, PurePosixPath
+
+ROOT = Path(__file__).resolve().parents[1]
+SKILL = ROOT / "skills" / "infra-team"
+MANIFEST = ".infra-team-install.json"
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def inside(path, leaf_type):
+    """Reject symlink components and non-regular leaves, including dangling links."""
+    current = Path(path.anchor)
+    for part in path.parts[1:-1]:
+        current /= part
+        if current.is_symlink() or (current.exists() and not current.is_dir()):
+            raise ValueError(f"Unsafe directory component: {current}")
+    if path.is_symlink() or (path.exists() and not leaf_type(path)):
+        raise ValueError(f"Unsafe destination: {path}")
+    return path
+
+
+def read_file(path):
+    inside(path, Path.is_file)
+    return path.read_bytes() if path.exists() else None
+
+
+def targets(args):
+    root = (args.root or (Path.home() if args.scope == "user" else Path.cwd())).expanduser()
+    root = root.resolve(strict=True)
+    if not root.is_dir():
+        raise ValueError(f"Root must be an existing directory: {root}")
+    config_name = ".claude" if args.platform == "claude" else ".codex"
+    config = root / config_name
+    if args.scope == "user" and args.root is None:
+        variable = "CLAUDE_CONFIG_DIR" if args.platform == "claude" else "CODEX_HOME"
+        if os.environ.get(variable):
+            config = Path(os.environ[variable]).expanduser().absolute()
+            if ".." in config.parts:
+                raise ValueError(f"Invalid {variable} path: {config}")
+    skill_parent = config if args.platform == "claude" else root / ".agents"
+    return config, {"skill": skill_parent / "skills" / "infra-team", "agent": config / "agents"}
+
+
+def inventory(platform, core_only):
+    result = {}
+    for path in sorted(SKILL.rglob("*")):
+        relative = path.relative_to(SKILL)
+        if "__pycache__" in relative.parts or path.name == ".DS_Store":
+            continue
+        if path.is_symlink():
+            raise ValueError(f"Unexpected source symlink: {path}")
+        if path.is_file():
+            result[f"skill/{relative.as_posix()}"] = path.read_bytes()
+    if "skill/SKILL.md" not in result:
+        raise ValueError("Missing source SKILL.md")
+    core = {"principal", "platform", "network", "security", "reliability"}
+    for path in sorted((ROOT / "adapters" / platform).iterdir()):
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Unexpected native agent source: {path}")
+        if not core_only or path.stem == "infra-design-auditor" or any(
+            path.stem == f"infra-{role}-architect" for role in core
+        ):
+            result[f"agent/{path.name}"] = path.read_bytes()
+    prefix = sum(key.startswith("agent/") for key in result)
+    if prefix != (6 if core_only else 12):
+        raise ValueError("Unexpected native agent count")
+    return result
+
+
+def destination(key, locations, platform):
+    group, subpath = key.split("/", 1)
+    parts = PurePosixPath(subpath).parts
+    if not parts or any(part in (".", "..") or not re.fullmatch(r"[\w.-]+", part) for part in parts):
+        raise ValueError(f"Unsafe manifest entry: {key}")
+    if group == "agent":
+        suffix = "md" if platform == "claude" else "toml"
+        if not re.fullmatch(rf"infra-[a-z0-9-]+\.{suffix}", subpath):
+            raise ValueError(f"Outside managed agent namespace: {key}")
+    elif group != "skill":
+        raise ValueError(f"Unknown manifest entry: {key}")
+    if "/".join(parts) != subpath:
+        raise ValueError(f"Noncanonical manifest entry: {key}")
+    return locations[group].joinpath(*parts)
+
+
+def manifest(data, platform):
+    if data is None:
+        return {}
+    item = json.loads(data)
+    if (not isinstance(item, dict) or item.get("schema") != 1 or item.get("platform") != platform
+            or not isinstance(item.get("files"), dict) or "skill/SKILL.md" not in item["files"]
+            or not isinstance(item.get("version"), str)
+            or type(item.get("core_only")) is not bool):
+        raise ValueError("Invalid ownership manifest")
+    if not all(isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value)
+               for value in item["files"].values()):
+        raise ValueError("Invalid file checksum in ownership manifest")
+    return item
+
+
+def skill_tree(skill):
+    paths = set()
+    for path in skill.rglob("*"):
+        # Python can create this cache when a user imports the installed checker.
+        if path.is_symlink() or not (path.is_file() or path.is_dir()):
+            raise ValueError(f"Unmanaged skill entry: {path}")
+        paths.add(path.relative_to(skill))
+    return paths
+
+
+def preflight(old, new, locations, platform):
+    skill = inside(locations["skill"], Path.is_dir)
+    if skill.exists() and not old:
+        raise ValueError(f"Existing unowned skill directory: {skill}")
+    owned = set()
+    existing = {}
+    for key in sorted(old.keys() | new.keys()):
+        path = destination(key, locations, platform)
+        before = read_file(path)
+        if key in old:
+            if before is None or digest(before) != old[key]:
+                raise ValueError(f"Owned file is missing or modified: {path}")
+            if key.startswith("skill/"):
+                relative = path.relative_to(skill)
+                owned.update([relative, *(parent for parent in relative.parents if parent != Path("."))])
+        elif before is not None:
+            raise ValueError(f"Existing unowned file: {path}")
+        existing[path] = before
+    extras = skill_tree(skill) - owned
+    if extras:
+        raise ValueError(f"Unowned content in skill directory: {skill / min(extras)}")
+    return existing
+
+
+def place(path, data, expected):
+    if read_file(path) != expected:
+        raise ValueError(f"Destination changed during operation: {path}")
+    if data is None:
+        path.unlink()
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".infra-team-", delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if expected is None:
+            os.link(temporary, path)
+        else:
+            os.chmod(temporary, stat.S_IMODE(path.stat().st_mode))
+            os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def prune(skill, paths):
+    parents = {skill}
+    for path in paths:
+        if path.is_relative_to(skill):
+            parents.update(parent for parent in path.parents if parent.is_relative_to(skill))
+    for parent in sorted(parents, key=lambda path: -len(path.parts)):
+        if inside(parent, Path.is_dir).is_dir() and not any(parent.iterdir()):
+            parent.rmdir()
+
+
+def apply(changes, skill):
+    applied = []
+    try:
+        for path, before, after in changes:
+            place(path, after, before)
+            applied.append((path, before, after))
+        prune(skill, [path for path, _, _ in changes])
+    except BaseException:
+        errors = []
+        for path, before, after in reversed(applied):
+            try:
+                place(path, before, after)
+            except (OSError, ValueError) as error:
+                errors.append(str(error))
+        try:
+            prune(skill, [path for path, _, _ in changes])
+        except (OSError, ValueError) as error:
+            errors.append(str(error))
+        if errors:
+            raise ValueError("Rollback incomplete: " + "; ".join(errors)) from None
+        raise
+
+
+@contextlib.contextmanager
+def locked(config):
+    inside(config, Path.is_dir).mkdir(parents=True, exist_ok=True)
+    descriptor = os.open(config, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+    finally:
+        os.close(descriptor)
+
+
+def run(args, config, locations):
+    file = config / MANIFEST
+    previous = read_file(file)
+    metadata = manifest(previous, args.platform)
+    old = metadata.get("files", {})
+    if args.action == "install" and previous is not None:
+        raise ValueError("Already installed. Use status or update.")
+    if args.action in ("update", "uninstall") and previous is None:
+        raise ValueError("No owned installation at this scope.")
+    if args.action == "status":
+        if previous is None:
+            print(f"{args.platform}: not installed ({config})")
+            return
+        preflight(old, {}, locations, args.platform)
+        print(f"{args.platform}: {metadata['version']} verified ({len(old)} files, {config})")
+        print(f"Specialists: {'off' if metadata['core_only'] else 'on'}")
+        return
+
+    core_only = args.core_only if args.core_only is not None else metadata.get("core_only", False)
+    new = inventory(args.platform, core_only) if args.action != "uninstall" else {}
+    existing = preflight(old, new, locations, args.platform)
+    next_data = {destination(key, locations, args.platform): value for key, value in new.items()}
+    changes = [(path, before, next_data.get(path)) for path, before in existing.items()
+               if before != next_data.get(path)]
+    next_manifest = None
+    if new:
+        next_manifest = (json.dumps({
+            "schema": 1, "platform": args.platform, "version": (ROOT / "VERSION").read_text().strip(),
+            "core_only": core_only, "files": {key: digest(data) for key, data in new.items()},
+        }, sort_keys=True, indent=2) + "\n").encode()
+    if previous != next_manifest:
+        changes.append((file, previous, next_manifest))
+    for path, before, after in changes:
+        operation = "remove" if after is None else "add" if before is None else "replace"
+        print(f"{operation:7} {path}")
+    if not args.dry_run:
+        apply(changes, locations["skill"])
+    print(f"{args.platform}: {args.action} {'preview' if args.dry_run else 'complete'} "
+          f"({len(changes)} changes)")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("install", "update", "uninstall", "status"))
+    parser.add_argument("--platform", choices=("claude", "codex"), required=True)
+    parser.add_argument("--scope", choices=("user", "project"), default="user")
+    parser.add_argument("--root", type=Path, help="Existing home/project root override for an isolated install")
+    parser.add_argument("--dry-run", action="store_true")
+    agents = parser.add_mutually_exclusive_group()
+    agents.add_argument("--core-only", dest="core_only", action="store_true")
+    agents.add_argument("--with-specialists", dest="core_only", action="store_false")
+    parser.set_defaults(core_only=None)
+    args = parser.parse_args()
+    if args.core_only is not None and args.action not in ("install", "update"):
+        parser.error("Agent selection only applies to install and update.")
+    try:
+        config, locations = targets(args)
+        if args.dry_run or args.action == "status":
+            run(args, config, locations)
+        else:
+            with locked(config):
+                run(args, config, locations)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        parser.exit(1, f"Infra Team: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

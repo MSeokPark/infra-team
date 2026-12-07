@@ -1,0 +1,7 @@
+{
+  "name": "default",
+  "description": "사용자가 지정한 환경 기준. 미확정 필수 요구는 UNKNOWN.",
+  "reviewers": [],
+  "checks": [],
+  "description_en": "User-defined environment. Unconfirmed mandatory requirements remain UNKNOWN."
+}

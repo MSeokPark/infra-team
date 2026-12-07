@@ -1,0 +1,100 @@
+# Custom Infra Team
+
+[한국어](README.ko.md) · [Verification](VERIFICATION.md)
+
+Infrastructure design and readiness reviews for Claude Code and Codex. The workflow uses an ECC [`/dev-team`-style](https://github.com/affaan-m/ECC/tree/main/skills/dev-team) team brief, role findings and synthesis, followed by an independent audit and a machine-checked decision. The package can coexist with ECC.
+
+## Install from GitHub
+
+Requirements are Python 3.11+ and a current Claude Code or Codex CLI. The installer uses the Python standard library on macOS, Linux and WSL. Clone this repository or download the ZIP from [Releases](https://github.com/MSeokPark/infra-team/releases).
+
+```bash
+git clone https://github.com/MSeokPark/infra-team.git infra-team
+cd infra-team
+python3 scripts/validate.py --package
+python3 scripts/install.py install --platform claude --dry-run
+python3 scripts/install.py install --platform claude
+python3 scripts/install.py install --platform codex
+```
+
+The install defaults to user scope and registers 6 core roles and 6 optional specialists. Use `--core-only` to register only the core. A selected policy or task that requires an unavailable specialist produces an incomplete review. To install for one repository, append `--scope project --root /path/to/target-repository`. The root must already exist. Use a new session after install or update.
+
+| Platform | User skill | User agents | Project paths |
+|---|---|---|---|
+| Claude Code | `~/.claude/skills/infra-team/SKILL.md` | `~/.claude/agents/infra-*.md` | `.claude/skills/infra-team/` and `.claude/agents/` |
+| Codex | `~/.agents/skills/infra-team/SKILL.md` | `~/.codex/agents/infra-*.toml` | `.agents/skills/infra-team/` and `.codex/agents/` |
+
+User scope honors `CLAUDE_CONFIG_DIR` and `CODEX_HOME` for platform config locations unless `--root` is set. Codex user skills remain under `~/.agents/skills/`. For Codex project agents, open a trusted repository only after inspecting its configuration and overlapping agent definitions. Use a single scope per project to avoid conflicting definitions. See [Claude skills](https://code.claude.com/docs/en/skills), [Claude subagents](https://code.claude.com/docs/en/sub-agents), [Codex skills](https://learn.chatgpt.com/docs/build-skills) and [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents).
+
+## Run a review
+
+**Claude Code** · start a dedicated session from the target directory.
+
+```bash
+claude --permission-mode plan --strict-mcp-config --tools 'Agent,Read,Grep,Glob'
+```
+
+Then enter `/infra-team migration --depth standard --profile kubernetes Review the upgrade plan in docs/migration.md.` The native agents only get Read, Grep and Glob. This dedicated CLI command does not expose a shell, so run the Python policy check separately after receiving the report and frozen candidate. Until then report the decision as provisional CONDITIONAL or REJECT.
+
+**Codex** · start a read-only parent session.
+
+```bash
+codex --sandbox read-only --ask-for-approval never --disable apps --disable plugins
+```
+
+Select `infra-team` in the skill picker or use `$infra-team validate --depth deep --profile air-gapped Review files in docs/.` In clients with a permission picker, select Read only before delegation. The session's sandbox and approval settings apply to its subagents. Native role files disable supported capabilities but cannot override the parent sandbox or inherited MCP servers. Start with the organization's read-only MCP configuration or a dedicated environment without write-capable servers and hooks. For managed installations, use the permitted read-only profile or approval mode. [Codex permissions](https://learn.chatgpt.com/docs/agent-approvals-security)
+
+Agent prompts and filesystem controls have different enforcement scopes. Review supplied artifacts locally. The workflow does not grant access to infrastructure or authorize an implementation. The Python checker reads its inputs and prints output to stdout.
+
+## Modes and outputs
+
+| Mode | Output |
+|---|---|
+| `plan` | Requirements, baseline, minimal viable architecture and proposed design |
+| `review` | Evidence-linked findings and open issues |
+| `audit` | Threats, controls, recoverability and independent checks |
+| `compare` | ADR with the current setup and viable alternatives |
+| `migration` | Cutover, stop triggers, rollback and data reconciliation |
+| `incident` | Timeline, evidence, and proposed recovery actions |
+| `validate` | Design-to-implementation gaps and remaining tests |
+
+`quick` uses the thinnest review team for the mode. `standard` is the default. `deep` uses every core role. Every mode requires its own independent auditor for approval. Optional specialists are GPU, database, storage, cloud, cryptography and cost.
+
+Profiles are [default](skills/infra-team/profiles/default.json), [air-gapped](skills/infra-team/profiles/air-gapped.json), [financial](skills/infra-team/profiles/financial.json), [kubernetes](skills/infra-team/profiles/kubernetes.json) and [ai-infrastructure](skills/infra-team/profiles/ai-infrastructure.json). Financial is an example customer policy with prescriptive controls. Confirm its applicability with the customer.
+
+```bash
+python3 scripts/validate.py route migration --depth standard --profile kubernetes --specialist database
+python3 scripts/validate.py check report.json --profile kubernetes --candidate candidate.md
+```
+
+Report exit codes are 0 APPROVE, 2 CONDITIONAL, 3 REJECT and 1 invalid input or decision mismatch. Any hard failure yields REJECT regardless of score. An unverified mandatory item, missing audit, missing review, or unchecked candidate fingerprint blocks approval. Review source authenticity, test relevance and true review independence against the original artifacts. See the [policy](skills/infra-team/references/en/policy.md), [report contract](skills/infra-team/references/report-format.md) and [templates](skills/infra-team/templates/).
+
+Try the [sample decision](examples/decision.json) with the [sample candidate](examples/candidate.md). The expected result is CONDITIONAL.
+
+```bash
+python3 scripts/validate.py check examples/decision.json --profile default --candidate examples/candidate.md
+```
+
+## Update and uninstall
+
+Use the same platform, scope and root as the original installation. Check out the intended release before running update.
+
+```bash
+python3 scripts/install.py status --platform codex
+python3 scripts/install.py update --platform codex --dry-run
+python3 scripts/install.py update --platform codex
+python3 scripts/install.py uninstall --platform codex --dry-run
+python3 scripts/install.py uninstall --platform codex
+```
+
+The ownership manifest and file checksums protect any existing ECC files and refuse unowned destination paths, symlinks, local edits or extra files within the managed skill. If a check fails, retain any local work and reconcile against the original release before retrying. A normal write failure triggers rollback. After an abrupt process termination, inspect the reported paths and recover from the original package or a backup before retrying. The installer makes no changes to runtime config or unrelated agent files.
+
+## Publish and test
+
+CI runs the package check and regression suite on Ubuntu and macOS. For each release, use the same version in `VERSION`, the Git tag, and the ZIP filename. The archive requires no release-specific build step.
+
+```bash
+python3 scripts/render_adapters.py --check
+python3 scripts/validate.py --package
+python3 -m unittest discover -s tests -v
+```
