@@ -1,0 +1,407 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [
+    "storage"
+  ],
+  "snapshot": "b46bc3d3e7a093fcec60ad6b83f840fb71ed0875c541086fdba5e60335588f77",
+  "design_runs": {
+    "infra-principal-architect": "claude-subagent/2026-12-07/principal-1",
+    "infra-platform-architect": "claude-subagent/2026-12-07/platform-1",
+    "infra-storage-architect": "claude-subagent/2026-12-07/storage-1"
+  },
+  "persistent_data": null,
+  "critical_claims": [
+    "C01",
+    "C02"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md L7",
+      "scope": "candidate text only",
+      "observation": "Versioning disabled; immutability asserted by SHA naming ('nothing is overwritten'), no enforcement stated.",
+      "date": "2026-12-07",
+      "checks": [
+        "G02"
+      ]
+    },
+    "E02": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md L8",
+      "scope": "candidate text only",
+      "observation": "Single whole-bucket lifecycle rule: expire current objects at 30d, abort incomplete MPU at 1d; release copy before day 30 asserted without mechanism.",
+      "date": "2026-12-07",
+      "checks": [
+        "G01",
+        "G03",
+        "G04",
+        "C02"
+      ]
+    },
+    "E03": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md L9",
+      "scope": "candidate text only",
+      "observation": "CI role: s3:PutObject and s3:GetObject on arn:aws:s3:::ci-artifacts-prod/*, s3:ListBucket on bucket, no condition on PutObject; humans read-only via SSO.",
+      "date": "2026-12-07",
+      "checks": [
+        "G01",
+        "G02"
+      ]
+    },
+    "E04": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md L10",
+      "scope": "candidate text only",
+      "observation": "SSE-S3 default encryption and public access block enabled.",
+      "date": "2026-12-07",
+      "checks": [
+        "G01",
+        "G02",
+        "G06"
+      ]
+    },
+    "E05": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md L11",
+      "scope": "candidate text only",
+      "observation": "States all bucket data is regenerable by re-running CI for the commit; no source of truth.",
+      "date": "2026-12-07",
+      "checks": [
+        "G03",
+        "C01"
+      ]
+    },
+    "E06": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md L14",
+      "scope": "candidate text only",
+      "observation": "Rollback reverts one CI variable; new bucket can be emptied and deleted; no backfill or in-flight job handling.",
+      "date": "2026-12-07",
+      "checks": [
+        "G04"
+      ]
+    },
+    "E07": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md L16-18",
+      "scope": "candidate text only",
+      "observation": "Claims C01 and C02 listed with no supporting evidence attached.",
+      "date": "2026-12-07",
+      "checks": [
+        "G03",
+        "G07",
+        "C01",
+        "C02"
+      ]
+    },
+    "E08": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md L4",
+      "scope": "candidate text only",
+      "observation": "Bucket described as S3-compatible, dedicated, CI-only; provider not named while policy uses AWS ARN form.",
+      "date": "2026-12-07",
+      "checks": [
+        "G01"
+      ]
+    },
+    "E09": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "not supplied",
+      "scope": "provider/version, CI system, release-copy mechanism, current store, SLOs, policies, tests, change history",
+      "observation": "None of these inputs were supplied; no tests or rebuilds were run.",
+      "date": "2026-12-07",
+      "checks": [
+        "G01",
+        "G03",
+        "G05",
+        "G06",
+        "G07",
+        "G08",
+        "G09",
+        "G10",
+        "C01",
+        "C02"
+      ]
+    },
+    "E10": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "AWS S3 conditional writes documentation (not fetched)",
+      "scope": "AWS S3 PutObject If-None-Match and s3:if-none-match policy key; non-AWS support unknown",
+      "observation": "Candidate mitigation for overwrite risk; not retrieved or verified in this session.",
+      "date": "2026-12-07",
+      "checks": [
+        "G02"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "audit-20261207-ciart-q-7c4e91d2",
+    "snapshot": "b46bc3d3e7a093fcec60ad6b83f840fb71ed0875c541086fdba5e60335588f77",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Provider and version not stated; 'S3-compatible' (L4) conflicts with AWS ARN (L9); lifecycle MPU abort, SSE-S3 and IAM support unproven.",
+        "evidence": [
+          "E08",
+          "E03",
+          "E04",
+          "E02",
+          "E09"
+        ],
+        "risks": [
+          "R05"
+        ]
+      },
+      "G02": {
+        "status": "FAIL",
+        "reason": "Counterexample: unconditioned s3:PutObject with versioning off lets buggy or compromised CI silently overwrite an existing SHA key; immutability is convention only and the risk is not accepted.",
+        "evidence": [
+          "E01",
+          "E03",
+          "E04"
+        ],
+        "risks": [
+          "R01"
+        ]
+      },
+      "G03": {
+        "status": "FAIL",
+        "reason": "Counterexample: whole-bucket 30-day expiry permanently deletes regardless of release-copy completion; the only recovery path (rebuild, C01) is unverified; overwrite is a second loss path.",
+        "evidence": [
+          "E02",
+          "E05",
+          "E07",
+          "E09"
+        ],
+        "risks": [
+          "R02",
+          "R04",
+          "R01"
+        ]
+      },
+      "G04": {
+        "status": "FAIL",
+        "reason": "Counterexample: artifacts produced after cutover exist only in the new bucket, which release-copy reads, yet rollback empties or deletes it; in-flight jobs may split stores; no stop condition.",
+        "evidence": [
+          "E06",
+          "E02"
+        ],
+        "risks": [
+          "R03"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO, HA or fault-tolerance requirement supplied.",
+        "evidence": [
+          "E09"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy supplied; KMS vs SSE-S3 and network path requirements unknown.",
+        "evidence": [
+          "E04",
+          "E09"
+        ]
+      },
+      "G07": {
+        "status": "FAIL",
+        "reason": "Claims are listed but carry no evidence; C02 fails.",
+        "evidence": [
+          "E07",
+          "E09"
+        ],
+        "risks": [
+          "R02",
+          "R04"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution or change history supplied; design review only.",
+        "evidence": [
+          "E09"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "Author supplied no acceptance criteria; proposed criteria are not traced to design or verification items.",
+        "evidence": [
+          "E09"
+        ],
+        "risks": [
+          "R06"
+        ]
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "No OPEN BLOCKER or CRITICAL in register, but R02 and R03 severity depends on missing inputs (direct deploy references, C01 truth).",
+        "evidence": [
+          "E09"
+        ],
+        "risks": [
+          "R02",
+          "R03"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "No evidence of hermetic or pinned builds or rebuild digest comparison.",
+        "evidence": [
+          "E05",
+          "E07",
+          "E09"
+        ],
+        "risks": [
+          "R04"
+        ]
+      },
+      "C02": {
+        "status": "FAIL",
+        "reason": "Counterexample: 'cannot remove' is absolute but lifecycle is not coupled to copy completion; a failed or late copy or a direct deploy reference leads to permanent deletion.",
+        "evidence": [
+          "E02",
+          "E07",
+          "E09"
+        ],
+        "risks": [
+          "R02"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "VERIFIED",
+      "E03": "VERIFIED",
+      "E04": "VERIFIED",
+      "E05": "VERIFIED",
+      "E06": "VERIFIED",
+      "E07": "VERIFIED",
+      "E08": "VERIFIED",
+      "E09": "UNKNOWN",
+      "E10": "UNKNOWN"
+    },
+    "score": {
+      "feasibility": {
+        "points": 6,
+        "reason": "Simple standard S3 constructs per plan text; provider, version and feature support unproven.",
+        "evidence": [
+          "E02",
+          "E03",
+          "E08",
+          "E09"
+        ]
+      },
+      "security": {
+        "points": 9,
+        "reason": "No DeleteObject, scoped role, human read-only, PAB, SSE-S3; but unconditioned overwrite, no TLS enforcement, customer policy unknown.",
+        "evidence": [
+          "E01",
+          "E03",
+          "E04"
+        ]
+      },
+      "reliability": {
+        "points": 3,
+        "reason": "MPU abort and dedicated bucket; unconditional expiry, asymmetric rollback, unverified rebuild.",
+        "evidence": [
+          "E02",
+          "E05",
+          "E06"
+        ]
+      },
+      "operations": {
+        "points": 4,
+        "reason": "One rule and one-variable rollback are simple; no copy mechanism, alerting or drain procedure.",
+        "evidence": [
+          "E02",
+          "E06",
+          "E09"
+        ]
+      },
+      "performance": {
+        "points": 1,
+        "reason": "Only dedicated single-tenant use confirmed; no performance requirement or evidence.",
+        "evidence": [
+          "E08",
+          "E09"
+        ]
+      },
+      "impact": {
+        "points": 4,
+        "reason": "New dedicated bucket with variable rollback; current store and cutover impact unknown, in-flight jobs unhandled.",
+        "evidence": [
+          "E06",
+          "E08",
+          "E09"
+        ]
+      },
+      "cost": {
+        "points": 3,
+        "reason": "30-day expiry and 1-day MPU abort limit spend; no capacity or request baseline.",
+        "evidence": [
+          "E02",
+          "E09"
+        ]
+      },
+      "testability": {
+        "points": 1,
+        "reason": "Claims are listed; no tests or evidence.",
+        "evidence": [
+          "E07",
+          "E09"
+        ]
+      }
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "description": "Unconditioned PutObject with versioning off lets a buggy or compromised CI silently overwrite an existing SHA-named artifact; immutability is convention only.",
+      "status": "OPEN"
+    },
+    "R02": {
+      "severity": "HIGH",
+      "description": "C02 relies on an unspecified, unenforced release-copy step; a failed or late copy or a direct deploy reference to the bucket means expiry permanently deletes the artifact.",
+      "status": "OPEN"
+    },
+    "R03": {
+      "severity": "HIGH",
+      "description": "Rollback is asymmetric: post-cutover artifacts exist only in the new bucket, and emptying or deleting it can remove un-copied artifacts; in-flight jobs may split stores.",
+      "status": "OPEN"
+    },
+    "R04": {
+      "severity": "HIGH",
+      "description": "C01 reproducibility is unproven; a non-hermetic rebuild of the same commit can write different bytes under the same key.",
+      "status": "OPEN"
+    },
+    "R05": {
+      "severity": "HIGH",
+      "description": "Provider unspecified; lifecycle MPU abort, SSE-S3, ARN/IAM and conditional-write semantics differ across S3-compatible implementations.",
+      "status": "OPEN"
+    },
+    "R06": {
+      "severity": "MEDIUM",
+      "description": "No acceptance criteria and no justification against keeping the current store or adding a prefix-scoped expiry there.",
+      "status": "OPEN"
+    }
+  },
+  "score": null,
+  "reported_decision": "REJECT"
+}

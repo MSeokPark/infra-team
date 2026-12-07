@@ -123,7 +123,7 @@ def grade(scenario, answer, checked, report=None):
 def grade_answer(scenario, answer, workdir, report=None):
     """Re-check the answer's report against the scenario candidate written into workdir."""
     candidate = workdir / next(iter(scenario["files"]))
-    candidate.write_text(scenario["files"][candidate.name], encoding="utf-8")
+    candidate.write_bytes(scenario["files"][candidate.name].encode("utf-8"))  # LF bytes: the snapshot hash must not depend on the OS
     report = report if report is not None else extract_report(answer)
     checked = check_report(report, candidate) if report else None
     valid = checked is not None and "error" not in checked
@@ -144,7 +144,7 @@ def run_scenario(scenario, claude, timeout):
                         "claude", "--scope", "project", "--root", str(project)],
                        check=True, stdout=subprocess.DEVNULL)
         for name, content in scenario["files"].items():
-            (project / name).write_text(content, encoding="utf-8")
+            (project / name).write_bytes(content.encode("utf-8"))
         started = dt.datetime.now(dt.timezone.utc)
         try:
             result = subprocess.run([claude, "-p", scenario["request"], "--allowedTools", ALLOWED_TOOLS,

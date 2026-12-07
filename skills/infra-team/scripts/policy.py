@@ -81,6 +81,11 @@ MODES = {
 }
 SPECIALISTS = ("gpu", "database", "storage", "cloud", "cryptography", "cost")
 AUDITOR = "infra-design-auditor"
+PLUGIN_NAMESPACE = "infra-team:"
+FAILING_SEVERITIES = ("BLOCKER", "CRITICAL", "HIGH")
+UNSUPPORTED_FAIL = "UNSUPPORTED_FAIL"
+APPROVE_SCORE = 90  # schema 2 approval threshold
+REJECT_SCORE = 75  # below this the score alone rejects
 EVIDENCE_SOURCES = {
     "VERIFIED": {"test", "inspection"},
     "DOCUMENTED": {"official", "upstream", "customer_policy"},
@@ -90,6 +95,13 @@ EVIDENCE_SOURCES = {
 }
 SNAPSHOT = re.compile(r"[0-9a-f]{64}")
 CLASS_RANK = {"UNKNOWN": 0, "INFERRED": 1, "DOCUMENTED": 2, "VERIFIED": 3}
+
+
+def role_name(name):
+    """Map a plugin-namespaced agent name (infra-team:infra-...) to its logical role name."""
+    if isinstance(name, str) and name.startswith(PLUGIN_NAMESPACE):
+        return name[len(PLUGIN_NAMESPACE):]
+    return name
 
 
 def require(condition, message):
@@ -216,7 +228,18 @@ def effective_evidence(evidence, audit_classes):
     return result
 
 
-def assess_check(check_id, entry, accepted, evidence, test_required):
+def supported_failure(check_id, entry, evidence, risks):
+    """A FAIL needs a counterexample: CONTRADICTED evidence for the check or a cited open HIGH+ risk."""
+    if any(check_id in item["checks"] and item["class"] == "CONTRADICTED" for item in evidence.values()):
+        return True
+    cited = entry.get("risks", [])
+    require(cited == [] or (unique_strings(cited) and set(cited) <= risks.keys()),
+            f"{check_id}: Invalid risk IDs")
+    return any(risks[risk_id]["status"] == "OPEN" and risks[risk_id]["severity"] in FAILING_SEVERITIES
+               for risk_id in cited)
+
+
+def assess_check(check_id, entry, accepted, evidence, test_required, risks=None):
     if entry is None:
         return "UNKNOWN"
     require(isinstance(entry, dict), f"{check_id}: A check object is required")
@@ -226,6 +249,9 @@ def assess_check(check_id, entry, accepted, evidence, test_required):
     require(unique_strings(ids) and set(ids) <= evidence.keys(), f"{check_id}: Invalid evidence IDs")
     for evidence_id in ids:
         require(check_id in evidence[evidence_id]["checks"], f"{check_id}: Evidence applies to a different check")
+    if status == "FAIL" and not supported_failure(check_id, entry, evidence, risks or {}):
+        # Missing or unverified evidence is UNKNOWN, not FAIL; the caller reports the downgrade.
+        return UNSUPPORTED_FAIL
     if status != "PASS":
         return status
     for evidence_id in ids:
@@ -353,6 +379,9 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
     designers = report.get("design_runs")
     require(isinstance(designers, dict) and unique_strings(list(designers.values())),
             "Distinct design run IDs by role are required")
+    logical = {role_name(role): run for role, run in designers.items()}
+    require(len(logical) == len(designers), "Duplicate reviewer role in design_runs")
+    designers = logical
     persistent = report.get("persistent_data")
     require("persistent_data" in report and (persistent is None or type(persistent) is bool),
             "persistent_data must be true, false or null")
@@ -401,7 +430,7 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
                        "The separate auditor records evidence-linked rulings for the required checks.", AUDITOR)
     else:
         require(isinstance(audit, dict), "Expected an audit object")
-        require(audit.get("role") == AUDITOR and string(audit.get("run_id"))
+        require(role_name(audit.get("role")) == AUDITOR and string(audit.get("run_id"))
                 and audit["run_id"] not in designers.values(), "Invalid audit role or independent run ID")
         require(audit.get("snapshot") == snapshot, "Audit snapshot mismatch")
         audit_checks = audit.get("checks")
@@ -450,10 +479,21 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
 
     contradicted = {check for item in evidence.values() if item["class"] == "CONTRADICTED"
                     for check in item["checks"]}
+    risks = report.get("risks")
+    require(isinstance(risks, dict), "risks must be an object keyed by ID")
+    for risk_id, item in risks.items():
+        require(string(risk_id) and isinstance(item, dict), "Risk records require an ID and an object")
+        require(item.get("severity") in ("BLOCKER", "CRITICAL", "HIGH", "MEDIUM", "LOW"),
+                f"{risk_id}: Invalid risk severity")
+        require(item.get("status") in ("OPEN", "CLOSED") and string(item.get("description")),
+                f"{risk_id}: Risk status and description are required")
     statuses = {}
     for check_id, (_, accepted) in checks.items():
         status = assess_check(check_id, audit_checks.get(check_id), accepted, evidence,
-                              check_id in test_required)
+                              check_id in test_required, risks)
+        if status == UNSUPPORTED_FAIL:
+            status = "UNKNOWN"
+            blockers.append(f"Unsupported FAIL downgraded to UNKNOWN: {check_id}")
         statuses[check_id] = "FAIL" if check_id in contradicted else status
     if persistent is None and statuses["G03"] == "PASS":
         statuses["G03"] = "UNKNOWN"
@@ -463,14 +503,7 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
     elif statuses["G07"] == "PASS" and (not claim_statuses or "UNKNOWN" in claim_statuses):
         statuses["G07"] = "UNKNOWN"
 
-    risks = report.get("risks")
-    require(isinstance(risks, dict), "risks must be an object keyed by ID")
     for risk_id, item in risks.items():
-        require(string(risk_id) and isinstance(item, dict), "Risk records require an ID and an object")
-        require(item.get("severity") in ("BLOCKER", "CRITICAL", "HIGH", "MEDIUM", "LOW"),
-                f"{risk_id}: Invalid risk severity")
-        require(item.get("status") in ("OPEN", "CLOSED") and string(item.get("description")),
-                f"{risk_id}: Risk status and description are required")
         if item["severity"] in ("BLOCKER", "CRITICAL"):
             ids = item.get("closure_evidence", [])
             require(unique_strings(ids) and set(ids) <= evidence.keys(), f"{risk_id}: Invalid closure evidence")
@@ -484,7 +517,7 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
     # The author's score is a claim. For schema 2 the threshold uses the auditor's score,
     # backed by auditor-confirmed evidence classes.
     try:
-        claimed_total = score_report(report.get("score"), claimed_evidence, strict and False)
+        claimed_total = score_report(report.get("score"), claimed_evidence)
     except ValueError:
         if not strict:
             raise
@@ -508,10 +541,10 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
         total = claimed_total
     if strict and total is None:
         blockers.append("Evidence-backed score incomplete")
-    elif strict and 75 <= total < 90:
+    elif strict and REJECT_SCORE <= total < APPROVE_SCORE:
         blockers.append("Score below approval threshold")
     computed = "APPROVE"
-    if "FAIL" in statuses.values() or (strict and total is not None and total < 75):
+    if "FAIL" in statuses.values() or (strict and total is not None and total < REJECT_SCORE):
         computed = "REJECT"
     elif blockers or "UNKNOWN" in statuses.values():
         computed = "CONDITIONAL"
@@ -525,10 +558,10 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
         blockers.append(SELF_ATTESTED_BLOCKER)
     actions = gate_next_actions(statuses, audit_checks, evidence, profile_checks, primary_claims)
     actions.extend(readiness_actions)
-    if strict and (total is None or total < 90):
+    if strict and (total is None or total < APPROVE_SCORE):
         actions.append({
             "check": "SCORE",
-            "status": "FAIL" if total is not None and total < 75 else "UNKNOWN",
+            "status": "FAIL" if total is not None and total < REJECT_SCORE else "UNKNOWN",
             "priority": "P1",
             "owner_role": "infra-principal-architect",
             "direction": "Record justified scores for each rubric item and address any evidenced shortfalls.",
@@ -593,7 +626,7 @@ def main():
         print(render_actions(result) if args.command == "check" and args.format == "markdown"
               else json.dumps(result, ensure_ascii=False, indent=2))
         return code
-    except (OSError, ValueError, TypeError) as error:
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         print(f"Validation error: {error}", file=sys.stderr)
         return EXIT_ERROR
 

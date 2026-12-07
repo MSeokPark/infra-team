@@ -23,6 +23,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: python scripts/validate.py --package
+      - run: python scripts/check_doc_style.py
       - run: python -m unittest discover -s tests -v
       - run: npm install --global @openai/codex@0.171.0 @anthropic-ai/claude-code@2.1.332 --no-audit --no-fund
       - run: python scripts/check_cli_discovery.py codex
@@ -45,6 +46,18 @@ jobs:
           python-version: "3.11"
       - run: python -O scripts/validate.py --package
       - run: python -m unittest discover -s tests -v
+
+  python-minimum:
+    # The policy checker and installer promise Python 3.9; the rest of the tooling needs 3.11.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.9"
+      - run: python -B -m unittest tests.test_policy tests.test_install -v
 
   linux-distro:
     runs-on: ubuntu-latest

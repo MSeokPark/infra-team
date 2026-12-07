@@ -2,7 +2,7 @@ from pathlib import Path
 import sys
 import unittest
 
-from test_policy import DIGEST, passing_report
+from test_policy import DIGEST, fail_check, passing_report
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -122,7 +122,7 @@ class ReceiptTests(unittest.TestCase):
 
     def test_missing_receipt_cannot_hide_a_failure(self):
         self.setup_report()
-        self.report["audit"]["checks"]["G01"]["status"] = "FAIL"
+        fail_check(self.report, "G01")
         self.assertEqual(policy.decision(self.report, "default", DIGEST)["decision"], "REJECT")
 
     def test_same_candidate_and_ids_do_not_allow_evidence_or_audit_replay(self):

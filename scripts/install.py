@@ -83,9 +83,9 @@ def targets(args):
     if args.scope == "user" and args.root is None:
         variable = "CLAUDE_CONFIG_DIR" if args.platform == "claude" else "CODEX_HOME"
         if os.environ.get(variable):
-            config = Path(os.environ[variable]).expanduser().absolute()
-            if ".." in config.parts:
-                raise ValueError(f"Invalid {variable} path: {config}")
+            # Resolve the user-chosen location first: system links such as macOS /tmp -> /private/tmp
+            # are not redirections inside the install and must not block it.
+            config = Path(os.environ[variable]).expanduser().resolve()
     if home_link and config.exists():
         # Dotfile managers often link ~/.claude or ~/.codex elsewhere in the home directory.
         resolved = config.resolve(strict=True)
@@ -96,11 +96,35 @@ def targets(args):
     return config, {"skill": skill_parent / "skills" / "infra-team", "agent": config / "agents"}
 
 
+AGENT_SOURCES = {"claude": ROOT / "agents", "codex": ROOT / "adapters" / "codex"}
+CORE_ROLES = ("principal", "platform", "network", "security", "reliability")
+
+
+def agent_stem(role):
+    return "infra-design-auditor" if role == "design-auditor" else f"infra-{role}-architect"
+
+
+def expected_agents(core_only):
+    roles = json.loads((SKILL / "references" / "roles.json").read_text(encoding="utf-8"))
+    selected = [role for role in roles if not core_only or role in (*CORE_ROLES, "design-auditor")]
+    return {agent_stem(role) for role in selected}
+
+
+def plugin_installed(config):
+    """True when Claude Code has infra-team installed as a plugin under this config directory."""
+    registry = config / "plugins" / "installed_plugins.json"
+    try:
+        plugins = json.loads(registry.read_text(encoding="utf-8")).get("plugins", {})
+    except (OSError, ValueError, AttributeError):
+        return False
+    return any(isinstance(key, str) and key.split("@", 1)[0] == "infra-team" for key in plugins)
+
+
 def inventory(platform, core_only):
     result = {}
     for path in sorted(SKILL.rglob("*")):
         relative = path.relative_to(SKILL)
-        if "__pycache__" in relative.parts or path.name == ".DS_Store":
+        if disposable(relative):
             continue
         if redirected(path):
             raise ValueError(f"Unexpected source redirection: {path}")
@@ -108,17 +132,18 @@ def inventory(platform, core_only):
             result[f"skill/{relative.as_posix()}"] = path.read_bytes()
     if "skill/SKILL.md" not in result:
         raise ValueError("Missing source SKILL.md")
-    core = {"principal", "platform", "network", "security", "reliability"}
-    for path in sorted((ROOT / "adapters" / platform).iterdir()):
+    wanted = expected_agents(core_only)
+    found = set()
+    for path in sorted(AGENT_SOURCES[platform].iterdir()):
+        if disposable(Path(path.name)):
+            continue
         if redirected(path) or not path.is_file():
             raise ValueError(f"Unexpected native agent source: {path}")
-        if not core_only or path.stem == "infra-design-auditor" or any(
-            path.stem == f"infra-{role}-architect" for role in core
-        ):
+        if path.stem in wanted:
             result[f"agent/{path.name}"] = path.read_bytes()
-    prefix = sum(key.startswith("agent/") for key in result)
-    if prefix != (6 if core_only else 12):
-        raise ValueError("Unexpected native agent count")
+            found.add(path.stem)
+    if found != wanted:
+        raise ValueError(f"Native agent sources do not match the role catalog: {sorted(wanted ^ found)}")
     return result
 
 
@@ -316,6 +341,10 @@ def run(args, config, locations):
         print(f"Specialists: {'off' if metadata['core_only'] else 'on'}")
         return
 
+    if args.platform == "claude" and args.action in ("install", "update") and plugin_installed(config):
+        raise ValueError("infra-team is installed as a Claude Code plugin at this config directory. "
+                         "Use one install method: run '/plugin uninstall infra-team' first, "
+                         "or keep the plugin and skip this script.")
     core_only = args.core_only if args.core_only is not None else metadata.get("core_only", False)
     new = inventory(args.platform, core_only) if args.action != "uninstall" else {}
     repair = args.action == "install" and args.repair

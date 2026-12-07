@@ -1,0 +1,23 @@
+{
+  "name": "infra-team",
+  "version": "1.4.0",
+  "description": "Read-only infrastructure planning and design review: a principal, domain architects and an independent design auditor return an evidence-gated decision with risks and next steps.",
+  "author": {
+    "name": "MSeokPark",
+    "url": "https://github.com/MSeokPark"
+  },
+  "homepage": "https://github.com/MSeokPark/infra-team",
+  "repository": "https://github.com/MSeokPark/infra-team",
+  "keywords": [
+    "infrastructure",
+    "architecture-review",
+    "kubernetes",
+    "security",
+    "reliability",
+    "design-audit"
+  ],
+  "skills": [
+    "./skills/"
+  ],
+  "mcpServers": {}
+}

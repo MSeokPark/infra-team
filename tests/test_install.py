@@ -250,3 +250,39 @@ class InstallerRecoveryTests(unittest.TestCase):
                                  env=env, check=False)
         self.assertEqual(allowed.returncode, 0, allowed.stdout + allowed.stderr)
         self.assertTrue((dotfiles / "skills" / "infra-team" / "SKILL.md").is_file())
+
+
+class PluginLayoutTests(unittest.TestCase):
+    setUp = InstallerTests.setUp
+    run_install = InstallerTests.run_install
+
+    def test_refuses_script_install_over_the_claude_plugin(self):
+        registry = self.root / ".claude" / "plugins" / "installed_plugins.json"
+        registry.parent.mkdir(parents=True)
+        registry.write_text(json.dumps({"version": 2, "plugins": {"infra-team@infra-team": []}}))
+        refused = self.run_install("install", "claude", success=False)
+        self.assertIn("plugin", refused.stderr + refused.stdout)
+        self.assertFalse((self.root / ".claude" / "skills").exists())
+        # Codex has no plugin agents, so the script stays the Codex install path.
+        self.run_install("install", "codex")
+
+    def test_config_dir_behind_a_system_link_is_resolved(self):
+        real = self.root / "real"
+        real.mkdir()
+        (self.root / "linked").symlink_to(real, target_is_directory=True)
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
+        env.update(HOME=str(self.root), CLAUDE_CONFIG_DIR=str(self.root / "linked" / "config"))
+        (real / "config").mkdir()
+        result = subprocess.run([sys.executable, str(ROOT / "scripts" / "install.py"), "install",
+                                 "--platform", "claude"], capture_output=True, text=True, env=env, check=False)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue((real / "config" / "skills" / "infra-team" / "SKILL.md").is_file())
+
+    def test_agent_set_comes_from_the_role_catalog(self):
+        roles = json.loads((ROOT / "skills/infra-team/references/roles.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(install.expected_agents(False)), len(roles))
+        self.assertEqual(len(install.expected_agents(True)), len(install.CORE_ROLES) + 1)
+        files = install.inventory("claude", False)
+        self.assertEqual({key for key in files if key.startswith("agent/")},
+                         {f"agent/{name}.md" for name in install.expected_agents(False)})
+        self.assertFalse(any("__pycache__" in key or key.endswith(".pyc") for key in files))

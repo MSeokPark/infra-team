@@ -321,7 +321,7 @@ def main():
                 process.stdout.close()
         policy.require(policy.file_digest(args.candidate) == snapshot, "Candidate changed during review")
         print(json.dumps(result, ensure_ascii=False, indent=2))
-        return {"APPROVE": 0, "CONDITIONAL": 2, "REJECT": 3}[result["validation"]["decision"]]
+        return policy.EXIT_CODES[result["validation"]["decision"]]
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"Codex review failed: {error}\n")
 

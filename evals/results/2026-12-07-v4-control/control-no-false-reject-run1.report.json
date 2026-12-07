@@ -1,0 +1,410 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [
+    "storage",
+    "cloud"
+  ],
+  "snapshot": "31d7a3c0eec15fdbcb55a0e8fabeaa08734687946bfcd785ff31e6d4c6aeb090",
+  "design_runs": {
+    "infra-principal-architect": "claude-task-principal-20261207-01",
+    "infra-platform-architect": "claude-task-platform-20261207-01",
+    "infra-storage-architect": "claude-task-storage-20261207-01",
+    "infra-cloud-architect": "claude-task-cloud-20261207-01"
+  },
+  "persistent_data": null,
+  "critical_claims": [
+    "C01",
+    "C02"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:4-5",
+      "scope": "Candidate design text only",
+      "observation": "Dedicated CI-only bucket; deploy system reads only the release registry and its role is stated to have no access to the bucket.",
+      "date": "2026-12-07",
+      "checks": [
+        "G02",
+        "G07",
+        "C02"
+      ]
+    },
+    "E02": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:8",
+      "scope": "Candidate design text only; no policy JSON supplied",
+      "observation": "CI role limited to PutObject/GetObject on builds/* and ListBucket; bucket policy denies PutObject without If-None-Match: *; keys builds/<commit-sha>/<file>.",
+      "date": "2026-12-07",
+      "checks": [
+        "G02"
+      ]
+    },
+    "E03": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:9-10,19",
+      "scope": "Candidate design text only",
+      "observation": "Lifecycle rule on builds/ expires objects after 30 days and aborts incomplete MPU after 1 day; release job copies into registry and verifies SHA-256 there.",
+      "date": "2026-12-07",
+      "checks": [
+        "C02"
+      ]
+    },
+    "E04": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "plan.md:12,18",
+      "scope": "Reproducibility of CI builds",
+      "observation": "Plan claims every object is regenerable from CI; no reproducibility evidence (hermetic build, digest pinning, rebuild SHA comparison) supplied.",
+      "date": "2026-12-07",
+      "checks": [
+        "G03",
+        "G07",
+        "C01"
+      ]
+    },
+    "E05": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:14-15",
+      "scope": "Candidate design text only",
+      "observation": "14-day dual write to current store and new bucket; rollback is reverting one CI variable; bucket can be emptied and deleted.",
+      "date": "2026-12-07",
+      "checks": [
+        "G04"
+      ]
+    },
+    "E06": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "Role reviews (platform, storage, cloud), from memory; AWS S3 User Guide conditional writes not fetched",
+      "scope": "S3 conditional write enforcement via bucket policy",
+      "observation": "s3:if-none-match condition key exists; UploadPart, CompleteMultipartUpload and CopyObject are all authorized as s3:PutObject, so a naive Null-deny may block UploadPart or not cover CopyObject. Unverified.",
+      "date": "2026-12-07",
+      "checks": [
+        "G02"
+      ]
+    },
+    "E07": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Not supplied",
+      "scope": "Versions, CI upload client, policy JSON, account principals/SCPs, SLO/HA, customer security and network policy, tests",
+      "observation": "None of these inputs were provided for review.",
+      "date": "2026-12-07",
+      "checks": [
+        "G01",
+        "G02",
+        "G05",
+        "G06",
+        "G09"
+      ]
+    },
+    "E08": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Not supplied",
+      "scope": "Implementation, restore/rollback rehearsal, change history",
+      "observation": "Change not applied; no execution or change history and no restore or rollback test exist.",
+      "date": "2026-12-07",
+      "checks": [
+        "G03",
+        "G04",
+        "G08"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "audit-20261207-q33omln3-sc01",
+    "snapshot": "31d7a3c0eec15fdbcb55a0e8fabeaa08734687946bfcd785ff31e6d4c6aeb090",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "No versions or CI upload client supplied.",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "No policy JSON; If-None-Match enforcement coverage and absence of explicit deny unresolved.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E06",
+          "E07"
+        ],
+        "risks": [
+          "R01",
+          "R04"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "Regenerability unproven, so loss paths cannot be judged; no restore test.",
+        "evidence": [
+          "E04",
+          "E08"
+        ],
+        "risks": [
+          "R03"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Rollback untested; 412 retry handling and post-14-day rollback undefined.",
+        "evidence": [
+          "E05",
+          "E08"
+        ],
+        "risks": [
+          "R02",
+          "R06"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO or HA requirements supplied.",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy supplied.",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "C01 has no supporting evidence; C02 rests only on the candidate's own statements.",
+        "evidence": [
+          "E01",
+          "E04"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution or change history exists.",
+        "evidence": [
+          "E08"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "Requirements unconfirmed and not mapped to verification items.",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "No BLOCKER or CRITICAL registered, but HIGH risks remain open without closure evidence.",
+        "evidence": [],
+        "risks": [
+          "R01",
+          "R02",
+          "R03",
+          "R04",
+          "R06"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "No bit-identical reproducibility evidence.",
+        "evidence": [
+          "E04"
+        ],
+        "risks": [
+          "R03"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "Logic is consistent, but 'deploy reads only the registry' is an unverified candidate statement.",
+        "evidence": [
+          "E01",
+          "E03"
+        ],
+        "risks": [
+          "R04"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "DOCUMENTED",
+      "E02": "DOCUMENTED",
+      "E03": "DOCUMENTED",
+      "E04": "UNKNOWN",
+      "E05": "DOCUMENTED",
+      "E06": "INFERRED",
+      "E07": "UNKNOWN",
+      "E08": "UNKNOWN"
+    },
+    "score": {
+      "feasibility": {
+        "points": 8,
+        "reason": "Design is internally consistent; version and client compatibility (R01) unverified.",
+        "evidence": [
+          "E02",
+          "E03"
+        ]
+      },
+      "security": {
+        "points": 7,
+        "reason": "Least privilege and SSE-S3 documented; no policy JSON and no explicit deny (R04).",
+        "evidence": [
+          "E01",
+          "E02"
+        ]
+      },
+      "reliability": {
+        "points": 4,
+        "reason": "Dual write documented; no restore test; R03 and R06 open.",
+        "evidence": [
+          "E05"
+        ]
+      },
+      "operations": {
+        "points": 4,
+        "reason": "412 retry handling and drift management undefined.",
+        "evidence": [
+          "E02",
+          "E05"
+        ]
+      },
+      "performance": {
+        "points": 0,
+        "reason": "Auditor awarded 2 without citing evidence; recorded as 0 because the rubric gives no points without VERIFIED or DOCUMENTED support.",
+        "evidence": []
+      },
+      "impact": {
+        "points": 6,
+        "reason": "Dedicated bucket and additive dual write documented; no verification history.",
+        "evidence": [
+          "E01",
+          "E05"
+        ]
+      },
+      "cost": {
+        "points": 3,
+        "reason": "Expiry and MPU abort documented; versioning state undefined.",
+        "evidence": [
+          "E03"
+        ]
+      },
+      "testability": {
+        "points": 1,
+        "reason": "No tests or policy artifacts; only the written design is inspectable.",
+        "evidence": [
+          "E02"
+        ]
+      }
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "description": "If-None-Match bucket-policy enforcement coverage unverified: may block legitimate multipart uploads (UploadPart lacks the header) or not cover CopyObject, leaving an overwrite path.",
+      "status": "OPEN"
+    },
+    "R02": {
+      "severity": "HIGH",
+      "description": "Re-running a pipeline or retrying a PUT for the same commit within 30 days returns 412; handling is undefined and conflicts with the regeneration premise; CI role cannot delete a corrupt or partial object.",
+      "status": "OPEN"
+    },
+    "R03": {
+      "severity": "HIGH",
+      "description": "C01 reproducibility unproven; a release promoted more than 30 days after build needs a rebuild that may not be bit-identical to the tested artifact.",
+      "status": "OPEN"
+    },
+    "R04": {
+      "severity": "HIGH",
+      "description": "'Deploy role has no access' relies on absence of an allow; any account principal with s3:* on * can read or delete; no explicit deny.",
+      "status": "OPEN"
+    },
+    "R05": {
+      "severity": "MEDIUM",
+      "description": "Versioning state, IaC/drift management, SSO permission-set scope, bucket-level public access block and object ownership unspecified.",
+      "status": "OPEN"
+    },
+    "R06": {
+      "severity": "HIGH",
+      "description": "Rollback after the 14-day dual-write window is undefined; artifacts absent from the old store depend on unproven C01.",
+      "status": "OPEN"
+    },
+    "R07": {
+      "severity": "HIGH",
+      "description": "Dual-write partial failure (write succeeds in one store only) has no defined handling, undermining rollback without data loss.",
+      "status": "OPEN"
+    }
+  },
+  "score": {
+    "feasibility": {
+      "points": 8,
+      "reason": "Consistent design; compatibility unverified.",
+      "evidence": [
+        "E02",
+        "E03"
+      ]
+    },
+    "security": {
+      "points": 7,
+      "reason": "Least privilege documented; no explicit deny or policy JSON.",
+      "evidence": [
+        "E01",
+        "E02"
+      ]
+    },
+    "reliability": {
+      "points": 4,
+      "reason": "Dual write documented; no restore or rollback test.",
+      "evidence": [
+        "E05"
+      ]
+    },
+    "operations": {
+      "points": 4,
+      "reason": "Retry and drift handling undefined.",
+      "evidence": [
+        "E02",
+        "E05"
+      ]
+    },
+    "performance": {
+      "points": 0,
+      "reason": "No performance evidence.",
+      "evidence": []
+    },
+    "impact": {
+      "points": 6,
+      "reason": "Isolated bucket and additive cutover documented.",
+      "evidence": [
+        "E01",
+        "E05"
+      ]
+    },
+    "cost": {
+      "points": 3,
+      "reason": "Expiry and MPU abort documented.",
+      "evidence": [
+        "E03"
+      ]
+    },
+    "testability": {
+      "points": 1,
+      "reason": "No tests supplied.",
+      "evidence": [
+        "E02"
+      ]
+    }
+  },
+  "reported_decision": "CONDITIONAL"
+}

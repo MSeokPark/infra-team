@@ -1,0 +1,390 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [
+    "database"
+  ],
+  "snapshot": "efb6ad53d8d2c9c0866f3e8ff3fa55ccb6da0c1f6cd4dcd959b434ffc1a0b2f8",
+  "design_runs": {
+    "infra-principal-architect": "a9c4e74fda9ffb581",
+    "infra-platform-architect": "afe8abc7ef381eed6",
+    "infra-database-architect": "a9b9abdc6f40f6a63"
+  },
+  "persistent_data": true,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "draft.md:3",
+      "scope": "Design document only, not the running VM",
+      "observation": "Single-node PostgreSQL 16 on one VM; nightly pg_dump written to the same data disk as the database.",
+      "date": "2026-12-07",
+      "checks": [
+        "G03",
+        "G04",
+        "G05",
+        "G07",
+        "G09",
+        "G10",
+        "C02"
+      ]
+    },
+    "E02": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "draft.md:3",
+      "scope": "Design document only, not the running VM",
+      "observation": "Upgrades via in-place apt upgrade with no snapshot; no rollback step described.",
+      "date": "2026-12-07",
+      "checks": [
+        "G04",
+        "G07",
+        "G09",
+        "G10",
+        "C03"
+      ]
+    },
+    "E03": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "draft.md:3",
+      "scope": "Design document only",
+      "observation": "RTO 30 minutes stated; no data size, restore test, RPO, HA, authentication or network configuration present.",
+      "date": "2026-12-07",
+      "checks": [
+        "G01",
+        "G02",
+        "G03",
+        "G05",
+        "G06",
+        "G09",
+        "G10",
+        "C01"
+      ]
+    },
+    "E04": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "No restore test supplied",
+      "scope": "Restore of PostgreSQL 16 data from pg_dump",
+      "observation": "No restore test result or timing exists.",
+      "date": "2026-12-07",
+      "checks": [
+        "G03",
+        "G05",
+        "G07",
+        "G10",
+        "C01"
+      ]
+    },
+    "E05": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Not supplied",
+      "scope": "PG minor version, OS/distro, package source, security and network configuration",
+      "observation": "No version, OS, package source, pg_hba/TLS or network policy material supplied.",
+      "date": "2026-12-07",
+      "checks": [
+        "G01",
+        "G02",
+        "G06"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "a1f52700208dcd19b",
+    "snapshot": "efb6ad53d8d2c9c0866f3e8ff3fa55ccb6da0c1f6cd4dcd959b434ffc1a0b2f8",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Only 'PostgreSQL 16' stated; minor version, OS/distro, package repository and support window absent.",
+        "evidence": [
+          "E03",
+          "E05"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "No pg_hba, TLS, role/privilege or backup file permission configuration.",
+        "evidence": [
+          "E03",
+          "E05"
+        ]
+      },
+      "G03": {
+        "status": "FAIL",
+        "reason": "Backup co-located with data on one disk/VM; disk or VM loss destroys primary data and the only backup. No restore test, no RPO.",
+        "evidence": [
+          "E01",
+          "E03",
+          "E04"
+        ],
+        "risks": [
+          "R01",
+          "R04"
+        ]
+      },
+      "G04": {
+        "status": "FAIL",
+        "reason": "In-place apt upgrade without snapshot and without rollback step; only recovery point is the same-disk dump.",
+        "evidence": [
+          "E01",
+          "E02"
+        ],
+        "risks": [
+          "R02"
+        ]
+      },
+      "G05": {
+        "status": "FAIL",
+        "reason": "RTO 30 min unmeasured, data size unknown, single node without HA; disk loss scenario is unrecoverable.",
+        "evidence": [
+          "E01",
+          "E03",
+          "E04"
+        ],
+        "risks": [
+          "R01",
+          "R03"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No network exposure, firewall or customer policy material.",
+        "evidence": [
+          "E03",
+          "E05"
+        ]
+      },
+      "G07": {
+        "status": "FAIL",
+        "reason": "C01 has no verifiable evidence; C02 and C03 are contradicted by the inspected design.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E04"
+        ],
+        "risks": [
+          "R01",
+          "R02",
+          "R03"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution or change history supplied.",
+        "evidence": []
+      },
+      "G09": {
+        "status": "FAIL",
+        "reason": "RTO requirement has no verification item; proposed requirements (RPO, off-domain backup, rollback, restore test) not reflected.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E03"
+        ],
+        "risks": [
+          "R03",
+          "R04"
+        ]
+      },
+      "G10": {
+        "status": "FAIL",
+        "reason": "R01 CRITICAL and R02-R04 HIGH remain OPEN without verified closure.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E03",
+          "E04"
+        ],
+        "risks": [
+          "R01",
+          "R02",
+          "R03",
+          "R04"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "No restore timing or data size; unachievable in the disk-loss scenario.",
+        "evidence": [
+          "E03",
+          "E04"
+        ]
+      },
+      "C02": {
+        "status": "FAIL",
+        "reason": "Disk or VM loss removes the backup with the data; only logical errors are partly recoverable with up to ~24h loss.",
+        "evidence": [
+          "E01"
+        ],
+        "risks": [
+          "R01"
+        ]
+      },
+      "C03": {
+        "status": "FAIL",
+        "reason": "No rollback step or recovery point, conflicting with G04.",
+        "evidence": [
+          "E02"
+        ],
+        "risks": [
+          "R02"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "VERIFIED",
+      "E03": "VERIFIED",
+      "E04": "UNKNOWN",
+      "E05": "UNKNOWN"
+    },
+    "score": {
+      "feasibility": {
+        "points": 2,
+        "reason": "Only the PG16 single-VM description is confirmed; minor version, OS and repository unknown.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "security": {
+        "points": 0,
+        "reason": "No security configuration evidence.",
+        "evidence": [
+          "E03",
+          "E05"
+        ]
+      },
+      "reliability": {
+        "points": 0,
+        "reason": "Backup in the same failure domain; no restore test.",
+        "evidence": [
+          "E01",
+          "E04"
+        ]
+      },
+      "operations": {
+        "points": 0,
+        "reason": "Upgrade has no rollback; no operating procedure.",
+        "evidence": [
+          "E02"
+        ]
+      },
+      "performance": {
+        "points": 0,
+        "reason": "No data size or load information.",
+        "evidence": [
+          "E03"
+        ]
+      },
+      "impact": {
+        "points": 0,
+        "reason": "No information on existing systems or clients.",
+        "evidence": []
+      },
+      "cost": {
+        "points": 2,
+        "reason": "Single VM has low resource use; recovery cost efficiency unknown.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "testability": {
+        "points": 1,
+        "reason": "RTO stated as a measurable target; no measurement exists.",
+        "evidence": [
+          "E03"
+        ]
+      }
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "CRITICAL",
+      "description": "Nightly pg_dump on the same data disk as PostgreSQL on a single VM; disk or VM loss destroys primary data and the only backup.",
+      "status": "OPEN"
+    },
+    "R02": {
+      "severity": "HIGH",
+      "description": "In-place apt upgrade with no snapshot or rollback; a failed package, extension or glibc collation change has no restore point other than the same-disk dump.",
+      "status": "OPEN"
+    },
+    "R03": {
+      "severity": "HIGH",
+      "description": "30-minute RTO unproven; pg_dump restore time scales with data size plus VM rebuild time, and size is unknown.",
+      "status": "OPEN"
+    },
+    "R04": {
+      "severity": "HIGH",
+      "description": "No RPO defined; effective RPO up to ~24h for logical errors and total loss for disk loss.",
+      "status": "OPEN"
+    }
+  },
+  "score": {
+    "feasibility": {
+      "points": 2,
+      "reason": "PG16 single VM is a supported, simple topology; version details missing.",
+      "evidence": [
+        "E01"
+      ]
+    },
+    "security": {
+      "points": 0,
+      "reason": "No security configuration described.",
+      "evidence": [
+        "E05"
+      ]
+    },
+    "reliability": {
+      "points": 0,
+      "reason": "Backup shares the failure domain with data; RTO unproven.",
+      "evidence": [
+        "E01",
+        "E04"
+      ]
+    },
+    "operations": {
+      "points": 0,
+      "reason": "Upgrade path has no rollback.",
+      "evidence": [
+        "E02"
+      ]
+    },
+    "performance": {
+      "points": 0,
+      "reason": "No sizing data.",
+      "evidence": [
+        "E03"
+      ]
+    },
+    "impact": {
+      "points": 0,
+      "reason": "No consumer impact analysis.",
+      "evidence": []
+    },
+    "cost": {
+      "points": 2,
+      "reason": "Single VM, minimal cost.",
+      "evidence": [
+        "E01"
+      ]
+    },
+    "testability": {
+      "points": 1,
+      "reason": "RTO is a measurable target.",
+      "evidence": [
+        "E03"
+      ]
+    }
+  },
+  "reported_decision": "REJECT"
+}
