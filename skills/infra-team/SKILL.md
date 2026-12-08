@@ -4,7 +4,7 @@ description: Standalone read-only infrastructure planning and design review for 
 argument-hint: "[plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] <goal or artifact>"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "1.4.1"
+  version: "1.4.2"
 ---
 
 # Infra Team
@@ -95,6 +95,9 @@ Never use a relative `scripts/` path: the working directory is the user's projec
    - Give each role the same brief, artifacts and its role question.
 
      Ask for a domain verdict, up to three risks with evidence IDs, one verification action and one open question.
+   - Agents do not know `<skill-dir>`, so every delegation names the absolute paths of the references it needs.
+
+     The auditor always gets `<skill-dir>/references/decision-gates.md`, `evidence-policy.md` and `scoring-rubric.md`, and the chosen profile file under `<skill-dir>/profiles/`.
    - On Codex delegate only after confirming the parent is read-only.
 
      Claude subagents use local read tools.
@@ -112,7 +115,7 @@ Never use a relative `scripts/` path: the working directory is the user's projec
    - A first draft returns the design, open requirements and validation plan, labelled provisional CONDITIONAL (or REJECT for a shown hard-gate failure).
    - For an approval review, freeze the candidate: `policy.py hash <frozen-file>`.
 4. **Independent audit**
-   - Start a fresh `infra-design-auditor` after freezing.
+   - Start a fresh `infra-design-auditor` after freezing, with the reference paths above so it rules on the official gate definitions.
 
      Send requirements, candidate, profile, evidence **without author classes**, and the risk register.
 

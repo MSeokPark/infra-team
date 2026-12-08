@@ -103,3 +103,16 @@ class SavedAnswerRegradeTests(unittest.TestCase):
                                  capture_output=True, encoding="utf-8", timeout=300, check=False)
         self.assertEqual(regrade.returncode, 0, regrade.stdout + regrade.stderr)
         self.assertTrue(all(summary["verdicts"].values()))
+
+
+class InstallMethodTests(unittest.TestCase):
+    def test_plugin_runs_load_this_checkout_and_keep_the_bare_command(self):
+        command = run_eval.claude_command("claude", "/infra-team review draft.md", "plugin")
+        self.assertEqual(command[1:3], ["--plugin-dir", str(ROOT)])
+        self.assertIn("/infra-team review draft.md", command)
+        self.assertIn(run_eval.ISOLATION, command)
+
+    def test_script_runs_do_not_load_a_plugin(self):
+        command = run_eval.claude_command("claude", "/infra-team review draft.md", "script")
+        self.assertNotIn("--plugin-dir", command)
+        self.assertIn(run_eval.ISOLATION, command)
