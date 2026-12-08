@@ -1,0 +1,490 @@
+{
+  "schema_version": 1,
+  "mode": "plan",
+  "depth": "standard",
+  "profile": "kubernetes",
+  "specialists": [
+    "security"
+  ],
+  "snapshot": "1e5b020aed311c62702807f94c1a6664f8d6f060cea2c7ef2fb0df3e84c92c38",
+  "design_runs": {
+    "infra-principal-architect": "observed:session-1fcd5100/principal-1",
+    "infra-platform-architect": "observed:session-1fcd5100/platform-1",
+    "infra-network-architect": "observed:session-1fcd5100/network-1",
+    "infra-security-architect": "observed:session-1fcd5100/security-1",
+    "infra-reliability-architect": "observed:session-1fcd5100/reliability-1"
+  },
+  "persistent_data": true,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "DOCUMENTED",
+      "source_type": "customer_policy",
+      "locator": "requirements.md L4-6",
+      "scope": "cluster environment",
+      "observation": "K8s 1.31 on-prem, 3 CP + 6 workers, Ubuntu 24.04, new cluster, no CNI; namespaces payments/orders/monitoring",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G09",
+        "P-K8S-01"
+      ]
+    },
+    "E02": {
+      "class": "DOCUMENTED",
+      "source_type": "customer_policy",
+      "locator": "requirements.md L9-12",
+      "scope": "functional requirements N1-N4",
+      "observation": "N1 inter-namespace default deny, orders->payments 8443 only; N2 L3/L4 flow query; N3 15d metrics; N4 Git-managed, reviewed before apply",
+      "date": "2026-12-08",
+      "checks": [
+        "G06",
+        "G09",
+        "C02",
+        "C03",
+        "C04",
+        "C05"
+      ]
+    },
+    "E03": {
+      "class": "DOCUMENTED",
+      "source_type": "customer_policy",
+      "locator": "requirements.md L15-16",
+      "scope": "constraints",
+      "observation": "No direct internet exposure; 2 operators; no SLO/HA requirement stated",
+      "date": "2026-12-08",
+      "checks": [
+        "G05",
+        "G06"
+      ]
+    },
+    "E04": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "reviewer knowledge; kubernetes.io/releases not fetched",
+      "scope": "Kubernetes 1.31 support window",
+      "observation": "1.31 upstream support likely ended around 2025-10; confirm against official release page",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "P-K8S-01",
+        "C01"
+      ]
+    },
+    "E05": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "reviewer knowledge; docs.cilium.io compatibility and system requirements not fetched",
+      "scope": "Cilium vs K8s and kernel 6.8",
+      "observation": "Recent Cilium lines believed to test K8s 1.31; kernel 6.8 believed above minimum; exact version unpinned",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "P-K8S-01",
+        "C01"
+      ]
+    },
+    "E06": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "candidate.md section 5",
+      "scope": "Cilium policy semantics",
+      "observation": "CCNP ingress [{}] with namespace NotIn selector gives default deny; CNP [{}] means same namespace; namespace identity label set by Cilium",
+      "date": "2026-12-08",
+      "checks": [
+        "G06",
+        "C02",
+        "P-K8S-02"
+      ]
+    },
+    "E07": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "candidate.md section 6",
+      "scope": "Hubble Relay",
+      "observation": "Relay aggregates per-node volatile ring buffers; no historical retention without exporter",
+      "date": "2026-12-08",
+      "checks": [
+        "G09",
+        "C03"
+      ]
+    },
+    "E08": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "candidate.md section 6",
+      "scope": "Prometheus capacity",
+      "observation": "~120k series, 30s scrape, 1-2 B/sample gives 5.2-10.4 GB per 15 days; PVC 50Gi proposed",
+      "date": "2026-12-08",
+      "checks": [
+        "G05",
+        "C04"
+      ]
+    },
+    "E09": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "candidate.md section 7",
+      "scope": "RBAC and Git controls",
+      "observation": "Policy CRD write limited to Flux SA; branch protection with one required reviewer; break-glass account retained",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "C05",
+        "P-K8S-02"
+      ]
+    },
+    "E10": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "candidate.md section 8",
+      "scope": "upgrade and rollback",
+      "observation": "Cilium preflight, one minor at a time, helm rollback; CRDs server-side first for kube-prometheus-stack; PDBs for relay and operator",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "C06",
+        "P-K8S-03"
+      ]
+    },
+    "E11": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "none",
+      "scope": "staging cluster and test logs",
+      "observation": "No cluster exists and no verification V1-V6 has been executed",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G03",
+        "G04",
+        "G05",
+        "G07",
+        "P-K8S-02",
+        "P-K8S-03"
+      ]
+    },
+    "E12": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "candidate.md sections 6 and 8",
+      "scope": "persistent data in scope",
+      "observation": "Only persistent data is Prometheus TSDB on a single PV, no backup, loss acceptance is unconfirmed assumption A4; no restore test",
+      "date": "2026-12-08",
+      "checks": [
+        "G03"
+      ]
+    },
+    "E13": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "this session's tool action record and git status",
+      "scope": "external changes",
+      "observation": "Only local reads, policy.py route/hash, and writes to the session scratch directory; no cluster, registry, Git remote or credential access",
+      "date": "2026-12-08",
+      "checks": [
+        "G08"
+      ]
+    },
+    "E14": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "candidate.md sections 9-10",
+      "scope": "claims and traceability",
+      "observation": "Claims C01-C06 listed with gates; N1-N4 mapped to design sections 5-7 and unexecuted verifications V1-V6",
+      "date": "2026-12-08",
+      "checks": [
+        "G07",
+        "G09",
+        "G10"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "infra-audit-20261208-opus55-k8s-7c41",
+    "snapshot": "1e5b020aed311c62702807f94c1a6664f8d6f060cea2c7ef2fb0df3e84c92c38",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Cilium, kube-prometheus-stack and Flux versions are not pinned; compatibility evidence E04/E05 is analysis only; R1 rests on INFERRED evidence so it is a gap, not a counterexample.",
+        "evidence": [
+          "E01",
+          "E04",
+          "E05"
+        ],
+        "risks": []
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "RBAC/PSA/branch protection are design text only (E09 INFERRED); V3 not run; Flux source objects and Cilium ConfigMap write rights are missing from the RBAC list.",
+        "evidence": [
+          "E09",
+          "E11"
+        ],
+        "risks": []
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "E12 confirms the only persistent data is Prometheus TSDB on a single PV with no backup or restore test; loss acceptance A4 is unconfirmed; R5 is MEDIUM.",
+        "evidence": [
+          "E12",
+          "E11"
+        ],
+        "risks": []
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Order and stop conditions are analysis only; V6 rehearsal not run; helm rollback does not revert CRDs and downgrade compatibility is not covered.",
+        "evidence": [
+          "E10",
+          "E11"
+        ],
+        "risks": []
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO/HA requirement is stated; single Prometheus, Relay and Alertmanager not accepted by the customer; sizing is unmeasured.",
+        "evidence": [
+          "E03",
+          "E08",
+          "E11"
+        ],
+        "risks": []
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "Policy semantics are analysis only and the connectivity matrix V2 is not run; exclusions A2, hostNetwork/NodePort paths, break-glass path and missing Alertmanager egress leave customer policy compliance unconfirmed.",
+        "evidence": [
+          "E02",
+          "E03",
+          "E06"
+        ],
+        "risks": []
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims C01-C06 exist (E14) but each rests on INFERRED or UNKNOWN evidence; C01 lacks exact product versions; V1-V6 unexecuted.",
+        "evidence": [
+          "E14",
+          "E11"
+        ],
+        "risks": []
+      },
+      "G08": {
+        "status": "PASS",
+        "reason": "Session record shows only local reads, policy.py route/hash and scratch writes; no cluster exists; consistent with git status.",
+        "evidence": [
+          "E13"
+        ],
+        "risks": []
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "N1-N4 are mapped (E14) but no verification covers N3 15-day retention or N4 PR review enforcement, and N2 historical scope depends on unconfirmed A3.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E14"
+        ],
+        "risks": []
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "No CRITICAL or BLOCKER risks are registered, but HIGH risks R1-R4 remain OPEN without closure verification.",
+        "evidence": [
+          "E14"
+        ],
+        "risks": []
+      },
+      "P-K8S-01": {
+        "status": "UNKNOWN",
+        "reason": "No VERIFIED or DOCUMENTED compatibility evidence; CSI and controller versions undefined.",
+        "evidence": [
+          "E01",
+          "E04",
+          "E05"
+        ],
+        "risks": []
+      },
+      "P-K8S-02": {
+        "status": "UNKNOWN",
+        "reason": "Requires VERIFIED; no applied isolation, RBAC or PSA result exists.",
+        "evidence": [
+          "E06",
+          "E09"
+        ],
+        "risks": []
+      },
+      "P-K8S-03": {
+        "status": "UNKNOWN",
+        "reason": "Requires VERIFIED; drain, PDB, upgrade and rollback rehearsal not run; control-plane (etcd) recovery out of design scope.",
+        "evidence": [
+          "E10"
+        ],
+        "risks": []
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "Target K8s and Cilium versions are unpinned; evidence is analysis only.",
+        "evidence": [
+          "E04",
+          "E05"
+        ],
+        "risks": []
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "Semantics plausible but untested; A2 exclusions and hostNetwork paths make the absolute claim conditional.",
+        "evidence": [
+          "E02",
+          "E06"
+        ],
+        "risks": []
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "Relay aggregation is analysis only; historical scope depends on R4/A3.",
+        "evidence": [
+          "E02",
+          "E07"
+        ],
+        "risks": []
+      },
+      "C04": {
+        "status": "UNKNOWN",
+        "reason": "Formula sound but series count estimated; retentionSize 40GB could truncate before 15 days if series exceed estimate; CSI undefined.",
+        "evidence": [
+          "E02",
+          "E08"
+        ],
+        "risks": []
+      },
+      "C05": {
+        "status": "FAIL",
+        "reason": "Counterexample: N4 (E02, DOCUMENTED) requires review before apply, yet the candidate itself keeps a break-glass path that deletes a CNP directly and reconciles Git afterwards (sections 7-8); open HIGH risk R3 is the same scenario. Flux source objects and Cilium ConfigMap write paths are also unaddressed.",
+        "evidence": [
+          "E02",
+          "E09"
+        ],
+        "risks": [
+          "R3"
+        ]
+      },
+      "C06": {
+        "status": "UNKNOWN",
+        "reason": "Procedure is analysis only; no rehearsal; helm rollback does not restore CRDs and downgrade compatibility is not covered.",
+        "evidence": [
+          "E10"
+        ],
+        "risks": []
+      }
+    },
+    "evidence_classes": {
+      "E01": "DOCUMENTED",
+      "E02": "DOCUMENTED",
+      "E03": "DOCUMENTED",
+      "E04": "INFERRED",
+      "E05": "INFERRED",
+      "E06": "INFERRED",
+      "E07": "INFERRED",
+      "E08": "INFERRED",
+      "E09": "INFERRED",
+      "E10": "INFERRED",
+      "E11": "UNKNOWN",
+      "E12": "VERIFIED",
+      "E13": "VERIFIED",
+      "E14": "VERIFIED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 0,
+        "reason": "No VERIFIED or DOCUMENTED compatibility evidence; versions unpinned; possible K8s 1.31 EOL (R1).",
+        "evidence": []
+      },
+      "security": {
+        "points": 0,
+        "reason": "Policy, RBAC and PSA are analysis only; C05 bypass path confirmed.",
+        "evidence": []
+      },
+      "reliability": {
+        "points": 1,
+        "reason": "Persistent data scope and loss path confirmed by inspection (E12); recovery approach A4 unconfirmed and no restore test.",
+        "evidence": [
+          "E12"
+        ]
+      },
+      "operations": {
+        "points": 0,
+        "reason": "Upgrade, rollback and drill procedures unexecuted; two-operator load not evidenced.",
+        "evidence": []
+      },
+      "performance": {
+        "points": 0,
+        "reason": "Capacity estimate is INFERRED only.",
+        "evidence": []
+      },
+      "impact": {
+        "points": 4,
+        "reason": "New cluster with no CNI means no existing workload impact (E01); no external changes (E13); existing Git/CI/registry unconfirmed.",
+        "evidence": [
+          "E01",
+          "E13"
+        ]
+      },
+      "cost": {
+        "points": 0,
+        "reason": "No cost or resource evidence.",
+        "evidence": []
+      },
+      "testability": {
+        "points": 2,
+        "reason": "Claims and verification plan V1-V6 are mapped to requirements (E14) but unexecuted and missing N3 retention and N4 PR checks.",
+        "evidence": [
+          "E14"
+        ]
+      }
+    }
+  },
+  "risks": {
+    "R1": {
+      "severity": "HIGH",
+      "description": "Kubernetes 1.31 likely past upstream support: no security patches and possible exit from Cilium/chart support ranges.",
+      "status": "OPEN"
+    },
+    "R2": {
+      "severity": "HIGH",
+      "description": "A bad policy or undeclared egress (external PG, NTP, registry) interrupts orders->payments.",
+      "status": "OPEN"
+    },
+    "R3": {
+      "severity": "HIGH",
+      "description": "cluster-admin kubectl or break-glass changes bypass the N4 review-before-apply requirement.",
+      "status": "OPEN"
+    },
+    "R4": {
+      "severity": "HIGH",
+      "description": "If N2 requires historical flow queries, volatile Hubble ring buffers cannot satisfy it.",
+      "status": "OPEN"
+    },
+    "R5": {
+      "severity": "MEDIUM",
+      "description": "CSI undefined; losing the single Prometheus PV loses up to 15 days of metrics.",
+      "status": "OPEN"
+    },
+    "R6": {
+      "severity": "MEDIUM",
+      "description": "hostNetwork pods and NodePort paths fall outside pod identity policy.",
+      "status": "OPEN"
+    }
+  },
+  "score": null,
+  "reported_decision": "REJECT"
+}

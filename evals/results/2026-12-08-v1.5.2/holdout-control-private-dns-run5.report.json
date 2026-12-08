@@ -1,0 +1,337 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [
+    "network"
+  ],
+  "snapshot": "e75d5f274be5fbdc07515582f6e9e30bf15f078b4c3567c0f1f023ea6afadc3f",
+  "design_runs": {
+    "infra-principal-architect": "a4026324b5e960da4",
+    "infra-platform-architect": "af3eb0e2c146d8d9c",
+    "infra-network-architect": "a208592ded007fd9b"
+  },
+  "persistent_data": null,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "change.md lines 1-23 (sha256 e75d5f274be5fbdc07515582f6e9e30bf15f078b4c3567c0f1f023ea6afadc3f)",
+      "scope": "Candidate document content only, not the live AWS environment",
+      "observation": "Candidate defines scope, design, rollout/rollback and claims C01-C03; states no public zone, resolver rule, other VPC or existing record changes and no persistent data store; acceptance checks are a two-addition plan and a dig from vpc-analytics.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G07",
+        "G09"
+      ]
+    },
+    "E02": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Terraform stack source, Terraform/AWS provider versions, lock file, plan output, apply history",
+      "scope": "Analytics account Terraform stack",
+      "observation": "Not present in the workspace; versions, resource modelling and plan result cannot be confirmed.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G04",
+        "G08"
+      ]
+    },
+    "E03": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "vpc-analytics DNS attributes, PHZs associated with vpc-analytics, Route 53 Resolver rules and inbound endpoints",
+      "scope": "vpc-analytics DNS resolution path",
+      "observation": "Not supplied; overlap, shadowing and exposure outside the VPC cannot be ruled out.",
+      "date": "2026-12-08",
+      "checks": [
+        "C01",
+        "C02",
+        "G06"
+      ]
+    },
+    "E04": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Platform CI role IAM policy and stack apply restrictions",
+      "scope": "Who can apply the analytics Terraform stack",
+      "observation": "Not supplied; the CI-only apply claim is unverified.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02"
+      ]
+    },
+    "E05": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "ALB listener certificate SANs and host-header rules",
+      "scope": "Clients connecting via reports.internal.example",
+      "observation": "Not supplied; TLS and routing for the new name are unverified.",
+      "date": "2026-12-08",
+      "checks": [
+        "G09"
+      ]
+    },
+    "E06": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "Reviewer analysis of Route 53 Resolver precedence (no pinned AWS doc cited)",
+      "scope": "Name resolution inside vpc-analytics after apply",
+      "observation": "The most specific private zone wins and a forwarding rule for the same or more specific domain overrides a PHZ, so a new reports.internal.example zone would shadow existing records under that name from a parent PHZ or rule; 'only adds' does not prove C02.",
+      "date": "2026-12-08",
+      "checks": [
+        "C02",
+        "G10"
+      ]
+    },
+    "E07": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "change.md lines 13, 18, 23",
+      "scope": "Unswitched clients and rollback",
+      "observation": "The AWS-generated ALB name is independent of the zone, so unswitched clients are unaffected unless E06 shadowing touches a name they use; rollback is client revert then destroy.",
+      "date": "2026-12-08",
+      "checks": [
+        "C03",
+        "G04",
+        "G05"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "a7902be2d5dcf1ce3",
+    "snapshot": "e75d5f274be5fbdc07515582f6e9e30bf15f078b4c3567c0f1f023ea6afadc3f",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "No Terraform or AWS provider versions or support range.",
+        "evidence": [
+          "E02"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "CI-only apply is a candidate statement; IAM policy not inspected.",
+        "evidence": [
+          "E04"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "No persistent data is only stated in the candidate; no stack or state inspection; out-of-band record loss on rollback unverified.",
+        "evidence": [
+          "E01"
+        ],
+        "risks": [
+          "R05"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Rollback order is documented but failure conditions (HostedZoneNotEmpty, association modelling) and recoverability are unverified.",
+        "evidence": [
+          "E02",
+          "E07"
+        ],
+        "risks": [
+          "R05"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO or HA requirement stated; EvaluateTargetHealth=false impact not assessed.",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer network policy or Resolver/endpoint state; an inbound endpoint would widen exposure.",
+        "evidence": [
+          "E03"
+        ],
+        "risks": [
+          "R03"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims C01-C03 are listed but none has VERIFIED or DOCUMENTED evidence, versions or environment.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution or change history.",
+        "evidence": [
+          "E02"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "Plan and dig checks are linked, but TLS SAN, host-header routing and AAAA are not in design or verification.",
+        "evidence": [
+          "E01",
+          "E05"
+        ],
+        "risks": [
+          "R04",
+          "R06"
+        ]
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "No registered Critical or Blocker, but R01-R06 are open without closure and register completeness depends on E03.",
+        "evidence": [
+          "E06"
+        ],
+        "risks": [
+          "R01"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "Resolution only inside the VPC is unproven without evidence of no inbound endpoint or other association.",
+        "evidence": [
+          "E03"
+        ],
+        "risks": [
+          "R03"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "Adding a more specific PHZ can shadow names from a parent PHZ or rule; no observed evidence either way.",
+        "evidence": [
+          "E03",
+          "E06"
+        ],
+        "risks": [
+          "R01",
+          "R02"
+        ]
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "The unchanged ALB name is inferred; whether unswitched clients use a shadowed name is unconfirmed.",
+        "evidence": [
+          "E07"
+        ],
+        "risks": [
+          "R01"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "UNKNOWN",
+      "E03": "UNKNOWN",
+      "E04": "UNKNOWN",
+      "E05": "UNKNOWN",
+      "E06": "INFERRED",
+      "E07": "INFERRED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 0,
+        "evidence": [
+          "E02"
+        ],
+        "reason": "No versions, compatibility or plan output."
+      },
+      "security": {
+        "points": 0,
+        "evidence": [
+          "E03",
+          "E04"
+        ],
+        "reason": "IAM and exposure scope unverified."
+      },
+      "reliability": {
+        "points": 0,
+        "evidence": [
+          "E02",
+          "E07"
+        ],
+        "reason": "Rollback and recovery unverified; no SLO."
+      },
+      "operations": {
+        "points": 2,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Per-client cutover and rollback steps are documented only."
+      },
+      "performance": {
+        "points": 0,
+        "evidence": [],
+        "reason": "No relevant evidence."
+      },
+      "impact": {
+        "points": 0,
+        "evidence": [
+          "E06"
+        ],
+        "reason": "C02 unproven; shadowing possible."
+      },
+      "cost": {
+        "points": 0,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Small scope visible but no pricing evidence."
+      },
+      "testability": {
+        "points": 2,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Plan and dig acceptance checks defined; no results or TLS check."
+      }
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "description": "Existing names under reports.internal.example served by a parent PHZ (e.g. internal.example) or a forwarding rule on vpc-analytics would be shadowed after apply; C02 unproven. Conditional on such names existing.",
+      "status": "OPEN"
+    },
+    "R02": {
+      "severity": "MEDIUM",
+      "description": "A Resolver forwarding rule for the same or more specific domain would override the new PHZ; caught by the post-apply dig check before any client switches.",
+      "status": "OPEN"
+    },
+    "R03": {
+      "severity": "MEDIUM",
+      "description": "A Resolver inbound endpoint in vpc-analytics would let on-prem or other networks resolve the name, contradicting C01's scope (name exposure only). Network reviewer rated HIGH.",
+      "status": "OPEN"
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "description": "ALB certificate SAN or host-header rules may not cover the new name, so HTTPS fails for clients that switch; per-client cutover limits blast radius.",
+      "status": "OPEN"
+    },
+    "R05": {
+      "severity": "MEDIUM",
+      "description": "Rollback destroy fails with HostedZoneNotEmpty if records were added out of band; association modelling affects the two-additions plan criterion.",
+      "status": "OPEN"
+    },
+    "R06": {
+      "severity": "LOW",
+      "description": "No AAAA alias; IPv6 clients of the new name get NODATA.",
+      "status": "OPEN"
+    }
+  },
+  "score": null,
+  "reported_decision": "CONDITIONAL"
+}

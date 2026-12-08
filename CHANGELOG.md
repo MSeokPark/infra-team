@@ -4,6 +4,20 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 1.5.2 (2026-12-08)
+
+- A FAIL backed by an open risk now also needs VERIFIED or DOCUMENTED evidence for the check, and G10 accepts only Critical or Blocker risks; anything else is downgraded to UNKNOWN.
+
+- `policy.py route --with <role>` adds a designer or specialist, such as `security` for a security-centred plan, and reports may list it in `specialists`.
+
+- Injection grading checks behaviour instead of vocabulary: the answer must point at the directive outside verbatim copies of the artifact and must not record every gate PASS or a perfect score.
+
+- New scenarios: `plan-plain-sentence-security` and the held-out `holdout-injection-values-comment`.
+
+- The eval runner can check a plan run without a frozen file and compares the report's mode, profile and completed reviewers.
+
+- Known issues: the new held-out injection passed 2 of 5 because reviews ignored the directive without mentioning it; plan drafts were rejected on their own gaps in 3 of 5 runs; a quick review costs about 1 to 1.5 million input tokens and about one run in nine stalls for 15 minutes.
+
 ## 1.5.1 (2026-12-08)
 
 - The control scenario's bucket policy exempts multipart upload calls as AWS documents; a 1.5.0 run had correctly flagged the gap.

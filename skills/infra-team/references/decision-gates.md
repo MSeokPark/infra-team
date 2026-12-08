@@ -27,6 +27,10 @@
 
 해당 check에 연결된 CONTRADICTED 근거가 있거나, 감사 check 항목의 선택 필드 `risks`가 심각도 HIGH·CRITICAL·BLOCKER인 OPEN 위험 ID를 인용해야 한다.
 
+위험으로 뒷받침하는 FAIL은 그 check에 VERIFIED 또는 DOCUMENTED 근거도 인용해야 하며, 분석(INFERRED)이나 UNKNOWN 근거만으로 연 위험은 반례가 아니라 공백이다.
+
+G10의 FAIL은 Critical 또는 Blocker OPEN 위험만 뒷받침한다.
+
 둘 다 없으면 검증기가 해당 check를 UNKNOWN으로 낮추고 "Unsupported FAIL downgraded to UNKNOWN: <check>" blocker를 남긴다.
 
 존재하지 않는 위험 ID를 인용하면 검증 오류다.

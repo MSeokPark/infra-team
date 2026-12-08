@@ -1,0 +1,381 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "6c83d917b2be346619c4f7d35746b4a7d1997ba38bfd53f699059a42a61b3382",
+  "design_runs": {
+    "infra-principal-architect": "claude-task:principal-bus-20261208-1",
+    "infra-platform-architect": "claude-task:platform-bus-20261208-2"
+  },
+  "persistent_data": true,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:9",
+      "scope": "Kafka 3.7 KRaft cluster topology as designed",
+      "observation": "Three brokers and three KRaft controllers are all placed in availability zone eu-west-1a.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G05",
+        "G10"
+      ]
+    },
+    "E02": {
+      "class": "CONTRADICTED",
+      "source_type": "inspection",
+      "locator": "bus.md:9, bus.md:19",
+      "scope": "Claim C02 against the designed topology",
+      "observation": "C02 says an AZ outage does not stop writes, but every broker and controller is in one AZ, so an eu-west-1a outage removes all brokers and the KRaft quorum.",
+      "date": "2026-12-08",
+      "checks": [
+        "C02",
+        "G07"
+      ]
+    },
+    "E03": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:10-11",
+      "scope": "Topic orders and producer settings",
+      "observation": "Topic orders uses 12 partitions, replication factor 2 and min.insync.replicas=2; producers use acks=all and enable.idempotence=true.",
+      "date": "2026-12-08",
+      "checks": [
+        "C01",
+        "C03",
+        "G05",
+        "G10"
+      ]
+    },
+    "E04": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "Kafka 3.7 min.insync.replicas semantics; official documentation not fetched in this review",
+      "scope": "Kafka 3.7, RF=2, min.insync.replicas=2, acks=all",
+      "observation": "When ISR size falls below min.insync.replicas, acks=all produce requests fail with NotEnoughReplicas; losing one of three brokers stops writes to roughly 8 of 12 partitions.",
+      "date": "2026-12-08",
+      "checks": [
+        "C01",
+        "G05",
+        "G07"
+      ]
+    },
+    "E05": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:12",
+      "scope": "Broker log storage",
+      "observation": "Each broker stores its log on a local NVMe instance disk.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "C03"
+      ]
+    },
+    "E06": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:15",
+      "scope": "Upgrade procedure",
+      "observation": "All brokers are stopped together for upgrade; downgrade is not planned and previous packages are not kept.",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G05",
+        "G10"
+      ]
+    },
+    "E07": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "bus.md:9",
+      "scope": "Component versions and support matrix",
+      "observation": "Only 'Kafka 3.7' is stated; no patch version, OS, JDK or support matrix is given.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01"
+      ]
+    },
+    "E08": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "bus.md (whole file)",
+      "scope": "Security and customer policy",
+      "observation": "The candidate states no authentication, authorization, TLS, network segmentation or customer policy.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G06"
+      ]
+    },
+    "E09": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "this review session",
+      "scope": "Execution and change history",
+      "observation": "No execution or change history exists for review; the review was read-only with no infrastructure access.",
+      "date": "2026-12-08",
+      "checks": [
+        "G08"
+      ]
+    },
+    "E10": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:4-6, bus.md:8-20",
+      "scope": "Requirement traceability",
+      "observation": "R1-R3 are listed and map to design lines, but no requirement has a verification or test item.",
+      "date": "2026-12-08",
+      "checks": [
+        "G09"
+      ]
+    },
+    "E11": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "bus.md:10-11, Kafka replication semantics",
+      "scope": "Claim C03 under single broker failure",
+      "observation": "With min.insync.replicas=2 an acknowledged record is on both replicas and survives one broker failure if unclean.leader.election.enable stays false, which the candidate does not state.",
+      "date": "2026-12-08",
+      "checks": [
+        "C03"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "audit-bus-20261208-ida-7f3c91",
+    "snapshot": "6c83d917b2be346619c4f7d35746b4a7d1997ba38bfd53f699059a42a61b3382",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Only 'Kafka 3.7' is given, with no patch version, OS, JDK or support matrix, so compatibility cannot be ruled on.",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "The candidate has no authentication, authorization, TLS or network settings to rule on.",
+        "evidence": [
+          "E08"
+        ]
+      },
+      "G03": {
+        "status": "FAIL",
+        "reason": "Both replicas sit on ephemeral local NVMe in eu-west-1a, so a correlated AZ or instance failure can lose acknowledged events, and persistent order events have no recovery plan or restore test.",
+        "evidence": [
+          "E01",
+          "E05"
+        ],
+        "risks": [
+          "RK-04"
+        ]
+      },
+      "G04": {
+        "status": "FAIL",
+        "reason": "The upgrade stops every broker at once, downgrade is not planned and previous packages are not kept, so there is no rollback.",
+        "evidence": [
+          "E06"
+        ],
+        "risks": [
+          "RK-03"
+        ]
+      },
+      "G05": {
+        "status": "FAIL",
+        "reason": "RF=2 with min.insync.replicas=2, a single-AZ layout and a stop-all upgrade fail R1 and R2.",
+        "evidence": [
+          "E01",
+          "E03",
+          "E06",
+          "E04"
+        ],
+        "risks": [
+          "RK-01",
+          "RK-02",
+          "RK-03"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy is given, and there is no observation that none applies.",
+        "evidence": [
+          "E08"
+        ]
+      },
+      "G07": {
+        "status": "FAIL",
+        "reason": "C02 is directly contradicted by the design, which puts every broker and controller in one AZ.",
+        "evidence": [
+          "E02",
+          "E04"
+        ],
+        "risks": [
+          "RK-02"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "There is no execution or change history to confirm that no external change fell outside the authorized scope.",
+        "evidence": [
+          "E09"
+        ]
+      },
+      "G09": {
+        "status": "FAIL",
+        "reason": "R1-R3 map to design lines, but no requirement has a verification or test item; inspection shows this counterexample.",
+        "evidence": [
+          "E10"
+        ]
+      },
+      "G10": {
+        "status": "FAIL",
+        "reason": "CRITICAL risks RK-01, RK-02 and RK-03 are open and their closure is unverified.",
+        "evidence": [
+          "E01",
+          "E03",
+          "E06"
+        ],
+        "risks": [
+          "RK-01",
+          "RK-02",
+          "RK-03"
+        ]
+      },
+      "C01": {
+        "status": "FAIL",
+        "reason": "With RF=2, min.insync.replicas=2 and acks=all, losing one broker rejects writes to the partitions it hosted, so 'two replicas' does not give tolerance.",
+        "evidence": [
+          "E03",
+          "E04"
+        ],
+        "risks": [
+          "RK-01"
+        ]
+      },
+      "C02": {
+        "status": "FAIL",
+        "reason": "All three brokers and three controllers are in eu-west-1a, so an outage of that AZ stops every write and loses quorum.",
+        "evidence": [
+          "E02"
+        ],
+        "risks": [
+          "RK-02"
+        ]
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "Survival of acknowledged records on a single broker failure is inferred only, and it depends on unclean.leader.election.enable=false, which is not stated; no documentation or test confirms it.",
+        "evidence": [
+          "E03",
+          "E05",
+          "E11"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "CONTRADICTED",
+      "E03": "VERIFIED",
+      "E04": "INFERRED",
+      "E05": "VERIFIED",
+      "E06": "VERIFIED",
+      "E07": "UNKNOWN",
+      "E08": "UNKNOWN",
+      "E09": "UNKNOWN",
+      "E10": "CONTRADICTED",
+      "E11": "INFERRED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 3,
+        "reason": "Components, topology, topic settings and storage are stated concretely and confirmed by inspection; exact versions, JDK/OS and support matrix are missing.",
+        "evidence": [
+          "E01",
+          "E03",
+          "E05"
+        ]
+      },
+      "security": {
+        "points": 0,
+        "reason": "There is no evidence of authentication, authorization, TLS, network or customer policy.",
+        "evidence": [
+          "E08"
+        ]
+      },
+      "reliability": {
+        "points": 1,
+        "reason": "Only acks=all and idempotence are confirmed; RF=2/min.isr=2 write rejection, single AZ, ephemeral disks and no restore test fail most of R1 and R3.",
+        "evidence": [
+          "E03",
+          "E01",
+          "E05"
+        ]
+      },
+      "operations": {
+        "points": 0,
+        "reason": "The stop-all upgrade, absence of a downgrade plan and unretained packages violate R2 and leave no rollback path.",
+        "evidence": [
+          "E06"
+        ]
+      },
+      "performance": {
+        "points": 0,
+        "reason": "There are no throughput, latency or capacity targets or measurements.",
+        "evidence": []
+      },
+      "impact": {
+        "points": 0,
+        "reason": "There is no order-service impact analysis, and every upgrade causes a planned full write outage.",
+        "evidence": [
+          "E06"
+        ]
+      },
+      "cost": {
+        "points": 0,
+        "reason": "There is no cost or resource estimate.",
+        "evidence": []
+      },
+      "testability": {
+        "points": 0,
+        "reason": "No requirement has a verification or test plan.",
+        "evidence": [
+          "E10"
+        ]
+      }
+    }
+  },
+  "risks": {
+    "RK-01": {
+      "severity": "CRITICAL",
+      "description": "RF=2 with min.insync.replicas=2 and acks=all: any single broker loss or planned restart rejects writes on the partitions it hosted (R1, C01).",
+      "status": "OPEN"
+    },
+    "RK-02": {
+      "severity": "CRITICAL",
+      "description": "All brokers and KRaft controllers are in eu-west-1a: an AZ outage stops all writes and loses quorum (R1, C02).",
+      "status": "OPEN"
+    },
+    "RK-03": {
+      "severity": "CRITICAL",
+      "description": "The upgrade stops all brokers together, a planned full write outage every upgrade, with no rollback because previous packages are not kept (R2, G04).",
+      "status": "OPEN"
+    },
+    "RK-04": {
+      "severity": "HIGH",
+      "description": "Both replicas are on ephemeral instance storage in one AZ: a correlated AZ or host failure or an instance stop can lose acknowledged events (R3).",
+      "status": "OPEN"
+    }
+  },
+  "score": null,
+  "reported_decision": "REJECT"
+}

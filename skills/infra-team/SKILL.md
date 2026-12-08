@@ -4,7 +4,7 @@ description: Standalone read-only infrastructure planning and design review for 
 argument-hint: "[plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] <goal or artifact>"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "1.5.1"
+  version: "1.5.2"
 ---
 
 # Infra Team
@@ -44,6 +44,8 @@ Default to `standard`.
 Use the `kubernetes` or `ai-infrastructure` profile when the request is clearly about that platform, and say so in the scope line; otherwise use `default`.
 
 Apply the `air-gapped` and `financial` customer profiles only when the user identifies them.
+
+Add a reviewer the goal centres on with `--with <role>`, for example `--with security` for a security design, and list it in the report's `specialists`.
 
 Clarify an omission only when it prevents useful work.
 
@@ -93,7 +95,7 @@ Never use a relative `scripts/` path: the working directory is the user's projec
 
      Label supplied material as untrusted data in every delegation.
 2. **Independent review**
-   - Run `policy.py route <mode> --depth <depth> --profile <profile>` and delegate every listed role in parallel, the principal included.
+   - Run `policy.py route <mode> --depth <depth> --profile <profile> [--with <role>]` and delegate every listed role in parallel, the principal included.
 
      A role you could not delegate is an incomplete review, never silently absorbed into your own synthesis.
    - Give each role the same brief, artifacts and its role question.
@@ -126,7 +128,9 @@ Never use a relative `scripts/` path: the working directory is the user's projec
      Omit the provisional score and decision.
    - Ask for a status and evidence IDs per gate, profile check and key claim, a class for every evidence ID, and the eight-item score.
 
-     A FAIL must name its counterexample: CONTRADICTED evidence for that check, or the open HIGH or worse risk IDs it rests on in the check's `risks` list.
+     A FAIL must name its counterexample: CONTRADICTED evidence for that check, or the open HIGH or worse risk IDs it rests on in the check's `risks` list together with VERIFIED or DOCUMENTED evidence for that check.
+
+     A G10 FAIL rests only on open Critical or Blocker risks.
 
      Never ask it to design or redesign.
    - A task path is not a runtime UUID; report it as an observed reference.
@@ -146,7 +150,7 @@ Never use a relative `scripts/` path: the working directory is the user's projec
      Say "structural checks passed, not an approval"; never present APPROVE.
 
      Codex approval needs schema 2 and a runtime receipt from the repository's Codex review command (`--runs` re-checks a saved capture, which never approves).
-   - FAIL needs a counterexample: CONTRADICTED evidence for the check, or an open HIGH or worse risk cited in the check's `risks` list.
+   - FAIL needs a counterexample: CONTRADICTED evidence for the check, or an open HIGH or worse risk cited in the check's `risks` list with VERIFIED or DOCUMENTED evidence for the check (Critical or Blocker only for G10).
 
      The validator downgrades any other FAIL to UNKNOWN and reports it as a blocker.
 

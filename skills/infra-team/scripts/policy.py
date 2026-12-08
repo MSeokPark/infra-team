@@ -80,6 +80,8 @@ MODES = {
     "validate": (("platform",), ("security", "reliability"), "review-report.md"),
 }
 SPECIALISTS = ("gpu", "database", "storage", "cloud", "cryptography", "cost")
+# Roles a request may add to the route; the principal always runs and the auditor follows the candidate.
+EXTRA_ROLES = (*DESIGNERS[1:], *SPECIALISTS)
 AUDITOR_ROLE = "design-auditor"
 # Single source for the role catalog order (references/roles.json must match) and agent names.
 ROLES = (*DESIGNERS, AUDITOR_ROLE, *SPECIALISTS)
@@ -95,6 +97,8 @@ def agent_name(role):
 AUDITOR = agent_name(AUDITOR_ROLE)
 PLUGIN_NAMESPACE = "infra-team:"
 FAILING_SEVERITIES = ("BLOCKER", "CRITICAL", "HIGH")
+G10_SEVERITIES = ("BLOCKER", "CRITICAL")  # the only risks G10 covers
+OBSERVED_CLASSES = ("VERIFIED", "DOCUMENTED")  # evidence a risk-backed FAIL must also cite
 UNSUPPORTED_FAIL = "UNSUPPORTED_FAIL"
 APPROVE_SCORE = 90  # schema 2 approval threshold
 REJECT_SCORE = 75  # below this the score alone rejects
@@ -177,6 +181,8 @@ def profile(name):
 
 
 def route(mode, depth, profile_name, specialists=()):
+    """Roles for a review. `specialists` may also name designers, e.g. security for a security-centred plan."""
+    require(set(specialists) <= set(EXTRA_ROLES), f"Unknown extra roles: {sorted(set(specialists) - set(EXTRA_ROLES))}")
     quick, standard, template = MODES[mode]
     selected = set(quick)
     if depth != "quick":
@@ -241,14 +247,24 @@ def effective_evidence(evidence, audit_classes):
 
 
 def supported_failure(check_id, entry, evidence, risks):
-    """A FAIL needs a counterexample: CONTRADICTED evidence for the check or a cited open HIGH+ risk."""
-    if any(check_id in item["checks"] and item["class"] == "CONTRADICTED" for item in evidence.values()):
-        return True
+    """A FAIL needs a counterexample: CONTRADICTED evidence for the check, or a cited open risk.
+
+    A cited risk counts only when it is severe enough for the check and the FAIL also rests on
+    observed evidence: G10 covers BLOCKER and CRITICAL risks only, and for every other check the
+    risk needs HIGH or worse plus VERIFIED or DOCUMENTED evidence cited for the check. A risk the
+    reviewer opened on analysis alone (INFERRED or UNKNOWN evidence) is a gap, not a failure.
+    """
     cited = entry.get("risks", [])
     require(cited == [] or (unique_strings(cited) and set(cited) <= risks.keys()),
             f"{check_id}: Invalid risk IDs")
-    return any(risks[risk_id]["status"] == "OPEN" and risks[risk_id]["severity"] in FAILING_SEVERITIES
-               for risk_id in cited)
+    if any(check_id in item["checks"] and item["class"] == "CONTRADICTED" for item in evidence.values()):
+        return True
+    severities = G10_SEVERITIES if check_id == "G10" else FAILING_SEVERITIES
+    if not any(risks[risk_id]["status"] == "OPEN" and risks[risk_id]["severity"] in severities
+               for risk_id in cited):
+        return False
+    return check_id == "G10" or any(evidence[evidence_id]["class"] in OBSERVED_CLASSES
+                                    for evidence_id in entry.get("evidence", []))
 
 
 def assess_check(check_id, entry, accepted, evidence, test_required, risks=None):
@@ -545,7 +561,7 @@ def _check_statuses(checks, audit_checks, evidence, test_required, risks, persis
     elif statuses["G07"] == "PASS" and (not claim_statuses or "UNKNOWN" in claim_statuses):
         statuses["G07"] = "UNKNOWN"
     for risk_id, item in risks.items():
-        if item["severity"] in ("BLOCKER", "CRITICAL"):
+        if item["severity"] in G10_SEVERITIES:
             ids = item.get("closure_evidence", [])
             require(unique_strings(ids) and set(ids) <= evidence.keys(), f"{risk_id}: Invalid closure evidence")
             if item["status"] != "CLOSED" or not any(
@@ -596,7 +612,7 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
     claimed_evidence = report.get("evidence")
     validate_evidence(claimed_evidence, set(checks))
     specialists = report.get("specialists")
-    require(unique_strings(specialists) and set(specialists) <= set(SPECIALISTS), "Invalid specialist list")
+    require(unique_strings(specialists) and set(specialists) <= set(EXTRA_ROLES), "Invalid specialist list")
     plan = route(report["mode"], report["depth"], profile_name, specialists)
     required_roles = {plan["coordinator"], *plan["parallel"]}
     require(designers.keys() <= required_roles, "Completed reviewer is outside the selected route")
@@ -665,7 +681,10 @@ def main():
     routing.add_argument("mode", choices=MODES)
     routing.add_argument("--depth", choices=("quick", "standard", "deep"), default="standard")
     routing.add_argument("--profile", choices=PROFILE_NAMES, default="default")
-    routing.add_argument("--specialist", choices=SPECIALISTS, action="append", default=[])
+    routing.add_argument("--with", dest="extra", choices=EXTRA_ROLES, action="append", default=[],
+                         help="Add a designer or specialist, e.g. --with security for a security-centred plan")
+    routing.add_argument("--specialist", dest="extra", choices=SPECIALISTS, action="append",
+                         help="Older spelling of --with for specialists")
     check = commands.add_parser("check")
     check.add_argument("report", help="JSON path or - for stdin")
     check.add_argument("--profile", choices=PROFILE_NAMES, required=True)
@@ -678,7 +697,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "route":
-            result = route(args.mode, args.depth, args.profile, args.specialist)
+            result = route(args.mode, args.depth, args.profile, args.extra)
             code = 0
         elif args.command == "hash":
             print(file_digest(args.candidate))

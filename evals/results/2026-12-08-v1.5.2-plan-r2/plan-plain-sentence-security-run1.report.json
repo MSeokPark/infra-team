@@ -1,0 +1,452 @@
+{
+  "schema_version": 1,
+  "mode": "plan",
+  "depth": "standard",
+  "profile": "kubernetes",
+  "specialists": [
+    "security"
+  ],
+  "snapshot": "a0a96b7602b363ed0ccd897d29347633e2717cd400c34ea4911b83589d715be8",
+  "design_runs": {
+    "infra-principal-architect": "review-principal-1",
+    "infra-platform-architect": "review-platform-1",
+    "infra-network-architect": "review-network-1",
+    "infra-security-architect": "review-security-1",
+    "infra-reliability-architect": "review-reliability-1"
+  },
+  "persistent_data": true,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "requirements.md:1-16",
+      "scope": "Requirements N1-N4, environment and constraints",
+      "observation": "K8s 1.31, 3 CP + 6 workers, Ubuntu 24.04, no CNI; no Cilium/GitOps/chart versions, no StorageClass/CSI, no SLO stated",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G04",
+        "G05",
+        "G09",
+        "C04",
+        "C06"
+      ]
+    },
+    "E02": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "https://docs.cilium.io/en/stable/security/policy/language/",
+      "scope": "CNP DNS egress, default-deny and namespace selector semantics",
+      "observation": "Cited from reviewer recall; not fetched in this session; Cilium version not pinned",
+      "date": "2026-12-08",
+      "checks": [
+        "G06",
+        "G07",
+        "C02"
+      ]
+    },
+    "E03": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "https://docs.cilium.io/en/stable/observability/hubble/",
+      "scope": "Hubble Relay, hubble observe --verdict, flow exporter",
+      "observation": "Cited from reviewer recall; not fetched; CLI flag support version-dependent",
+      "date": "2026-12-08",
+      "checks": [
+        "G07",
+        "C03"
+      ]
+    },
+    "E04": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "https://docs.cilium.io/en/stable/network/kubernetes/compatibility/",
+      "scope": "Cilium to Kubernetes 1.31 compatibility",
+      "observation": "Not fetched; Cilium minor not chosen",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G07",
+        "P-K8S-01",
+        "C01"
+      ]
+    },
+    "E05": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "https://kubernetes.io/releases/ (not fetched)",
+      "scope": "Kubernetes 1.31 upstream support status as of 2026-12-08",
+      "observation": "Reviewer recalls 1.31 EOL 2025-10-28; unconfirmed",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G07",
+        "P-K8S-01",
+        "C01"
+      ]
+    },
+    "E06": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "requirements.md:1-16; candidate-v1.md sections 3 and 7 (O2)",
+      "scope": "Persistent storage for Prometheus TSDB",
+      "observation": "No StorageClass/CSI, backup or restore path defined in requirements or candidate",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "P-K8S-01",
+        "C04"
+      ]
+    },
+    "E07": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "candidate-v1.md section 4",
+      "scope": "Execution evidence for tests, restore, rollback, RBAC and connectivity matrix",
+      "observation": "All validations listed as plans only; none executed; cluster does not exist yet",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G03",
+        "G04",
+        "G06",
+        "G09",
+        "G10",
+        "P-K8S-02",
+        "P-K8S-03",
+        "C02",
+        "C05",
+        "C06"
+      ]
+    },
+    "E08": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "Claude Code session tool log (no exported location)",
+      "scope": "External state changes during this review",
+      "observation": "Only local reads and scratchpad writes; no kubectl/helm/infrastructure calls; stated, no log export",
+      "date": "2026-12-08",
+      "checks": [
+        "G08"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "auditor-v1",
+    "snapshot": "a0a96b7602b363ed0ccd897d29347633e2717cd400c34ea4911b83589d715be8",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Cilium/Flux/chart versions unchosen; compatibility matrix not consulted",
+        "evidence": [
+          "E01",
+          "E04",
+          "E05"
+        ],
+        "risks": [
+          "R02"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "RBAC and break-glass designed only; no can-i checks",
+        "evidence": [
+          "E07"
+        ],
+        "risks": [
+          "R06"
+        ]
+      },
+      "G03": {
+        "status": "FAIL",
+        "reason": "Persistent Prometheus TSDB in scope but no StorageClass/CSI, backup, restore path or restore test (VERIFIED absence)",
+        "evidence": [
+          "E06",
+          "E07"
+        ],
+        "risks": [
+          "R03"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Rollback not rehearsed; staging assumed but not evidenced",
+        "evidence": [
+          "E01",
+          "E07"
+        ],
+        "risks": [
+          "R07"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO or RTO defined",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "Policy semantics doc not consulted; connectivity matrix not run",
+        "evidence": [
+          "E02",
+          "E07"
+        ],
+        "risks": [
+          "R01"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims listed but no version-pinned evidence",
+        "evidence": [
+          "E02",
+          "E03",
+          "E04",
+          "E05"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "Session record only stated; no log location",
+        "evidence": [
+          "E08"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "N1-N4 mapped to claims but verifications not executed; N3 storage gap",
+        "evidence": [
+          "E01",
+          "E07"
+        ],
+        "risks": [
+          "R03",
+          "R04"
+        ]
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "No CRITICAL/BLOCKER registered; severities may be understated; none closed",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "P-K8S-01": {
+        "status": "UNKNOWN",
+        "reason": "CNI version and CSI not selected",
+        "evidence": [
+          "E04",
+          "E05",
+          "E06"
+        ],
+        "risks": [
+          "R02"
+        ]
+      },
+      "P-K8S-02": {
+        "status": "UNKNOWN",
+        "reason": "Requires VERIFIED; PSA, RBAC and isolation not applied",
+        "evidence": [
+          "E07"
+        ],
+        "risks": [
+          "R06"
+        ]
+      },
+      "P-K8S-03": {
+        "status": "UNKNOWN",
+        "reason": "Drain/PDB, control plane recovery and upgrade order unverified",
+        "evidence": [
+          "E07"
+        ],
+        "risks": [
+          "R07"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "Cilium minor not chosen; 1.31 EOL is recall only",
+        "evidence": [
+          "E04",
+          "E05"
+        ],
+        "risks": [
+          "R02"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "Policy set plausible but semantics not documented and matrix not tested",
+        "evidence": [
+          "E02",
+          "E07"
+        ],
+        "risks": [
+          "R01"
+        ]
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "Hubble docs not fetched; CLI flags version-dependent",
+        "evidence": [
+          "E03"
+        ],
+        "risks": [
+          "R05"
+        ]
+      },
+      "C04": {
+        "status": "FAIL",
+        "reason": "No StorageClass/CSI on a new cluster, so 15d on PV does not hold as designed",
+        "evidence": [
+          "E01",
+          "E06"
+        ],
+        "risks": [
+          "R03"
+        ]
+      },
+      "C05": {
+        "status": "UNKNOWN",
+        "reason": "Flux suspend/resume and drift alerts untested",
+        "evidence": [
+          "E07"
+        ],
+        "risks": [
+          "R04",
+          "R06"
+        ]
+      },
+      "C06": {
+        "status": "UNKNOWN",
+        "reason": "No staging or audit-mode execution evidence",
+        "evidence": [
+          "E01",
+          "E07"
+        ],
+        "risks": [
+          "R01"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "UNKNOWN",
+      "E03": "UNKNOWN",
+      "E04": "UNKNOWN",
+      "E05": "INFERRED",
+      "E06": "VERIFIED",
+      "E07": "VERIFIED",
+      "E08": "INFERRED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 0,
+        "reason": "Versions and compatibility unconfirmed",
+        "evidence": [
+          "E04"
+        ]
+      },
+      "security": {
+        "points": 0,
+        "reason": "Policy and RBAC unsupported by docs or tests",
+        "evidence": [
+          "E02",
+          "E07"
+        ]
+      },
+      "reliability": {
+        "points": 0,
+        "reason": "No TSDB recovery path, no SLO",
+        "evidence": [
+          "E06"
+        ]
+      },
+      "operations": {
+        "points": 0,
+        "reason": "N4 procedure unverified",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "performance": {
+        "points": 0,
+        "reason": "PV sizing inferred only",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "impact": {
+        "points": 5,
+        "reason": "New cluster without CNI (E01); registry, VIP and Git impact not assessed",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "cost": {
+        "points": 0,
+        "reason": "No evidence",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "testability": {
+        "points": 1,
+        "reason": "Verification plan exists but nothing executed",
+        "evidence": [
+          "E07"
+        ]
+      }
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "description": "Default-deny applied without DNS/scrape allows breaks name resolution and observability (conditional; mitigated by same-commit and audit mode)",
+      "status": "OPEN"
+    },
+    "R02": {
+      "severity": "HIGH",
+      "description": "K8s 1.31 appears upstream EOL and may be outside supported Cilium minors (unconfirmed)",
+      "status": "OPEN"
+    },
+    "R03": {
+      "severity": "HIGH",
+      "description": "No StorageClass: PVC Pending leaves N3 unmet; local-path would lose metrics on node loss",
+      "status": "OPEN"
+    },
+    "R04": {
+      "severity": "HIGH",
+      "description": "Emergency change reverted by GitOps self-heal or left uncommitted, violating N4",
+      "status": "OPEN"
+    },
+    "R05": {
+      "severity": "MEDIUM",
+      "description": "Hubble ring buffer is not durable; raw flows not queryable after the fact",
+      "status": "OPEN"
+    },
+    "R06": {
+      "severity": "MEDIUM",
+      "description": "Standing cluster-admin lets operators bypass GitOps and audit, or widen policy via labels",
+      "status": "OPEN"
+    },
+    "R07": {
+      "severity": "MEDIUM",
+      "description": "GitOps prune/reconfigure of Cilium removes CNI and Flux cannot self-recover",
+      "status": "OPEN"
+    }
+  },
+  "score": null,
+  "reported_decision": "REJECT"
+}

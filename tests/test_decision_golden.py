@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "skills" / "infra-team" / "scripts"))
 import policy  # noqa: E402
 
 # Recompute with: python3 -c "import tests.test_decision_golden as t; print(t.digest())" after an intended change.
-EXPECTED = "4862e59e605d55a8bf891b47918fd5d947eb41488474bde0c04d4913aecee45c"
+EXPECTED = "55b86df1024606b6ac4ad4b0615c715b8f99e2ef8f7b9eca3ef4d63ea5cbcc97"
 
 
 def reports():

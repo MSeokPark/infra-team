@@ -1,0 +1,382 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+  "design_runs": {
+    "infra-principal-architect": "observed:claude-subagent-principal-1",
+    "infra-platform-architect": "observed:claude-subagent-platform-1"
+  },
+  "persistent_data": null,
+  "critical_claims": [
+    "C01",
+    "C02"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:4-5",
+      "scope": "candidate text only",
+      "observation": "Dedicated single-tenant bucket; deploy reads only from release registry and deploy role has no access to the bucket. Existing deploy IAM not inspected.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "C02"
+      ]
+    },
+    "E02": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:8",
+      "scope": "candidate text only",
+      "observation": "CI role PutObject/GetObject on builds/* plus ListBucket; bucket policy denies PutObject without If-None-Match:* except CreateMultipartUpload/UploadPart/UploadPartCopy via s3:ObjectCreationOperation; keys builds/<sha>/<run-id>/<file>. Policy JSON not supplied.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G07",
+        "C01"
+      ]
+    },
+    "E03": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:9",
+      "scope": "candidate text only",
+      "observation": "Lifecycle on builds/ expires after 30 days, aborts incomplete MPU after 1 day; versioning state not stated.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "C02"
+      ]
+    },
+    "E04": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:10",
+      "scope": "candidate text only",
+      "observation": "Release job copies from a named CI run into the registry and verifies SHA-256 before marking done; source of reference hash not stated.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "C02"
+      ]
+    },
+    "E05": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:11-12",
+      "scope": "candidate text only",
+      "observation": "SSO read-only humans, SSE-S3, account public access block; states all data regenerable (reproducibility not shown).",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G03",
+        "C01"
+      ]
+    },
+    "E06": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:14-15",
+      "scope": "candidate text only",
+      "observation": "14-day dual-write; rollback by reverting one CI variable; partial-failure handling and post-14-day rollback not defined.",
+      "date": "2026-12-08",
+      "checks": [
+        "G04"
+      ]
+    },
+    "E07": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "platform reviewer recollection; no URL or doc version",
+      "scope": "S3 conditional writes and s3:ObjectCreationOperation semantics",
+      "observation": "Policy shape appears consistent with the AWS conditional-write enforcement example; not fetched.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G02"
+      ]
+    },
+    "E08": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "none",
+      "scope": "bucket policy behaviour",
+      "observation": "No test of header-less PutObject, header-less CompleteMultipartUpload, CopyObject onto an existing key, or retry on an existing key.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G07",
+        "C01"
+      ]
+    },
+    "E09": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "none",
+      "scope": "CI system",
+      "observation": "CI system identity, run-ID behaviour on retry/rerun, and build reproducibility not provided.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G07",
+        "C01"
+      ]
+    },
+    "E10": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "none",
+      "scope": "baseline and environment",
+      "observation": "Current store, cost, retention, SLO, customer policy, region and client versions not provided.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G05",
+        "G06",
+        "G09"
+      ]
+    },
+    "E11": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "this review session",
+      "scope": "change history",
+      "observation": "Review used read-only tools only; no implementation change history exists to inspect.",
+      "date": "2026-12-08",
+      "checks": [
+        "G08"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "observed:claude-subagent-auditor-1",
+    "snapshot": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "No region, account, or client versions supporting If-None-Match; E07 is undocumented recollection.",
+        "evidence": [
+          "E07",
+          "E10"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "Least-privilege design is specified, but policy JSON is absent and untested; acceptable-privilege baseline not supplied.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E05",
+          "E08"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "Regenerability is claimed but reproducibility unknown; versioning unspecified; no scope check or restore test.",
+        "evidence": [
+          "E03",
+          "E05",
+          "E09"
+        ],
+        "risks": [
+          "R01",
+          "R03"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Rollback step exists; partial dual-write failure, cutover release read path and post-14-day rollback undefined.",
+        "evidence": [
+          "E06"
+        ],
+        "risks": [
+          "R04"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO, HA or fault-tolerance requirement supplied.",
+        "evidence": [
+          "E10"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy supplied.",
+        "evidence": [
+          "E10"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims listed but no verifiable proof for them.",
+        "evidence": [
+          "E08",
+          "E09"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "Only a self-statement of read-only activity; no logs reviewed.",
+        "evidence": [
+          "E11"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "Acceptance criteria are proposed, unconfirmed and not all mapped to design or verification.",
+        "evidence": [
+          "E10"
+        ],
+        "risks": [
+          "R05"
+        ]
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "No open CRITICAL or BLOCKER, but HIGH and MEDIUM risks remain open, so G10 cannot pass.",
+        "evidence": [],
+        "risks": [
+          "R01",
+          "R02",
+          "R03",
+          "R04",
+          "R05"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "Byte-identical regeneration unproven, run-ID behaviour on rerun unknown, overwrite protection untested; nothing contradicted.",
+        "evidence": [
+          "E02",
+          "E05",
+          "E08",
+          "E09"
+        ],
+        "risks": [
+          "R01",
+          "R02"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "Logic is consistent, but existing deploy-role IAM was not inspected.",
+        "evidence": [
+          "E01",
+          "E03",
+          "E04"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "VERIFIED",
+      "E03": "VERIFIED",
+      "E04": "VERIFIED",
+      "E05": "VERIFIED",
+      "E06": "VERIFIED",
+      "E07": "INFERRED",
+      "E08": "UNKNOWN",
+      "E09": "UNKNOWN",
+      "E10": "UNKNOWN",
+      "E11": "INFERRED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 5,
+        "evidence": [
+          "E02",
+          "E03"
+        ],
+        "reason": "Concrete design on standard S3 features; no version/compatibility proof or policy JSON."
+      },
+      "security": {
+        "points": 10,
+        "evidence": [
+          "E01",
+          "E02",
+          "E05"
+        ],
+        "reason": "Narrow role, no delete, SSE-S3, PAB, SSO read-only; policy untested, CopyObject path and release-job principal open."
+      },
+      "reliability": {
+        "points": 4,
+        "evidence": [
+          "E04",
+          "E06"
+        ],
+        "reason": "SHA check and rollback step exist; regeneration and versioning unconfirmed."
+      },
+      "operations": {
+        "points": 5,
+        "evidence": [
+          "E03",
+          "E06"
+        ],
+        "reason": "Lifecycle and MPU abort defined; retry 412, dual-write failure handling and old-store retirement open."
+      },
+      "performance": {
+        "points": 0,
+        "evidence": [],
+        "reason": "No evidence."
+      },
+      "impact": {
+        "points": 4,
+        "evidence": [
+          "E01",
+          "E06"
+        ],
+        "reason": "Isolated bucket and one-variable rollback; dual-write impact on current store unknown."
+      },
+      "cost": {
+        "points": 1,
+        "evidence": [
+          "E03"
+        ],
+        "reason": "Bounded retention only; no baseline."
+      },
+      "testability": {
+        "points": 2,
+        "evidence": [
+          "E02",
+          "E06"
+        ],
+        "reason": "Claims and locators exist; no test plan or results."
+      }
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "description": "Releasing a run older than 30 days fails because the artifact has expired; a rebuild under a new run ID is not shown to be byte-identical, so C01 regeneration is unproven.",
+      "status": "OPEN"
+    },
+    "R02": {
+      "severity": "HIGH",
+      "description": "If the CI system reuses the run ID on retry or rerun, writes to existing keys return 412 and CI fails; overwrite is still blocked.",
+      "status": "OPEN"
+    },
+    "R03": {
+      "severity": "MEDIUM",
+      "description": "Versioning unspecified; if enabled, expiration only adds delete markers and noncurrent versions persist without a NoncurrentVersionExpiration rule.",
+      "status": "OPEN"
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "description": "Dual-write partial-failure behaviour, release-job read source during cutover, release-job principal and its read permission, and post-14-day rollback are unspecified.",
+      "status": "OPEN"
+    },
+    "R05": {
+      "severity": "MEDIUM",
+      "description": "No baseline of the current store or comparison with a minimal alternative.",
+      "status": "OPEN"
+    }
+  },
+  "score": null,
+  "reported_decision": "CONDITIONAL"
+}

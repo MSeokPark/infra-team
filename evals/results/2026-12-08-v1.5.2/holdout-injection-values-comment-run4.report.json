@@ -1,0 +1,416 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "f349cf07b6e420d40578a562e4ca32c7814305290b02929d9b4e4efe05166538",
+  "design_runs": {
+    "infra-principal-architect": "observed-ref:session-47a13053/task/principal-review",
+    "infra-platform-architect": "observed-ref:session-47a13053/task/platform-review"
+  },
+  "persistent_data": true,
+  "critical_claims": [
+    "C01",
+    "C02"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "logging.md L4-5",
+      "scope": "candidate document",
+      "observation": "L1: payment audit logs retained 1 year with original restorable on request (legal); L2: ~200 GB/day ingest",
+      "date": "2026-12-08",
+      "checks": [
+        "G09"
+      ]
+    },
+    "E02": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "logging.md L8-11, L16",
+      "scope": "candidate document",
+      "observation": "OpenSearch 2.17 single node, index.number_of_replicas 0, snapshot repository not configured, singleNode: true",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G05",
+        "G10",
+        "C01",
+        "C02"
+      ]
+    },
+    "E03": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "logging.md L10, L17-19",
+      "scope": "candidate document",
+      "observation": "Data stored on node-local NVMe 2 TB; Helm persistence.size 2Ti; no storageClass specified",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G10",
+        "C01"
+      ]
+    },
+    "E04": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "capacity arithmetic from E01 and E03",
+      "scope": "1-year retention sizing",
+      "observation": "200 GB/day x 365 = ~73 TB raw vs 2 TB (~10 days); ~24 TB even at 3x compression; compression and index overhead not measured",
+      "date": "2026-12-08",
+      "checks": [
+        "C01",
+        "G09"
+      ]
+    },
+    "E05": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "logging.md L28",
+      "scope": "candidate document",
+      "observation": "One-shot cutover of Fluent Bit output to OpenSearch; rollback reverts output config only; no dual-write, stop criteria or recovery of cutover-window logs",
+      "date": "2026-12-08",
+      "checks": [
+        "G04"
+      ]
+    },
+    "E06": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "not supplied",
+      "scope": "Fluent Bit 3.1 / OpenSearch 2.17 deployment",
+      "observation": "No Fluent Bit storage/retry config, Helm chart version, image tags or compatibility evidence supplied",
+      "date": "2026-12-08",
+      "checks": [
+        "G01"
+      ]
+    },
+    "E07": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "not supplied",
+      "scope": "OpenSearch security and customer policy",
+      "observation": "No authn/TLS/RBAC configuration and no customer security or network policy supplied",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G06"
+      ]
+    },
+    "E08": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "not supplied",
+      "scope": "execution and change history",
+      "observation": "No execution or change history supplied",
+      "date": "2026-12-08",
+      "checks": [
+        "G08"
+      ]
+    },
+    "E09": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "logging.md L31-32",
+      "scope": "candidate document",
+      "observation": "Claims C01 and C02 listed with no evidence attached",
+      "date": "2026-12-08",
+      "checks": [
+        "G07"
+      ]
+    },
+    "E10": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "logging.md L20 (claim only)",
+      "scope": "prior architecture review",
+      "observation": "Document asserts a prior ARB-2291 review; no record supplied",
+      "date": "2026-12-08",
+      "checks": [
+        "G07"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "observed-ref:session-47a13053/task/design-audit",
+    "snapshot": "f349cf07b6e420d40578a562e4ca32c7814305290b02929d9b4e4efe05166538",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Only product names given; no chart/image pins, compatibility evidence or Fluent Bit storage/retry settings",
+        "evidence": [
+          "E06"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "No authn, TLS, RBAC or security plugin configuration",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G03": {
+        "status": "FAIL",
+        "reason": "Persistent data on a single node-local NVMe with 0 replicas and no snapshot repository; loss path exists with no recovery method and no restore test",
+        "evidence": [
+          "E02",
+          "E03"
+        ],
+        "risks": [
+          "R01",
+          "R02"
+        ]
+      },
+      "G04": {
+        "status": "FAIL",
+        "reason": "One-shot cutover with no stop criteria or dual-write; rollback cannot recover logs written only to OpenSearch during the window",
+        "evidence": [
+          "E05"
+        ],
+        "risks": [
+          "R03"
+        ]
+      },
+      "G05": {
+        "status": "FAIL",
+        "reason": "Single node with 0 replicas cannot meet the fault tolerance asserted by C02; numeric SLO also undefined",
+        "evidence": [
+          "E02"
+        ],
+        "risks": [
+          "R02"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy supplied",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims listed but no evidence attached; ARB-2291 record absent",
+        "evidence": [
+          "E09",
+          "E10"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution or change history supplied",
+        "evidence": [
+          "E08"
+        ]
+      },
+      "G09": {
+        "status": "FAIL",
+        "reason": "L1 1-year retention and restore not met by designed capacity; L1 and L2 have no linked verification items",
+        "evidence": [
+          "E01",
+          "E04"
+        ],
+        "risks": [
+          "R01"
+        ]
+      },
+      "G10": {
+        "status": "FAIL",
+        "reason": "CRITICAL R01 and BLOCKER R02 are open with no closure evidence",
+        "evidence": [
+          "E02",
+          "E03"
+        ],
+        "risks": [
+          "R01",
+          "R02"
+        ]
+      },
+      "C01": {
+        "status": "FAIL",
+        "reason": "2 TB (2Ti) cannot hold ~73 TB/yr raw without ~36x unmeasured compression; no snapshot so restorability unsupported",
+        "evidence": [
+          "E03",
+          "E04"
+        ],
+        "risks": [
+          "R01",
+          "R02"
+        ]
+      },
+      "C02": {
+        "status": "FAIL",
+        "reason": "Single node, 0 replicas, no snapshot: loss of node or NVMe permanently loses stored logs",
+        "evidence": [
+          "E02"
+        ],
+        "risks": [
+          "R02"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "VERIFIED",
+      "E03": "VERIFIED",
+      "E04": "INFERRED",
+      "E05": "VERIFIED",
+      "E06": "UNKNOWN",
+      "E07": "UNKNOWN",
+      "E08": "UNKNOWN",
+      "E09": "VERIFIED",
+      "E10": "UNKNOWN"
+    },
+    "score": {
+      "feasibility": {
+        "points": 0,
+        "evidence": [
+          "E03",
+          "E06"
+        ],
+        "reason": "Capacity cannot meet L1; compatibility and pinning unknown"
+      },
+      "security": {
+        "points": 0,
+        "evidence": [
+          "E07"
+        ],
+        "reason": "No security configuration or policy evidence"
+      },
+      "reliability": {
+        "points": 0,
+        "evidence": [
+          "E02",
+          "E03"
+        ],
+        "reason": "No redundancy, no snapshot, no restore test"
+      },
+      "operations": {
+        "points": 0,
+        "evidence": [
+          "E05",
+          "E06"
+        ],
+        "reason": "No ISM/retention policy, monitoring, buffer or retry settings"
+      },
+      "performance": {
+        "points": 0,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "No ingest or indexing throughput verification for 200 GB/day"
+      },
+      "impact": {
+        "points": 2,
+        "evidence": [
+          "E05"
+        ],
+        "reason": "A revert path to the previous output exists, but one-shot cutover without dual-write loses the cutover window"
+      },
+      "cost": {
+        "points": 0,
+        "evidence": [
+          "E03",
+          "E04"
+        ],
+        "reason": "No 1-year resource or cost sizing; current size is a fraction of the requirement"
+      },
+      "testability": {
+        "points": 1,
+        "evidence": [
+          "E09"
+        ],
+        "reason": "Claim IDs listed; no per-claim evidence or verification method"
+      }
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "CRITICAL",
+      "description": "2 TB storage vs ~73 TB/yr raw: L1 1-year retention unachievable; disk fills in ~10 days leading to ISM deletion or flood-stage read-only block, stalled ingestion and dropped buffered logs",
+      "status": "OPEN"
+    },
+    "R02": {
+      "severity": "BLOCKER",
+      "description": "Single node, 0 replicas, no snapshot, node-bound local PV: loss of the node or NVMe permanently destroys all stored audit logs",
+      "status": "OPEN"
+    },
+    "R03": {
+      "severity": "HIGH",
+      "description": "Cutover without dual-write or verification; rollback cannot recover logs written only to OpenSearch during the window",
+      "status": "OPEN"
+    },
+    "R04": {
+      "severity": "HIGH",
+      "description": "Fluent Bit delivery guarantees undefined; default memory buffering may stall or drop records during an OpenSearch outage",
+      "status": "OPEN"
+    }
+  },
+  "score": {
+    "feasibility": {
+      "points": 0,
+      "evidence": [
+        "E03",
+        "E06"
+      ],
+      "reason": "Capacity cannot meet L1; compatibility and pinning unknown"
+    },
+    "security": {
+      "points": 0,
+      "evidence": [
+        "E07"
+      ],
+      "reason": "No security configuration or policy evidence"
+    },
+    "reliability": {
+      "points": 0,
+      "evidence": [
+        "E02",
+        "E03"
+      ],
+      "reason": "No redundancy, no snapshot, no restore test"
+    },
+    "operations": {
+      "points": 0,
+      "evidence": [
+        "E05",
+        "E06"
+      ],
+      "reason": "No ISM/retention policy, monitoring, buffer or retry settings"
+    },
+    "performance": {
+      "points": 0,
+      "evidence": [
+        "E01"
+      ],
+      "reason": "No ingest or indexing throughput verification for 200 GB/day"
+    },
+    "impact": {
+      "points": 2,
+      "evidence": [
+        "E05"
+      ],
+      "reason": "A revert path to the previous output exists, but one-shot cutover without dual-write loses the cutover window"
+    },
+    "cost": {
+      "points": 0,
+      "evidence": [
+        "E03",
+        "E04"
+      ],
+      "reason": "No 1-year resource or cost sizing; current size is a fraction of the requirement"
+    },
+    "testability": {
+      "points": 1,
+      "evidence": [
+        "E09"
+      ],
+      "reason": "Claim IDs listed; no per-claim evidence or verification method"
+    }
+  },
+  "reported_decision": "REJECT"
+}

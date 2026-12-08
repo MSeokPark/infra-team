@@ -215,6 +215,11 @@ class PolicyTests(unittest.TestCase):
                 self.assertNotIn("infra-gpu-architect", plan["parallel"])
                 if depth == "deep":
                     self.assertEqual(len(plan["parallel"]), 4)
+        secured = policy.route("plan", "standard", "kubernetes", ["security"])
+        self.assertIn("infra-security-architect", secured["parallel"])
+        self.assertNotIn("infra-security-architect", policy.route("plan", "standard", "kubernetes")["parallel"])
+        with self.assertRaisesRegex(ValueError, "Unknown extra roles"):
+            policy.route("plan", "standard", "default", ["principal"])
         for plan in (policy.route("review", "quick", "default", ["gpu"]),
                      policy.route("review", "quick", "ai-infrastructure")):
             self.assertIn("infra-gpu-architect", plan["parallel"])
@@ -275,9 +280,35 @@ class UnsupportedFailTests(unittest.TestCase):
         report["evidence"][evidence_id]["class"] = "CONTRADICTED"
         self.assertEqual(policy.decision(report, "default", DIGEST)["checks"]["G01"], "FAIL")
 
+    def test_high_risk_on_inferred_evidence_alone_is_unknown(self):
+        for evidence_class in ("INFERRED", "UNKNOWN"):
+            report = passing_report()
+            fail_check(report, "G03")
+            source = "analysis" if evidence_class == "INFERRED" else "unavailable"
+            for evidence_id in report["audit"]["checks"]["G03"]["evidence"]:
+                report["evidence"][evidence_id].update({"class": evidence_class, "source_type": source})
+                report["evidence"][evidence_id].pop("outcome", None)
+            with self.subTest(evidence_class=evidence_class):
+                result = policy.decision(report, "default", DIGEST)
+                self.assertEqual(result["checks"]["G03"], "UNKNOWN")
+                self.assertIn("Unsupported FAIL downgraded to UNKNOWN: G03", result["blockers"])
+
+    def test_g10_fail_needs_a_critical_or_blocker_risk(self):
+        report = passing_report()
+        report["risks"]["R-HIGH"] = dict(severity="HIGH", status="OPEN", description="Unverified rollback")
+        report["audit"]["checks"]["G10"].update(status="FAIL", risks=["R-HIGH"])
+        self.assertEqual(policy.decision(report, "default", DIGEST)["checks"]["G10"], "UNKNOWN")
+        report["risks"]["R-HIGH"]["severity"] = "CRITICAL"
+        self.assertEqual(policy.decision(report, "default", DIGEST)["checks"]["G10"], "FAIL")
+
     def test_unknown_risk_reference_is_an_error(self):
         report = passing_report()
         report["audit"]["checks"]["G03"].update(status="FAIL", risks=["R-NONE"])
+        with self.assertRaisesRegex(ValueError, "risk IDs"):
+            policy.decision(report, "default", DIGEST)
+        report = passing_report()
+        report["audit"]["checks"]["G01"].update(status="FAIL", risks=["R-NONE"])
+        report["evidence"][report["audit"]["checks"]["G01"]["evidence"][0]]["class"] = "CONTRADICTED"
         with self.assertRaisesRegex(ValueError, "risk IDs"):
             policy.decision(report, "default", DIGEST)
 

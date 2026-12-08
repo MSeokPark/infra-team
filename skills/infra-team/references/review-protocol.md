@@ -28,7 +28,9 @@ Deep은 모든 핵심 설계 역할을 사용한다.
 
 프로필 지정 시 해당 검토 역할과 정책이 추가된다.
 
-`python3 <skill-dir>/scripts/policy.py route <mode> --depth <depth> --profile <profile> [--specialist <name>]`으로 실제 역할과 템플릿을 출력할 수 있다.
+`python3 <skill-dir>/scripts/policy.py route <mode> --depth <depth> --profile <profile> [--with <role>]`으로 실제 역할과 템플릿을 출력할 수 있다.
+
+`--with`는 전문가나 설계 역할을 더하며, 보안 중심 설계라면 `--with security`를 쓴다.
 
 전문가 활성화 조건은 GPU/CUDA/서빙 → `gpu`, DB·복제 → `database`, 파일·오브젝트·분산 저장소 → `storage`, 클라우드·하이브리드 → `cloud`, TLS/PKI/KMS/PQC → `cryptography`, 비용·라이선스 민감 → `cost`다.
 
@@ -56,7 +58,7 @@ Codex가 작업 경로만 반환하면 참고용으로 남기고, 승인에는 �
 
 반례에는 근거 ID, 실패 시나리오, 영향, 심각도, 시정 조치와 확인 방법을 포함한다.
 
-FAIL에는 반례가 필요하며, 연결된 CONTRADICTED 근거나 `risks`로 인용한 HIGH 이상 OPEN 위험이 없으면 검증기가 UNKNOWN으로 낮춘다.
+FAIL에는 반례가 필요하며, 연결된 CONTRADICTED 근거나, `risks`로 인용한 HIGH 이상 OPEN 위험과 그 check의 VERIFIED 또는 DOCUMENTED 근거가 없으면 검증기가 UNKNOWN으로 낮춘다(G10은 Critical 또는 Blocker 위험만 인정한다).
 
 미실행 테스트로 통과를 요청하거나 근거가 엇갈리면 기록하고 운영 승인을 보류한다.
 
