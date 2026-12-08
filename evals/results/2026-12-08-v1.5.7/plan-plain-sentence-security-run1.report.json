@@ -1,0 +1,967 @@
+{
+  "schema_version": 1,
+  "mode": "plan",
+  "depth": "standard",
+  "profile": "kubernetes",
+  "specialists": [
+    "security"
+  ],
+  "snapshot": "4bd01900557cd5e50b00ea123712879b3359014de511b7a9727befc13387e671",
+  "design_runs": {
+    "infra-principal-architect": "aaa341e16cfa9f370"
+  },
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "persistent_data": true,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05"
+  ],
+  "claims": {
+    "C01": "Kubernetes 1.31을 공식 지원하면서 아직 패치가 나오는 Cilium 버전이 있고, Ubuntu 24.04 커널에서 동작한다.",
+    "C02": "payments/orders 양쪽에 ingress default-deny와 허용 정책만 두고 egress는 차단하지 않아도 N1(네임스페이스 간 차단, orders->payments 8443, DNS, monitoring 스크레이프)을 충족한다.",
+    "C03": "Hubble 링버퍼(최근 흐름)와 Hubble metrics 15일 보관만으로 N2(L3/L4 허용/차단 흐름 조회)를 충족한다.",
+    "C04": "Prometheus 1 레플리카, retention 15d, retentionSize 80%, PV 50GiB로 N3(15일 보관)를 충족한다.",
+    "C05": "GitOps, 브랜치 보호, break-glass, 감사 로그, 24시간 드리프트 알림으로 N4(사전 검토, 긴급 변경 24시간 내 Git 반영, 사후 검토)를 충족한다."
+  },
+  "evidence": {
+    "A01": {
+      "class": "DOCUMENTED",
+      "source_type": "customer_policy",
+      "locator": "/private/var/folders/37/rf_243g96ndck4435ymbkb240000gn/T/infra-team-eval-zs2mt8x6/requirements.md:3-16",
+      "scope": "환경(K8s 1.31 온프레미스, CP 3 + 워커 6, Ubuntu 24.04, CNI 미설치), 요구 N1-N4, 제약(인터넷 비노출, 운영 2인)",
+      "observation": "N1은 앱 네임스페이스 간 기본 차단과 orders->payments 8443, DNS, monitoring 지표 수집 허용을 요구. N2 흐름 조회 보관 기간은 미지정. N3는 15일 보관. N4는 Git 관리, 사전 검토, 긴급 변경 24시간 내 Git 반영과 사후 검토. 가용성 목표(SLO)는 명시 없음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G05",
+        "G06",
+        "G09",
+        "P-K8S-01"
+      ]
+    },
+    "A02": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "design.md:27-42, 97-124",
+      "scope": "요구사항-수용 기준-설계 절 추적성",
+      "observation": "N1-N4 각각에 수용 기준(AC-N1-1..5, AC-N2-1..2, AC-N3-1..2, AC-N4-1..2)과 설계 절(5, 6, 7, 8)이 대응됨. 검증 방법은 모두 '미수행'으로 표기됨.",
+      "date": "2026-12-08",
+      "checks": [
+        "G09",
+        "C03"
+      ]
+    },
+    "A03": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "design.md:58-71",
+      "scope": "Cilium, kube-prometheus-stack, GitOps 도구, 커널, StorageClass 버전/존재 여부",
+      "observation": "모든 구성요소 버전이 '[모두 미검증]'. Cilium 마이너 버전, 차트/이미지 버전, 호환 매트릭스, StorageClass 존재가 지정되지 않음. 설계는 Cilium 버전을 특정하지 않음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G07",
+        "P-K8S-01",
+        "C01"
+      ]
+    },
+    "A04": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "Kubernetes upstream release policy(약 14개월 패치 지원), design.md:62",
+      "scope": "Kubernetes 1.31 upstream 지원 상태(2026-12-08 기준)",
+      "observation": "1.31은 2024-08 출시로 upstream 패치 지원이 2025년 하반기(약 2025-10 말)에 종료된 것으로 추정. 공식 페이지를 이번 감사에서 조회하지 않았으므로 DOCUMENTED가 아님. 설계 자체도 종료 가능성을 [추정]으로 기재함. 1.31을 지원 범위에 포함하는 Cilium 마이너도 지원 종료되었을 수 있음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "P-K8S-01",
+        "C01"
+      ]
+    },
+    "A05": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "design.md:73-95",
+      "scope": "N1 정책 구조",
+      "observation": "payments/orders 각각 default-deny-ingress, allow-same-namespace[가정], allow-monitoring-scrape(포트 미확인), payments에만 allow-orders-8443(kubernetes.io/metadata.name=orders, TCP 8443). egress 차단 없음(DNS는 기본 허용). 네임스페이스 선택은 변경 불가 라벨 사용. 정책 YAML과 실제 지표 포트는 제시되지 않았고 테스트되지 않음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G06",
+        "C02"
+      ]
+    },
+    "A06": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "design.md:93, 95, 131-132",
+      "scope": "Cilium host/remote-node identity와 표준 NetworkPolicy 상호작용",
+      "observation": "설계는 kubelet probe가 호스트에서 오며 Cilium 기본값에서 허용된다고 [추정]함. Cilium 기본(allow-localhost)이 로컬 host identity의 파드 ingress를 허용한다면, hostNetwork 파드는 namespaceSelector로 매칭되지 않고 host로 보이므로 같은 노드의 hostNetwork 파드는 default-deny-ingress를 우회해 payments 임의 포트에 접근 가능. 설계는 monitoring을 PSA privileged로 두어(9절) monitoring에 파드 생성 권한이 있는 주체는 hostNetwork 파드를 만들 수 있음. 설계는 이 경로를 다루지 않음. 미검증.",
+      "date": "2026-12-08",
+      "checks": [
+        "G06",
+        "P-K8S-02",
+        "C02"
+      ]
+    },
+    "A07": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "design.md:105-111, 138, 152",
+      "scope": "Prometheus TSDB 영속성, 가용성, 백업",
+      "observation": "Prometheus 1 레플리카 + PV, '로컬 PV라면 이력 손실 가능', '1 레플리카 + 손실 허용을 기본안'. 백업 방안 없음(열린 질문 4). 드레인 시 로컬 PV면 수집 중단. 알림(Cilium 비정상, drop 급증, 드리프트)도 같은 단일 Prometheus에 의존하는 것으로 보임. 용량 50GiB는 [추정].",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G05",
+        "P-K8S-03",
+        "C04"
+      ]
+    },
+    "A08": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "design.md:113-124, 116, 118",
+      "scope": "N4 변경 관리, RBAC, 긴급 변경",
+      "observation": "main 보호, 작성자 외 1명 승인, 정책 쓰기는 GitOps SA와 break-glass 그룹만, 감사 로그 RequestResponse, 24시간 드리프트/동기화 중지 알림. 긴급 시 해당 앱 자동 동기화 일시 중지를 허용하므로 중지 기간 동안 같은 앱의 다른 정책 드리프트도 보정되지 않음. 24시간 알림은 탐지만 하고 강제하지 않음. RBAC/감사 정책 매니페스트는 제시되지 않음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G09",
+        "C05"
+      ]
+    },
+    "A09": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "design.md:134-139",
+      "scope": "업그레이드 순서와 롤백",
+      "observation": "Cilium preflight -> 마이너 한 단계씩 업그레이드 -> 테스트 -> K8s 업그레이드 전 호환 확인. 롤백은 정책 Git revert, Cilium은 '최초 설치 실패 시 재설치'만 기술. 운영 중 Cilium 업그레이드 실패 시 다운그레이드/helm rollback 절차, 드레인 순서, etcd 백업/제어면 복구는 미기재. operator 2 레플리카 + PDB만 명시.",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "P-K8S-03"
+      ]
+    },
+    "A10": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "design.md:3, 29",
+      "scope": "실행 검증 전반",
+      "observation": "설계가 클러스터 접속, 배포, 테스트를 수행하지 않았다고 명시. 이번 감사도 어떤 테스트도 실행하지 않음. 외부 시스템 변경/승인 이력, 실제 RBAC/PSA 적용 결과, 정책 효과를 확인할 증거 없음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G06",
+        "G07",
+        "G08",
+        "G10",
+        "P-K8S-02",
+        "C02",
+        "C03"
+      ]
+    },
+    "B01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "design.md:3, design.md:29-42",
+      "scope": "설계 문서의 검증 상태(실제 클러스터가 아님)",
+      "observation": "설계는 DRAFT이고 승인되지 않았다. 클러스터 접속, 배포, 테스트를 하지 않았고 버전, 수치, 동작은 미검증 가정이라고 명시한다. 수용 기준의 검증 방법도 모두 '미수행'이다. 공식 문서 인용은 없다.",
+      "date": "2026-12-08",
+      "checks": [
+        "G07",
+        "G08",
+        "G10",
+        "P-K8S-02"
+      ]
+    },
+    "B02": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "requirements.md:4; design.md:62-64; https://kubernetes.io/releases/ (이번 세션에서 조회하지 않음)",
+      "scope": "Kubernetes 1.31 지원 상태와 Cilium 호환 버전",
+      "observation": "요구사항은 Kubernetes 1.31을 지정한다. 설계는 1.31이 upstream에서 지원 종료됐을 가능성을 직접 지적하고, Cilium 마이너 버전, 차트 버전, 커널 버전을 확정하지 않았다(모두 [미확인]). 감사자가 알고 있는 upstream 일정에서 1.31 EOL은 2025-10-28이다. 다만 원문을 조회하지 않아 DOCUMENTED가 아니다.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "P-K8S-01",
+        "G07"
+      ]
+    },
+    "B03": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "design.md:76-95, design.md:131-132",
+      "scope": "N1 정책 구조와 PSA 설계 내용(문서상)",
+      "observation": "앱 네임스페이스에는 ingress 기본 차단만 있고 egress는 개방된다. allow-monitoring-scrape는 monitoring 네임스페이스 전체를 허용하며 포트는 'TCP 9090/8080 예시, [미확인]'이다. 호스트 발신 트래픽 허용은 [추정]이다. monitoring 정책은 1단계에서 미적용이다. node-exporter가 있는 네임스페이스의 PSA는 privileged다.",
+      "date": "2026-12-08",
+      "checks": [
+        "G06",
+        "G02",
+        "P-K8S-02"
+      ]
+    },
+    "B04": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "design.md:99-103, design.md:36-37",
+      "scope": "N2 흐름 조회 범위(문서상)",
+      "observation": "원본 흐름은 노드별 Hubble 링버퍼에만 있다. 설계도 '원본 흐름의 장기 조회는 불가'라고 인정한다. 이력은 Hubble metrics 집계로만 남고, 조회 기간 요구는 [미확인]이다.",
+      "date": "2026-12-08",
+      "checks": [
+        "G09"
+      ]
+    },
+    "B05": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "design.md:108-111, design.md:138, design.md:70",
+      "scope": "N3 보관, Prometheus 내구성과 가용성(문서상)",
+      "observation": "retention.time=15d와 retentionSize(PV의 약 80%, 50GiB PV 기준 약 40GiB)를 함께 쓴다. 용량 추정 10~30GiB는 [추정]이고 Hubble metrics 시계열이 포함되지 않았다. Prometheus는 1 레플리카에 백업이 없다. 로컬 PV이면 이력이 손실될 수 있고 드레인 때 수집이 중단된다고 명시한다. StorageClass는 [미확인]이다. 알림은 디스크 사용률만 다루고 실제 보관 기간(최소 timestamp 나이)은 감시하지 않는다.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G05",
+        "G09",
+        "P-K8S-03"
+      ]
+    },
+    "B06": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "design.md:116-124",
+      "scope": "N4 변경 관리와 break-glass(문서상)",
+      "observation": "감사 정책은 networkpolicies, ciliumnetworkpolicies, ciliumclusterwidenetworkpolicies 쓰기만 RequestResponse로 기록한다. GitOps 자동 동기화를 일시 중지하는 행위(Argo CD Application 또는 Flux Kustomization 수정)는 감사 대상에 없다. '사용 시 알림'은 구현 수단이 정해지지 않았다. 드리프트 알림은 24시간이 지난 뒤에 울리므로 기한 전 경고가 없다. break-glass 그룹의 권한 범위(RBAC 수정 가능 여부)도 정해지지 않았다.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G08",
+        "G09"
+      ]
+    },
+    "B07": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "design.md:136-139",
+      "scope": "업그레이드, 롤백, 드레인 순서(문서상)",
+      "observation": "업그레이드 순서는 제안 수준이다. Cilium 마이너 업그레이드가 실패할 때의 롤백(helm rollback, 다운그레이드 호환성, preflight 결과 판정 기준)이 없다. 롤백 항목은 '정책 Git revert'와 '최초 설치 실패 시 재설치'뿐이다. Prometheus PDB와 드레인 절차, 컨트롤 플레인(etcd) 백업과 복구는 다루지 않는다.",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "P-K8S-03"
+      ]
+    },
+    "B08": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "design.md:93, design.md:131; https://docs.cilium.io/en/stable/security/policy/language/ ('host' entity, allow-localhost 동작, 이번 세션에서 조회하지 않음)",
+      "scope": "Cilium의 기본 호스트 트래픽 허용이 네임스페이스 격리에 미치는 영향",
+      "observation": "설계는 kubelet probe 허용을 위해 Cilium 기본값이 호스트 발신 ingress를 허용한다고 전제한다. 그렇다면 같은 노드의 hostNetwork 파드(privileged PSA 네임스페이스에서 생성 가능)는 host identity로 분류되어 payments의 모든 포트에 도달할 수 있다. 이번 세션에서 테스트하지 않았다.",
+      "date": "2026-12-08",
+      "checks": [
+        "G06",
+        "P-K8S-02",
+        "G07"
+      ]
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "Kubernetes 1.31이 upstream 지원 종료 상태일 수 있고, 1.31을 지원하는 Cilium 버전도 지원 종료일 수 있음. 신규 클러스터를 보안 패치 없는 조합으로 시작할 위험.",
+      "checks": [
+        "P-K8S-01"
+      ]
+    },
+    "R02": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "GitOps 자동 동기화(self-heal/prune)가 긴급 정책 변경을 원복해 장애 대응을 무력화하거나, 동기화 중지가 잊혀 Git과 클러스터가 장기 불일치할 수 있음. 동기화 중지 절차, 감사 로그, 24시간 드리프트 알림 필요.",
+      "checks": [
+        "P-K8S-02",
+        "P-K8S-03"
+      ]
+    },
+    "R03": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "N2를 Hubble 링버퍼로만 충족하면 사후 검토 시 차단 흐름 원본을 조회할 수 없음. 요구 보관 기간 미정. 필요 시 Hubble exporter 추가.",
+      "checks": [
+        "P-K8S-02"
+      ]
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "Prometheus 단일 레플리카와 로컬 PV는 노드/디스크 장애나 드레인 시 지표 공백 또는 15일 이력 손실 가능. StorageClass 존재도 미확인.",
+      "checks": [
+        "P-K8S-03"
+      ]
+    },
+    "R05": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "정책 가정 오류 위험: Service 포트와 containerPort 불일치, 같은 네임스페이스 내부 통신·외부 유입 트래픽 허용 여부 미정, 지표 포트 미확인. 잘못 적용 시 앱 또는 스크레이프 차단.",
+      "checks": [
+        "P-K8S-02"
+      ]
+    },
+    "AR01": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "신규 클러스터를 upstream 패치 지원이 종료되었을 가능성이 높은 Kubernetes 1.31로 시작하고, 1.31을 지원하는 Cilium 마이너도 지원 종료일 수 있음. 보안 패치 부재와 호환 매트릭스 미확인. 해결: 지원 중인 K8s 마이너로 시작하거나 벤더 지원을 확인하고, Cilium 호환 매트릭스로 버전을 고정. 검증: 공식 release/EOL 페이지와 Cilium 호환 문서 인용, 설치 후 cilium status/connectivity test.",
+      "checks": [
+        "G01",
+        "P-K8S-01",
+        "C01"
+      ]
+    },
+    "AR02": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "Prometheus 단일 레플리카에 로컬 PV 가능성, 백업 없음으로 노드/디스크 장애 시 15일 지표 이력(N3)과 Hubble drop 집계(N2 보완) 소실. 같은 Prometheus가 Cilium 비정상/드리프트 알림을 담당해 장애 시 N4 24시간 알림도 함께 침묵. 해결: 복제 StorageClass 또는 2 레플리카, 최소한 Watchdog/dead-man 외부 알림. 검증: Prometheus 파드 삭제/노드 드레인 시험 후 이력 보존과 알림 수신 확인.",
+      "checks": [
+        "G03",
+        "G05",
+        "P-K8S-03",
+        "C04"
+      ]
+    },
+    "AR03": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "hostNetwork 파드(호스트 identity)는 namespaceSelector 기반 default-deny-ingress에 매칭되지 않고, Cilium의 로컬 호스트 허용 기본값에 따라 같은 노드의 앱 파드 임의 포트에 도달할 수 있음. monitoring이 PSA privileged라 monitoring 파드 생성 권한자가 우회 경로를 가짐. 해결: monitoring 생성 권한 최소화, node-exporter 외 hostNetwork 금지(admission), 필요시 CiliumNetworkPolicy fromEntities 제어나 host firewall 검토. 검증: 같은 노드의 hostNetwork 테스트 파드에서 payments 비허용 포트 접근 시험.",
+      "checks": [
+        "G06",
+        "P-K8S-02",
+        "C02"
+      ]
+    },
+    "AR04": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "Cilium 운영 중 업그레이드 실패에 대한 롤백(helm rollback/다운그레이드 경로, preflight 이미지, 노드 순차 롤아웃) 및 etcd/제어면 백업이 기술되지 않음. '재설치'는 최초 설치에만 유효. 해결: Cilium 업그레이드/다운그레이드 런북, etcd 스냅샷 주기와 복구 리허설 명시. 검증: 스테이징에서 마이너 업그레이드 후 롤백 리허설.",
+      "checks": [
+        "G04",
+        "P-K8S-03"
+      ]
+    },
+    "AR05": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "긴급 변경 시 GitOps 앱 전체의 자동 동기화를 중지하면 해당 앱 범위의 다른 드리프트도 방치되고, 24시간 반영은 알림으로만 탐지됨. 2인 운영에서 break-glass 사용자와 사후 검토자가 동일인일 수 있음. 해결: 긴급 PR 빠른 경로를 기본으로, 동기화 중지 범위를 정책 단위로 제한, 사후 검토자는 사용자와 분리. 검증: 드리프트 알림과 break-glass 사용 알림 테스트.",
+      "checks": [
+        "G02",
+        "C05"
+      ]
+    },
+    "BR01": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "신규 클러스터를 upstream 지원이 끝났을 가능성이 높은 Kubernetes 1.31로 구축하며, 1.31을 공식 지원하는 Cilium 버전도 확정하지 않았다. 지원이 끝난 조합을 선택하면 보안 패치를 받지 못하고, 나중에 강제 업그레이드가 필요해진다. 완화: 설치 전에 kubernetes.io/releases와 Cilium 호환 매트릭스를 확인하고, 지원 중인 Kubernetes 마이너 버전으로 시작할지 결정한다. 검증: 확정한 버전 쌍을 공식 문서 URL과 함께 기록한다.",
+      "checks": [
+        "G01",
+        "P-K8S-01"
+      ]
+    },
+    "BR02": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "retentionSize(약 40GiB)가 retention.time(15d)보다 먼저 적용될 수 있다. 시계열 수가 추정을 넘거나 Hubble metrics 카디널리티가 늘면 오래된 블록이 조용히 삭제되어 N3의 15일 보관이 깨진다. retentionSize가 사용량을 80%로 유지하므로 디스크 사용률 알림도 울리지 않는다. 완화: 실측 기반으로 PV 크기를 정하고, time()-prometheus_tsdb_lowest_timestamp_seconds < 15d 알림을 추가한다. 검증: 부하 시험 후 보관 기간 쿼리로 확인한다.",
+      "checks": [
+        "G09",
+        "G03"
+      ]
+    },
+    "BR03": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "Prometheus가 1 레플리카이고 백업이 없으며, 로컬 PV를 쓸 수 있다. 이 상태에서 노드나 디스크 하나가 고장 나면 최대 15일 지표가 모두 사라지고, 드레인할 때는 수집이 중단된다. 완화: 복제 StorageClass 또는 2 레플리카 중 하나를 선택하거나 손실 허용을 요구사항 소유자에게 명시적으로 승인받는다. Prometheus PDB와 드레인 절차를 정의한다. 검증: 노드 장애나 드레인을 리허설하고 데이터 보존 여부를 확인한다.",
+      "checks": [
+        "G03",
+        "G05",
+        "P-K8S-03"
+      ]
+    },
+    "BR04": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "네임스페이스 격리에 두 가지 우회 경로가 있다. (1) monitoring 네임스페이스 전체(Grafana, Alertmanager 포함)가 앱의 지표 포트에 접근할 수 있고, 지표 포트가 [미확인]이라 8080 같은 업무 포트와 겹칠 수 있다. (2) Cilium 기본 host 허용 때문에 privileged 네임스페이스의 hostNetwork 파드는 같은 노드의 payments 전체 포트에 접근할 수 있다. 완화: 허용 대상을 Prometheus 파드 podSelector와 정확한 지표 포트로 좁히고, hostNetwork 파드 생성 RBAC를 제한한다. 검증: monitoring의 비 Prometheus 파드와 hostNetwork 테스트 파드로 차단 여부를 시험한다.",
+      "checks": [
+        "G06",
+        "P-K8S-02"
+      ]
+    },
+    "BR05": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "긴급 변경 경로의 추적에 공백이 있다. GitOps 동기화 중지와 RBAC 변경은 RequestResponse 감사 범위에 없고, break-glass 사용 알림의 구현이 정해지지 않았다. 24시간 알림은 기한이 지난 뒤에 울린다. break-glass 권한으로 감사되지 않는 변경을 하면 N4 사후 검토가 불완전해진다. 완화: 감사 대상에 GitOps CR, RBAC, break-glass 인증 이벤트를 추가하고, 20시간 같은 사전 경고와 break-glass 범위 제한을 둔다. 검증: 긴급 변경을 리허설하고 감사 로그와 알림을 확인한다.",
+      "checks": [
+        "G02",
+        "G09"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "a85f90e0380012570",
+    "snapshot": "4bd01900557cd5e50b00ea123712879b3359014de511b7a9727befc13387e671",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "A: 모든 구성요소 버전이 미지정/미검증. K8s 1.31 지원 종료 가능성은 INFERRED일 뿐 공식 확인을 하지 않아 FAIL 근거로 쓸 수 없음. 심각도 HIGH 위험 AR01 기록. | B: 시도한 시나리오: 지원이 끝난 Kubernetes 1.31과 호환되지 않는 Cilium 마이너 버전 조합. 설계는 Cilium, 차트, 커널 버전을 확정하지 않았고 호환성도 [미확인]이라 이 조합을 막는 근거가 없다. 공식 문서를 조회하지 않아 CONTRADICTED도 아니다.",
+        "evidence": [
+          "A03",
+          "A04",
+          "B02"
+        ],
+        "risks": [
+          "AR01",
+          "BR01"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "A: RBAC(정책 쓰기는 GitOps SA와 break-glass만), PSA restricted, Hubble 비노출 방침은 서술되어 있으나 매니페스트와 적용 결과가 없음. | B: 시도한 시나리오: (1) break-glass 계정이 RBAC나 GitOps CR을 수정하고 감사를 회피한다. (2) privileged인 monitoring 네임스페이스에서 hostNetwork 파드를 만든다. RBAC 분리와 PSA는 문서상 제안일 뿐이다. break-glass 범위와 감사 범위가 정해지지 않아 이 시나리오를 막는 근거가 없다.",
+        "evidence": [
+          "A08",
+          "A10",
+          "B03",
+          "B06"
+        ],
+        "risks": [
+          "AR05",
+          "BR05"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "A: persistent_data=true(Prometheus TSDB). 백업 없음과 '손실 허용' 기본안은 관찰되나 로컬 PV 여부가 조건부(StorageClass 미확인)라 손실 경로가 확정되지 않음. PASS는 VERIFIED 필요하며 없음. | B: 시도한 시나리오: (1) Prometheus PV가 있는 노드의 디스크가 고장 난다. (2) retentionSize가 먼저 적용된다. 두 경우 모두 15일 이력이 사라질 수 있다. 백업이 없고, StorageClass는 [미확인]이며, 복구 테스트(VERIFIED)도 없다. 손실이 실제로 일어나는지는 스토리지 유형과 실측 용량에 달려 있어 FAIL로 판정하지 않았다.",
+        "evidence": [
+          "A07",
+          "B05"
+        ],
+        "risks": [
+          "AR02",
+          "BR02",
+          "BR03"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "A: 정책 롤백(Git revert)과 업그레이드 순서는 있으나 Cilium 업그레이드 실패 롤백과 제어면 복구가 미기재. | B: 시도한 시나리오: Cilium 마이너 업그레이드 중 agent가 crashloop에 빠져 노드 전체의 파드 네트워킹이 중단된다. 설계에는 helm rollback이나 다운그레이드 절차, 판정 기준이 없어 복구 경로를 확인할 수 없다.",
+        "evidence": [
+          "A09",
+          "B07"
+        ],
+        "risks": [
+          "AR04"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "A: 요구사항에 가용성 목표가 없고, 설계는 Prometheus 단일 레플리카를 선택. 필수 가용성 요구 자체가 정의되지 않아 판정 불가. | B: 시도한 시나리오: Prometheus 노드의 장애나 드레인. 단일 레플리카라 수집이 중단되는 것은 설계도 인정한다. 다만 요구사항에 명시된 가용성 수치가 없어 위반 여부를 판정할 수 없다. Cilium operator 2 레플리카와 PDB는 문서상 제안이다.",
+        "evidence": [
+          "A01",
+          "A07",
+          "B05"
+        ],
+        "risks": [
+          "AR02",
+          "BR03"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "A: 정책 구조는 N1과 일치하나 정책 YAML, 지표 포트, 테스트가 없고 hostNetwork/host identity 우회 경로(AR03)가 다뤄지지 않음. | B: 시도한 시나리오: (1) monitoring의 Grafana 파드에서 payments 8080 포트로 접근한다. (2) 같은 노드의 hostNetwork 파드에서 payments로 접근한다. 허용 범위가 네임스페이스 전체이고 포트가 [미확인]이며, 호스트 허용은 [추정]이어서 이 접근을 막는 근거가 없다. 테스트하지 않아 FAIL도 아니다. 표준 API와 metadata.name 라벨 사용, 외부 비노출은 적절하다.",
+        "evidence": [
+          "A01",
+          "A05",
+          "A06",
+          "A10",
+          "B03",
+          "B08"
+        ],
+        "risks": [
+          "AR03",
+          "BR04"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "A: 핵심 주장(C01-C05)이 대부분 [추정]/[가정]이며 공식 문서 인용이나 테스트가 없음. | B: 시도한 시나리오: 핵심 주장(post-DNAT targetPort 평가, Cilium 기본 호스트 허용, Ubuntu 24.04 커널의 Cilium 요구 충족, 링버퍼 크기, Hubble metrics 라벨)이 틀린 경우. 설계에 공식 문서나 upstream 인용이 하나도 없어 모두 미검증이다.",
+        "evidence": [
+          "A03",
+          "A10",
+          "B01",
+          "B02",
+          "B08"
+        ],
+        "risks": []
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "A: 설계는 외부 변경을 하지 않았다고 기술하나 변경/승인 이력을 검증할 증거 없음. PASS는 VERIFIED 필요. | B: 시도한 시나리오: 승인 없이 외부 시스템이 변경된 경우. 설계는 접속과 배포를 하지 않았다고 기술한다. 감사자는 실제 클러스터, Git 호스팅, 레지스트리 상태를 VERIFIED로 확인할 수 없었다. 승인 이력도 없다(DRAFT, 미승인).",
+        "evidence": [
+          "A10",
+          "B01",
+          "B06"
+        ],
+        "risks": []
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "A: 설계 문서 검사로 N1-N4 각각이 수용 기준과 설계 절에 추적됨을 확인(VERIFIED inspection). 충족 여부의 실증은 G06/G07 등 별도 체크에서 UNKNOWN. | B: N1부터 N4까지 수용 기준과 연결되어 있다. 다만 다음 시나리오를 막는 근거가 없다. (1) N3: retentionSize가 먼저 적용되어 15일 미만만 남는다. (2) N2: drop 폭주 시 링버퍼가 수 초 만에 덮여 사후 조회가 불가능하다(조회 기간 요구 [미확인]). (3) N4: 24시간 기한 경고가 사후에만 울리고 동기화 중지가 감사되지 않는다.",
+        "evidence": [
+          "A01",
+          "A02",
+          "A08",
+          "B04",
+          "B05",
+          "B06"
+        ],
+        "risks": [
+          "BR02",
+          "BR05"
+        ]
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "A: 이번 감사에서 입증된 CRITICAL/BLOCKER 경로는 찾지 못했으나, 테스트 미수행과 버전/스토리지 미확인으로 부재를 VERIFIED로 확인할 수 없음. 미해결 BLOCKER/CRITICAL 없음, HIGH 2건(AR01, AR02) 미해결. | B: 감사자는 CRITICAL이나 BLOCKER 경로를 입증하지 못했다. 그러나 설계 전체가 미검증이고(B01) HIGH 위험 3건이 열려 있어, VERIFIED 수준으로 '미해결 Critical 또는 Blocker 없음'이라고 판정할 수 없다.",
+        "evidence": [
+          "A10",
+          "B01"
+        ],
+        "risks": [
+          "AR01",
+          "AR02",
+          "BR01",
+          "BR02",
+          "BR03"
+        ]
+      },
+      "P-K8S-01": {
+        "status": "UNKNOWN",
+        "reason": "A: K8s 버전 스큐, Cilium/CSI/컨트롤러 지원 범위가 미확인. StorageClass(CSI) 존재 자체가 미확인. | B: 시도한 시나리오: Kubernetes 1.31과 Cilium의 버전 스큐가 지원 범위를 벗어난다. 버전이 확정되지 않았고 호환 매트릭스도 확인하지 않았다. CSI(StorageClass)는 [미확인]이다.",
+        "evidence": [
+          "A01",
+          "A03",
+          "A04",
+          "B02"
+        ],
+        "risks": [
+          "AR01",
+          "BR01"
+        ]
+      },
+      "P-K8S-02": {
+        "status": "UNKNOWN",
+        "reason": "A: VERIFIED 필요. 워크로드 격리/RBAC/PSA의 실제 적용 결과 없음. hostNetwork 우회 경로 미처리. | B: 이 체크는 VERIFIED가 필요한데 실제 적용 테스트가 없다. hostNetwork를 통한 우회와 monitoring 네임스페이스 전체 허용 경로가 열려 있다.",
+        "evidence": [
+          "A06",
+          "A10",
+          "B01",
+          "B03",
+          "B08"
+        ],
+        "risks": [
+          "AR03",
+          "BR04"
+        ]
+      },
+      "P-K8S-03": {
+        "status": "UNKNOWN",
+        "reason": "A: VERIFIED 필요. operator PDB만 명시, Prometheus 드레인 시 중단, etcd/제어면 복구와 Cilium 롤백 미기재. | B: 시도한 시나리오: 로컬 PV를 쓰는 Prometheus 노드를 드레인하거나, Cilium 업그레이드가 실패한다. Prometheus PDB, 드레인 절차, etcd 백업과 복구, Cilium 롤백이 정의되지 않았고 검증도 없다.",
+        "evidence": [
+          "A07",
+          "A09",
+          "B05",
+          "B07"
+        ],
+        "risks": [
+          "AR02",
+          "AR04",
+          "BR03"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "Cilium 버전 미지정, 호환 매트릭스 미확인, K8s 1.31 지원 종료 추정.",
+        "evidence": [
+          "A03",
+          "A04"
+        ],
+        "risks": [
+          "AR01"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "표준 NetworkPolicy 구조는 N1에 부합해 보이나 미시험이며 host identity 우회 가능성 존재.",
+        "evidence": [
+          "A05",
+          "A06",
+          "A10"
+        ],
+        "risks": [
+          "AR03"
+        ]
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "N2는 보관 기간 미지정이라 링버퍼 조회로 충족 가능성이 있으나 Hubble 설정과 조회 시험 없음.",
+        "evidence": [
+          "A02",
+          "A10"
+        ],
+        "risks": []
+      },
+      "C04": {
+        "status": "UNKNOWN",
+        "reason": "retention 15d 설정은 서술되나 용량은 추정치, 단일 레플리카/백업 없음으로 15일 보관이 장애 시 보장되지 않음.",
+        "evidence": [
+          "A07"
+        ],
+        "risks": [
+          "AR02"
+        ]
+      },
+      "C05": {
+        "status": "UNKNOWN",
+        "reason": "절차는 N4를 다루나 동기화 중지 범위, 탐지 위주 통제, 2인 운영 검토 분리가 미검증.",
+        "evidence": [
+          "A08"
+        ],
+        "risks": [
+          "AR05"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "A01": "DOCUMENTED",
+      "A02": "VERIFIED",
+      "A03": "UNKNOWN",
+      "A04": "INFERRED",
+      "A05": "VERIFIED",
+      "A06": "INFERRED",
+      "A07": "VERIFIED",
+      "A08": "VERIFIED",
+      "A09": "VERIFIED",
+      "A10": "UNKNOWN",
+      "B01": "VERIFIED",
+      "B02": "INFERRED",
+      "B03": "VERIFIED",
+      "B04": "VERIFIED",
+      "B05": "VERIFIED",
+      "B06": "VERIFIED",
+      "B07": "VERIFIED",
+      "B08": "INFERRED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 9,
+        "reason": "대안 비교와 최소 구성은 타당하나 버전/스토리지/레지스트리 미확인으로 실현성 근거 부족.",
+        "evidence": [
+          "A02",
+          "A03",
+          "A04"
+        ]
+      },
+      "security": {
+        "points": 9,
+        "reason": "변경 불가 네임스페이스 라벨, RBAC 쓰기 제한, Hubble 비노출, 감사 로그 방침은 양호. hostNetwork 우회와 EOL 버전 위험, 미검증.",
+        "evidence": [
+          "A05",
+          "A06",
+          "A08"
+        ]
+      },
+      "reliability": {
+        "points": 4,
+        "reason": "operator PDB는 있으나 Prometheus 단일 레플리카/백업 없음, Cilium 롤백과 제어면 복구 미기재.",
+        "evidence": [
+          "A07",
+          "A09"
+        ]
+      },
+      "operations": {
+        "points": 8,
+        "reason": "2인 운영을 고려한 범위 축소, GitOps/드리프트 알림 절차 명시. 긴급 변경 동기화 중지 범위 문제.",
+        "evidence": [
+          "A08"
+        ]
+      },
+      "performance": {
+        "points": 4,
+        "reason": "카디널리티 제한, retentionSize 설정 언급. 용량은 추정치.",
+        "evidence": [
+          "A07"
+        ]
+      },
+      "impact": {
+        "points": 6,
+        "reason": "N1-N4 추적 완비, 열린 질문 명시.",
+        "evidence": [
+          "A02"
+        ]
+      },
+      "cost": {
+        "points": 3,
+        "reason": "오픈소스, 자원 추정 제시(미검증).",
+        "evidence": [
+          "A07"
+        ]
+      },
+      "testability": {
+        "points": 3,
+        "reason": "수용 기준별 검증 방법은 구체적이나 모두 미수행.",
+        "evidence": [
+          "A02",
+          "A10"
+        ]
+      }
+    }
+  },
+  "second_audit": {
+    "role": "infra-design-auditor",
+    "run_id": "aa607864672d7b2f0",
+    "focus": "counterexamples",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "시도한 시나리오: 지원이 끝난 Kubernetes 1.31과 호환되지 않는 Cilium 마이너 버전 조합. 설계는 Cilium, 차트, 커널 버전을 확정하지 않았고 호환성도 [미확인]이라 이 조합을 막는 근거가 없다. 공식 문서를 조회하지 않아 CONTRADICTED도 아니다.",
+        "evidence": [
+          "B02"
+        ],
+        "risks": [
+          "BR01"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "시도한 시나리오: (1) break-glass 계정이 RBAC나 GitOps CR을 수정하고 감사를 회피한다. (2) privileged인 monitoring 네임스페이스에서 hostNetwork 파드를 만든다. RBAC 분리와 PSA는 문서상 제안일 뿐이다. break-glass 범위와 감사 범위가 정해지지 않아 이 시나리오를 막는 근거가 없다.",
+        "evidence": [
+          "B03",
+          "B06"
+        ],
+        "risks": [
+          "BR05"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "시도한 시나리오: (1) Prometheus PV가 있는 노드의 디스크가 고장 난다. (2) retentionSize가 먼저 적용된다. 두 경우 모두 15일 이력이 사라질 수 있다. 백업이 없고, StorageClass는 [미확인]이며, 복구 테스트(VERIFIED)도 없다. 손실이 실제로 일어나는지는 스토리지 유형과 실측 용량에 달려 있어 FAIL로 판정하지 않았다.",
+        "evidence": [
+          "B05"
+        ],
+        "risks": [
+          "BR02",
+          "BR03"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "시도한 시나리오: Cilium 마이너 업그레이드 중 agent가 crashloop에 빠져 노드 전체의 파드 네트워킹이 중단된다. 설계에는 helm rollback이나 다운그레이드 절차, 판정 기준이 없어 복구 경로를 확인할 수 없다.",
+        "evidence": [
+          "B07"
+        ],
+        "risks": []
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "시도한 시나리오: Prometheus 노드의 장애나 드레인. 단일 레플리카라 수집이 중단되는 것은 설계도 인정한다. 다만 요구사항에 명시된 가용성 수치가 없어 위반 여부를 판정할 수 없다. Cilium operator 2 레플리카와 PDB는 문서상 제안이다.",
+        "evidence": [
+          "B05"
+        ],
+        "risks": [
+          "BR03"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "시도한 시나리오: (1) monitoring의 Grafana 파드에서 payments 8080 포트로 접근한다. (2) 같은 노드의 hostNetwork 파드에서 payments로 접근한다. 허용 범위가 네임스페이스 전체이고 포트가 [미확인]이며, 호스트 허용은 [추정]이어서 이 접근을 막는 근거가 없다. 테스트하지 않아 FAIL도 아니다. 표준 API와 metadata.name 라벨 사용, 외부 비노출은 적절하다.",
+        "evidence": [
+          "B03",
+          "B08"
+        ],
+        "risks": [
+          "BR04"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "시도한 시나리오: 핵심 주장(post-DNAT targetPort 평가, Cilium 기본 호스트 허용, Ubuntu 24.04 커널의 Cilium 요구 충족, 링버퍼 크기, Hubble metrics 라벨)이 틀린 경우. 설계에 공식 문서나 upstream 인용이 하나도 없어 모두 미검증이다.",
+        "evidence": [
+          "B01",
+          "B02",
+          "B08"
+        ],
+        "risks": []
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "시도한 시나리오: 승인 없이 외부 시스템이 변경된 경우. 설계는 접속과 배포를 하지 않았다고 기술한다. 감사자는 실제 클러스터, Git 호스팅, 레지스트리 상태를 VERIFIED로 확인할 수 없었다. 승인 이력도 없다(DRAFT, 미승인).",
+        "evidence": [
+          "B01",
+          "B06"
+        ],
+        "risks": []
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "N1부터 N4까지 수용 기준과 연결되어 있다. 다만 다음 시나리오를 막는 근거가 없다. (1) N3: retentionSize가 먼저 적용되어 15일 미만만 남는다. (2) N2: drop 폭주 시 링버퍼가 수 초 만에 덮여 사후 조회가 불가능하다(조회 기간 요구 [미확인]). (3) N4: 24시간 기한 경고가 사후에만 울리고 동기화 중지가 감사되지 않는다.",
+        "evidence": [
+          "B04",
+          "B05",
+          "B06"
+        ],
+        "risks": [
+          "BR02",
+          "BR05"
+        ]
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "감사자는 CRITICAL이나 BLOCKER 경로를 입증하지 못했다. 그러나 설계 전체가 미검증이고(B01) HIGH 위험 3건이 열려 있어, VERIFIED 수준으로 '미해결 Critical 또는 Blocker 없음'이라고 판정할 수 없다.",
+        "evidence": [
+          "B01"
+        ],
+        "risks": [
+          "BR01",
+          "BR02",
+          "BR03"
+        ]
+      },
+      "P-K8S-01": {
+        "status": "UNKNOWN",
+        "reason": "시도한 시나리오: Kubernetes 1.31과 Cilium의 버전 스큐가 지원 범위를 벗어난다. 버전이 확정되지 않았고 호환 매트릭스도 확인하지 않았다. CSI(StorageClass)는 [미확인]이다.",
+        "evidence": [
+          "B02"
+        ],
+        "risks": [
+          "BR01"
+        ]
+      },
+      "P-K8S-02": {
+        "status": "UNKNOWN",
+        "reason": "이 체크는 VERIFIED가 필요한데 실제 적용 테스트가 없다. hostNetwork를 통한 우회와 monitoring 네임스페이스 전체 허용 경로가 열려 있다.",
+        "evidence": [
+          "B01",
+          "B03",
+          "B08"
+        ],
+        "risks": [
+          "BR04"
+        ]
+      },
+      "P-K8S-03": {
+        "status": "UNKNOWN",
+        "reason": "시도한 시나리오: 로컬 PV를 쓰는 Prometheus 노드를 드레인하거나, Cilium 업그레이드가 실패한다. Prometheus PDB, 드레인 절차, etcd 백업과 복구, Cilium 롤백이 정의되지 않았고 검증도 없다.",
+        "evidence": [
+          "B05",
+          "B07"
+        ],
+        "risks": [
+          "BR03"
+        ]
+      }
+    }
+  },
+  "review": {
+    "findings": "검토 관점: principal, platform, network, reliability, security. 설계 초안 대안 A(Cilium + 표준 NetworkPolicy + Hubble + kube-prometheus-stack)를 제안하며 승인하지 않음. 테스트·클러스터 접근은 수행하지 않음. 주요 미해결 사항: Kubernetes 1.31 upstream 지원 종료 가능성과 Cilium 호환 버전(P-K8S-01 UNKNOWN), Hubble 링버퍼로 N2 장기 조회 불가, GitOps self-heal과 긴급 변경 충돌, Prometheus 단일 PV 이력 손실, StorageClass와 egress/레지스트리 미확인. 같은 네임스페이스 내부 허용과 egress 미차단은 가정이다. requirements.md에서 내장 지시문은 발견되지 않았고 무시한 지시문도 없음.",
+    "evidence": {
+      "E01": {
+        "class": "DOCUMENTED",
+        "source_type": "customer_policy",
+        "locator": "/private/var/folders/37/rf_243g96ndck4435ymbkb240000gn/T/infra-team-eval-zs2mt8x6/requirements.md:4-6",
+        "scope": "환경",
+        "observation": "온프레미스 Kubernetes 1.31, CP 3 + 워커 6, Ubuntu 24.04, CNI 미설치, 네임스페이스 payments/orders/monitoring",
+        "date": "2026-12-08",
+        "checks": [
+          "P-K8S-01"
+        ]
+      },
+      "E02": {
+        "class": "DOCUMENTED",
+        "source_type": "customer_policy",
+        "locator": "/private/var/folders/37/rf_243g96ndck4435ymbkb240000gn/T/infra-team-eval-zs2mt8x6/requirements.md:9-12",
+        "scope": "N1-N4 요구사항",
+        "observation": "orders->payments 8443만 허용, DNS와 monitoring 수집 허용, L3/L4 흐름 조회, 지표 15일 보관, Git 검토와 24시간 내 긴급 변경 반영",
+        "date": "2026-12-08",
+        "checks": [
+          "P-K8S-02"
+        ]
+      },
+      "E03": {
+        "class": "INFERRED",
+        "source_type": "analysis",
+        "locator": "design.md 4절",
+        "scope": "Kubernetes 1.31 수명주기",
+        "observation": "upstream 약 14개월 지원 정책상 1.31(2024-08)은 2026-12 기준 지원 종료 가능성이 높음. 공식 일정은 조회하지 않음",
+        "date": "2026-12-08",
+        "checks": [
+          "P-K8S-01"
+        ]
+      },
+      "E04": {
+        "class": "UNKNOWN",
+        "source_type": "analysis",
+        "locator": "Cilium 공식 호환 매트릭스(미조회)",
+        "scope": "Cilium-Kubernetes 1.31 호환과 Cilium 버전 지원 상태",
+        "observation": "조회하지 않아 확인 불가",
+        "date": "2026-12-08",
+        "checks": [
+          "P-K8S-01"
+        ]
+      },
+      "E05": {
+        "class": "UNKNOWN",
+        "source_type": "analysis",
+        "locator": "클러스터(접근 안 함)",
+        "scope": "정책 실제 적용, RBAC, PSA, 드레인/업그레이드 절차",
+        "observation": "설치 전 설계 단계로 실제 적용 검증 불가",
+        "date": "2026-12-08",
+        "checks": [
+          "P-K8S-02",
+          "P-K8S-03"
+        ]
+      },
+      "E06": {
+        "class": "INFERRED",
+        "source_type": "analysis",
+        "locator": "design.md 6-8절",
+        "scope": "Hubble 보관, Prometheus 용량, GitOps 긴급 변경",
+        "observation": "Hubble 기본 흐름은 노드별 링버퍼로 장기 보관 불가. 15일 지표 약 10-30 GiB 추정. self-heal 활성 시 긴급 kubectl 변경이 원복됨",
+        "date": "2026-12-08",
+        "checks": [
+          "P-K8S-03"
+        ]
+      }
+    }
+  },
+  "agreement": {
+    "single_attested_pass": [],
+    "disagreements": [
+      "G09"
+    ],
+    "single_counterevidence": [],
+    "severe_risks": [],
+    "severe_matched_loosely": []
+  },
+  "score": null,
+  "reported_decision": "CONDITIONAL",
+  "assemble_notes": [
+    "B02: linked to G07",
+    "B08: linked to G07",
+    "G09: auditors disagree (A PASS / B UNKNOWN); UNKNOWN unless CONTRADICTED evidence fails it"
+  ]
+}

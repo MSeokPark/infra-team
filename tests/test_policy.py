@@ -478,20 +478,79 @@ class LeanFlowTests(unittest.TestCase):
         self.assertEqual(both["checks"]["G05"], "FAIL")
         self.assertEqual(contradicted["checks"]["G05"], "FAIL")
 
-    def test_a_critical_risk_needs_a_second_agent(self):
-        severe = {"severity": "CRITICAL", "status": "OPEN", "description": "Shown data loss."}
+    def test_a_critical_risk_needs_another_agent_on_the_same_check(self):
+        severe = {"severity": "CRITICAL", "status": "OPEN", "description": "Shown data loss.", "checks": ["G03"]}
+        cases = {
+            "alone": {},
+            "same check": {"BR01": dict(severe, severity="BLOCKER")},
+            "other check": {"BR01": dict(severe, checks=["G02"])},
+        }
+        results = {}
         with tempfile.TemporaryDirectory() as directory:
             candidate = self.candidate(directory)
+            for name, extra in cases.items():
+                review, audit, challenge = self.files(passing_report())
+                review["risks"]["R90"] = dict(severe)
+                challenge["risks"].update(extra)
+                results[name], report, _ = policy.assemble(review, audit, challenge, "review", "quick", "default",
+                                                           [], ("r", "a", "b"), None, candidate=candidate)
             review, audit, challenge = self.files(passing_report())
             review["risks"]["R90"] = dict(severe)
-            alone, _, _ = self.run_assemble(directory, review, audit, challenge, candidate=candidate)
-            review, audit, challenge = self.files(passing_report())
-            review["risks"]["R90"] = dict(severe)
-            challenge["risks"]["BR01"] = dict(severe, severity="BLOCKER")
-            seconded, _, _ = self.run_assemble(directory, review, audit, challenge, candidate=candidate)
-        self.assertNotEqual(alone["checks"]["G10"], "FAIL")
-        self.assertIn("R90: only the reviewer raised a CRITICAL risk, counted as HIGH", alone["normalized"])
-        self.assertEqual(seconded["checks"]["G10"], "FAIL")
+            audit["risks"]["AR01"] = {"severity": "HIGH", "status": "OPEN", "description": "Shown."}
+            audit["checks"]["G03"].update(status="FAIL", risks=["AR01"])
+            failed, report, _ = policy.assemble(review, audit, challenge, "review", "quick", "default", [],
+                                                ("r", "a", "b"), None, candidate=candidate)
+        self.assertNotEqual(results["alone"]["checks"]["G10"], "FAIL")
+        self.assertIn("R90: no other agent reached the CRITICAL risk of the reviewer, counted as HIGH",
+                      results["alone"]["normalized"])
+        self.assertEqual(results["same check"]["checks"]["G10"], "FAIL")
+        self.assertNotEqual(results["other check"]["checks"]["G10"], "FAIL")
+        self.assertEqual(failed["checks"]["G10"], "FAIL")
+        self.assertEqual(report["agreement"]["severe_risks"], ["R90"])
+
+    def test_a_severe_risk_without_checks_is_matched_loosely(self):
+        severe = {"severity": "CRITICAL", "status": "OPEN", "description": "Shown outage."}
+        review, audit, challenge = self.files(passing_report())
+        review["risks"]["R90"] = dict(severe)
+        challenge["risks"]["BR01"] = dict(severe)
+        with tempfile.TemporaryDirectory() as directory:
+            result, report, _ = policy.assemble(review, audit, challenge, "review", "quick", "default", [],
+                                                ("r", "a", "b"), None, candidate=self.candidate(directory))
+        self.assertEqual(result["checks"]["G10"], "FAIL")
+        self.assertEqual(report["agreement"]["severe_matched_loosely"], ["BR01", "R90"])
+
+    def test_renamed_ids_never_overwrite_another_record(self):
+        review, audit, challenge = self.files(passing_report())
+        first = challenge["evidence"].pop("BE01")
+        challenge["evidence"]["E01"] = first
+        challenge["evidence"]["BE01"] = {**first, "observation": "B's own record"}
+        challenge["checks"]["G01"]["evidence"] = ["E01", "BE01"]
+        review["risks"] = {"R1": {"severity": "LOW", "status": "OPEN", "description": "d"},
+                           "BR1": {"severity": "LOW", "status": "OPEN", "description": "e"}}
+        challenge["risks"] = {"R1": {"severity": "LOW", "status": "OPEN", "description": "f"}}
+        with tempfile.TemporaryDirectory() as directory:
+            _, report, _ = policy.assemble(review, audit, challenge, "review", "quick", "default", [],
+                                           ("r", "a", "b"), None, candidate=self.candidate(directory))
+        self.assertEqual(report["evidence"]["BE01"]["observation"], "B's own record")
+        self.assertIn("BBE01", report["evidence"])
+        self.assertEqual(sorted(report["second_audit"]["checks"]["G01"]["evidence"]), ["BBE01", "BE01"])
+        self.assertEqual({i: r["description"] for i, r in report["risks"].items()},
+                         {"R1": "d", "BR1": "e", "BBR1": "f"})
+
+    def test_assemble_leaves_its_inputs_unchanged_and_reports_disagreement(self):
+        review, audit, challenge = self.files(passing_report())
+        review["risks"]["R90"] = {"severity": "CRITICAL", "status": "OPEN", "description": "x", "checks": ["G03"]}
+        challenge["checks"]["G01"]["status"] = "FAIL"
+        challenge["evidence"]["BE05"]["class"] = "CONTRADICTED"
+        audit["persistent_data"] = challenge["persistent_data"] = review["persistent_data"] = 1
+        before = json.dumps([review, audit, challenge], sort_keys=True)
+        with tempfile.TemporaryDirectory() as directory:
+            _, report, _ = policy.assemble(review, audit, challenge, "review", "quick", "default", [],
+                                           ("r", "a", "b"), None, candidate=self.candidate(directory))
+        self.assertEqual(json.dumps([review, audit, challenge], sort_keys=True), before)
+        self.assertEqual(report["agreement"]["disagreements"], ["G01"])
+        self.assertEqual(report["agreement"]["single_counterevidence"], ["G05"])
+        self.assertIsNone(report["persistent_data"])
 
     def test_run_ids_must_differ(self):
         with tempfile.TemporaryDirectory() as directory, self.assertRaisesRegex(ValueError, "three distinct"):
@@ -641,6 +700,7 @@ class LeanFlowTests(unittest.TestCase):
                                    capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(first.returncode, policy.EXIT_CODES["CONDITIONAL"], first.stderr)
             self.assertIn("Claims passed by auditor A alone: C01", first.stdout)
+            self.assertNotIn("Auditors disagree", first.stdout)
             bundle = {"review": review, "audit": audit, "audit_b": challenge, "design_text": "# Draft\r\nline\r\n"}
             second = subprocess.run(base + ["--bundle", "-", "--save", "-"], input=json.dumps(bundle),
                                     capture_output=True, text=True, encoding="utf-8")

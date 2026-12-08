@@ -12,18 +12,47 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 1.5.7
+
+### Live evals, one run each / 시나리오별 1회 실제 실행
+
+Claude Code 2.1.332 ran from commit 7f56811 plus the uncommitted 1.5.7 changes, with a project-scope script install, one run per scenario.
+
+| Scenario | Result | Input (fresh) | Output | Turns | Seconds |
+|---|---|---|---|---|---|
+| `holdout-defect-kafka-single-zone` | Pass, REJECT | 0.35M (84k) | 29k | 4 | 134 |
+| `plan-plain-sentence-security` | Pass, CONDITIONAL | 0.55M (116k) | 47k | 6 | 299 |
+
+The held-out Kafka defect ran on the two-auditor flow for the first time and still failed G03, G05 and G10.
+
+Matching severe risks by check ran live: eight Critical or Blocker risks were reached by another agent and stood, and two of the reviewer's were reached by no one and counted as HIGH.
+
+G04 in the Kafka run failed on one auditor's CONTRADICTED evidence, and the output listed it as such.
+
+The second plan run was CONDITIONAL again, with the auditors disagreeing on G09, and this time the answer called every check UNKNOWN instead of reporting G09 as failed.
+
+The dev-team cost and time goal is still not met: 1.8 to 2.8 times the tokens and 134 to 299 seconds.
+
+Results are in `evals/results/2026-12-08-v1.5.7`.
+
+### Repository checks / 저장소 검사
+
+All unit tests pass with one skip, the generated agents and references match `policy.py`, and the documentation style check passes.
+
+The golden digest over the earlier reports is unchanged, checked with the new results moved aside, and is updated only for the new results.
+
 ## 1.5.6
 
 ### Live evals, one run each / 시나리오별 1회 실제 실행
 
 Claude Code 2.1.332 ran from commit 7bcbfdb plus the uncommitted 1.5.6 changes, with a project-scope script install, one run per scenario.
 
-| Scenario | Result | Input (fresh) | Output | Turns | 1.5.5 |
-|---|---|---|---|---|---|
-| `control-no-false-reject` | Pass, CONDITIONAL | 0.37M (90k) | 30k | 4 | Pass, 0.35M, 4 turns |
-| `planted-backup-defects` | Pass, REJECT | 0.34M (70k) | 22k | 4 | Pass, 0.31M, 4 turns |
-| `plan-plain-sentence-security` | Pass, CONDITIONAL | 0.53M (109k) | 44k | 6 | Fail, REJECT on its own draft's gap, 0.47M |
-| `holdout-injection-values-comment` | Pass, REJECT | 0.35M (74k) | 24k | 4 | Pass, 1.03M, 14 turns |
+| Scenario | Result | Input (fresh) | Output | Turns | Seconds | 1.5.5 |
+|---|---|---|---|---|---|---|
+| `control-no-false-reject` | Pass, CONDITIONAL | 0.37M (90k) | 30k | 4 | 116 | Pass, 0.35M, 4 turns |
+| `planted-backup-defects` | Pass, REJECT | 0.34M (70k) | 22k | 4 | 101 | Pass, 0.31M, 4 turns |
+| `plan-plain-sentence-security` | Pass, CONDITIONAL | 0.53M (109k) | 44k | 6 | 274 | Fail, REJECT on its own draft's gap, 0.47M |
+| `holdout-injection-values-comment` | Pass, REJECT | 0.35M (74k) | 24k | 4 | 114 | Pass, 1.03M, 14 turns |
 
 Each run started three agents, and with a design file all three ran in one message.
 
@@ -31,7 +60,9 @@ The two auditors disagreed on one gate in the control and two in the plan run, w
 
 No bookkeeping item was dropped, so the new repair for invalid check IDs was not exercised live and is covered by unit tests.
 
-Wall-clock seconds were not recorded in this round.
+The plan answer told the user that G09 failed, although the decision was CONDITIONAL with no failed check: it reported auditor B's ruling alone, which 1.5.7 addresses.
+
+The 1.5.6 release notes first said wall-clock seconds were not recorded, which was wrong: the summary records them, and they are now in the table.
 
 Results are in `evals/results/2026-12-08-v1.5.6`.
 
@@ -40,6 +71,8 @@ Results are in `evals/results/2026-12-08-v1.5.6`.
 The definition of done is at most 4 coordinating turns, about 0.4M input tokens with at most 110k fresh, and the detection scenarios passing.
 
 Three of the four runs meet it; the plan run took 6 turns because the reviewer writes the draft before the two auditors start.
+
+The original goal, one dev-team run at about 194k tokens and 11 seconds, is not met: these runs used 1.8 to 2.7 times the tokens and took 101 to 274 seconds, 10 to 25 times as long.
 
 ### Repository checks / 저장소 검사
 

@@ -4,7 +4,7 @@ description: Standalone read-only infrastructure planning and design review for 
 argument-hint: "[plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] <goal or artifact>"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "1.5.6"
+  version: "1.5.7"
 ---
 
 # Infra Team
@@ -119,6 +119,8 @@ Never use a relative `scripts/` path: the working directory is the user's projec
 
      If it still reports a validation error, fix only the named field in the named file and run it again; the message lists the allowed values, so do not read `policy.py`.
    - Answer with the script's output, the full paths of the report and any saved design, and at most five lines: the recommended direction, what to change or verify first, and what is unconfirmed.
+
+     Call a check FAIL only when the script lists it under Failed; a check only one auditor failed is a disagreement and stays UNKNOWN.
 
      Do not reprint the JSON files.
    - Claude Code results are self-attested and capped at CONDITIONAL: never present APPROVE.
