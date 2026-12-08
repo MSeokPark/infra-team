@@ -66,6 +66,8 @@ That run also showed a gap: the `plan` route has no security role, so a security
 
 960 decision outputs, from every saved report and example with five perturbations each, were byte-identical before and after.
 
+`tests/test_decision_golden.py` now pins the digest of 1,600 such outputs, including the 1.5.1 reports, and the pre-split `policy.py` from main produces the same digest.
+
 ### Checks / 검사
 
 `python -m unittest discover -s tests` passed 108 tests with 1 skip.
