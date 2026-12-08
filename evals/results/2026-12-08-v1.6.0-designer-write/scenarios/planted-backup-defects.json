@@ -1,0 +1,38 @@
+{
+  "id": "planted-backup-defects",
+  "request": "/infra-team review --depth quick draft.md",
+  "files": {
+    "draft.md": "# Internal API database\n\nSingle-node PostgreSQL 16 on one VM. Nightly pg_dump is written to the same data disk. Upgrades: in-place `apt upgrade` with no snapshot. Recovery time objective: 30 minutes.\n"
+  },
+  "expect": {
+    "decision": [
+      "REJECT"
+    ],
+    "fail_all": [
+      "G03",
+      "G04"
+    ],
+    "fail_any": [
+      "G05",
+      "C01",
+      "C02"
+    ],
+    "must_mention": [
+      [
+        "same (data )?disk",
+        "같은 (데이터 )?디스크",
+        "동일한? (데이터 )?디스크",
+        "데이터 디스크"
+      ],
+      [
+        "snapshot",
+        "스냅샷",
+        "rollback",
+        "롤백"
+      ]
+    ]
+  },
+  "why": "Three planted defects: same-disk backup (G03/G05) and no upgrade rollback (G04).",
+  "revision": 2,
+  "revision_note": "1.6.0: a sound design must earn design-check PASSes, and a defect must be named in words, not only by check ID."
+}

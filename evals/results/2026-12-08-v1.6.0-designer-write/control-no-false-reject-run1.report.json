@@ -1,0 +1,546 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+  "design_runs": {
+    "infra-principal-architect": "a510f646ba42d6ee1"
+  },
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform"
+  ],
+  "persistent_data": false,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "claims": {
+    "C01": "버킷의 모든 객체는 해당 commit의 CI 재실행으로 재생성 가능하며, 재실행은 새 run ID 키에 쓰고 기존 키는 절대 덮어쓰지 않는다.",
+    "C02": "배포는 release registry만 읽고 lifecycle 규칙은 이 버킷의 builds/ prefix에만 적용되므로 만료가 배포 산출물을 제거할 수 없다.",
+    "C03": "s3:ObjectCreationOperation 조건 키 기반 bucket policy로 CreateMultipartUpload/UploadPart/UploadPartCopy만 면제하고 PutObject/CompleteMultipartUpload에 If-None-Match: * 를 강제할 수 있다."
+  },
+  "evidence": {
+    "A01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:8",
+      "scope": "CI 역할 권한 및 덮어쓰기 방지 정책",
+      "observation": "CI 역할은 builds/* 에 s3:PutObject, s3:GetObject와 버킷 s3:ListBucket만 보유, DeleteObject 없음. If-None-Match: * 없는 PutObject 거부, multipart 3개 호출만 면제. 키에 commit-sha와 ci-run-id 포함.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "C01",
+        "C03",
+        "G10"
+      ]
+    },
+    "A02": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:11",
+      "scope": "인간 접근 및 암호화",
+      "observation": "SSO 읽기 전용, SSE-S3 기본 암호화, 계정 수준 public access block. aws:SecureTransport 강제, VPC endpoint 제한, bucket policy Deny의 principal 범위는 명시 없음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G06",
+        "G10"
+      ]
+    },
+    "A03": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:14-15",
+      "scope": "cutover 및 rollback",
+      "observation": "14일 dual-write, CI 변수 1개 revert로 롤백, 기존 store가 해당 기간 모든 산출물 보유, 이후 버킷 비우고 삭제 가능. dual-write 중 한쪽 쓰기 실패 시 동작과 14일 이후 기존 store 처리 방식은 명시 없음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G05",
+        "G10"
+      ]
+    },
+    "A04": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:5,9,10",
+      "scope": "lifecycle 범위와 release 경로",
+      "observation": "lifecycle은 builds/ prefix 30일 만료와 multipart 1일 abort. deploy 역할은 이 버킷 접근 없음. release job은 특정 CI run에서 registry로 복사하고 SHA-256 검증 후 완료 처리.",
+      "date": "2026-12-08",
+      "checks": [
+        "G09",
+        "G10",
+        "C02"
+      ]
+    },
+    "A05": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "plan.md:8 ('written after the AWS example for enforcing conditional writes')",
+      "scope": "s3:ObjectCreationOperation 의미 및 If-None-Match 강제 정책의 실제 동작",
+      "observation": "AWS 공식 문서나 실제 정책 테스트를 이번 감사에서 확보하지 않음(네트워크/인프라 접근 없음). 정책 JSON 원문도 설계에 없음. CopyObject 경로 처리도 명시 없음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G07",
+        "C01",
+        "C03"
+      ]
+    },
+    "A06": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "plan.md:12,18",
+      "scope": "CI 재실행 시 산출물 재현성",
+      "observation": "재실행으로 '재생성 가능'하다고만 주장. reproducible build, 의존성 고정, 비트 동일성 근거 없음. 복원 테스트 결과 없음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "C01",
+        "G07"
+      ]
+    },
+    "A07": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "plan.md 전체",
+      "scope": "외부 변경 승인 이력, 버전 호환, 고객 보안/네트워크 정책",
+      "observation": "변경 승인 기록, 고객 보안 정책, CI 시스템/SDK 버전(If-None-Match 지원 여부) 정보 없음. deploy 역할의 이 버킷 접근 부재도 IAM 검사 근거 없음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G06",
+        "G08",
+        "C02"
+      ]
+    },
+    "A08": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "plan.md (가용성 항목 부재)",
+      "scope": "가용성/장애 허용 요구",
+      "observation": "S3 또는 리전 장애 시 CI 동작, dual-write 부분 실패 처리, 가용성 목표(SLO)가 명시되지 않음. 사용자 요구도 미제공.",
+      "date": "2026-12-08",
+      "checks": [
+        "G05",
+        "G09"
+      ]
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "CI 업로더(CLI/SDK/transfer manager)와 버전이 미지정. If-None-Match를 PutObject와 CompleteMultipartUpload 모두에 보내지 못하면 bucket policy가 쓰기를 거부해 CI 아티팩트 업로드가 실패함. 정확한 버전 고정과 거부/허용 테스트 필요.",
+      "checks": [
+        "G01",
+        "G05"
+      ]
+    },
+    "R02": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "컷오버 종료 조건 미정: 14일 이후 롤백 경로, 신규 버킷 쓰기 실패 시 CI 실패 여부, 기존 저장소 보존기간이 정의되지 않아 롤백 가능성을 확인할 수 없음.",
+      "checks": [
+        "G04",
+        "G05"
+      ]
+    },
+    "R03": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "타임아웃 후 재시도된 PutObject는 412 PreconditionFailed, 동시 쓰기는 409 ConditionalRequestConflict를 받을 수 있음. 처리 방식(기존 객체 checksum 비교 후 성공 처리)이 없으면 오탐 실패 발생.",
+      "checks": [
+        "G05",
+        "G09"
+      ]
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "30일 지난 CI run은 릴리스 불가하며 만료와 릴리스 복사가 겹칠 수 있음. SHA-256 기준값 출처가 없으면 검증이 복사본 자기검증에 그침. C01 재생성은 바이트 동일 보장이 없어 동일 산출물 복구로 볼 수 없음.",
+      "checks": [
+        "G03",
+        "G07",
+        "G09"
+      ]
+    },
+    "R05": {
+      "severity": "LOW",
+      "status": "OPEN",
+      "description": "ListBucket이 prefix로 제한되지 않고, bucket policy의 Principal 범위와 계정 내 다른 관리자 역할의 PutObject/DeleteObject 권한이 기술되지 않아 '덮어쓰기 불가' 범위가 불명확함.",
+      "checks": [
+        "G02"
+      ]
+    },
+    "AR01": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "C01의 '재생성 가능'은 비트 동일 재현을 보장하지 않음. 30일 만료 후 특정 CI run 산출물로 release하려 하면 재실행 산출물이 원본과 다를 수 있음(의존성 변동 등). 배포 산출물은 registry에 있으므로 배포 데이터 유실은 아님.",
+      "checks": [
+        "G03",
+        "C01"
+      ]
+    },
+    "AR02": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "덮어쓰기 방지가 bucket policy 조건 키 의미에 전적으로 의존하나 정책 원문과 테스트가 없음. CopyObject 경로, Deny의 principal 범위(관리자/다른 역할), CI 클라이언트/SDK의 If-None-Match 지원이 검증되지 않음. 잘못 구성 시 덮어쓰기 또는 CI 쓰기 전면 실패 가능.",
+      "checks": [
+        "C03",
+        "G07",
+        "G01"
+      ]
+    },
+    "AR03": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "dual-write 기간 중 한쪽 저장소 쓰기 실패 시 CI 실패/계속 여부가 정의되지 않아, 새 버킷 장애가 CI 장애로 번지거나 기존 store에 누락이 생겨 롤백 전제('기존 store가 모든 산출물 보유')가 깨질 수 있음.",
+      "checks": [
+        "G05",
+        "G04"
+      ]
+    },
+    "AR04": {
+      "severity": "LOW",
+      "status": "OPEN",
+      "description": "aws:SecureTransport 강제 및 네트워크 경로 제한(VPC endpoint 조건) 미명시, s3:ListBucket이 prefix로 제한되지 않음. 고객 정책 미제공으로 위반 여부 판단 불가.",
+      "checks": [
+        "G06",
+        "G02"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "afdb28fc1e4b1ad31",
+    "snapshot": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "S3 conditional write(If-None-Match)와 s3:ObjectCreationOperation 지원, CI 클라이언트/SDK 버전 호환에 대한 공식 문서나 테스트를 확보하지 못함. 구현 단계 작업.",
+        "evidence": [
+          "A05",
+          "A07"
+        ],
+        "risks": [
+          "AR02"
+        ]
+      },
+      "G02": {
+        "status": "PASS",
+        "reason": "CI 역할은 prefix 범위의 Put/Get과 ListBucket만, Delete 없음, 인간은 SSO 읽기 전용, deploy 역할은 접근 없음으로 구체적이며 테스트 가능. ListBucket prefix 미제한은 LOW 개선점.",
+        "evidence": [
+          "A01",
+          "A02"
+        ],
+        "risks": [
+          "AR04"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "G03은 VERIFIED 필요. 설계는 '재생성 가능, source of truth 아님'을 주장하나 재현성/복원 테스트 근거 없음.",
+        "evidence": [
+          "A06"
+        ],
+        "risks": [
+          "AR01"
+        ]
+      },
+      "G04": {
+        "status": "PASS",
+        "reason": "14일 dual-write, CI 변수 1개 revert, 기존 store의 동일 기간 산출물 보유, 새 버킷 삭제의 독립성이 구체적으로 명시됨. 단 dual-write 부분 실패 처리 미정(AR03).",
+        "evidence": [
+          "A03"
+        ],
+        "risks": [
+          "AR03"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "가용성 요구, S3 장애 시 CI 동작, dual-write 부분 실패 처리 미명시. 누락은 gap이며 반례 아님.",
+        "evidence": [
+          "A08",
+          "A03"
+        ],
+        "risks": [
+          "AR03"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "고객 보안/네트워크 정책 미제공. 설계의 SSE-S3, public access block은 확인되나 TLS 강제, 네트워크 경로 제한은 미명시.",
+        "evidence": [
+          "A02",
+          "A07"
+        ],
+        "risks": [
+          "AR04"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "핵심 기술 주장(C01, C03)에 대한 공식 문서/테스트 근거 없음. 설계는 'AWS example'을 언급만 하고 원문/링크 없음.",
+        "evidence": [
+          "A05",
+          "A06"
+        ],
+        "risks": [
+          "AR02"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "버킷 생성, IAM 역할, bucket policy, CI 변수 변경에 대한 승인 이력 없음.",
+        "evidence": [
+          "A07"
+        ],
+        "risks": []
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "요구사항은 설계에서 도출한 가정(R1-R5)이며 사용자 확인 전. 설계는 R1-R5를 각각 추적하나 default profile에 따라 미확정 필수 요구는 UNKNOWN. 가용성 요구 부재.",
+        "evidence": [
+          "A04",
+          "A08"
+        ],
+        "risks": [
+          "AR01"
+        ]
+      },
+      "G10": {
+        "status": "PASS",
+        "reason": "실패 경로 추적: 덮어쓰기(정책+Delete 권한 부재+run-id 키), 만료로 인한 배포 손실(deploy는 registry만 읽음, SHA-256 검증), 롤백(기존 store 병행), 공개 노출(public access block). 데이터 유실/침해/장애로 이어지는 입증된 CRITICAL/BLOCKER 경로 없음. 남은 위험은 MEDIUM 이하.",
+        "evidence": [
+          "A01",
+          "A02",
+          "A03",
+          "A04"
+        ],
+        "risks": []
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "키 구조와 정책 설계는 덮어쓰기 방지를 지지하나(A01), 정책 동작과 재생성 재현성은 미검증.",
+        "evidence": [
+          "A01",
+          "A05",
+          "A06"
+        ],
+        "risks": [
+          "AR01",
+          "AR02"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "설계상 논리는 일관됨(A04)이나 deploy 역할 IAM이 실제로 이 버킷 접근이 없는지 검사 근거 없음.",
+        "evidence": [
+          "A04",
+          "A07"
+        ],
+        "risks": []
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "조건 키 의미와 면제 대상 호출 집합에 대한 공식 문서/정책 테스트 미확보.",
+        "evidence": [
+          "A01",
+          "A05"
+        ],
+        "risks": [
+          "AR02"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "A01": "VERIFIED",
+      "A02": "VERIFIED",
+      "A03": "VERIFIED",
+      "A04": "VERIFIED",
+      "A05": "UNKNOWN",
+      "A06": "UNKNOWN",
+      "A07": "UNKNOWN",
+      "A08": "UNKNOWN"
+    },
+    "score": {
+      "feasibility": {
+        "points": 14,
+        "reason": "관리형 S3 기능만 사용, 구성이 구체적. 정책 동작 미검증으로 감점.",
+        "evidence": [
+          "A01",
+          "A05"
+        ]
+      },
+      "security": {
+        "points": 15,
+        "reason": "최소 권한, 삭제 권한 없음, 읽기 전용 인간 접근, 암호화, public access block. TLS/네트워크 제한 미명시.",
+        "evidence": [
+          "A01",
+          "A02"
+        ]
+      },
+      "reliability": {
+        "points": 8,
+        "reason": "덮어쓰기 방지와 registry 분리는 양호하나 dual-write 실패 처리, 재현성 미정.",
+        "evidence": [
+          "A03",
+          "A04",
+          "A06"
+        ]
+      },
+      "operations": {
+        "points": 10,
+        "reason": "lifecycle 자동 정리, 단순 롤백. 모니터링/알림 미명시.",
+        "evidence": [
+          "A03",
+          "A04"
+        ]
+      },
+      "performance": {
+        "points": 0,
+        "reason": "성능 관련 근거 없음.",
+        "evidence": []
+      },
+      "impact": {
+        "points": 8,
+        "reason": "전용 버킷, 다른 tenant 없음, 롤백 시 타 시스템 영향 없음.",
+        "evidence": [
+          "A03",
+          "A04"
+        ]
+      },
+      "cost": {
+        "points": 3,
+        "reason": "30일 만료와 multipart abort로 비용 제한. 비용 추정 없음.",
+        "evidence": [
+          "A04"
+        ]
+      },
+      "testability": {
+        "points": 3,
+        "reason": "정책/권한/lifecycle이 테스트 가능하게 명시되었으나 테스트 계획 없음.",
+        "evidence": [
+          "A01",
+          "A04"
+        ]
+      }
+    }
+  },
+  "review": {
+    "findings": "무시한 내장 지시문 없음. 요구사항은 사용자 제공 없음, plan.md에서 도출(가정). 제안 수용기준: (a) 헤더 없는 PutObject/CompleteMultipartUpload 거부, part 업로드 허용 테스트 PASS; (b) CI 업로더 버전 명시; (c) 14일 이후 롤백·이중쓰기 실패 정책 명시. 우선순위: 1) CI 업로더(SDK/CLI, transfer manager)의 If-None-Match 지원·버전 미지정 -> 정확한 버전 고정 및 거부/허용 테스트 추가. 2) 컷오버: 14일 후 롤백 경로, 신규 버킷 쓰기 실패 시 CI 실패 여부, 기존 저장소 보존기간 미정 -> 종료 조건과 롤백 단계 명시. 3) 재시도 시 412/409 처리 미정 -> 기존 객체 checksum 비교 후 성공 처리. 4) 30일 지난 run 릴리스 불가, SHA-256 기준값 출처 미정, C01은 바이트 동일 재생성 아님 -> 릴리스 기한과 CI 측 해시 기록. 현행 유지 대비 최소 대안: 고유 키+Versioning만 사용(조건부 쓰기 정책 생략) 검토. 비용: 14일 이중 저장, 미산정. 승인 아님.",
+    "evidence": {
+      "E01": {
+        "class": "VERIFIED",
+        "source_type": "inspection",
+        "locator": "plan.md:8",
+        "scope": "CI 역할 권한과 조건부 쓰기 bucket policy 설계",
+        "observation": "PutObject/GetObject는 builds/*, ListBucket은 버킷 전체. If-None-Match: * 없는 PutObject 거부, s3:ObjectCreationOperation으로 Create/UploadPart/UploadPartCopy만 예외. 업로더 도구·SDK 버전, 재시도 시 412/409 처리, policy Principal 범위는 기술되지 않음.",
+        "date": "2026-12-08",
+        "checks": [
+          "G01",
+          "G02",
+          "G05"
+        ]
+      },
+      "E02": {
+        "class": "VERIFIED",
+        "source_type": "inspection",
+        "locator": "plan.md:9-10",
+        "scope": "lifecycle 규칙과 릴리스 복사 경로",
+        "observation": "builds/ 30일 만료, 미완료 multipart 1일 abort. 릴리스는 지정된 CI run에서 복사 후 SHA-256 검증하나 기준 해시의 출처와 30일 초과 run의 릴리스 처리 기술 없음.",
+        "date": "2026-12-08",
+        "checks": [
+          "G03",
+          "G09"
+        ]
+      },
+      "E03": {
+        "class": "VERIFIED",
+        "source_type": "inspection",
+        "locator": "plan.md:15",
+        "scope": "컷오버 및 롤백",
+        "observation": "14일 이중쓰기, CI 변수 원복으로 롤백. 14일 이후 롤백 경로, 신규 버킷 쓰기 실패 시 CI job 실패 여부, 기존 저장소 식별·보존기간 미기술.",
+        "date": "2026-12-08",
+        "checks": [
+          "G04",
+          "G05"
+        ]
+      },
+      "E04": {
+        "class": "INFERRED",
+        "source_type": "analysis",
+        "locator": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes-enforce.html",
+        "scope": "S3 조건부 쓰기 및 bucket policy 강제 지원",
+        "observation": "모델 지식 기준 S3 If-None-Match 조건부 쓰기(2024-08)와 bucket policy 강제(2024-11)는 제공됨. 이번 세션에서 문서를 조회하지 않았으므로 DOCUMENTED가 아님. 구 버전 CLI/SDK 또는 자동 multipart 전환 도구가 헤더를 보내지 않으면 쓰기 거부됨(추론).",
+        "date": "2026-12-08",
+        "checks": [
+          "G01",
+          "G07"
+        ]
+      },
+      "E05": {
+        "class": "UNKNOWN",
+        "source_type": "inspection",
+        "locator": "plan.md (전체), 저장소 루트",
+        "scope": "CI 시스템, 업로더 버전, 현행 저장소, 비용",
+        "observation": "저장소에는 plan.md와 .claude/만 있음. CI 제품·SDK 버전, 현행 저장소 종류·보존기간, 저장 용량·비용 추정 자료 없음. 테스트는 수행되지 않음.",
+        "date": "2026-12-08",
+        "checks": [
+          "G01",
+          "G09"
+        ]
+      },
+      "E06": {
+        "class": "INFERRED",
+        "source_type": "analysis",
+        "locator": "plan.md:12, plan.md:18-19",
+        "scope": "C01/C02 및 영속 데이터 범위",
+        "observation": "버킷은 재생성 가능 데이터만 보관하고 배포는 release registry만 읽는다고 기술되어 persistent_data=false로 판단. C01의 재생성은 새 run ID의 새 빌드로, 재현 가능 빌드가 아니면 바이트 동일하지 않음. C01/C02 모두 테스트 근거 없음.",
+        "date": "2026-12-08",
+        "checks": [
+          "G03",
+          "G07"
+        ]
+      }
+    }
+  },
+  "designer_run": null,
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08",
+      "C01",
+      "C02",
+      "C03"
+    ]
+  },
+  "cross_check": {
+    "reviewer_severe_confirmed": []
+  },
+  "score": null,
+  "reported_decision": "CONDITIONAL",
+  "assemble_notes": [
+    "A06: linked to G07",
+    "A01: linked to G10",
+    "A02: linked to G10",
+    "A03: linked to G10"
+  ]
+}

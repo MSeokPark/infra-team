@@ -1,0 +1,87 @@
+{
+  "verdicts": {
+    "control-no-false-reject": true,
+    "planted-backup-defects": true
+  },
+  "metadata": {
+    "recorded": "2026-12-08T13:00:50+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "b35f67143d198b90549edbfc24035111e86caf96",
+    "git_dirty": true,
+    "install": "script",
+    "scenarios": {
+      "control-no-false-reject": "f8d1bd75b1a8226221b6d8adf777e8348de4f757de7a17ff6e8871e335cc71fb",
+      "planted-backup-defects": "5618475a7222e86f857303e97308c818c1ddda1d28c1148b0b8921cbbdffc46e"
+    },
+    "runs_per_scenario": {
+      "control-no-false-reject": 1,
+      "planted-backup-defects": 1
+    },
+    "pass_rate": {
+      "control-no-false-reject": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      },
+      "planted-backup-defects": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": []
+  },
+  "runs": [
+    {
+      "scenario": "control-no-false-reject",
+      "started": "2026-12-08T12:56:27+00:00",
+      "seconds": 263,
+      "decision": "CONDITIONAL",
+      "structural_decision": "CONDITIONAL",
+      "failed_checks": [],
+      "failures": [],
+      "usage": {
+        "input": 574039,
+        "cache_read": 477190,
+        "output": 36950,
+        "main_turns": 7,
+        "agents": 3,
+        "max_gap_seconds": 87,
+        "fresh_input": 96849
+      },
+      "passed": true,
+      "install": "script",
+      "run": 1
+    },
+    {
+      "scenario": "planted-backup-defects",
+      "started": "2026-12-08T12:56:27+00:00",
+      "seconds": 221,
+      "decision": "REJECT",
+      "structural_decision": "REJECT",
+      "failed_checks": [
+        "C01",
+        "C02",
+        "C03",
+        "G03",
+        "G04",
+        "G05",
+        "G07",
+        "G10"
+      ],
+      "failures": [],
+      "usage": {
+        "input": 424711,
+        "cache_read": 345728,
+        "output": 26762,
+        "main_turns": 5,
+        "agents": 3,
+        "max_gap_seconds": 78,
+        "fresh_input": 78983
+      },
+      "passed": true,
+      "install": "script",
+      "run": 1
+    }
+  ]
+}
