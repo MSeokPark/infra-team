@@ -278,7 +278,9 @@ def session_usage(project, projects=Path.home() / ".claude" / "projects"):
     because a streamed message is logged once per content block with the same usage.
     """
     name = re.sub(r"[^A-Za-z0-9]", "-", project.name)
-    directories = [d for d in projects.glob(f"*{name}") if d.is_dir()]
+    # The newest match, in case an older run left a directory with the same suffix.
+    directories = sorted((d for d in projects.glob(f"*{name}") if d.is_dir()),
+                         key=lambda d: d.stat().st_mtime, reverse=True)
     if not directories:
         return None
     usage = {"input": 0, "cache_read": 0, "output": 0, "main_turns": 0, "agents": 0, "max_gap_seconds": 0}
@@ -304,6 +306,8 @@ def session_usage(project, projects=Path.home() / ".claude" / "projects"):
             usage["output"] += counts.get("output_tokens") or 0
             usage["main_turns"] += not is_agent
     times = sorted(dt.datetime.fromisoformat(t.replace("Z", "+00:00")) for t in stamps)
+    # Cache reads are billed at a fraction of fresh input, so report fresh input on its own too.
+    usage["fresh_input"] = usage["input"] - usage["cache_read"]
     usage["max_gap_seconds"] = round(max(((b - a).total_seconds() for a, b in zip(times, times[1:])), default=0))
     return usage
 
@@ -401,7 +405,8 @@ def main():
             status = "PASS" if outcome["passed"] else "FAIL"
             if outcome.get("usage"):
                 u = outcome["usage"]
-                print(f"  usage: input {u['input']:,} (cache read {u['cache_read']:,}), output {u['output']:,}, "
+                print(f"  usage: input {u['input']:,} (cache read {u['cache_read']:,}, fresh {u.get('fresh_input', 0):,}), "
+                      f"output {u['output']:,}, "
                       f"main turns {u['main_turns']}, agents {u['agents']}, longest gap {u['max_gap_seconds']}s",
                       flush=True)
             print(f"{status} {scenario['id']} run {run + 1}: decision={outcome['decision']} "

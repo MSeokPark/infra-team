@@ -150,7 +150,7 @@ class GradingTests(unittest.TestCase):
             agent = [{"type": "assistant", "timestamp": "2026-12-08T00:00:02Z", "message": {"id": "a1", "usage": usage}}]
             (session / "s1" / "subagents" / "agent-1.jsonl").write_text(json.dumps(agent[0]))
             got = run_eval.session_usage(Path("/tmp/infra-team-eval-ab_cd"), Path(home))
-        self.assertEqual(got, {"input": 220, "cache_read": 200, "output": 10, "main_turns": 1, "agents": 1,
+        self.assertEqual(got, {"input": 220, "cache_read": 200, "fresh_input": 20, "output": 10, "main_turns": 1, "agents": 1,
                                "max_gap_seconds": 599})
         self.assertIsNone(run_eval.session_usage(Path("/tmp/none"), Path(home)))
 

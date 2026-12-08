@@ -4,6 +4,22 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 1.5.5 (2026-12-08)
+
+- A Critical or Blocker risk from the reviewer alone no longer turns a review into REJECT: `assemble` exits with code 5 and writes `cross-audit-request.json`, a fresh auditor confirms or rejects each such risk, and an unconfirmed one counts as HIGH; when the auditor already holds its own severe risk, nothing is asked.
+
+- Gates the auditor passed on its own evidence are listed as single-attested in the output and the report.
+
+- `assemble` validates before writing anything, writes through a per-process temporary file, accepts a single cited ID given as a string, and records a listed claim without a ruling as UNKNOWN.
+
+- For read-only sandboxes such as Codex, `assemble --bundle - --save -` reads every input from stdin and prints the report without writing files.
+
+- The eval runner reports fresh input separately from cache reads and picks the newest transcript directory, and the injection scenario accepts Korean wording for the directive (revision 2).
+
+- The README describes the default flow as one reviewer and one auditor in parallel.
+
+- A first version that also had the reviewer re-check every auditor PASS doubled the cost (0.66M input, 8 turns) because it fired on almost every review, so it was dropped.
+
 ## 1.5.4 (2026-12-08)
 
 - The reviewer and auditor save their own JSON with the file-writing tool, and the reviewer saves its draft as `design.md`, so the coordinating session no longer copies their output; they are the only roles allowed to write, and only the result files the request names.

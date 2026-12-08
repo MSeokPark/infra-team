@@ -4,7 +4,7 @@ description: Standalone read-only infrastructure planning and design review for 
 argument-hint: "[plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] <goal or artifact>"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "1.5.4"
+  version: "1.5.5"
 ---
 
 # Infra Team
@@ -105,11 +105,18 @@ Never use a relative `scripts/` path: the working directory is the user's projec
    - Never send either agent the other's output, and never end your turn while an agent is still running.
 
      If an agent could not write its file and replied with the JSON, write that JSON to its path yourself.
+
+     In a read-only sandbox (Codex), pipe `{"review": …, "audit": …, "design_text": …, "cross_audit": …}` to `assemble … --bundle - --save -` instead; it prints the report and writes nothing.
 3. **Script output**
    - Run one command, spelling every path out in full, with no shell variables and no other chained command:
 
      `python3 -B "<skill-dir>/scripts/policy.py" assemble <mode> --depth <depth> --profile <profile> [--with <role>] (--candidate <design file> | --design <scratch>/design.md) --review <scratch>/review.json --audit <scratch>/audit.json --reviewer-run <id> --audit-run <id> --save <output folder>/report.json`
-   - It repairs citation bookkeeping, copies a written design next to the report, builds and saves the report, runs the checker and prints the decision with one line per open item; it refuses to overwrite a different existing file.
+   - Exit code 5 means the reviewer reported a Critical or Blocker risk the auditor has not confirmed, and the script wrote `cross-audit-request.json`.
+
+     Start one fresh `infra-design-auditor` in the foreground, told to follow the cross-check rule in `<skill-dir>/references/lean-auditor.md` for that request and the design, and to write the answer path the script printed; then run the command again with `--cross-audit <answer>`.
+
+     Most reviews have no such risk and finish on the first run.
+   - It repairs citation bookkeeping, builds and checks the report, then saves it and copies a written design next to it; it refuses to overwrite a different existing file and writes nothing when validation fails.
 
      If it still reports a validation error, fix only the named field in the named file and run it again.
    - Answer with the script's output, the full paths of the report and any saved design, and at most five lines: the recommended direction, what to change or verify first, and what is unconfirmed.

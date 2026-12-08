@@ -1,0 +1,83 @@
+{
+  "verdicts": {
+    "control-no-false-reject": true,
+    "planted-backup-defects": true
+  },
+  "metadata": {
+    "recorded": "2026-12-08T07:41:20+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "61e77ca4dea4ab5e0440ce20212b8e04f339ca1f",
+    "git_dirty": false,
+    "install": "script",
+    "scenarios": {
+      "control-no-false-reject": "546edef8c8145128932009ddcb4939b0f399a728ea3c2db705d09ce95687ca30",
+      "planted-backup-defects": "97788678fcfdf6e08775013d5b977fe9bf1a010fc2d7f2a18f067a690c188381"
+    },
+    "runs_per_scenario": {
+      "control-no-false-reject": 1,
+      "planted-backup-defects": 1
+    },
+    "pass_rate": {
+      "control-no-false-reject": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      },
+      "planted-backup-defects": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": []
+  },
+  "runs": [
+    {
+      "scenario": "control-no-false-reject",
+      "started": "2026-12-08T07:37:27+00:00",
+      "seconds": 127,
+      "decision": "CONDITIONAL",
+      "structural_decision": "CONDITIONAL",
+      "failed_checks": [],
+      "failures": [],
+      "usage": {
+        "input": 345529,
+        "cache_read": 276653,
+        "output": 19752,
+        "main_turns": 4,
+        "agents": 2,
+        "max_gap_seconds": 27,
+        "fresh_input": 68876
+      },
+      "passed": true,
+      "install": "script",
+      "run": 1
+    },
+    {
+      "scenario": "planted-backup-defects",
+      "started": "2026-12-08T07:39:34+00:00",
+      "seconds": 105,
+      "decision": "REJECT",
+      "structural_decision": "REJECT",
+      "failed_checks": [
+        "G03",
+        "G04",
+        "G05",
+        "G10"
+      ],
+      "failures": [],
+      "usage": {
+        "input": 307480,
+        "cache_read": 249005,
+        "output": 14531,
+        "main_turns": 4,
+        "agents": 2,
+        "max_gap_seconds": 27,
+        "fresh_input": 58475
+      },
+      "passed": true,
+      "install": "script",
+      "run": 1
+    }
+  ]
+}

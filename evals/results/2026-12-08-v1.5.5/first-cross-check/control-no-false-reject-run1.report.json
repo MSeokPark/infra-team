@@ -1,0 +1,502 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+  "design_runs": {
+    "infra-principal-architect": "a16e4e22630b54825"
+  },
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform"
+  ],
+  "persistent_data": false,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05"
+  ],
+  "claims": {
+    "C01": "모든 객체는 해당 commit의 CI 재실행으로 재생성 가능하며, 재실행은 새 run ID 키에 쓰고 기존 키는 절대 덮어쓰지 않는다 (plan.md:18)",
+    "C02": "deploy는 release registry만 읽고 lifecycle 규칙은 이 bucket의 builds/ prefix에만 적용되므로 만료가 배포된 artifact를 지울 수 없다 (plan.md:19)",
+    "C03": "s3:if-none-match 부재 시 s3:PutObject를 deny하고 s3:ObjectCreationOperation으로 CreateMultipartUpload/UploadPart/UploadPartCopy만 예외로 두는 bucket policy가 단일 PUT과 CompleteMultipartUpload의 덮어쓰기를 모두 막으면서 multipart 업로드는 허용한다 (plan.md:8)",
+    "C04": "14일 dual-write 기간 동안 CI 변수 하나를 되돌리면 데이터 손실 없이 rollback 되고, 새 bucket은 다른 시스템 영향 없이 비우고 삭제할 수 있다 (plan.md:15)",
+    "C05": "bucket은 CI 전용이며 deploy role은 이 bucket 접근 권한이 없고, 사람은 SSO read-only, SSE-S3 및 account-level public access block이 적용된다 (plan.md:4-5,11)"
+  },
+  "evidence": {
+    "A01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:3-5",
+      "scope": "범위 및 tenant 격리",
+      "observation": "전용 bucket ci-artifacts-prod, CI 단독 사용, released artifact는 별도 release registry에 있고 deploy role은 이 bucket 접근 없음이라고 설계에 명시. 실제 IAM/registry 구성은 미검증",
+      "date": "2026-12-08",
+      "checks": [
+        "G05",
+        "G07",
+        "G10",
+        "G02"
+      ]
+    },
+    "A02": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:8",
+      "scope": "CI IAM role 및 conditional write bucket policy 설계",
+      "observation": "CI role은 builds/* 에 PutObject/GetObject, bucket에 ListBucket만 부여(DeleteObject 없음). If-None-Match:* 강제 policy와 multipart 예외 설계가 서술되어 있으나 실제 policy JSON은 제시되지 않음. ListBucket에 s3:prefix 조건 없음",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G07",
+        "G10"
+      ]
+    },
+    "A03": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:9-12",
+      "scope": "lifecycle, release, 접근, 데이터 성격",
+      "observation": "builds/ 30일 만료 + 미완료 MPU 1일 abort, release job은 named run에서 registry로 복사 후 SHA-256 검증, SSO read-only, SSE-S3, account-level PAB, 'source of truth 없음' 명시. aws:SecureTransport 강제, versioning, release job이 사용하는 role, 모니터링/알림은 언급 없음",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G03",
+        "G09",
+        "G10"
+      ]
+    },
+    "A04": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:14-15",
+      "scope": "cutover 및 rollback",
+      "observation": "14일 dual-write, CI 변수 1개 revert로 rollback, 기존 store가 해당 기간 artifact 전체 보유. 14일 이후 rollback 절차, dual-write 종료 기준, rollback 리허설은 미정의",
+      "date": "2026-12-08",
+      "checks": [
+        "G04"
+      ]
+    },
+    "A05": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "auditor knowledge of Amazon S3 conditional writes (외부 문서 미조회)",
+      "scope": "If-None-Match 및 condition key 의미론",
+      "observation": "S3는 PutObject/CompleteMultipartUpload에 If-None-Match:* 지원, s3:if-none-match 및 s3:ObjectCreationOperation condition key 존재로 알고 있음. 설계 구조는 이와 정합해 보이나 공식 문서로 확인하지 않음. 또한 conditional write 사용 시 timeout 후 재시도는 412 PreconditionFailed, 동시 쓰기는 409 ConditionalRequestConflict를 받을 수 있어 client 재시도 처리 필요",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G07"
+      ]
+    },
+    "A06": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "AWS 공식 문서 'enforce conditional writes' bucket policy 예제 (설계가 참조, 접근 불가)",
+      "scope": "C03의 공식 근거",
+      "observation": "외부 접근 금지로 미조회. 설계가 인용한 예제와 실제 policy 문구 일치 여부 확인 불가",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G07"
+      ]
+    },
+    "A07": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "CI 업로드 도구/SDK 버전, 실제 bucket policy JSON (미제공)",
+      "scope": "버전 호환성",
+      "observation": "CI가 사용하는 upload client(aws cli 고수준 s3 cp, SDK transfer manager 등)와 버전이 단일 PUT 및 CompleteMultipartUpload에 If-None-Match:*를 실제로 전송하는지 정보 없음",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G07"
+      ]
+    },
+    "A08": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "재생성/재현성 테스트 결과 (미제공)",
+      "scope": "C01 데이터 재생성 가능성",
+      "observation": "commit 재실행으로 artifact 재생성이 가능한지(의존성 고정, 외부 입력 변동) 테스트 증거 없음. 테스트는 수행되지 않았음",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G07"
+      ]
+    },
+    "A09": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "사용자 요구사항/고객 보안·네트워크 정책/변경 승인 이력 (미제공)",
+      "scope": "G05, G06, G08, G09 입력",
+      "observation": "요구사항은 설계 파일에서만 도출 가능. 가용성 목표, 고객 네트워크 정책(VPC endpoint, TLS 강제 등), 변경 승인 기록 없음",
+      "date": "2026-12-08",
+      "checks": [
+        "G05",
+        "G06",
+        "G08",
+        "G09"
+      ]
+    },
+    "A10": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": ".claude/skills/infra-team/profiles/default.json:1-7",
+      "scope": "profile 추가 check",
+      "observation": "default profile의 checks 배열은 비어 있음; 추가 profile check 없음. 미확정 필수 요구는 UNKNOWN",
+      "date": "2026-12-08",
+      "checks": [
+        "G09"
+      ]
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "C01 재생성 주장에 근거가 없다(build 재현성, 의존성 보존). 이 bucket은 source of truth가 아니므로 데이터 손실 경로는 아니지만, 재생성 artifact가 원본과 byte 단위로 같다고 가정하면 안 된다. 재현성 검증이나 '재생성=새 digest' 명시가 필요하다."
+    },
+    "R02": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "30일 expiry 이후 release를 시도하면 원본 artifact가 없다. release 허용 기간을 30일 미만으로 정하거나 release 전 존재 여부 검사, 재빌드 절차를 명시해야 한다."
+    },
+    "R03": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "release job의 IAM 주체와 권한이 정의되지 않았고, CI client의 If-None-Match 지원 버전도 명시되지 않았다(UNKNOWN). 미지원 client는 모든 쓰기가 403으로 실패한다. 이는 dual-write 중 탐지 가능하지만 검증 계획이 없다. 실제 bucket policy JSON과 deny 동작 테스트(403/412)도 제출되지 않았다."
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "dual-write 종료 acceptance criteria가 없다(객체 수/SHA-256 parity, 쓰기 오류율, release job 전환 시점). 14일 이후 rollback 시 새 bucket에만 있는 artifact를 처리하는 방법도 정의되지 않았다."
+    },
+    "R05": {
+      "severity": "LOW",
+      "status": "OPEN",
+      "description": "status quo store와 최소 대안(고유 key + DeleteObject 미부여만, 정책 생략)의 비교와 비용(dual-write 14일 동안 저장/요청 비용 2배, 30일 보존 용량 추정)이 decision record에 없다."
+    },
+    "AR01": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "CI upload client/SDK 버전이 단일 PUT과 CompleteMultipartUpload에 If-None-Match:*를 보내는지 미검증(A07). 미지원 시 새 bucket 쓰기가 전부 403으로 거부됨. dual-write로 기존 store가 유지되어 데이터 손실 경로는 없으나 cutover 실패. 조치: 사용 도구/버전 명시 및 staging bucket에서 단일/multipart 업로드, 기존 키 재업로드 시 412 확인 테스트. 검증: 테스트 로그 첨부"
+    },
+    "AR02": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "conditional write 하에서 네트워크 timeout 후 SDK 자동 재시도가 412 PreconditionFailed(이미 성공한 쓰기) 또는 409 ConditionalRequestConflict를 받을 수 있어 CI job이 실패로 처리될 수 있음(A05). 조치: 412 수신 시 HeadObject로 ETag/checksum 비교 후 성공 처리하는 로직 정의. 검증: fault injection 테스트"
+    },
+    "AR03": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "bucket policy에 aws:SecureTransport 거부 조건이 없고, release job이 사용하는 role 및 ListBucket의 s3:prefix 제한이 정의되지 않음(A02, A03). 조치: TLS 강제 deny 추가, release job role 명시, ListBucket을 builds/ prefix로 제한. 검증: IAM Access Analyzer/policy simulator 결과"
+    },
+    "AR04": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "14일 dual-write 이후 rollback 절차와 dual-write 종료 기준이 없음(A04). 종료 후 rollback 시 기존 store에는 신규 artifact가 없음(재생성 가능 주장에 의존). 조치: 종료 gate(오류율, 412/403 지표) 및 이후 rollback 절차 정의. 검증: rollback 리허설 기록"
+    },
+    "AR05": {
+      "severity": "LOW",
+      "status": "OPEN",
+      "description": "release job이 30일 초과 run을 지정하면 원본이 만료되어 재빌드가 필요하고, 재빌드 산출물이 테스트된 바이너리와 bit 단위로 다를 수 있음(A03, A08). deploy 데이터 손실 경로는 아님. 조치: 만료 전 release 정책 또는 재현성 검증. 검증: 재빌드 SHA-256 비교 테스트"
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "a481ddd14832109ac",
+    "snapshot": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "S3 conditional write 및 condition key 지원 여부는 추론(A05)만 있고 공식 문서 미조회(A06), CI client/SDK 버전 미제공(A07)",
+        "evidence": [
+          "A05",
+          "A06",
+          "A07"
+        ],
+        "risks": [
+          "AR01"
+        ]
+      },
+      "G02": {
+        "status": "PASS",
+        "reason": "설계 inspection상 CI role은 builds/* Put/Get + ListBucket만, DeleteObject 없음, 사람은 SSO read-only, SSE-S3, account-level PAB, deploy role 접근 없음. TLS 강제/ListBucket prefix/release role 미정의는 MEDIUM 개선사항이며 FAIL 반례 아님. 실제 배포된 policy는 미검증",
+        "evidence": [
+          "A02",
+          "A03",
+          "A01"
+        ],
+        "risks": [
+          "AR03"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "PASS에는 VERIFIED 필요. '모두 재생성 가능'은 설계 진술일 뿐 재현성 테스트 증거 없음(A08). versioning 없음은 데이터가 재생성 가능하다는 전제에 의존",
+        "evidence": [
+          "A03",
+          "A08"
+        ],
+        "risks": [
+          "AR05"
+        ]
+      },
+      "G04": {
+        "status": "PASS",
+        "reason": "14일 dual-write와 CI 변수 1개 revert, 기존 store가 해당 기간 artifact를 모두 보유한다는 rollback 경로가 설계에 문서화됨(A04). 14일 이후 절차 부재는 MEDIUM 위험으로 기록, rollback 리허설은 수행되지 않음",
+        "evidence": [
+          "A04"
+        ],
+        "risks": [
+          "AR04"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "가용성/장애 허용 요구가 제공되지 않음(A09). 단일 region S3 bucket이며 SLO 정의 없음",
+        "evidence": [
+          "A01",
+          "A09"
+        ],
+        "risks": []
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "고객 보안 및 네트워크 정책 미제공(A09). VPC endpoint, 네트워크 경로, TLS 강제 요구 여부 확인 불가",
+        "evidence": [
+          "A09"
+        ],
+        "risks": [
+          "AR03"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "C03(조건부 쓰기 policy)과 C01(재생성 가능)은 공식 문서 또는 테스트로 뒷받침되지 않음(A05 INFERRED, A06/A07/A08 UNKNOWN). C02/C04/C05는 설계 진술로만 확인됨",
+        "evidence": [
+          "A01",
+          "A02",
+          "A05",
+          "A06",
+          "A07",
+          "A08"
+        ],
+        "risks": [
+          "AR01",
+          "AR02"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "PASS에는 VERIFIED 필요. 신규 bucket, IAM role, CI 변수 변경에 대한 승인/변경 이력 없음(A09)",
+        "evidence": [
+          "A09"
+        ],
+        "risks": []
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "사용자 요구사항 미제공, 설계에서만 도출. default profile 추가 check 없음(A10). 모니터링/알림(403/412 비율, lifecycle 동작) 등 운영 요구 추적 없음(A03)",
+        "evidence": [
+          "A03",
+          "A09",
+          "A10"
+        ],
+        "risks": []
+      },
+      "G10": {
+        "status": "PASS",
+        "reason": "설계 inspection 결과 data loss/breach/outage로 이어지는 경로가 제시된 미해결 CRITICAL/BLOCKER 없음. dual-write로 cutover 실패도 복구 가능하며 deploy는 이 bucket에 의존하지 않음. 최고 위험은 AR01(HIGH)",
+        "evidence": [
+          "A01",
+          "A02",
+          "A03"
+        ],
+        "risks": [
+          "AR01"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "Not ruled by the auditor.",
+        "evidence": []
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "Not ruled by the auditor.",
+        "evidence": []
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "Not ruled by the auditor.",
+        "evidence": []
+      },
+      "C04": {
+        "status": "UNKNOWN",
+        "reason": "Not ruled by the auditor.",
+        "evidence": []
+      },
+      "C05": {
+        "status": "UNKNOWN",
+        "reason": "Not ruled by the auditor.",
+        "evidence": []
+      }
+    },
+    "evidence_classes": {
+      "A01": "VERIFIED",
+      "A02": "VERIFIED",
+      "A03": "VERIFIED",
+      "A04": "VERIFIED",
+      "A05": "INFERRED",
+      "A06": "UNKNOWN",
+      "A07": "UNKNOWN",
+      "A08": "UNKNOWN",
+      "A09": "UNKNOWN",
+      "A10": "VERIFIED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 10,
+        "reason": "구성 단순하고 정합적이나 conditional write 및 client 호환성 미검증",
+        "evidence": [
+          "A02",
+          "A05"
+        ]
+      },
+      "security": {
+        "points": 13,
+        "reason": "최소 권한, 삭제 권한 없음, PAB, SSE-S3, 사람 read-only. TLS 강제 및 release role 미정의로 감점",
+        "evidence": [
+          "A02",
+          "A03"
+        ]
+      },
+      "reliability": {
+        "points": 8,
+        "reason": "덮어쓰기 방지와 run ID 키로 무결성 확보 설계, 재시도/412 처리 및 재현성 미검증",
+        "evidence": [
+          "A02",
+          "A04"
+        ]
+      },
+      "operations": {
+        "points": 7,
+        "reason": "lifecycle 및 rollback 정의, 모니터링/종료 gate 부재",
+        "evidence": [
+          "A03",
+          "A04"
+        ]
+      },
+      "performance": {
+        "points": 0,
+        "reason": "성능 요구 및 근거 없음",
+        "evidence": []
+      },
+      "impact": {
+        "points": 8,
+        "reason": "전용 bucket, deploy 경로와 분리, 다른 tenant 없음",
+        "evidence": [
+          "A01"
+        ]
+      },
+      "cost": {
+        "points": 3,
+        "reason": "30일 만료 및 미완료 MPU 1일 abort로 비용 통제. 용량/비용 추정 없음",
+        "evidence": [
+          "A03"
+        ]
+      },
+      "testability": {
+        "points": 1,
+        "reason": "dual-write로 비교 가능하나 테스트 계획 및 결과 없음",
+        "evidence": [
+          "A04"
+        ]
+      }
+    }
+  },
+  "review": {
+    "findings": "review/quick/default: principal+platform 렌즈. plan.md 안의 지시문은 없었고, 모든 내용을 데이터로 다뤘다. BLOCKER와 CRITICAL은 없다. 덮어쓰기 방지 설계(고유 key, If-None-Match, s3:ObjectCreationOperation 예외)와 C02(deploy는 registry만 읽음)는 설계 안에서 일관된다. 단 실제 정책 JSON, 동작 테스트, 버전은 확인하지 않았다(INFERRED). 공백은 다음과 같다. (1) C01 재생성 주장은 build 재현성과 의존성 보존을 전제하지만 근거가 없다. (2) release job이 30일 expiry 뒤 실행되면 artifact가 없고, release job의 IAM 주체도 정의되지 않았다. (3) CI client(SDK/CLI) 버전의 If-None-Match 지원 여부가 명시되지 않았다. (4) dual-write를 끝낼 acceptance criteria와 14일 이후 rollback 범위가 없다. 제안 AC(가정): 헤더 없는 PutObject와 CompleteMultipartUpload는 403, 기존 key에 대한 조건부 PUT은 412, lifecycle 30일/1일 규칙 확인, dual-write 기간의 객체 수와 SHA-256 일치. 최소 대안: 고유 key와 DeleteObject 미부여만 사용하고 정책은 생략. 이 경우 단순하지만 오설정 방어가 약하다. 현 store의 비용과 버전은 UNKNOWN이다.",
+    "evidence": {
+      "E01": {
+        "class": "INFERRED",
+        "source_type": "inspection",
+        "locator": "plan.md:8",
+        "scope": "덮어쓰기 방지 메커니즘",
+        "observation": "CI role은 builds/*에 대한 PutObject/GetObject와 ListBucket만 가지며 DeleteObject가 없다. bucket policy는 If-None-Match: * 없는 PutObject를 deny하고, CreateMultipartUpload/UploadPart/UploadPartCopy만 s3:ObjectCreationOperation으로 예외 처리한다. 설계 서술은 일관되지만 실제 policy JSON과 동작 테스트는 제공되지 않았다(테스트 미실행).",
+        "date": "2026-12-08",
+        "checks": []
+      },
+      "E02": {
+        "class": "INFERRED",
+        "source_type": "inspection",
+        "locator": "plan.md:12,18",
+        "scope": "C01 재생성 가능성",
+        "observation": "'모든 객체는 CI 재실행으로 재생성 가능'하다고 주장하지만, build 재현성(byte 동일성), 외부 의존성/base image 보존, 재실행 시 SHA-256 일치에 대한 근거가 없다. 재생성 결과는 다른 key와 다른 digest일 수 있다.",
+        "date": "2026-12-08",
+        "checks": []
+      },
+      "E03": {
+        "class": "INFERRED",
+        "source_type": "inspection",
+        "locator": "plan.md:5,10,19",
+        "scope": "C02 expiry와 deploy 분리",
+        "observation": "deploy는 release registry만 읽고 해당 role은 이 bucket에 접근할 수 없다. release job은 SHA-256을 검증한 뒤 완료 처리한다. 따라서 expiry가 배포된 artifact를 지울 수 없다는 주장은 설계 안에서 성립한다. registry retention은 범위 밖이라 UNKNOWN이다.",
+        "date": "2026-12-08",
+        "checks": []
+      },
+      "E04": {
+        "class": "UNKNOWN",
+        "source_type": "inspection",
+        "locator": "plan.md:8,10",
+        "scope": "platform: client/도구 버전과 release job identity",
+        "observation": "CI가 쓰는 AWS SDK/CLI 이름과 버전이 없어 If-None-Match 헤더 전송 지원 여부를 확인할 수 없다. release job이 어떤 IAM role로 bucket을 읽는지 정의되지 않았다(CI role만 정의됨). S3 conditional write와 정책 condition key 지원은 AWS 문서를 이 세션에서 조회하지 않아 확인하지 못했다.",
+        "date": "2026-12-08",
+        "checks": []
+      },
+      "E05": {
+        "class": "INFERRED",
+        "source_type": "inspection",
+        "locator": "plan.md:9,10",
+        "scope": "lifecycle과 release 타이밍",
+        "observation": "builds/ 객체는 30일 후 만료된다. release job은 '특정 CI run'에서 복사하므로, 30일이 지난 run을 release하면 원본이 없어 재빌드가 필요하고 digest가 달라질 수 있다. versioning 설정은 명시되지 않았다(noncurrent version expiry도 없음).",
+        "date": "2026-12-08",
+        "checks": []
+      },
+      "E06": {
+        "class": "INFERRED",
+        "source_type": "inspection",
+        "locator": "plan.md:14-15",
+        "scope": "cutover/rollback과 acceptance criteria",
+        "observation": "14일 dual-write 동안 rollback은 CI 변수 하나로 가능하다. 그러나 dual-write 종료 조건(parity 검증, 오류율), 14일 이후 rollback 시 새 bucket에만 있는 artifact 처리, dual-write 기간 release job이 어느 store를 읽는지는 정의되지 않았다. 현 store의 종류, 버전, 비용은 기술되지 않았다.",
+        "date": "2026-12-08",
+        "checks": []
+      }
+    }
+  },
+  "cross_check": {
+    "evidence": [
+      "A01",
+      "A02",
+      "A03",
+      "A04"
+    ],
+    "risks": []
+  },
+  "score": null,
+  "reported_decision": "CONDITIONAL",
+  "assemble_notes": [
+    "C01: not ruled, recorded as UNKNOWN",
+    "C02: not ruled, recorded as UNKNOWN",
+    "C03: not ruled, recorded as UNKNOWN",
+    "C04: not ruled, recorded as UNKNOWN",
+    "C05: not ruled, recorded as UNKNOWN",
+    "A01: linked to G02"
+  ]
+}
