@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "skills" / "infra-team" / "scripts"))
+import policy  # noqa: E402
+
 CATALOG = ROOT / "skills" / "infra-team" / "references" / "roles.json"
 CLAUDE_TOOLS = "Read, Grep, Glob"
 # Claude Code plugin layout: agents are discovered from agents/ (no manifest field).
@@ -15,7 +19,7 @@ CODEX_AGENTS = ROOT / "adapters" / "codex"
 # shell_tool stays enabled: native roles read scoped files through it, and the parent
 # read-only sandbox blocks writes. hooks would run user-configured commands, so it is off.
 # The evidence-only app-server review (codex_review.py) additionally disables shell_tool.
-CODEX_FEATURES = ("apps", "plugins", "hooks", "memories", "request_permissions_tool")
+CODEX_FEATURES = policy.CODEX_DISABLED_FEATURES
 SAFETY = (
     "Perform read-only analysis of supplied artifacts and scoped repository files. "
     "Do not write files, run commands that change state, contact infrastructure, use credentials, "
@@ -30,8 +34,10 @@ SAFETY = (
 
 def definitions():
     roles = json.loads(CATALOG.read_text(encoding="utf-8"))
+    if tuple(roles) != policy.ROLES:
+        raise SystemExit(f"{CATALOG} roles {list(roles)} do not match policy.ROLES {list(policy.ROLES)}")
     for role, (description, mission) in roles.items():
-        name = "infra-design-auditor" if role == "design-auditor" else f"infra-{role}-architect"
+        name = policy.agent_name(role)
         prompt = f"{mission}\n\n{SAFETY}\n"
         claude = (f"---\nname: {name}\ndescription: {json.dumps(description)}\n"
                   f"tools: {CLAUDE_TOOLS}\nmodel: inherit\n---\n\n{prompt}")

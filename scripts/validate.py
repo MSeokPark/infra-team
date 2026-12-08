@@ -48,7 +48,7 @@ def frontmatter(text):
 
 
 def package():
-    role_names = set(policy.DESIGNERS + policy.SPECIALISTS + ("design-auditor",))
+    role_names = set(policy.ROLES)
     check(set(json.loads(CATALOG.read_text(encoding="utf-8"))) == role_names, "Role catalog drift")
     skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     header = frontmatter(skill)

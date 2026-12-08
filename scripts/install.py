@@ -20,6 +20,8 @@ else:
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "infra-team"
+sys.path.insert(0, str(SKILL / "scripts"))
+import policy  # noqa: E402
 MANIFEST = ".infra-team-install.json"
 WINDOWS_LOCK = ".infra-team-install.lock"
 # Files that hosts and tools create on their own inside an installed skill. They are never
@@ -97,16 +99,13 @@ def targets(args):
 
 
 AGENT_SOURCES = {"claude": ROOT / "agents", "codex": ROOT / "adapters" / "codex"}
-CORE_ROLES = ("principal", "platform", "network", "security", "reliability")
-
-
-def agent_stem(role):
-    return "infra-design-auditor" if role == "design-auditor" else f"infra-{role}-architect"
+CORE_ROLES = policy.DESIGNERS
+agent_stem = policy.agent_name
 
 
 def expected_agents(core_only):
     roles = json.loads((SKILL / "references" / "roles.json").read_text(encoding="utf-8"))
-    selected = [role for role in roles if not core_only or role in (*CORE_ROLES, "design-auditor")]
+    selected = [role for role in roles if not core_only or role in (*CORE_ROLES, policy.AUDITOR_ROLE)]
     return {agent_stem(role) for role in selected}
 
 
