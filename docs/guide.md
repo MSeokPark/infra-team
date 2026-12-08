@@ -10,11 +10,11 @@ Start with one sentence about a new service, a proposed change, or a file to rev
 
 It builds the scope and acceptance criteria, compares the simplest viable alternatives, and identifies security, recovery, and rollout risks.
 
-| Use it when you need to | Get |
+| Situation | Result |
 |---|---|
-| Design infrastructure or compare technologies | Requirements, a minimal design, alternatives, and decision rationale |
-| Review a Kubernetes, cloud, or database change | Compatibility findings, operational risks, and verification and rollback criteria |
-| Decide whether a design is ready for implementation | Evidence by gate, open issues, and an APPROVE, CONDITIONAL, or REJECT verdict |
+| New infrastructure design, technology comparison | Requirements, minimal design, alternatives, rationale |
+| Kubernetes, cloud or database change review | Compatibility, failure and security risks, verification and rollback criteria |
+| Readiness decision | Evidence by gate, open items, verdict |
 
 Install Infra Team by itself and run it in either supported host.
 
@@ -407,7 +407,7 @@ CI verifies the native OS and Linux distribution matrix above.
 
 For each release, use the same version in `VERSION`, the Git tag, and the ZIP filename.
 
-Keep the version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` in step with `VERSION`.
+Run `python3 scripts/set_version.py <version>` to write the version to `VERSION`, `SKILL.md`, `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`; CI runs `set_version.py --check`.
 
 The archive requires no release-specific build step.
 

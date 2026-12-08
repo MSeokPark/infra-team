@@ -34,7 +34,7 @@ def codex_command():
         with config.open("rb") as stream:
             names = tomllib.load(stream).get("mcp_servers", {}).keys()
     command = [executable, "app-server"]
-    for feature in ("apps", "plugins", "hooks", "memories", "shell_tool", "request_permissions_tool"):
+    for feature in (*policy.CODEX_DISABLED_FEATURES, "shell_tool"):
         command.extend(("--disable", feature))
     command.extend(("-c", "notify=[]", "-c", "web_search=disabled"))
     for name in names:
@@ -278,8 +278,11 @@ def review(session, cwd, report, snapshot, candidate_text, profile_name):
                "design_turn": design_turn, "audit_turn": audit_turn,
                "design_runs": result["design_runs"], "audit_run": auditor["run_id"]}
     decision = policy.decision(result, profile_name, snapshot, receipt, live_capture=True)
-    decision["reported_decision_matches"] = True
+    # The live review has no author-reported decision to compare: the runner writes the computed one
+    # into the report, so the match is by construction and is labelled as such rather than verified.
     result["reported_decision"] = decision["decision"]
+    decision["reported_decision_matches"] = True
+    decision["reported_decision_source"] = "computed"
     return {"report": result, "runs": receipt, "validation": decision}
 
 

@@ -80,7 +80,19 @@ MODES = {
     "validate": (("platform",), ("security", "reliability"), "review-report.md"),
 }
 SPECIALISTS = ("gpu", "database", "storage", "cloud", "cryptography", "cost")
-AUDITOR = "infra-design-auditor"
+AUDITOR_ROLE = "design-auditor"
+# Single source for the role catalog order (references/roles.json must match) and agent names.
+ROLES = (*DESIGNERS, AUDITOR_ROLE, *SPECIALISTS)
+# Codex features every generated role disables; the evidence-only review also disables shell_tool.
+CODEX_DISABLED_FEATURES = ("apps", "plugins", "hooks", "memories", "request_permissions_tool")
+
+
+def agent_name(role):
+    """The agent name for a logical role: infra-design-auditor or infra-<role>-architect."""
+    return "infra-design-auditor" if role == AUDITOR_ROLE else f"infra-{role}-architect"
+
+
+AUDITOR = agent_name(AUDITOR_ROLE)
 PLUGIN_NAMESPACE = "infra-team:"
 FAILING_SEVERITIES = ("BLOCKER", "CRITICAL", "HIGH")
 UNSUPPORTED_FAIL = "UNSUPPORTED_FAIL"
@@ -174,8 +186,8 @@ def route(mode, depth, profile_name, specialists=()):
     selected.update(profile(profile_name)["reviewers"])
     return {
         "mode": mode, "depth": depth, "profile": profile_name,
-        "coordinator": "infra-principal-architect",
-        "parallel": [f"infra-{role}-architect" for role in (*DESIGNERS[1:], *SPECIALISTS)
+        "coordinator": agent_name("principal"),
+        "parallel": [agent_name(role) for role in (*DESIGNERS[1:], *SPECIALISTS)
                      if role in selected or role in specialists],
         "after_candidate": AUDITOR,
         "templates": list(dict.fromkeys((template, "review-report.md", "risk-register.md"))),
@@ -323,7 +335,7 @@ def gate_next_actions(statuses, audit_checks, evidence, profile_checks, primary_
             "check": check_id,
             "status": status,
             "priority": "P0" if status == "FAIL" else "P1",
-            "owner_role": f"infra-{role}-architect",
+            "owner_role": agent_name(role),
             "direction": change if status == "FAIL" else verification,
             "acceptance": acceptance,
             "reason": reason,
@@ -408,7 +420,7 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
     blockers = []
     readiness_actions = []
 
-    def record_blocker(check, reason, direction, acceptance, role="infra-principal-architect"):
+    def record_blocker(check, reason, direction, acceptance, role=agent_name("principal")):
         blockers.append(reason)
         readiness_actions.append({
             "check": check, "status": "UNKNOWN", "priority": "P1", "owner_role": role,
@@ -563,7 +575,7 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
             "check": "SCORE",
             "status": "FAIL" if total is not None and total < REJECT_SCORE else "UNKNOWN",
             "priority": "P1",
-            "owner_role": "infra-principal-architect",
+            "owner_role": agent_name("principal"),
             "direction": "Record justified scores for each rubric item and address any evidenced shortfalls.",
             "acceptance": "The evidence-backed score reaches 90 or more without changing any hard-gate requirements.",
             "reason": "The evidence-backed score is incomplete or below the approval threshold.",

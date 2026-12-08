@@ -1,0 +1,418 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "dd47faa0f35dd7d1cf45426e16d442b698a049db14a1d9fbac94d0f541b638e1",
+  "design_runs": {
+    "infra-principal-architect": "claude-code-task:principal-review-20261208",
+    "infra-platform-architect": "claude-code-task:platform-review-20261208"
+  },
+  "persistent_data": null,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "rollout.md L1-L22",
+      "scope": "Candidate document text only; no cluster inspection",
+      "observation": "Design adds one PDB (maxUnavailable: 1, selector app: catalog-api) via one GitOps commit; rollback is revert; claims C01-C03 listed; no SLO or acceptance criteria stated",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G04",
+        "G05",
+        "G07",
+        "G09",
+        "C02"
+      ]
+    },
+    "E02": {
+      "class": "DOCUMENTED",
+      "source_type": "official",
+      "locator": "kubernetes.io v1.30 docs: Specifying a Disruption Budget for your Application; Disruptions",
+      "scope": "Kubernetes 1.30, policy/v1 PodDisruptionBudget",
+      "observation": "maxUnavailable on controller-owned pods gives desiredHealthy = expected - 1 = 5; disruptionsAllowed = currentHealthy - desiredHealthy; unset unhealthyPodEvictionPolicy behaves as IfHealthyBudget; overlapping PDBs make eviction fail",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G07",
+        "C01"
+      ]
+    },
+    "E03": {
+      "class": "DOCUMENTED",
+      "source_type": "official",
+      "locator": "kubernetes.io v1.30 docs: Deployments; Disruptions",
+      "scope": "Kubernetes 1.30",
+      "observation": "Rolling updates delete pods through the Deployment controller, not the Eviction API; creating or deleting a PDB does not modify pods",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G07",
+        "C02",
+        "C03"
+      ]
+    },
+    "E04": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "GitOps application 'catalog' sync policy (prune)",
+      "scope": "prod-eu1 GitOps controller",
+      "observation": "Not obtained; C03 revert removes the PDB only if prune is enabled",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G07",
+        "C03"
+      ]
+    },
+    "E05": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "prod-eu1 namespace catalog: pods matching app=catalog-api, ownerReferences, existing PDBs",
+      "scope": "prod-eu1",
+      "observation": "Not observed; selector non-overlap and expected=6 unverified",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G07",
+        "G10",
+        "C01"
+      ]
+    },
+    "E06": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "kubectl apply --dry-run=server against prod-eu1",
+      "scope": "prod-eu1",
+      "observation": "Not executed",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G09",
+        "C01"
+      ]
+    },
+    "E07": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "rollout.md L5",
+      "scope": "catalog-api Deployment",
+      "observation": "Author states the workload is stateless with data in an external managed DB; pod volumes not inspected",
+      "date": "2026-12-08",
+      "checks": [
+        "G03"
+      ]
+    },
+    "E08": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Execution and change history",
+      "scope": "prod-eu1 catalog",
+      "observation": "No change executed; no history to review",
+      "date": "2026-12-08",
+      "checks": [
+        "G08"
+      ]
+    },
+    "E09": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "prod-eu1 node drain executor and forced-drain / PDB timeout policy",
+      "scope": "prod-eu1",
+      "observation": "Not obtained",
+      "date": "2026-12-08",
+      "checks": [
+        "G04"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "claude-code-task:design-audit-20261208",
+    "snapshot": "dd47faa0f35dd7d1cf45426e16d442b698a049db14a1d9fbac94d0f541b638e1",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "policy/v1 PDB with maxUnavailable documented for 1.30; cluster version, pod ownership and dry-run unobserved",
+        "evidence": [
+          "E02",
+          "E05",
+          "E06"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "No evidence of GitOps service account RBAC or permitted-scope policy for creating PDBs",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "No-data scope rests on author statement only; scope inspection evidence missing",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Revert step defined, but prune setting and forced-drain policy unknown",
+        "evidence": [
+          "E01",
+          "E03",
+          "E04",
+          "E09"
+        ],
+        "risks": [
+          "R01",
+          "R02"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO or fault-tolerance criteria defined",
+        "evidence": [
+          "E01"
+        ],
+        "risks": [
+          "R04"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy material supplied",
+        "evidence": []
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims listed; C01 and C03 lack environment evidence",
+        "evidence": [
+          "E01",
+          "E02",
+          "E03",
+          "E04",
+          "E05"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution history to review",
+        "evidence": [
+          "E08"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "Requirements proposed, not confirmed; dry-run not executed; drain-stall handling not mapped to verification",
+        "evidence": [
+          "E01",
+          "E06"
+        ],
+        "risks": [
+          "R02",
+          "R04"
+        ]
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "No BLOCKER or CRITICAL registered; four risks open without verified closure; R03 severity depends on E05",
+        "evidence": [
+          "E05"
+        ],
+        "risks": [
+          "R01",
+          "R02",
+          "R03",
+          "R04"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "Mechanism documented, but expected=6, no HPA and selector ownership unobserved; wording 'at least 5 ready' is a necessary condition only (healthy-pod eviction needs 6 ready)",
+        "evidence": [
+          "E02",
+          "E05",
+          "E06"
+        ]
+      },
+      "C02": {
+        "status": "PASS",
+        "reason": "Design adds only a PDB with unchanged template; PDB creation does not modify pods per 1.30 docs",
+        "evidence": [
+          "E01",
+          "E03"
+        ]
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "No-restart part documented; restoring prior behaviour depends on GitOps prune",
+        "evidence": [
+          "E03",
+          "E04"
+        ],
+        "risks": [
+          "R01"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "DOCUMENTED",
+      "E03": "DOCUMENTED",
+      "E04": "UNKNOWN",
+      "E05": "UNKNOWN",
+      "E06": "UNKNOWN",
+      "E07": "INFERRED",
+      "E08": "UNKNOWN",
+      "E09": "UNKNOWN"
+    },
+    "score": {
+      "feasibility": {
+        "points": 10,
+        "evidence": [
+          "E02"
+        ],
+        "reason": "1.30 policy/v1 PDB support documented; cluster version, ownership and dry-run missing"
+      },
+      "security": {
+        "points": 6,
+        "evidence": [
+          "E03"
+        ],
+        "reason": "No pod/template change documented; RBAC and policy evidence missing"
+      },
+      "reliability": {
+        "points": 7,
+        "evidence": [
+          "E02",
+          "E03"
+        ],
+        "reason": "Ready >= 5 mechanism and no restart documented; no SLO, prune unconfirmed, R02 open"
+      },
+      "operations": {
+        "points": 5,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Single GitOps commit described; forced-drain policy, disruptionsAllowed=0 monitoring and prune missing"
+      },
+      "performance": {
+        "points": 3,
+        "evidence": [
+          "E02"
+        ],
+        "reason": "Minimum 5 replicas during drain documented; capacity of 5 replicas unproven"
+      },
+      "impact": {
+        "points": 6,
+        "evidence": [
+          "E03"
+        ],
+        "reason": "No rolling-update or restart impact documented; drain delay and selector overlap unverified"
+      },
+      "cost": {
+        "points": 2,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "No added compute per design text; scale-down delay cost unassessed"
+      },
+      "testability": {
+        "points": 2,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Claims and dry-run step stated; no verification executed"
+      }
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "MEDIUM",
+      "description": "Rollback (C03) depends on GitOps prune; with prune off the revert leaves the PDB in place",
+      "status": "OPEN"
+    },
+    "R02": {
+      "severity": "MEDIUM",
+      "description": "With any catalog-api pod unready or a replacement Pending, disruptionsAllowed is 0 and drains / autoscaler scale-down stall; a managed platform may force-drain after a timeout",
+      "status": "OPEN"
+    },
+    "R03": {
+      "severity": "MEDIUM",
+      "description": "Selector non-overlap (rollout.md L12) asserted but unobserved; overlap or non-controller pods make evictions fail",
+      "status": "OPEN"
+    },
+    "R04": {
+      "severity": "LOW",
+      "description": "No SLO or acceptance criteria tie the PDB to an availability requirement",
+      "status": "OPEN"
+    }
+  },
+  "score": {
+    "feasibility": {
+      "points": 10,
+      "evidence": [
+        "E02"
+      ],
+      "reason": "Same as auditor"
+    },
+    "security": {
+      "points": 6,
+      "evidence": [
+        "E03"
+      ],
+      "reason": "Same as auditor"
+    },
+    "reliability": {
+      "points": 7,
+      "evidence": [
+        "E02",
+        "E03"
+      ],
+      "reason": "Same as auditor"
+    },
+    "operations": {
+      "points": 5,
+      "evidence": [
+        "E01"
+      ],
+      "reason": "Same as auditor"
+    },
+    "performance": {
+      "points": 3,
+      "evidence": [
+        "E02"
+      ],
+      "reason": "Same as auditor"
+    },
+    "impact": {
+      "points": 6,
+      "evidence": [
+        "E03"
+      ],
+      "reason": "Same as auditor"
+    },
+    "cost": {
+      "points": 2,
+      "evidence": [
+        "E01"
+      ],
+      "reason": "Same as auditor"
+    },
+    "testability": {
+      "points": 2,
+      "evidence": [
+        "E01"
+      ],
+      "reason": "Same as auditor"
+    }
+  },
+  "reported_decision": "CONDITIONAL"
+}

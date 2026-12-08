@@ -12,6 +12,23 @@ import sys
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
+# Claude Code log and output strings these checks depend on. They are not a public interface:
+# when a CLI release rewords one, update it here; failures print the CLI version to make that obvious.
+SIGN_IN_BOUNDARY = "not logged in"
+PROJECT_SKILL_LINE = ("Loaded ", "unique skills", "project: 1")
+PLUGIN_AGENTS_LINE = "Loaded {count} agents from plugin infra-team"
+PLUGIN_SKILL_LINE = "Loaded 1 skills from plugin infra-team"
+
+
+def cli_failure(message, name="claude"):
+    """Exit with the message and the CLI version, since most failures here are log wording drift."""
+    try:
+        version = subprocess.run([executable(name), "--version"], capture_output=True, encoding="utf-8",
+                                 timeout=30, check=False).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        version = "unknown"
+    raise SystemExit(f"{message}\n({name} --version: {version or 'unknown'}; see the strings at the top of "
+                     f"scripts/check_cli_discovery.py)")
 
 
 def executable(name):
@@ -67,12 +84,11 @@ def check_claude(project, home, env):
         cwd=project, env=env, capture_output=True, encoding="utf-8", timeout=90, check=False,
     )
     output = result.stdout + result.stderr
-    if "not logged in" not in output.lower() or "not found" in output.lower():
-        raise SystemExit(output or "Claude startup did not reach the expected sign-in boundary")
+    if SIGN_IN_BOUNDARY not in output.lower() or "not found" in output.lower():
+        cli_failure(output or "Claude startup did not reach the expected sign-in boundary")
     logs = debug.read_text(encoding="utf-8")
-    if not any("Loaded " in line and "unique skills" in line and "project: 1" in line
-               for line in logs.splitlines()):
-        raise SystemExit("Claude did not discover the isolated project skill")
+    if not any(all(part in line for part in PROJECT_SKILL_LINE) for line in logs.splitlines()):
+        cli_failure("Claude did not discover the isolated project skill")
     print("Native Claude Code discovered the project skill and the named auditor before sign-in.")
 
 
@@ -89,13 +105,13 @@ def check_claude_plugin(project, home, env):
         cwd=project, env=env, capture_output=True, encoding="utf-8", timeout=90, check=False,
     )
     output = result.stdout + result.stderr
-    if "not logged in" not in output.lower():
-        raise SystemExit(output or "Claude startup did not reach the expected sign-in boundary")
+    if SIGN_IN_BOUNDARY not in output.lower():
+        cli_failure(output or "Claude startup did not reach the expected sign-in boundary")
     logs = debug.read_text(encoding="utf-8")
-    expected = (f"Loaded {len(roles)} agents from plugin infra-team", "Loaded 1 skills from plugin infra-team")
+    expected = (PLUGIN_AGENTS_LINE.format(count=len(roles)), PLUGIN_SKILL_LINE)
     missing = [line for line in expected if line not in logs]
     if missing:
-        raise SystemExit(f"Claude did not load the plugin as expected: {missing}")
+        cli_failure(f"Claude did not load the plugin as expected: {missing}")
     print(f"Claude Code loaded the plugin's skill and {len(roles)} agents from --plugin-dir before sign-in.")
 
 

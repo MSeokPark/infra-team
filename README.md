@@ -28,7 +28,7 @@ Use when:
 
 ### When NOT to Use
 
-| Condition | Use Instead |
+| Situation | Use instead |
 | --- | --- |
 | You need the change applied, deployed or scaled | A separate implementation task; this team never writes or operates |
 | Application code review | `/code-review` or a code-reviewer agent |
@@ -74,6 +74,8 @@ As a plugin, the agents are registered with the plugin prefix, for example `infr
 A FAIL needs a counterexample: CONTRADICTED evidence, or an open risk of HIGH or worse severity linked to the check.
 
 Missing or unverified evidence is UNKNOWN, never FAIL.
+
+The checker enforces this rule, but a reviewer can still link a wrong counterexample: in the 1.5.0 evals the sound control design was rejected in 2 of 5 runs ([VERIFICATION.md](VERIFICATION.md)).
 
 ## Output Format
 

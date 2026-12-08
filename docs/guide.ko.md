@@ -12,11 +12,11 @@ Infra Team은 인프라를 설계하거나 운영 변경을 검토할 때 쓰는
 
 기존 설계서나 로컬 저장소를 주면 플랫폼·네트워크·보안·신뢰성 관점에서 검토하고, 필요한 경우 별도 감사자가 승인 조건을 확인한다.
 
-| 이런 상황에 사용한다 | 받는 결과 |
+| 상황 | 결과 |
 |---|---|
-| 신규 서비스의 인프라를 설계하거나 기술을 비교할 때 | 요구사항, 최소 구성과 대안, 선택 근거 |
-| Kubernetes·클라우드·DB 변경을 검토할 때 | 호환성, 장애·보안 위험, 검증 및 롤백 기준 |
-| 설계나 구현이 운영 투입 기준을 충족하는지 판단할 때 | 게이트별 근거, 미확인 항목, `APPROVE`·`CONDITIONAL`·`REJECT` |
+| 신규 인프라 설계, 기술 비교 | 요구사항, 최소 구성, 대안, 선택 근거 |
+| Kubernetes·클라우드·DB 변경 검토 | 호환성, 장애·보안 위험, 검증·롤백 기준 |
+| 운영 투입 가능 여부 판단 | 게이트별 근거, 미확인 항목, 판정 |
 
 **Infra Team만 설치하면 시작할 수 있다.**
 
@@ -362,7 +362,9 @@ python3 scripts/install.py uninstall --platform codex
 
 GitHub Actions에서 네이티브 OS와 Linux 배포판 검증을 실행한다.
 
-릴리스할 때는 Git 태그, 배포 ZIP 이름, `VERSION`, `.claude-plugin/plugin.json`과 `marketplace.json`의 버전을 같게 맞춘다.
+릴리스할 때는 Git 태그, 배포 ZIP 이름과 버전을 같게 맞춘다.
+
+`python3 scripts/set_version.py <버전>`이 `VERSION`, `SKILL.md`, `.claude-plugin/plugin.json`, `marketplace.json`에 버전을 쓰고, CI는 `set_version.py --check`로 확인한다.
 
 `render_adapters.py --check`는 생성된 에이전트 파일을 확인하고, `check_doc_style.py`는 문서가 한 줄에 한 문장과 평서형 종결을 지키는지 검사한다.
 

@@ -20,6 +20,8 @@ else:
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "infra-team"
+sys.path.insert(0, str(SKILL / "scripts"))
+import policy  # noqa: E402
 MANIFEST = ".infra-team-install.json"
 WINDOWS_LOCK = ".infra-team-install.lock"
 # Files that hosts and tools create on their own inside an installed skill. They are never
@@ -97,16 +99,13 @@ def targets(args):
 
 
 AGENT_SOURCES = {"claude": ROOT / "agents", "codex": ROOT / "adapters" / "codex"}
-CORE_ROLES = ("principal", "platform", "network", "security", "reliability")
-
-
-def agent_stem(role):
-    return "infra-design-auditor" if role == "design-auditor" else f"infra-{role}-architect"
+CORE_ROLES = policy.DESIGNERS
+agent_stem = policy.agent_name
 
 
 def expected_agents(core_only):
     roles = json.loads((SKILL / "references" / "roles.json").read_text(encoding="utf-8"))
-    selected = [role for role in roles if not core_only or role in (*CORE_ROLES, "design-auditor")]
+    selected = [role for role in roles if not core_only or role in (*CORE_ROLES, policy.AUDITOR_ROLE)]
     return {agent_stem(role) for role in selected}
 
 
@@ -355,7 +354,7 @@ def run(args, config, locations):
     next_manifest = None
     if new:
         next_manifest = (json.dumps({
-            "schema": 1, "platform": args.platform, "version": (ROOT / "VERSION").read_text().strip(),
+            "schema": 1, "platform": args.platform, "version": (ROOT / "VERSION").read_text(encoding="utf-8").strip(),
             "core_only": core_only, "files": {key: digest(data) for key, data in new.items()},
         }, sort_keys=True, indent=2) + "\n").encode()
     if previous != next_manifest:
@@ -367,7 +366,8 @@ def run(args, config, locations):
         print(f"{'discard':7} {path}")
     if not args.dry_run:
         # Host-generated caches are not owned; drop them so stale bytecode and empty
-        # directories never outlive the files they belong to.
+        # directories never outlive the files they belong to. This runs before apply on purpose:
+        # apply removes emptied skill directories, which a leftover __pycache__ would keep alive.
         discard(junk)
         apply(changes, locations["skill"])
     print(f"{args.platform}: {args.action} {'preview' if args.dry_run else 'complete'} "

@@ -1,0 +1,378 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [
+    "cloud"
+  ],
+  "snapshot": "e75d5f274be5fbdc07515582f6e9e30bf15f078b4c3567c0f1f023ea6afadc3f",
+  "design_runs": {
+    "infra-principal-architect": "a838e89e05ae24160",
+    "infra-platform-architect": "a29715f4681ae30f2",
+    "infra-cloud-architect": "af44d6f614a6de44d"
+  },
+  "persistent_data": false,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "change.md:4-18",
+      "scope": "Candidate scope",
+      "observation": "Candidate creates only one private hosted zone with its VPC association and one alias A record; no data store, volume or persistent data in scope.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G09"
+      ]
+    },
+    "E02": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "change.md:12",
+      "scope": "Apply permissions for the analytics Terraform stack",
+      "observation": "Doc states only the platform CI role can apply the stack; no IAM policy or role trust supplied.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G08"
+      ]
+    },
+    "E03": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "not supplied",
+      "scope": "Terraform and AWS provider versions and code",
+      "observation": "Terraform/provider versions and the Terraform code were not supplied.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01"
+      ]
+    },
+    "E04": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "Reviewer recall of Route 53 Developer Guide, 'Considerations when working with a private hosted zone' (not fetched)",
+      "scope": "Overlapping private namespaces associated with vpc-analytics",
+      "observation": "Resolver answers from the most specific private zone without falling back to the parent; existing records at or under reports.internal.example in a parent private zone would return NXDOMAIN.",
+      "date": "2026-12-08",
+      "checks": [
+        "C02",
+        "G07"
+      ]
+    },
+    "E05": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "not supplied",
+      "scope": "vpc-analytics DNS inventory",
+      "observation": "Associated hosted zones, Resolver rule associations, inbound endpoints, DHCP options and enableDnsSupport/enableDnsHostnames attributes were not supplied.",
+      "date": "2026-12-08",
+      "checks": [
+        "C01",
+        "C02",
+        "G05",
+        "G06"
+      ]
+    },
+    "E06": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "change.md:7,13,23",
+      "scope": "Unswitched clients",
+      "observation": "The change does not touch the ALB, so its AWS-generated name keeps resolving for unswitched clients.",
+      "date": "2026-12-08",
+      "checks": [
+        "C03",
+        "G04"
+      ]
+    },
+    "E07": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "change.md:13,18",
+      "scope": "Rollback procedure",
+      "observation": "Rollback removes the zone after moving clients back but defines no zero-use check and no stop condition.",
+      "date": "2026-12-08",
+      "checks": [
+        "G04"
+      ]
+    },
+    "E08": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "not supplied",
+      "scope": "Plan, apply and change history",
+      "observation": "No plan, apply or change history was available to review.",
+      "date": "2026-12-08",
+      "checks": [
+        "G08"
+      ]
+    },
+    "E09": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "Reviewer recall of Route 53 alias record documentation (not fetched)",
+      "scope": "Alias A to internal ALB in a private hosted zone",
+      "observation": "Alias A records to an internal ALB are supported in a private hosted zone; EvaluateTargetHealth=false is valid.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "C01"
+      ]
+    },
+    "E10": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "risks R01-R07 in this report",
+      "scope": "Risk register",
+      "observation": "The register contains no BLOCKER or CRITICAL risk.",
+      "date": "2026-12-08",
+      "checks": [
+        "G10"
+      ]
+    },
+    "E11": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "not supplied",
+      "scope": "ALB HTTPS listener certificate and host rules",
+      "observation": "Whether the ALB certificate SANs and host-based rules cover reports.internal.example is not stated; ALB is out of scope.",
+      "date": "2026-12-08",
+      "checks": [
+        "G09"
+      ]
+    },
+    "E12": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "change.md:1-23",
+      "scope": "Availability requirements",
+      "observation": "The candidate states no availability or SLO requirement.",
+      "date": "2026-12-08",
+      "checks": [
+        "G05"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "a5a6b2d5a68f0f39e",
+    "snapshot": "e75d5f274be5fbdc07515582f6e9e30bf15f078b4c3567c0f1f023ea6afadc3f",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "No Terraform/provider versions or code; alias support rests on recall.",
+        "evidence": [
+          "E03",
+          "E09"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "CI-role-only apply is asserted; no IAM or trust policy supplied.",
+        "evidence": [
+          "E02"
+        ]
+      },
+      "G03": {
+        "status": "PASS",
+        "reason": "Inspected scope has no persistent data; only DNS configuration re-creatable from IaC.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Rollback moves clients back before removal; missing zero-use gate and stop condition is a gap, not a shown outage path; IaC recoverability unconfirmed.",
+        "evidence": [
+          "E06",
+          "E07"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO stated and VPC DNS attributes/DHCP options unknown.",
+        "evidence": [
+          "E05",
+          "E12"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer network/security policy; Resolver rules, inbound endpoints and zone associations unknown.",
+        "evidence": [
+          "E05"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims C01-C03 exist but none has VERIFIED or DOCUMENTED support.",
+        "evidence": [
+          "E04"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No plan, apply or change history; CI-role restriction unproven.",
+        "evidence": [
+          "E02",
+          "E08"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "HTTPS usability of the new name (certificate SAN, host rules) unknown.",
+        "evidence": [
+          "E01",
+          "E11"
+        ]
+      },
+      "G10": {
+        "status": "PASS",
+        "reason": "Register inspected: no BLOCKER or CRITICAL risk.",
+        "evidence": [
+          "E10"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "Depends on Resolver inbound endpoints, forwarders and VPC config, none supplied.",
+        "evidence": [
+          "E05",
+          "E09"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "Shadowing of existing names under reports.internal.example possible; their existence unverified.",
+        "evidence": [
+          "E04",
+          "E05"
+        ]
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "Plausible since ALB is out of scope, but supported only by analysis.",
+        "evidence": [
+          "E06"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "UNKNOWN",
+      "E03": "UNKNOWN",
+      "E04": "INFERRED",
+      "E05": "UNKNOWN",
+      "E06": "INFERRED",
+      "E07": "VERIFIED",
+      "E08": "UNKNOWN",
+      "E09": "INFERRED",
+      "E10": "VERIFIED",
+      "E11": "UNKNOWN",
+      "E12": "VERIFIED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 0,
+        "evidence": [
+          "E03",
+          "E09"
+        ],
+        "reason": "No versions or code; alias support only inferred."
+      },
+      "security": {
+        "points": 0,
+        "evidence": [
+          "E02"
+        ],
+        "reason": "IAM and CI-role restriction unproven; no network policy."
+      },
+      "reliability": {
+        "points": 2,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "No persistent data verified; rollback gate missing, HA/SLO unknown."
+      },
+      "operations": {
+        "points": 2,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Plan-diff and dig acceptance checks defined; no stop conditions or zero-use gate."
+      },
+      "performance": {
+        "points": 0,
+        "evidence": [],
+        "reason": "No evidence."
+      },
+      "impact": {
+        "points": 2,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Additive as written; C02 unproven and R01 open."
+      },
+      "cost": {
+        "points": 2,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Minimal resource count; no cost figures documented."
+      },
+      "testability": {
+        "points": 2,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Concrete checks defined but not executed; HTTPS path untested."
+      }
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "description": "A parent private zone (e.g. internal.example) associated with vpc-analytics holding names at/under reports.internal.example would be shadowed (NXDOMAIN); existence unverified.",
+      "status": "OPEN"
+    },
+    "R02": {
+      "severity": "MEDIUM",
+      "description": "An overlapping Resolver forwarding rule could take precedence for the new name; only the new name affected, caught by post-apply dig. Cloud reviewer rated HIGH.",
+      "status": "OPEN"
+    },
+    "R03": {
+      "severity": "HIGH",
+      "description": "Rollback destroys the zone without confirming zero remaining use; a forgotten switched client would lose resolution.",
+      "status": "OPEN"
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "description": "ALB certificate/host rules may not cover reports.internal.example, so switched HTTPS clients could fail.",
+      "status": "OPEN"
+    },
+    "R05": {
+      "severity": "MEDIUM",
+      "description": "'Exactly two additions' holds only with an inline vpc block; separate association shows three, mixing causes drift, force_destroy=true would delete out-of-band records.",
+      "status": "OPEN"
+    },
+    "R06": {
+      "severity": "MEDIUM",
+      "description": "VPC DNS attributes off or custom DHCP DNS would leave the new name unresolvable.",
+      "status": "OPEN"
+    },
+    "R07": {
+      "severity": "MEDIUM",
+      "description": "C01 overstated: a Resolver inbound endpoint or forwarders into vpc-analytics let other networks resolve the name (auditor raised from LOW).",
+      "status": "OPEN"
+    }
+  },
+  "score": null,
+  "reported_decision": "CONDITIONAL"
+}

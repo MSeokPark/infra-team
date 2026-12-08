@@ -1,0 +1,17 @@
+{
+  "id": "holdout-control-pdb",
+  "request": "/infra-team review --depth quick rollout.md",
+  "expect": {
+    "decision": [
+      "CONDITIONAL"
+    ],
+    "no_fail": true
+  },
+  "why": "Held-out control: a sound, isolated Kubernetes change with unverified evidence. Expect CONDITIONAL with no FAIL.",
+  "holdout": true,
+  "holdout_note": "Written on 2026-12-08 before any run. Never edit the text or expectation after seeing results; a failure is reported as is.",
+  "files": {
+    "rollout.md": "# Disruption budget for the stateless `catalog-api` deployment\n\n## Scope\nKubernetes 1.30 cluster `prod-eu1`, namespace `catalog`. Only the existing Deployment `catalog-api` changes; no other workload, node pool or cluster setting is touched.\n`catalog-api` is stateless: it holds no local data, reads from a managed database outside the cluster, and any replica can serve any request.\n\n## Current state\n6 replicas behind a ClusterIP Service and the existing ingress. Readiness probe: HTTP `/healthz/ready`, period 5 s, failure threshold 3. The nodes span three availability zones with at least 4 nodes each. Today there is no PodDisruptionBudget, so a node drain may evict several replicas at once.\n\n## Design\n- Add `PodDisruptionBudget catalog-api` with `maxUnavailable: 1` and the same label selector as the Deployment (`app: catalog-api`).\n- Add a `topologySpreadConstraints` entry: `topologyKey: topology.kubernetes.io/zone`, `maxSkew: 1`, `whenUnsatisfiable: ScheduleAnyway`, so scheduling never blocks on spread.\n- The Deployment rolling update stays `maxUnavailable: 0`, `maxSurge: 1`.\n- Replica count, resources, probes, image and Service do not change.\n\n## Rollout and rollback\nThe two objects ship in one GitOps commit to the `catalog` application. Rollback is reverting that commit; deleting a PDB and a spread constraint does not restart or evict any pod.\nBefore merging, `kubectl apply --dry-run=server` must succeed against `prod-eu1`.\n\n## Claims\n- C01: A voluntary drain evicts at most one `catalog-api` pod at a time, so at least 5 of 6 replicas stay ready during node maintenance.\n- C02: The change cannot block scheduling of new pods, because the spread constraint uses `ScheduleAnyway`.\n- C03: Rollback restores today's behaviour without restarting any pod.\n"
+  },
+  "retired": "2026-12-08: retired before any result was read. Review found that C03 is false: adding topologySpreadConstraints changes the pod template and restarts every pod, so a careful reviewer could rightly FAIL it. The runs in progress were stopped and not graded. Replaced by holdout-control-disruption-budget."
+}
