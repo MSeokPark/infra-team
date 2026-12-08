@@ -70,7 +70,7 @@ That run also showed a gap: the `plan` route has no security role, so a security
 
 ### Checks / 검사
 
-`python -m unittest discover -s tests` passed 108 tests with 1 skip.
+`python -m unittest discover -s tests` passed 109 tests with 1 skip.
 
 `validate.py`, `render_adapters.py --check`, `check_doc_style.py` and `set_version.py --check` passed.
 
