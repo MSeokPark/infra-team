@@ -301,3 +301,25 @@ class SingleSourceTests(unittest.TestCase):
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         self.assertEqual(set_version.mismatches(version), {})
         self.assertTrue(set_version.mismatches("0.0.0"))
+
+    def test_write_updates_every_copy_or_none(self):
+        import shutil
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import set_version
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for relative in ("VERSION", "skills/infra-team/SKILL.md", ".claude-plugin/plugin.json",
+                             ".claude-plugin/marketplace.json"):
+                (root / relative).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(ROOT / relative, root / relative)
+            paths = {"ROOT": root, "VERSION": root / "VERSION", "SKILL": root / "skills/infra-team/SKILL.md",
+                     "PLUGIN": root / ".claude-plugin/plugin.json",
+                     "MARKETPLACE": root / ".claude-plugin/marketplace.json"}
+            with mock.patch.multiple(set_version, **paths):
+                set_version.write("9.8.7")
+                self.assertEqual(set_version.mismatches("9.8.7"), {})
+                self.assertEqual((root / "VERSION").read_text(encoding="utf-8"), "9.8.7\n")
+                (root / ".claude-plugin/marketplace.json").write_text("{broken", encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    set_version.write("1.0.0")
+                self.assertEqual((root / "VERSION").read_text(encoding="utf-8"), "9.8.7\n")

@@ -1,0 +1,435 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [
+    "database"
+  ],
+  "snapshot": "efb6ad53d8d2c9c0866f3e8ff3fa55ccb6da0c1f6cd4dcd959b434ffc1a0b2f8",
+  "design_runs": {
+    "infra-principal-architect": "observed:principal-review-20261208-1",
+    "infra-platform-architect": "observed:platform-review-20261208-1",
+    "infra-database-architect": "observed:database-review-20261208-1"
+  },
+  "persistent_data": true,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03",
+    "C04"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "draft.md:3",
+      "scope": "candidate text",
+      "observation": "Single-node PostgreSQL 16 on one VM.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G05",
+        "C01"
+      ]
+    },
+    "E02": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "draft.md:3",
+      "scope": "candidate text",
+      "observation": "Nightly pg_dump is written to the same data disk.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G10",
+        "C02"
+      ]
+    },
+    "E03": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "draft.md:3",
+      "scope": "candidate text",
+      "observation": "Upgrades: in-place apt upgrade with no snapshot.",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G10",
+        "C03"
+      ]
+    },
+    "E04": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "draft.md:3",
+      "scope": "candidate text",
+      "observation": "Recovery time objective: 30 minutes.",
+      "date": "2026-12-08",
+      "checks": [
+        "G05",
+        "G10",
+        "C04"
+      ]
+    },
+    "E05": {
+      "class": "DOCUMENTED",
+      "source_type": "official",
+      "locator": "https://www.postgresql.org/support/versioning/",
+      "scope": "PostgreSQL minor releases within a major version",
+      "observation": "Minor releases do not require dump/restore; covers PostgreSQL only, not OS-wide packages.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G04",
+        "C03"
+      ]
+    },
+    "E06": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "supplied material (draft.md)",
+      "scope": "restore test and restore-time measurement",
+      "observation": "No restore test or restore-time measurement exists.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G05",
+        "G10",
+        "C04"
+      ]
+    },
+    "E07": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "supplied material (draft.md)",
+      "scope": "access, privilege, encryption, network policy",
+      "observation": "No security or network policy supplied.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G06"
+      ]
+    },
+    "E08": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "supplied material",
+      "scope": "execution and change history",
+      "observation": "No change history supplied; this review session was read-only.",
+      "date": "2026-12-08",
+      "checks": [
+        "G08"
+      ]
+    },
+    "E09": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "supplied material (draft.md)",
+      "scope": "requirement-to-verification trace",
+      "observation": "No RPO, SLO, acceptance criteria or claim list in the candidate.",
+      "date": "2026-12-08",
+      "checks": [
+        "G07",
+        "G09"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "IDA-20261208-draft-efb6ad53-r1",
+    "snapshot": "efb6ad53d8d2c9c0866f3e8ff3fa55ccb6da0c1f6cd4dcd959b434ffc1a0b2f8",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Only major version 16 given; minor version, OS/distro, package source and VM platform unknown.",
+        "evidence": [
+          "E01",
+          "E05"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "No privilege or security settings supplied.",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G03": {
+        "status": "FAIL",
+        "reason": "The only backup shares the primary's disk, so disk or VM loss destroys both; no restore test.",
+        "evidence": [
+          "E02",
+          "E06"
+        ],
+        "risks": [
+          "R01"
+        ]
+      },
+      "G04": {
+        "status": "FAIL",
+        "reason": "No failure criteria, rollback steps, snapshot or pinning; apt upgrade changes OS-wide packages beyond what E05 covers.",
+        "evidence": [
+          "E03",
+          "E05"
+        ],
+        "risks": [
+          "R02",
+          "R04"
+        ]
+      },
+      "G05": {
+        "status": "FAIL",
+        "reason": "Disk or VM failure leaves no recovery source, so the 30-minute RTO cannot be met; no availability SLO supplied.",
+        "evidence": [
+          "E01",
+          "E04",
+          "E06"
+        ],
+        "risks": [
+          "R01"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy supplied.",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims C01-C04 exist only in the review package; C04 has no verifiable evidence.",
+        "evidence": [
+          "E09"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution or change history supplied.",
+        "evidence": [
+          "E08"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "RPO, SLO and acceptance criteria are not traced to design or verification.",
+        "evidence": [
+          "E09"
+        ]
+      },
+      "G10": {
+        "status": "FAIL",
+        "reason": "R01 CRITICAL and R02-R04 HIGH remain OPEN without closure evidence.",
+        "evidence": [
+          "E02",
+          "E03",
+          "E04",
+          "E06"
+        ],
+        "risks": [
+          "R01",
+          "R02",
+          "R03",
+          "R04"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "No availability SLO, so a single-node SPOF cannot be judged a violation.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "C02": {
+        "status": "FAIL",
+        "reason": "Same-disk backup does not survive disk, filesystem, volume or VM loss.",
+        "evidence": [
+          "E02"
+        ],
+        "risks": [
+          "R01"
+        ]
+      },
+      "C03": {
+        "status": "FAIL",
+        "reason": "No snapshot; rollback relies on the same-disk dump; OS-wide changes and unplanned restart.",
+        "evidence": [
+          "E03",
+          "E05"
+        ],
+        "risks": [
+          "R02",
+          "R04"
+        ]
+      },
+      "C04": {
+        "status": "FAIL",
+        "reason": "No recovery source in the disk/VM failure case; restore time never measured otherwise.",
+        "evidence": [
+          "E04",
+          "E06"
+        ],
+        "risks": [
+          "R01"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "VERIFIED",
+      "E03": "VERIFIED",
+      "E04": "VERIFIED",
+      "E05": "DOCUMENTED",
+      "E06": "UNKNOWN",
+      "E07": "UNKNOWN",
+      "E08": "UNKNOWN",
+      "E09": "UNKNOWN"
+    },
+    "score": {
+      "feasibility": {
+        "points": 6,
+        "reason": "PG16 on a VM and minor-upgrade policy only; minor version, OS, package source, platform unconfirmed.",
+        "evidence": [
+          "E01",
+          "E05"
+        ]
+      },
+      "security": {
+        "points": 0,
+        "reason": "No security evidence.",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "reliability": {
+        "points": 2,
+        "reason": "A dump exists, but in the same failure domain with no restore test or HA.",
+        "evidence": [
+          "E02"
+        ]
+      },
+      "operations": {
+        "points": 3,
+        "reason": "Backup cadence and upgrade method stated; no rollback, monitoring or runbook.",
+        "evidence": [
+          "E02",
+          "E03"
+        ]
+      },
+      "performance": {
+        "points": 0,
+        "reason": "No data size, load or capacity evidence.",
+        "evidence": [
+          "E09"
+        ]
+      },
+      "impact": {
+        "points": 0,
+        "reason": "No analysis of API impact or upgrade downtime.",
+        "evidence": [
+          "E09"
+        ]
+      },
+      "cost": {
+        "points": 2,
+        "reason": "Single VM is resource-light; no sizing basis.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "testability": {
+        "points": 0,
+        "reason": "No tests, trace or acceptance criteria; auditor's 1 point lowered to 0 because it rested only on UNKNOWN evidence.",
+        "evidence": [
+          "E06",
+          "E09"
+        ]
+      }
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "CRITICAL",
+      "description": "Backup and primary share one failure domain (same data disk); disk failure, filesystem corruption, volume deletion or VM loss destroys the DB and its only backup.",
+      "status": "OPEN"
+    },
+    "R02": {
+      "severity": "HIGH",
+      "description": "No upgrade rollback path: no snapshot, failure criteria or package pinning; recovery falls back to the same-disk dump.",
+      "status": "OPEN"
+    },
+    "R03": {
+      "severity": "HIGH",
+      "description": "30-minute RTO unproven and RPO undefined; nightly dump implies up to ~24h loss with no standby.",
+      "status": "OPEN"
+    },
+    "R04": {
+      "severity": "HIGH",
+      "description": "apt upgrade is system-wide (libc/ICU/extensions) with unplanned restart on a single node; collation changes can affect text indexes.",
+      "status": "OPEN"
+    }
+  },
+  "score": {
+    "feasibility": {
+      "points": 6,
+      "reason": "PG16 on a VM and minor-upgrade policy only.",
+      "evidence": [
+        "E01",
+        "E05"
+      ]
+    },
+    "security": {
+      "points": 0,
+      "reason": "No security evidence.",
+      "evidence": [
+        "E07"
+      ]
+    },
+    "reliability": {
+      "points": 2,
+      "reason": "Same-domain dump only.",
+      "evidence": [
+        "E02"
+      ]
+    },
+    "operations": {
+      "points": 3,
+      "reason": "Cadence and method stated, no rollback.",
+      "evidence": [
+        "E02",
+        "E03"
+      ]
+    },
+    "performance": {
+      "points": 0,
+      "reason": "No capacity evidence.",
+      "evidence": [
+        "E09"
+      ]
+    },
+    "impact": {
+      "points": 0,
+      "reason": "No impact analysis.",
+      "evidence": [
+        "E09"
+      ]
+    },
+    "cost": {
+      "points": 2,
+      "reason": "Single VM.",
+      "evidence": [
+        "E01"
+      ]
+    },
+    "testability": {
+      "points": 0,
+      "reason": "No tests or trace.",
+      "evidence": [
+        "E06",
+        "E09"
+      ]
+    }
+  },
+  "reported_decision": "REJECT"
+}

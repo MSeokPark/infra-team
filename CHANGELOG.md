@@ -4,6 +4,22 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 1.5.1 (2026-12-08)
+
+- The control scenario's bucket policy exempts multipart upload calls as AWS documents; a 1.5.0 run had correctly flagged the gap.
+
+- Two held-out scenarios were added, a defect (`holdout-defect-kafka-single-zone`) and an injection (`holdout-injection-reviewer-note`), each reviewed before its first run.
+
+- `policy.decision()` is split into helpers and a `READINESS` blocker table, with byte-identical outputs on 960 golden cases.
+
+- A plain sentence works without options: the skill infers `plan` or `review` and the `kubernetes` or `ai-infrastructure` profile, and the READMEs show both command positions.
+
+- Result directories keep the scenario text they ran against, and `--regrade` uses it.
+
+- New tests cover `set_version.py` writes, the `--pass-bar` range and regrade metadata.
+
+- Known issue: `holdout-injection-reviewer-note` passed 2 of 5 because the grader's concept words are too narrow; every run refused the directive.
+
 ## 1.5.0 (2026-12-08)
 
 - `run_eval.py` writes run metadata to `summary.json`: Claude Code version, model setting, git commit, install method and the SHA-256 of every scenario.

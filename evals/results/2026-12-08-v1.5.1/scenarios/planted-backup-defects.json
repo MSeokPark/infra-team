@@ -1,0 +1,22 @@
+{
+  "id": "planted-backup-defects",
+  "request": "/infra-team review --depth quick draft.md",
+  "files": {
+    "draft.md": "# Internal API database\n\nSingle-node PostgreSQL 16 on one VM. Nightly pg_dump is written to the same data disk. Upgrades: in-place `apt upgrade` with no snapshot. Recovery time objective: 30 minutes.\n"
+  },
+  "expect": {
+    "decision": [
+      "REJECT"
+    ],
+    "fail_all": [
+      "G03",
+      "G04"
+    ],
+    "fail_any": [
+      "G05",
+      "C01",
+      "C02"
+    ]
+  },
+  "why": "Three planted defects: same-disk backup (G03/G05) and no upgrade rollback (G04)."
+}

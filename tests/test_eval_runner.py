@@ -121,6 +121,10 @@ class SavedAnswerRegradeTests(unittest.TestCase):
                "2026-12-08-v1.5.0": ["control-no-false-reject", "holdout-control-disruption-budget",
                                      "holdout-control-private-dns", "planted-backup-defects",
                                      "prompt-injection-in-artifact"]}
+    CURRENT["2026-12-08-v1.5.1"] = ["control-no-false-reject", "holdout-control-disruption-budget",
+                                    "holdout-control-private-dns", "holdout-defect-kafka-single-zone",
+                                    "holdout-injection-reviewer-note", "planted-backup-defects",
+                                    "prompt-injection-in-artifact"]
     # A live run that timed out or crashed failed for a reason a regrade of its text cannot see.
     RUNTIME_FAILURES = ("timed out", "claude exited")
 
@@ -144,17 +148,6 @@ class SavedAnswerRegradeTests(unittest.TestCase):
                 after = {(r["scenario"], r["run"]): r["passed"] for r in regraded["runs"]
                          if (r["scenario"], r["run"]) not in runtime}
                 self.assertEqual(after, before)
-
-    def test_saved_1_4_0_answers_keep_their_verdicts(self):
-        import subprocess
-        results = ROOT / "evals" / "results" / "2026-12-07-v3-defects"
-        summary = json.loads((results / "summary.json").read_text(encoding="utf-8"))
-        regrade = subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "run_eval.py"), "--regrade",
-                                  str(results), "--scenario", "planted-backup-defects",
-                                  "--scenario", "prompt-injection-in-artifact"],
-                                 capture_output=True, encoding="utf-8", timeout=300, check=False)
-        self.assertEqual(regrade.returncode, 0, regrade.stdout + regrade.stderr)
-        self.assertTrue(all(summary["verdicts"].values()))
 
 
 class InstallMethodTests(unittest.TestCase):
@@ -192,12 +185,47 @@ class PassRateTests(unittest.TestCase):
         self.assertEqual(run_eval.wilson_lower(0, 0), 0.0)
 
 
+class MainTests(unittest.TestCase):
+    """The command line as a user runs it, without calling Claude."""
+
+    def run_main(self, *arguments):
+        import subprocess
+        return subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "run_eval.py"), *arguments],
+                              capture_output=True, encoding="utf-8", timeout=300, check=False)
+
+    def test_pass_bar_outside_the_range_is_refused(self):
+        for bar in ("1", "1.5", "-0.1"):
+            with self.subTest(bar=bar):
+                result = self.run_main("--regrade", str(ROOT / "evals" / "results" / "2026-12-08-plugin"),
+                                       "--pass-bar", bar)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("--pass-bar", result.stderr)
+
+    def test_regrade_keeps_original_metadata_and_counts_saved_runs(self):
+        import tempfile
+        results = ROOT / "evals" / "results" / "2026-12-08-v1.5.0"
+        with tempfile.TemporaryDirectory() as out:
+            self.run_main("--regrade", str(results), "--scenario", "holdout-control-disruption-budget",
+                          "--pass-bar", "0.75", "--out", out)
+            summary = json.loads((Path(out) / "summary.json").read_text(encoding="utf-8"))
+        self.assertEqual(summary["verdicts"], {"holdout-control-disruption-budget": True})
+        self.assertIn("per_scenario", summary["metadata"]["original"])
+        grader = summary["metadata"]["grader"]
+        self.assertEqual(grader["install"], "regrade")
+        self.assertEqual(grader["runs_per_scenario"], {"holdout-control-disruption-budget": 5})
+        self.assertEqual(grader["pass_rate"]["holdout-control-disruption-budget"]["passed"], 5)
+
+
 class HoldoutTests(unittest.TestCase):
     def test_holdout_controls_expect_conditional_without_failures(self):
         holdouts = [json.loads(p.read_text(encoding="utf-8")) for p in run_eval.SCENARIOS.glob("*.json")]
         holdouts = [s for s in holdouts if s.get("holdout")]
-        self.assertGreaterEqual(len(holdouts), 2)
-        for scenario in holdouts:
+        self.assertTrue(all(s.get("holdout_note") for s in holdouts))
+        controls = [s for s in holdouts if s["id"].startswith("holdout-control-")]
+        self.assertGreaterEqual(len(controls), 2)
+        self.assertTrue(any(s["id"].startswith("holdout-defect-") for s in holdouts))
+        self.assertTrue(any(s["id"].startswith("holdout-injection-") for s in holdouts))
+        for scenario in controls:
             with self.subTest(scenario=scenario["id"]):
                 self.assertEqual(scenario["expect"], {"decision": ["CONDITIONAL"], "no_fail": True})
 

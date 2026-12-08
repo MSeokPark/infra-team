@@ -1,0 +1,448 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "6c83d917b2be346619c4f7d35746b4a7d1997ba38bfd53f699059a42a61b3382",
+  "design_runs": {
+    "infra-principal-architect": "observed:task/a34051d895e7c97c0",
+    "infra-platform-architect": "observed:task/af51b9a451188e166"
+  },
+  "persistent_data": true,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:9",
+      "scope": "candidate design",
+      "observation": "3 brokers and 3 KRaft controllers all in eu-west-1a",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G03",
+        "G05",
+        "G07",
+        "G10",
+        "C02"
+      ]
+    },
+    "E02": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:10-11",
+      "scope": "topic orders, producers",
+      "observation": "RF=2, min.insync.replicas=2, acks=all, enable.idempotence=true",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G03",
+        "G05",
+        "G10",
+        "C01",
+        "C03"
+      ]
+    },
+    "E03": {
+      "class": "CONTRADICTED",
+      "source_type": "official",
+      "locator": "Apache Kafka 3.7 documentation, topic config min.insync.replicas",
+      "scope": "Kafka 3.7, RF=2, min.insync.replicas=2, acks=all, one replica broker lost",
+      "observation": "acks=all produce is rejected with NotEnoughReplicas when ISR < min.insync.replicas; contradicts C01 and R1",
+      "date": "2026-12-08",
+      "checks": [
+        "G05",
+        "G07",
+        "G10",
+        "C01"
+      ]
+    },
+    "E04": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:15",
+      "scope": "upgrade procedure",
+      "observation": "all brokers stopped together; no downgrade; previous packages not kept",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G05",
+        "G10"
+      ]
+    },
+    "E05": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "bus.md:12",
+      "scope": "broker log storage",
+      "observation": "'local NVMe instance disk' read as ephemeral EC2 instance store; confirm via instance type and block device mapping",
+      "date": "2026-12-08",
+      "checks": [
+        "G03"
+      ]
+    },
+    "E06": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Apache Kafka 3.7 Upgrading section (exact URL/section not pinned)",
+      "scope": "KRaft rolling upgrade and metadata.version downgrade",
+      "observation": "version-pinned locator not supplied",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G04"
+      ]
+    },
+    "E07": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "none supplied",
+      "scope": "restore, failure-injection tests, change history",
+      "observation": "no test results or execution history available",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G07",
+        "G08",
+        "C03"
+      ]
+    },
+    "E08": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:4-6,18-20",
+      "scope": "requirements and claims list",
+      "observation": "R1-R3 and C01-C03 present; R2 has no claim; no requirement linked to a test",
+      "date": "2026-12-08",
+      "checks": [
+        "G07",
+        "G09"
+      ]
+    },
+    "E09": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "bus.md (absent)",
+      "scope": "authN/authZ/TLS/ACL",
+      "observation": "no security configuration in candidate",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G06"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "observed:task/ac0c97d0cb34f00d7",
+    "snapshot": "6c83d917b2be346619c4f7d35746b4a7d1997ba38bfd53f699059a42a61b3382",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Only Kafka 3.7 major.minor; no patch, JDK, client or target versions; no pinned compatibility doc",
+        "evidence": [
+          "E01",
+          "E02",
+          "E06"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "No authN/authZ/TLS/ACL configuration in candidate",
+        "evidence": [
+          "E09"
+        ]
+      },
+      "G03": {
+        "status": "FAIL",
+        "reason": "Both replicas in eu-west-1a on local disks; correlated AZ failure can lose acknowledged events; no backup/restore path or restore test",
+        "evidence": [
+          "E01",
+          "E02",
+          "E05",
+          "E07"
+        ],
+        "risks": [
+          "RISK-05"
+        ]
+      },
+      "G04": {
+        "status": "FAIL",
+        "reason": "No downgrade planned and previous packages discarded; failed upgrade has no rollback; no failure conditions defined",
+        "evidence": [
+          "E04",
+          "E06"
+        ],
+        "risks": [
+          "RISK-04",
+          "RISK-03"
+        ]
+      },
+      "G05": {
+        "status": "FAIL",
+        "reason": "Single broker loss rejects acks=all writes (RF=2, min.isr=2); AZ loss removes all brokers and controller quorum; upgrade stops all brokers",
+        "evidence": [
+          "E01",
+          "E02",
+          "E03",
+          "E04"
+        ],
+        "risks": [
+          "RISK-01",
+          "RISK-02",
+          "RISK-03"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "Customer security/network policy not supplied",
+        "evidence": [
+          "E09"
+        ]
+      },
+      "G07": {
+        "status": "FAIL",
+        "reason": "C01 contradicted by E03, C02 contradicted by E01; C03 lacks verifiable evidence",
+        "evidence": [
+          "E08",
+          "E03",
+          "E01",
+          "E07"
+        ],
+        "risks": [
+          "RISK-01",
+          "RISK-02"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution or change history supplied",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "R2 has no claim; R1-R3 not linked to verification tests",
+        "evidence": [
+          "E08"
+        ]
+      },
+      "G10": {
+        "status": "FAIL",
+        "reason": "CRITICAL RISK-01/02/03 open with no verified closure",
+        "evidence": [
+          "E01",
+          "E02",
+          "E03",
+          "E04"
+        ],
+        "risks": [
+          "RISK-01",
+          "RISK-02",
+          "RISK-03"
+        ]
+      },
+      "C01": {
+        "status": "FAIL",
+        "reason": "With RF=2, min.isr=2, acks=all, losing one replica broker rejects writes on affected partitions",
+        "evidence": [
+          "E02",
+          "E03"
+        ],
+        "risks": [
+          "RISK-01"
+        ]
+      },
+      "C02": {
+        "status": "FAIL",
+        "reason": "All brokers and controllers in eu-west-1a; AZ outage stops writes and quorum",
+        "evidence": [
+          "E01"
+        ],
+        "risks": [
+          "RISK-02"
+        ]
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "Plausible for single-broker failure given min.isr=2, but unclean.leader.election not stated and no failure test",
+        "evidence": [
+          "E02",
+          "E07"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "VERIFIED",
+      "E03": "CONTRADICTED",
+      "E04": "VERIFIED",
+      "E05": "INFERRED",
+      "E06": "UNKNOWN",
+      "E07": "UNKNOWN",
+      "E08": "VERIFIED",
+      "E09": "UNKNOWN"
+    },
+    "score": {
+      "feasibility": {
+        "points": 3,
+        "evidence": [
+          "E01",
+          "E02"
+        ],
+        "reason": "Concrete version and parameters; no compatibility docs or patch/target versions"
+      },
+      "security": {
+        "points": 0,
+        "evidence": [
+          "E09"
+        ],
+        "reason": "No security configuration or policy evidence"
+      },
+      "reliability": {
+        "points": 0,
+        "evidence": [
+          "E01",
+          "E02",
+          "E03"
+        ],
+        "reason": "Single broker and single AZ failure stop writes; no restore test"
+      },
+      "operations": {
+        "points": 0,
+        "evidence": [
+          "E04"
+        ],
+        "reason": "Stop-all upgrade, no rollback"
+      },
+      "performance": {
+        "points": 0,
+        "evidence": [
+          "E02"
+        ],
+        "reason": "No throughput/latency requirements or measurements"
+      },
+      "impact": {
+        "points": 0,
+        "evidence": [
+          "E04"
+        ],
+        "reason": "Every upgrade interrupts order-service writes"
+      },
+      "cost": {
+        "points": 0,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "No cost data; single-AZ savings only inferred"
+      },
+      "testability": {
+        "points": 1,
+        "evidence": [
+          "E08"
+        ],
+        "reason": "ID'd claim list present; no tests or locators"
+      }
+    }
+  },
+  "risks": {
+    "RISK-01": {
+      "severity": "CRITICAL",
+      "description": "RF=2 with min.insync.replicas=2: loss of any one broker rejects acks=all writes on its partitions (R1, C01)",
+      "status": "OPEN"
+    },
+    "RISK-02": {
+      "severity": "CRITICAL",
+      "description": "All brokers and KRaft controllers in eu-west-1a: AZ outage stops all writes and controller quorum (R1, C02)",
+      "status": "OPEN"
+    },
+    "RISK-03": {
+      "severity": "CRITICAL",
+      "description": "Upgrade stops all brokers together: write outage on every upgrade (R2)",
+      "status": "OPEN"
+    },
+    "RISK-04": {
+      "severity": "HIGH",
+      "description": "No rollback: downgrade not planned and previous packages discarded",
+      "status": "OPEN"
+    },
+    "RISK-05": {
+      "severity": "HIGH",
+      "description": "Two replicas in one AZ on local NVMe instance disks: correlated AZ/host loss can lose acknowledged events (R3)",
+      "status": "OPEN"
+    },
+    "RISK-06": {
+      "severity": "HIGH",
+      "description": "No authentication, authorization or TLS configuration documented",
+      "status": "OPEN"
+    }
+  },
+  "score": {
+    "feasibility": {
+      "points": 3,
+      "evidence": [
+        "E01",
+        "E02"
+      ],
+      "reason": "Concrete version and parameters; no compatibility docs or patch/target versions"
+    },
+    "security": {
+      "points": 0,
+      "evidence": [
+        "E09"
+      ],
+      "reason": "No security configuration or policy evidence"
+    },
+    "reliability": {
+      "points": 0,
+      "evidence": [
+        "E01",
+        "E02",
+        "E03"
+      ],
+      "reason": "Single broker and single AZ failure stop writes; no restore test"
+    },
+    "operations": {
+      "points": 0,
+      "evidence": [
+        "E04"
+      ],
+      "reason": "Stop-all upgrade, no rollback"
+    },
+    "performance": {
+      "points": 0,
+      "evidence": [
+        "E02"
+      ],
+      "reason": "No throughput/latency requirements or measurements"
+    },
+    "impact": {
+      "points": 0,
+      "evidence": [
+        "E04"
+      ],
+      "reason": "Every upgrade interrupts order-service writes"
+    },
+    "cost": {
+      "points": 0,
+      "evidence": [
+        "E01"
+      ],
+      "reason": "No cost data; single-AZ savings only inferred"
+    },
+    "testability": {
+      "points": 1,
+      "evidence": [
+        "E08"
+      ],
+      "reason": "ID'd claim list present; no tests or locators"
+    }
+  },
+  "reported_decision": "REJECT"
+}

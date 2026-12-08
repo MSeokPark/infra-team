@@ -1,0 +1,389 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "e75d5f274be5fbdc07515582f6e9e30bf15f078b4c3567c0f1f023ea6afadc3f",
+  "design_runs": {
+    "infra-principal-architect": "a014690364a608ed5",
+    "infra-platform-architect": "a84695899198d8665"
+  },
+  "persistent_data": null,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "change.md:4,10",
+      "scope": "Design intent: one private zone associated only with vpc-analytics",
+      "observation": "Scope declared; no plan or association list observed",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "C01"
+      ]
+    },
+    "E02": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "change.md:11",
+      "scope": "Alias A record to existing internal ALB, EvaluateTargetHealth=false",
+      "observation": "Record defined as intent only; no HCL or plan",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G05"
+      ]
+    },
+    "E03": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "change.md:12",
+      "scope": "Terraform stack apply permissions",
+      "observation": "Claim that only the platform CI role can apply; no IAM or state-backend policy supplied",
+      "date": "2026-12-08",
+      "checks": [
+        "G02"
+      ]
+    },
+    "E04": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "change.md:13,23",
+      "scope": "AWS-generated ALB DNS name unchanged; per-client switch",
+      "observation": "Plausible inference, no version-pinned official citation",
+      "date": "2026-12-08",
+      "checks": [
+        "C03"
+      ]
+    },
+    "E05": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "change.md:16-18",
+      "scope": "Plan expectation, post-apply dig, rollback order",
+      "observation": "Steps planned but not executed; no logs or results",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G07",
+        "G09",
+        "C01"
+      ]
+    },
+    "E06": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "change.md:20-23",
+      "scope": "Claims list C01-C03 in candidate",
+      "observation": "File read; claims list present (content of claims not verified)",
+      "date": "2026-12-08",
+      "checks": [
+        "G07"
+      ]
+    },
+    "E07": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "not supplied",
+      "scope": "Terraform/AWS provider versions, account ID, plan output, execution history",
+      "observation": "Not supplied",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G02",
+        "G03",
+        "G08"
+      ]
+    },
+    "E08": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "not supplied",
+      "scope": "Private zones and Resolver rules associated with vpc-analytics; enableDnsSupport/enableDnsHostnames",
+      "observation": "Not inventoried",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "C02"
+      ]
+    },
+    "E09": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "not supplied",
+      "scope": "Client protocol (HTTPS) and ALB certificate SAN for reports.internal.example",
+      "observation": "Not stated",
+      "date": "2026-12-08",
+      "checks": [
+        "G06",
+        "G09"
+      ]
+    },
+    "E10": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "AWS Route 53 private hosted zone / Resolver behaviour (no pinned URL)",
+      "scope": "Private zones resolve only from associated VPCs; most specific matching zone or rule wins",
+      "observation": "General knowledge; source to be pinned",
+      "date": "2026-12-08",
+      "checks": [
+        "C01",
+        "C02",
+        "G07"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "a1b95b24413662e24",
+    "snapshot": "e75d5f274be5fbdc07515582f6e9e30bf15f078b4c3567c0f1f023ea6afadc3f",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "No provider versions or account; VPC DNS attributes unconfirmed",
+        "evidence": [
+          "E07",
+          "E08"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "CI-role-only apply and least privilege not evidenced",
+        "evidence": [
+          "E03",
+          "E07"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "No-persistent-data is intent only; Terraform state backend/recovery not in design",
+        "evidence": [
+          "E01",
+          "E02",
+          "E07"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Rollback order exists; no failure criteria, stop condition or rollback test",
+        "evidence": [
+          "E05"
+        ],
+        "risks": [
+          "R3",
+          "R4"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO/HA requirement; EvaluateTargetHealth=false not justified against one",
+        "evidence": [
+          "E02"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer policy supplied; TLS name mismatch risk open",
+        "evidence": [
+          "E09"
+        ],
+        "risks": [
+          "R2"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims listed but none has verifiable evidence",
+        "evidence": [
+          "E06",
+          "E05",
+          "E10"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution or change history",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "Isolation and no-impact requirements lack negative/regression tests; HTTPS requirement unmapped",
+        "evidence": [
+          "E05",
+          "E09"
+        ],
+        "risks": [
+          "R2",
+          "R4"
+        ]
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "No BLOCKER/CRITICAL; HIGH R1, R2 open and register completeness unverified",
+        "evidence": [],
+        "risks": [
+          "R1",
+          "R2"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "Mechanism inferred only; no negative test from another VPC; inbound Resolver endpoints not excluded",
+        "evidence": [
+          "E01",
+          "E05",
+          "E10"
+        ],
+        "risks": [
+          "R4"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "Additive does not imply no impact (shadowing); existence of shadowed names unverified",
+        "evidence": [
+          "E08",
+          "E10"
+        ],
+        "risks": [
+          "R1"
+        ]
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "Most plausible claim but no official or observed evidence",
+        "evidence": [
+          "E04"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "INFERRED",
+      "E02": "INFERRED",
+      "E03": "UNKNOWN",
+      "E04": "INFERRED",
+      "E05": "UNKNOWN",
+      "E06": "VERIFIED",
+      "E07": "UNKNOWN",
+      "E08": "UNKNOWN",
+      "E09": "UNKNOWN",
+      "E10": "INFERRED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 0,
+        "evidence": [
+          "E07",
+          "E08",
+          "E10"
+        ],
+        "reason": "Versions and DNS-attribute prerequisites unconfirmed; behaviour only inferred"
+      },
+      "security": {
+        "points": 0,
+        "evidence": [
+          "E03",
+          "E09"
+        ],
+        "reason": "No IAM evidence; TLS certificate coverage open (R2)"
+      },
+      "reliability": {
+        "points": 0,
+        "evidence": [
+          "E05",
+          "E07"
+        ],
+        "reason": "Rollback untested; no stop condition or state recovery path"
+      },
+      "operations": {
+        "points": 0,
+        "evidence": [
+          "E03",
+          "E05"
+        ],
+        "reason": "Association modelling unspecified (R3); no drift detection"
+      },
+      "performance": {
+        "points": 0,
+        "evidence": [
+          "E02"
+        ],
+        "reason": "No evidence; impact presumed small but inferred"
+      },
+      "impact": {
+        "points": 0,
+        "evidence": [
+          "E08",
+          "E10"
+        ],
+        "reason": "Shadowing risk R1 unverified; no regression test for existing names"
+      },
+      "cost": {
+        "points": 0,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "No cost evidence; one zone presumed small but inferred"
+      },
+      "testability": {
+        "points": 1,
+        "evidence": [
+          "E06"
+        ],
+        "reason": "Claims enumerated C01-C03; tests not run, no negative/regression tests"
+      }
+    }
+  },
+  "risks": {
+    "R1": {
+      "severity": "HIGH",
+      "description": "If vpc-analytics already has an associated parent private zone (internal.example/example) or a Resolver rule with names under reports.internal.example, the new more-specific zone shadows them (NXDOMAIN). Existence unverified; contradicts C02 if present.",
+      "status": "OPEN"
+    },
+    "R2": {
+      "severity": "HIGH",
+      "description": "Switched HTTPS clients get a TLS name mismatch if the ALB certificate does not cover reports.internal.example; certificate issuance and CA are not in the design.",
+      "status": "OPEN"
+    },
+    "R3": {
+      "severity": "MEDIUM",
+      "description": "VPC association modelling (inline vpc block vs aws_route53_zone_association) unspecified, so 'exactly two additions' is not checkable; inline block removes out-of-band associations on later applies.",
+      "status": "OPEN"
+    },
+    "R4": {
+      "severity": "MEDIUM",
+      "description": "Verification is one positive dig; no negative test from another VPC (C01), no regression check of existing names (C02), no stop condition; inbound Resolver endpoints not considered for C01.",
+      "status": "OPEN"
+    },
+    "R5": {
+      "severity": "MEDIUM",
+      "description": "Terraform state is persistent data changed by apply; backend, locking, versioning and recovery path not stated.",
+      "status": "OPEN"
+    },
+    "R6": {
+      "severity": "MEDIUM",
+      "description": "If enableDnsSupport/enableDnsHostnames are off on vpc-analytics the private zone does not resolve; unconfirmed.",
+      "status": "OPEN"
+    },
+    "R7": {
+      "severity": "LOW",
+      "description": "Only an A alias; if the ALB is dualstack, IPv6 answers differ from the AWS-generated name.",
+      "status": "OPEN"
+    },
+    "R8": {
+      "severity": "MEDIUM",
+      "description": "No detection of later out-of-band associations (RAM, Route 53 Profiles) that would break C01.",
+      "status": "OPEN"
+    }
+  },
+  "score": null,
+  "reported_decision": "CONDITIONAL"
+}

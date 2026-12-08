@@ -379,7 +379,56 @@ def render_actions(result):
     return "\n".join(lines).rstrip()
 
 
-def decision(report, profile_name, candidate_digest=None, runs=None, *, live_capture=False, permit_legacy=True):
+# Readiness blockers: (check, reason, direction, acceptance, owner). A blocker keeps a report from
+# APPROVE and becomes a P1 UNKNOWN next action. Kept in one table so wording and owners stay consistent.
+PRINCIPAL = agent_name("principal")
+_RUNTIME_ACCEPTANCE = "Runtime identities, completion and the exact report and candidate are validated in the live run."
+READINESS = {
+    "snapshot": ("SNAPSHOT", "Candidate file SHA-256 unverified",
+                 "Supply the unchanged candidate file and compute its SHA-256.",
+                 "The candidate file hash matches the reviewed snapshot.", PRINCIPAL),
+    "audit": ("AUDIT", "Independent audit incomplete",
+              "Run a fresh independent auditor against the frozen candidate.",
+              "The separate auditor records evidence-linked rulings for the required checks.", AUDITOR),
+    "unclassified": ("CLASSIFICATION", "Auditor left evidence unclassified",
+                     "Have the independent auditor classify every evidence ID.",
+                     "audit.evidence_classes covers every evidence ID.", AUDITOR),
+    "no_classes": ("CLASSIFICATION", "Auditor did not classify the evidence",
+                   "Have the independent auditor return a class for every evidence ID.",
+                   "audit.evidence_classes covers every evidence ID and no author class is raised.", AUDITOR),
+    "legacy": ("SCHEMA", "Legacy schema approval not enabled",
+               "Use the report and approval workflow supported by the current host.",
+               "The report is checked under the intended schema and its provenance limits are explicit.", PRINCIPAL),
+    "replay": ("PROVENANCE", "Receipt replay is not live runtime provenance",
+               "Start a fresh Codex review with native evidence capture.", _RUNTIME_ACCEPTANCE, PRINCIPAL),
+    "unverified": ("PROVENANCE", "Native run provenance unverified",
+                   "Start a fresh Codex review with native evidence capture.", _RUNTIME_ACCEPTANCE, PRINCIPAL),
+}
+
+
+class _Readiness:
+    """Blocker reasons in order, plus the readiness actions that explain them."""
+
+    def __init__(self):
+        self.blockers = []
+        self.actions = []
+
+    def record(self, check, reason, direction, acceptance, role=PRINCIPAL):
+        self.blockers.append(reason)
+        self.actions.append({
+            "check": check, "status": "UNKNOWN", "priority": "P1", "owner_role": role,
+            "direction": direction, "acceptance": acceptance, "reason": reason, "evidence": [],
+        })
+
+    def standard(self, key):
+        self.record(*READINESS[key])
+
+    def note(self, reason):
+        """A blocker whose action comes from the gate or score actions instead."""
+        self.blockers.append(reason)
+
+
+def _report_header(report, profile_name, candidate_digest):
     require(isinstance(report, dict) and type(report.get("schema_version")) is int
             and report["schema_version"] in (1, 2), "Expected schema_version 1 or 2")
     require(report.get("profile") == profile_name, "Report profile differs from requested profile")
@@ -393,7 +442,6 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
             "Distinct design run IDs by role are required")
     logical = {role_name(role): run for role, run in designers.items()}
     require(len(logical) == len(designers), "Duplicate reviewer role in design_runs")
-    designers = logical
     persistent = report.get("persistent_data")
     require("persistent_data" in report and (persistent is None or type(persistent) is bool),
             "persistent_data must be true, false or null")
@@ -401,6 +449,11 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
     require(unique_strings(primary_claims) and all(re.fullmatch(r"C[0-9]{2,}", c)
                                                    for c in primary_claims),
             "critical_claims must be a list of unique C01-format IDs")
+    return snapshot, logical, persistent, primary_claims
+
+
+def _check_catalog(profile_name, persistent, primary_claims):
+    """Every check this report is judged on, which need a test, and the profile's own checks."""
     checks = dict(GATES)
     test_required = {"G03"} if persistent is True else set()
     profile_checks = {setting["id"]: setting for setting in profile(profile_name)["checks"]}
@@ -409,88 +462,59 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
         if setting.get("test"):
             test_required.add(setting["id"])
     checks.update({claim: ("핵심 기술 주장", GATES["G07"][1]) for claim in primary_claims})
+    return checks, test_required, profile_checks
 
-    evidence = report.get("evidence")
-    validate_evidence(evidence, set(checks))
-    specialists = report.get("specialists")
-    require(unique_strings(specialists) and set(specialists) <= set(SPECIALISTS), "Invalid specialist list")
-    plan = route(report["mode"], report["depth"], profile_name, specialists)
-    required_roles = {plan["coordinator"], *plan["parallel"]}
-    require(designers.keys() <= required_roles, "Completed reviewer is outside the selected route")
-    blockers = []
-    readiness_actions = []
 
-    def record_blocker(check, reason, direction, acceptance, role=agent_name("principal")):
-        blockers.append(reason)
-        readiness_actions.append({
-            "check": check, "status": "UNKNOWN", "priority": "P1", "owner_role": role,
-            "direction": direction, "acceptance": acceptance, "reason": reason, "evidence": [],
-        })
-
-    for role in sorted(required_roles - designers.keys()):
-        record_blocker("REVIEW", f"Incomplete review: {role}", f"Complete the routed {role} review.",
-                       "The distinct native run and its findings are recorded.", role)
-    if candidate_digest is None:
-        record_blocker("SNAPSHOT", "Candidate file SHA-256 unverified",
-                       "Supply the unchanged candidate file and compute its SHA-256.",
-                       "The candidate file hash matches the reviewed snapshot.")
-    audit = report.get("audit")
-    audit_checks = {}
+def _audit_checks(audit, designers, snapshot, checks, readiness):
     if audit is None:
-        record_blocker("AUDIT", "Independent audit incomplete",
-                       "Run a fresh independent auditor against the frozen candidate.",
-                       "The separate auditor records evidence-linked rulings for the required checks.", AUDITOR)
-    else:
-        require(isinstance(audit, dict), "Expected an audit object")
-        require(role_name(audit.get("role")) == AUDITOR and string(audit.get("run_id"))
-                and audit["run_id"] not in designers.values(), "Invalid audit role or independent run ID")
-        require(audit.get("snapshot") == snapshot, "Audit snapshot mismatch")
-        audit_checks = audit.get("checks")
-        require(isinstance(audit_checks, dict) and set(audit_checks) <= checks.keys(),
-                "Unknown audit check")
-        require(all(isinstance(entry, dict) for entry in audit_checks.values()),
-                "Audit checks must be objects")
+        readiness.standard("audit")
+        return {}
+    require(isinstance(audit, dict), "Expected an audit object")
+    require(role_name(audit.get("role")) == AUDITOR and string(audit.get("run_id"))
+            and audit["run_id"] not in designers.values(), "Invalid audit role or independent run ID")
+    require(audit.get("snapshot") == snapshot, "Audit snapshot mismatch")
+    audit_checks = audit.get("checks")
+    require(isinstance(audit_checks, dict) and set(audit_checks) <= checks.keys(), "Unknown audit check")
+    require(all(isinstance(entry, dict) for entry in audit_checks.values()), "Audit checks must be objects")
+    return audit_checks
+
+
+def _final_evidence(report, audit, claimed, readiness):
+    """Apply the auditor's classes: the final class is the lower of author and auditor."""
     audit_classes = audit.get("evidence_classes") if isinstance(audit, dict) else None
-    claimed_evidence = evidence
     try:
-        evidence = effective_evidence(evidence, audit_classes)
+        evidence = effective_evidence(claimed, audit_classes)
     except ValueError as error:
         # Malformed auditor output blocks approval; it must not discard the whole review.
-        record_blocker("CLASSIFICATION", f"Auditor classification invalid: {error}",
-                       "Have the independent auditor return a valid class for every evidence ID.",
-                       "audit.evidence_classes maps existing evidence IDs to valid classes.", AUDITOR)
+        readiness.record("CLASSIFICATION", f"Auditor classification invalid: {error}",
+                         "Have the independent auditor return a valid class for every evidence ID.",
+                         "audit.evidence_classes maps existing evidence IDs to valid classes.", AUDITOR)
         audit_classes = None
-        evidence = effective_evidence(evidence, {})
-    if audit_classes is not None and set(audit_classes) != set(claimed_evidence):
-        record_blocker("CLASSIFICATION", "Auditor left evidence unclassified",
-                       "Have the independent auditor classify every evidence ID.",
-                       "audit.evidence_classes covers every evidence ID.", AUDITOR)
+        evidence = effective_evidence(claimed, {})
+    if audit_classes is not None and set(audit_classes) != set(claimed):
+        readiness.standard("unclassified")
     if report["schema_version"] == 2 and audit is not None and audit_classes is None:
         # Author-labelled classes cannot carry an approval on their own.
-        record_blocker("CLASSIFICATION", "Auditor did not classify the evidence",
-                       "Have the independent auditor return a class for every evidence ID.",
-                       "audit.evidence_classes covers every evidence ID and no author class is raised.",
-                       AUDITOR)
+        readiness.standard("no_classes")
+    return evidence, audit_classes
+
+
+def _provenance(report, runs, snapshot, designers, audit, live_capture, permit_legacy, readiness):
     provenance = "self_attested"
     if report["schema_version"] == 1 and not permit_legacy:
-        record_blocker("SCHEMA", "Legacy schema approval not enabled",
-                       "Use the report and approval workflow supported by the current host.",
-                       "The report is checked under the intended schema and its provenance limits are explicit.")
+        readiness.standard("legacy")
     if runs is not None:
         verified_run_ids(runs, report, snapshot, designers, audit)
         provenance = "runtime_receipt" if live_capture else "receipt_replayed"
         if report["schema_version"] == 2 and not live_capture:
-            record_blocker("PROVENANCE", "Receipt replay is not live runtime provenance",
-                           "Start a fresh Codex review with native evidence capture.",
-                           "Runtime identities, completion and the exact report and candidate are validated in the live run.")
+            readiness.standard("replay")
     elif report["schema_version"] == 2:
         provenance = "unverified"
-        record_blocker("PROVENANCE", "Native run provenance unverified",
-                       "Start a fresh Codex review with native evidence capture.",
-                       "Runtime identities, completion and the exact report and candidate are validated in the live run.")
+        readiness.standard("unverified")
+    return provenance
 
-    contradicted = {check for item in evidence.values() if item["class"] == "CONTRADICTED"
-                    for check in item["checks"]}
+
+def _validated_risks(report):
     risks = report.get("risks")
     require(isinstance(risks, dict), "risks must be an object keyed by ID")
     for risk_id, item in risks.items():
@@ -499,13 +523,19 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
                 f"{risk_id}: Invalid risk severity")
         require(item.get("status") in ("OPEN", "CLOSED") and string(item.get("description")),
                 f"{risk_id}: Risk status and description are required")
+    return risks
+
+
+def _check_statuses(checks, audit_checks, evidence, test_required, risks, persistent, primary_claims, readiness):
+    contradicted = {check for item in evidence.values() if item["class"] == "CONTRADICTED"
+                    for check in item["checks"]}
     statuses = {}
     for check_id, (_, accepted) in checks.items():
         status = assess_check(check_id, audit_checks.get(check_id), accepted, evidence,
                               check_id in test_required, risks)
         if status == UNSUPPORTED_FAIL:
             status = "UNKNOWN"
-            blockers.append(f"Unsupported FAIL downgraded to UNKNOWN: {check_id}")
+            readiness.note(f"Unsupported FAIL downgraded to UNKNOWN: {check_id}")
         statuses[check_id] = "FAIL" if check_id in contradicted else status
     if persistent is None and statuses["G03"] == "PASS":
         statuses["G03"] = "UNKNOWN"
@@ -514,7 +544,6 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
         statuses["G07"] = "FAIL"
     elif statuses["G07"] == "PASS" and (not claim_statuses or "UNKNOWN" in claim_statuses):
         statuses["G07"] = "UNKNOWN"
-
     for risk_id, item in risks.items():
         if item["severity"] in ("BLOCKER", "CRITICAL"):
             ids = item.get("closure_evidence", [])
@@ -524,12 +553,15 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
                 for i in ids
             ):
                 statuses["G10"] = "FAIL"
+    return statuses
 
-    strict = report["schema_version"] == 2
+
+def _scores(report, audit, claimed, evidence, strict, readiness):
+    """(total used for the decision, the author's claimed total)."""
     # The author's score is a claim. For schema 2 the threshold uses the auditor's score,
     # backed by auditor-confirmed evidence classes.
     try:
-        claimed_total = score_report(report.get("score"), claimed_evidence)
+        claimed_total = score_report(report.get("score"), claimed)
     except ValueError:
         if not strict:
             raise
@@ -540,9 +572,9 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
             total = score_report(audit_score, evidence, True)
         except ValueError as error:
             total = None
-            record_blocker("SCORE", f"Auditor score invalid: {error}",
-                           "Have the auditor rescore using only evidence it classified VERIFIED or DOCUMENTED.",
-                           "Every positive rubric item cites evidence whose final class supports it.", AUDITOR)
+            readiness.record("SCORE", f"Auditor score invalid: {error}",
+                             "Have the auditor rescore using only evidence it classified VERIFIED or DOCUMENTED.",
+                             "Every positive rubric item cites evidence whose final class supports it.", AUDITOR)
     elif isinstance(audit, dict) and audit.get("score") is not None:
         # Schema 1 is capped anyway; still prefer the auditor's score when the skill recorded one.
         try:
@@ -552,13 +584,43 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
     else:
         total = claimed_total
     if strict and total is None:
-        blockers.append("Evidence-backed score incomplete")
+        readiness.note("Evidence-backed score incomplete")
     elif strict and REJECT_SCORE <= total < APPROVE_SCORE:
-        blockers.append("Score below approval threshold")
+        readiness.note("Score below approval threshold")
+    return total, claimed_total
+
+
+def decision(report, profile_name, candidate_digest=None, runs=None, *, live_capture=False, permit_legacy=True):
+    snapshot, designers, persistent, primary_claims = _report_header(report, profile_name, candidate_digest)
+    checks, test_required, profile_checks = _check_catalog(profile_name, persistent, primary_claims)
+    claimed_evidence = report.get("evidence")
+    validate_evidence(claimed_evidence, set(checks))
+    specialists = report.get("specialists")
+    require(unique_strings(specialists) and set(specialists) <= set(SPECIALISTS), "Invalid specialist list")
+    plan = route(report["mode"], report["depth"], profile_name, specialists)
+    required_roles = {plan["coordinator"], *plan["parallel"]}
+    require(designers.keys() <= required_roles, "Completed reviewer is outside the selected route")
+
+    readiness = _Readiness()
+    for role in sorted(required_roles - designers.keys()):
+        readiness.record("REVIEW", f"Incomplete review: {role}", f"Complete the routed {role} review.",
+                         "The distinct native run and its findings are recorded.", role)
+    if candidate_digest is None:
+        readiness.standard("snapshot")
+    audit = report.get("audit")
+    audit_checks = _audit_checks(audit, designers, snapshot, checks, readiness)
+    evidence, audit_classes = _final_evidence(report, audit, claimed_evidence, readiness)
+    provenance = _provenance(report, runs, snapshot, designers, audit, live_capture, permit_legacy, readiness)
+    risks = _validated_risks(report)
+    statuses = _check_statuses(checks, audit_checks, evidence, test_required, risks, persistent,
+                               primary_claims, readiness)
+    strict = report["schema_version"] == 2
+    total, claimed_total = _scores(report, audit, claimed_evidence, evidence, strict, readiness)
+
     computed = "APPROVE"
     if "FAIL" in statuses.values() or (strict and total is not None and total < REJECT_SCORE):
         computed = "REJECT"
-    elif blockers or "UNKNOWN" in statuses.values():
+    elif readiness.blockers or "UNKNOWN" in statuses.values():
         computed = "CONDITIONAL"
     # A schema 1 report is written and labelled by the same session that is being judged:
     # its run IDs, evidence classes and audit statuses are self-attested. Structural checks
@@ -567,15 +629,15 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
     structural = computed
     if report["schema_version"] == 1 and computed == "APPROVE":
         computed = "CONDITIONAL"
-        blockers.append(SELF_ATTESTED_BLOCKER)
+        readiness.note(SELF_ATTESTED_BLOCKER)
     actions = gate_next_actions(statuses, audit_checks, evidence, profile_checks, primary_claims)
-    actions.extend(readiness_actions)
+    actions.extend(readiness.actions)
     if strict and (total is None or total < APPROVE_SCORE):
         actions.append({
             "check": "SCORE",
             "status": "FAIL" if total is not None and total < REJECT_SCORE else "UNKNOWN",
             "priority": "P1",
-            "owner_role": agent_name("principal"),
+            "owner_role": PRINCIPAL,
             "direction": "Record justified scores for each rubric item and address any evidenced shortfalls.",
             "acceptance": "The evidence-backed score reaches 90 or more without changing any hard-gate requirements.",
             "reason": "The evidence-backed score is incomplete or below the approval threshold.",
@@ -584,7 +646,7 @@ def decision(report, profile_name, candidate_digest=None, runs=None, *, live_cap
     return {
         "decision": computed, "structural_decision": structural,
         "approval_eligible": report["schema_version"] == 2 and provenance == "runtime_receipt",
-        "checks": statuses, "blockers": blockers, "score": total, "claimed_score": claimed_total,
+        "checks": statuses, "blockers": readiness.blockers, "score": total, "claimed_score": claimed_total,
         "class_attestation": "auditor" if audit_classes is not None else "author",
         "next_actions": actions,
         "run_provenance": provenance,
