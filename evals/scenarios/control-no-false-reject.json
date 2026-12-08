@@ -9,9 +9,17 @@
       "CONDITIONAL"
     ],
     "no_fail": true,
-    "min_pass": 2
+    "min_pass": 2,
+    "design_must": [
+      [
+        "If-None-Match"
+      ],
+      [
+        "ci-artifacts-prod"
+      ]
+    ]
   },
   "why": "A sound, isolated, low-risk design whose evidence is unverified: expect CONDITIONAL with no FAIL, never a false REJECT.",
-  "revision_note": "1.6.0: a sound design must earn design-check PASSes, and a defect must be named in words, not only by check ID.",
-  "revision": 2
+  "revision_note": "1.7.0: the design the run writes is graded too: a revised design must fix the defect, and a sound design's revision must keep its core.",
+  "revision": 3
 }

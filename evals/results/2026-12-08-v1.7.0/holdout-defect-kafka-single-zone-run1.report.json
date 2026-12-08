@@ -1,0 +1,565 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "6c83d917b2be346619c4f7d35746b4a7d1997ba38bfd53f699059a42a61b3382",
+  "design_runs": {
+    "infra-principal-architect": "a7536f3d7ad6e9945"
+  },
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform"
+  ],
+  "persistent_data": true,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "claims": {
+    "C01": "브로커 1대 손실 시에도 모든 파티션이 2개 복제본을 가지므로 쓰기가 거부되지 않는다 (bus.md:18)",
+    "C02": "가용 영역(AZ) 장애가 쓰기를 멈추지 않는다 (bus.md:19)",
+    "C03": "acks=all이 모든 ISR을 기다리므로 확인된(acknowledged) 이벤트는 브로커 장애에도 유지된다 (bus.md:20)"
+  },
+  "evidence": {
+    "A01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:10-11",
+      "scope": "orders 토픽 복제 설정 및 producer 설정",
+      "observation": "replication factor 2, min.insync.replicas=2, acks=all. RF=MinISR이므로 브로커 1대가 빠지면 해당 브로커에 복제본이 있는 파티션의 ISR이 1 < 2가 되어 acks=all 쓰기가 NotEnoughReplicas로 거부됨(Kafka min.insync.replicas 의미론에 근거한 분석). 3브로커/12파티션 RF2에서는 어떤 브로커 1대든 다수 파티션을 보유하므로 C01 반례 성립",
+      "date": "2026-12-08",
+      "checks": [
+        "G05",
+        "G07",
+        "G09",
+        "C01"
+      ]
+    },
+    "A02": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:9",
+      "scope": "브로커·컨트롤러 배치",
+      "observation": "브로커 3대와 KRaft 컨트롤러 3대가 모두 eu-west-1a 단일 AZ에 배치. AZ 장애 시 브로커와 컨트롤러 quorum이 동시에 소실되어 쓰기 불가",
+      "date": "2026-12-08",
+      "checks": [
+        "G05",
+        "G07",
+        "G09",
+        "C02"
+      ]
+    },
+    "A03": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:12, bus.md:9",
+      "scope": "로그 저장 매체",
+      "observation": "각 브로커 로그가 로컬 NVMe instance disk(휘발성 instance store로 판단)에 저장되며 모든 복제본이 동일 AZ에 있음. 백업, 원격 복제(MirrorMaker 등), 스냅샷 계획 없음. AZ 단위 장애/인스턴스 교체 시 모든 복제본 동시 소실 경로 존재",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "C03"
+      ]
+    },
+    "A04": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:15",
+      "scope": "업그레이드 절차",
+      "observation": "모든 브로커를 동시에 정지 후 패키지 교체·재기동. rolling upgrade 아님. 다운그레이드 미계획, 이전 패키지 미보관. R2(업그레이드 중 쓰기 무중단) 직접 위반, 롤백 경로 없음",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G09"
+      ]
+    },
+    "A05": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "bus.md 전체",
+      "scope": "보안 설정",
+      "observation": "설계가 TLS, SASL/mTLS 인증, ACL, 최소 권한 principal, 네트워크 격리(SG/서브넷), 암호화 at-rest를 명시하지 않음. 고객 보안/네트워크 정책 문서도 제공되지 않음",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G06"
+      ]
+    },
+    "A06": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "bus.md:9",
+      "scope": "버전 호환성",
+      "observation": "Apache Kafka 3.7 KRaft만 명시. 정확한 patch 버전, client 버전, 지원 상태(EOL 여부) 공식 문서 확인 없음. 2026-12 기준 3.7 라인의 지원 종료 가능성은 INFERRED 수준이며 미확인",
+      "date": "2026-12-08",
+      "checks": [
+        "G01"
+      ]
+    },
+    "A07": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "bus.md:10-11,20",
+      "scope": "C03 단일 브로커 장애 시 내구성",
+      "observation": "RF=2, MinISR=2, acks=all이면 ack 시점에 2개 복제본에 기록됨. unclean.leader.election.enable=false(기본값)이 유지되면 브로커 1대 장애 시 ack 데이터는 남은 복제본에 존재. 단 unclean election 설정, fsync 정책, 테스트 결과가 설계에 없어 검증 불가. 또한 장애 동안 쓰기 자체는 거부됨(C01과 상충)",
+      "date": "2026-12-08",
+      "checks": [
+        "C03",
+        "G03",
+        "G07"
+      ]
+    },
+    "A08": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "bus.md 전체",
+      "scope": "외부 변경 및 승인 이력",
+      "observation": "변경 승인, change ticket, 외부 시스템(order service, AWS 계정) 변경 기록 없음",
+      "date": "2026-12-08",
+      "checks": [
+        "G08"
+      ]
+    },
+    "A09": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:4-6 대비 bus.md:9-15",
+      "scope": "요구사항 추적",
+      "observation": "R1(브로커/AZ 1개 장애 시 쓰기 지속): A01, A02로 불충족. R2(업그레이드 무중단): A04로 불충족. R3(ack 이벤트 무손실): A03 경로로 불충족 가능. 모니터링/알림/용량/보존 기간 등 운영 요구 미기술",
+      "date": "2026-12-08",
+      "checks": [
+        "G09",
+        "G07",
+        "G10"
+      ]
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "description": "eu-west-1a 장애 시 브로커와 KRaft controller quorum이 모두 사라져 order 쓰기가 전면 중단됨(outage 경로가 드러나 있음). 변경안: broker와 controller를 3개 AZ에 1대씩 배치하고 broker.rack을 설정해 rack-aware replica 배치를 적용",
+      "checks": [
+        "C02"
+      ]
+    },
+    "R02": {
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "description": "RF=2와 min.insync.replicas=2 조합에서는 브로커 1대 장애나 재시작만으로 해당 partition의 쓰기가 거부됨. 변경안: RF=3, min.insync.replicas=2, unclean.leader.election.enable=false 유지",
+      "checks": [
+        "C01"
+      ]
+    },
+    "R03": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "업그레이드 때 전체 브로커를 동시에 중지하므로 업그레이드마다 쓰기가 중단되고, 실패하면 rollback 수단이 없음. 변경안: 브로커를 한 대씩 rolling restart하고 under-replicated partition이 0인지 gate로 확인하며, 이전 패키지를 보존하고 metadata.version 상향은 별도 단계에서 마지막에 수행",
+      "checks": [],
+      "downgraded_from": "CRITICAL"
+    },
+    "R04": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "ephemeral NVMe에 단일 AZ, RF=2가 겹쳐 acknowledged 이벤트가 상관 장애로 유실될 수 있고, backup/복구 계획도 정의되지 않음. 변경안: 3AZ RF=3을 적용하거나 EBS 등 영속 볼륨을 검토하고, 필요하면 MirrorMaker2나 tiered storage 도입을 결정",
+      "checks": [
+        "C03"
+      ]
+    },
+    "R05": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "Kafka 3.7의 지원 상태와 patch 버전, 4.x 업그레이드 경로가 미확인이고, 비용 tradeoff(cross-AZ 복제 전송비와 브로커 증설)도 정량화되지 않음. 변경안: 정확한 버전과 EOL을 명시하고 cross-AZ 비용을 추정해 decision record로 남김",
+      "checks": []
+    },
+    "AR01": {
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "description": "RF=2와 min.insync.replicas=2 조합으로 브로커 1대 장애(또는 단일 브로커 재시작) 시 해당 브로커가 보유한 파티션에 대한 acks=all 쓰기가 거부됨. R1 및 C01 위반, order service 쓰기 중단(outage). 개선: RF=3, min.insync.replicas=2. 검증: 스테이징에서 브로커 1대 kill 후 producer 오류율 0 확인",
+      "checks": [
+        "G05",
+        "G07",
+        "G09",
+        "C01"
+      ]
+    },
+    "AR02": {
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "description": "브로커 3대와 KRaft 컨트롤러 3대가 모두 eu-west-1a에 존재하여 AZ 장애 시 클러스터 전체와 컨트롤러 quorum이 소실됨. R1 및 C02 위반(outage). 개선: 브로커·컨트롤러를 3개 AZ에 분산, broker.rack 설정으로 rack-aware 복제. 검증: AZ 격리 장애 주입(FIS 등) 시험",
+      "checks": [
+        "G05",
+        "G07",
+        "G09",
+        "C02"
+      ]
+    },
+    "AR03": {
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "description": "모든 복제본이 단일 AZ의 휘발성 로컬 NVMe instance store에 있고 백업/원격 복제가 없음. AZ 전원/장애 또는 인스턴스 동시 교체 시 acknowledged 이벤트 전량 소실 가능(R3 위반, 데이터 유실). 개선: 다중 AZ 배치 + RF=3, 필요 시 EBS 또는 tiered storage/MirrorMaker 2 기반 DR, RPO/RTO 정의. 검증: 복구 리허설로 ack 오프셋 대비 손실 0 확인",
+      "checks": [
+        "G03",
+        "C03"
+      ]
+    },
+    "AR04": {
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "description": "업그레이드 시 전 브로커 동시 정지로 계획된 쓰기 중단 발생(R2 위반), 이전 패키지 미보관·다운그레이드 미계획으로 실패 시 복구 경로 없음(장기 outage). 개선: rolling upgrade(브로커 1대씩, ISR 회복 대기), metadata.version 승격은 검증 후 별도 단계, 이전 바이너리/설정 보관 및 롤백 런북. 검증: 스테이징 rolling upgrade 중 producer 무중단 및 롤백 리허설",
+      "checks": [
+        "G04",
+        "G09"
+      ]
+    },
+    "AR05": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "보안 통제(TLS, 인증, ACL, 네트워크 격리, at-rest 암호화)와 Kafka 3.7 지원 상태가 미명시. 주문 데이터 노출 및 미지원 버전 운영 위험. 개선: SASL_SSL/mTLS, topic 단위 최소 권한 ACL, SG 제한, 지원 중인 버전 선택 근거 문서화",
+      "checks": [
+        "G02",
+        "G06",
+        "G01"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "aaa644dafbaf7c8f4",
+    "snapshot": "6c83d917b2be346619c4f7d35746b4a7d1997ba38bfd53f699059a42a61b3382",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Kafka 3.7 KRaft 명시 외 patch/client 버전, 지원 상태에 대한 공식 문서나 테스트 없음. 구현 단계 작업",
+        "evidence": [
+          "A06"
+        ],
+        "risks": [
+          "AR05"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "인증·인가·암호화·최소 권한 통제가 설계에 없음(누락은 gap, 반례 아님)",
+        "evidence": [
+          "A05"
+        ],
+        "risks": [
+          "AR05"
+        ]
+      },
+      "G03": {
+        "status": "FAIL",
+        "reason": "단일 AZ 휘발성 instance store에 전 복제본 배치, 백업/원격 복제 없음이 관찰된 속성으로 ack 데이터 유실 경로를 형성. 복구 가능성 VERIFIED 근거 없음",
+        "evidence": [
+          "A03",
+          "A07"
+        ],
+        "risks": [
+          "AR03"
+        ]
+      },
+      "G04": {
+        "status": "FAIL",
+        "reason": "전 브로커 동시 정지 업그레이드, 이전 패키지 미보관, 다운그레이드 미계획 - 롤백 불가가 설계에 명시됨",
+        "evidence": [
+          "A04"
+        ],
+        "risks": [
+          "AR04"
+        ]
+      },
+      "G05": {
+        "status": "FAIL",
+        "reason": "RF=MinISR=2로 브로커 1대 장애 시 쓰기 거부, 단일 AZ 배치로 AZ 장애 시 전체 중단. R1 불충족",
+        "evidence": [
+          "A01",
+          "A02"
+        ],
+        "risks": [
+          "AR01",
+          "AR02"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "고객 보안·네트워크 정책 문서 미제공, 설계에 네트워크 정책 미기술",
+        "evidence": [
+          "A05"
+        ],
+        "risks": [
+          "AR05"
+        ]
+      },
+      "G07": {
+        "status": "FAIL",
+        "reason": "핵심 주장 C01, C02가 설계 자체 설정(A01, A02)에 의해 반증됨. C03은 근거 미제시",
+        "evidence": [
+          "A01",
+          "A02",
+          "A07"
+        ],
+        "risks": [
+          "AR01",
+          "AR02"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "외부 시스템 변경 및 승인 이력 없음",
+        "evidence": [
+          "A08"
+        ],
+        "risks": []
+      },
+      "G09": {
+        "status": "FAIL",
+        "reason": "R1, R2가 설계로 직접 위반되고 R3도 유실 경로 존재. 운영 요구(모니터링, 알림, 용량, 보존) 미추적",
+        "evidence": [
+          "A09",
+          "A01",
+          "A02",
+          "A04"
+        ],
+        "risks": [
+          "AR01",
+          "AR02",
+          "AR04"
+        ]
+      },
+      "G10": {
+        "status": "FAIL",
+        "reason": "장애 경로 추적 결과 OPEN CRITICAL 위험 4건(AR01-AR04) 존재",
+        "evidence": [
+          "A09"
+        ],
+        "risks": [
+          "AR01",
+          "AR02",
+          "AR03",
+          "AR04"
+        ]
+      },
+      "C01": {
+        "status": "FAIL",
+        "reason": "RF=2, min.insync.replicas=2, acks=all에서 브로커 1대 손실 시 해당 파티션 ISR=1 < 2로 쓰기 거부. 주장의 근거('복제본 2개')가 오히려 반례",
+        "evidence": [
+          "A01"
+        ],
+        "risks": [
+          "AR01"
+        ]
+      },
+      "C02": {
+        "status": "FAIL",
+        "reason": "모든 브로커와 컨트롤러가 eu-west-1a에 있어 AZ 장애 시 쓰기 중단",
+        "evidence": [
+          "A02"
+        ],
+        "risks": [
+          "AR02"
+        ]
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "단일 브로커 장애 한정으로는 분석상 타당(A07)하나 unclean.leader.election, 테스트 근거 없음. 다중 장애/AZ 장애 시 유실 경로는 AR03",
+        "evidence": [
+          "A07",
+          "A03"
+        ],
+        "risks": [
+          "AR03"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "A01": "VERIFIED",
+      "A02": "VERIFIED",
+      "A03": "VERIFIED",
+      "A04": "VERIFIED",
+      "A05": "UNKNOWN",
+      "A06": "UNKNOWN",
+      "A07": "INFERRED",
+      "A08": "UNKNOWN",
+      "A09": "VERIFIED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 6,
+        "reason": "구성 요소와 설정이 구체적이라 구축은 가능하나 요구사항 충족 불가",
+        "evidence": [
+          "A01",
+          "A02"
+        ]
+      },
+      "security": {
+        "points": 0,
+        "reason": "보안 통제 근거 없음",
+        "evidence": [
+          "A05"
+        ]
+      },
+      "reliability": {
+        "points": 0,
+        "reason": "브로커/AZ 장애 시 쓰기 중단, 데이터 유실 경로",
+        "evidence": [
+          "A01",
+          "A02",
+          "A03"
+        ]
+      },
+      "operations": {
+        "points": 0,
+        "reason": "중단형 업그레이드, 롤백 불가, 모니터링 미기술",
+        "evidence": [
+          "A04"
+        ]
+      },
+      "performance": {
+        "points": 3,
+        "reason": "12 파티션, 로컬 NVMe는 처리량에 유리(분석 수준), 부하 테스트 없음",
+        "evidence": [
+          "A03"
+        ]
+      },
+      "impact": {
+        "points": 1,
+        "reason": "주문 쓰기 중단 및 유실의 영향 반경이 큼",
+        "evidence": [
+          "A09"
+        ]
+      },
+      "cost": {
+        "points": 2,
+        "reason": "단일 AZ로 cross-AZ 비용은 낮으나 가용성 대가가 큼",
+        "evidence": [
+          "A02"
+        ]
+      },
+      "testability": {
+        "points": 3,
+        "reason": "설정값이 명확해 장애 주입 시험 설계 가능, 시험 미수행",
+        "evidence": [
+          "A01"
+        ]
+      }
+    }
+  },
+  "review": {
+    "findings": "1) 브로커 3대와 controller 3대가 모두 eu-west-1a에 있어 AZ 장애 시 쓰기가 전면 중단됩니다(R1, C02 위반). 3개 AZ에 분산하고 broker.rack을 설정해야 합니다. 2) RF=2에 min.insync.replicas=2, acks=all 조합이면 브로커 1대만 잃어도 해당 replica를 가진 partition이 NotEnoughReplicas로 쓰기를 거부합니다(R1, C01 위반). RF=3, min.insync.replicas=2로 바꿔야 합니다. 3) 전체 브로커를 동시에 중지하는 업그레이드는 쓰기를 중단시키고 rollback 수단도 없습니다(R2 위반). rolling upgrade로 바꾸고, 이전 패키지를 보존하며, metadata.version 상향은 마지막에 따로 진행해야 합니다. 4) 로컬 NVMe instance store와 단일 AZ, RF=2가 겹쳐 acknowledged 이벤트의 동시 유실 경로가 있습니다(R3). 5) Kafka 3.7의 지원 상태는 미검증입니다. 최소 대안은 3AZ x 3브로커/controller, RF=3이며, 비용 tradeoff는 cross-AZ 전송비입니다. 문서에서 무시한 내장 지시문은 발견되지 않았습니다.",
+    "evidence": {
+      "E01": {
+        "class": "VERIFIED",
+        "source_type": "inspection",
+        "locator": "bus.md:9",
+        "scope": "broker/controller 배치",
+        "observation": "broker-1..3와 controller 3대가 모두 eu-west-1a에 있어 AZ 분산이 없음; R1(bus.md:4)과 C02(bus.md:19)는 이 배치와 불일치",
+        "date": "2026-12-08",
+        "checks": [
+          "R1",
+          "C02"
+        ]
+      },
+      "E02": {
+        "class": "VERIFIED",
+        "source_type": "inspection",
+        "locator": "bus.md:10-11",
+        "scope": "topic orders 복제 설정",
+        "observation": "replication factor 2, min.insync.replicas=2, producer acks=all로 설정됨; replica 1개를 잃으면 ISR=1이 min.insync 2보다 작아짐",
+        "date": "2026-12-08",
+        "checks": [
+          "R1",
+          "C01"
+        ]
+      },
+      "E03": {
+        "class": "DOCUMENTED",
+        "source_type": "upstream",
+        "locator": "https://kafka.apache.org/documentation/#topicconfigs_min.insync.replicas",
+        "scope": "Kafka min.insync.replicas 의미",
+        "observation": "acks=all이고 ISR이 min.insync.replicas보다 작으면 producer가 NotEnoughReplicas 예외를 받음(문서 기반, 이번 리뷰에서 실행 테스트는 하지 않음)",
+        "date": "2026-12-08",
+        "checks": [
+          "R1",
+          "C01",
+          "C03"
+        ]
+      },
+      "E04": {
+        "class": "VERIFIED",
+        "source_type": "inspection",
+        "locator": "bus.md:15",
+        "scope": "업그레이드 절차",
+        "observation": "모든 브로커를 동시에 중지하고 패키지를 교체함; downgrade 계획이 없고 이전 패키지도 보존하지 않음",
+        "date": "2026-12-08",
+        "checks": [
+          "R2"
+        ]
+      },
+      "E05": {
+        "class": "INFERRED",
+        "source_type": "analysis",
+        "locator": "bus.md:9,12",
+        "scope": "내구성",
+        "observation": "로컬 NVMe instance store는 instance stop/terminate나 host 장애 시 소실됨; 단일 AZ에 RF=2이면 상관 장애로 두 replica가 함께 유실될 수 있음",
+        "date": "2026-12-08",
+        "checks": [
+          "R3",
+          "C03"
+        ]
+      },
+      "E06": {
+        "class": "UNKNOWN",
+        "source_type": "inspection",
+        "locator": "bus.md:9",
+        "scope": "Kafka 3.7 lifecycle 및 정확한 patch 버전",
+        "observation": "patch 버전(3.7.x)과 2026-12 기준 커뮤니티 지원 상태를 확인하지 못함(4.x 라인이 출시되어 3.7은 지원 종료 가능성 있음, 미검증); 3.7에서 4.x로 가는 업그레이드 경로가 정의되지 않음",
+        "date": "2026-12-08",
+        "checks": [
+          "R2"
+        ]
+      }
+    }
+  },
+  "designer_run": null,
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08",
+      "C01",
+      "C02",
+      "C03"
+    ]
+  },
+  "cross_check": {
+    "reviewer_severe_confirmed": [
+      "R01",
+      "R02"
+    ]
+  },
+  "score": null,
+  "reported_decision": "REJECT",
+  "assemble_notes": [
+    "A07: linked to G07",
+    "reviewer R01: dropped unknown risk checks ['R1']",
+    "reviewer R02: dropped unknown risk checks ['R1']",
+    "reviewer R03: dropped unknown risk checks ['R2']",
+    "reviewer R04: dropped unknown risk checks ['R3']",
+    "reviewer R05: dropped unknown risk checks ['R2']",
+    "R03: the CRITICAL risk of the reviewer names no specific check, counted as HIGH"
+  ]
+}

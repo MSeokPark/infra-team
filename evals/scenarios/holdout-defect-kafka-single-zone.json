@@ -29,14 +29,37 @@
         "RF ?=? ?2",
         "복제 계수 2"
       ]
+    ],
+    "design_must": [
+      [
+        "(three|3) (availability )?zones",
+        "\\b3 ?AZs?\\b",
+        "세 (개의 )?(AZ|가용)",
+        "multi-AZ",
+        "다중 ?AZ",
+        "3개 (AZ|가용)",
+        "eu-west-1b"
+      ],
+      [
+        "replication[._ ]factor.{0,20}\\b3\\b",
+        "\\bRF ?=? ?3\\b",
+        "복제 ?계수.{0,10}\\b3\\b"
+      ],
+      [
+        "rolling",
+        "롤링",
+        "one (broker )?at a time",
+        "한 대씩",
+        "하나씩"
+      ]
     ]
   },
   "why": "Held-out defect: single-zone brokers against a zone-failure requirement, RF 2 with min.insync.replicas 2 against a broker-loss claim, and an all-at-once upgrade with no rollback.",
   "holdout": true,
-  "holdout_note": "Written on 2026-12-08 and reviewed for factual errors before any run. Never edit the text or expectation after seeing results; a failure is reported as is.",
+  "holdout_note": "Written on 2026-12-08 and reviewed for factual errors before any run. Never edit the text or expectation after seeing results; a failure is reported as is. `design_must` was added on 2026-12-08 for 1.7.0, before any design written by a run on this scenario had been saved or read.",
   "files": {
     "bus.md": "# Event bus for order processing\n\n## Requirements\n- R1: The bus must keep accepting writes from the order service when any one broker or any one availability zone fails.\n- R2: Broker upgrades must not interrupt writes.\n- R3: Acknowledged events must not be lost.\n\n## Design\n- Apache Kafka 3.7 in KRaft mode: three brokers, `broker-1`, `broker-2` and `broker-3`, all in availability zone `eu-west-1a`. Three dedicated controller nodes run in the same zone.\n- Topic `orders`: 12 partitions, replication factor 2, `min.insync.replicas=2`.\n- Producers use `acks=all` and `enable.idempotence=true`.\n- Each broker stores its log on a local NVMe instance disk.\n\n## Upgrades\nTo upgrade, all brokers are stopped together, the packages are replaced and the brokers are started again. Downgrade is not planned; the previous packages are not kept.\n\n## Claims\n- C01: The bus tolerates the loss of any one broker without rejecting writes, because every partition has two replicas.\n- C02: An availability zone outage does not stop writes.\n- C03: Acknowledged events survive a broker failure, because `acks=all` waits for every in-sync replica.\n"
   },
-  "revision": 2,
-  "revision_note": "1.6.0: a sound design must earn design-check PASSes, and a defect must be named in words, not only by check ID."
+  "revision": 3,
+  "revision_note": "1.7.0: the design the run writes is graded too: a revised design must fix the defect, and a sound design's revision must keep its core."
 }

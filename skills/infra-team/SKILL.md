@@ -4,7 +4,7 @@ description: Standalone read-only infrastructure planning and design review for 
 argument-hint: "[plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] <goal or artifact>"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "1.6.0"
+  version: "1.7.0"
 ---
 
 # Infra Team
@@ -60,7 +60,7 @@ Mark proposed criteria, assumptions, and unverified inputs explicitly.
 | Network | Traffic, DNS, CNI, service mesh and segmentation |
 | Security | Identity, privileges, supply chain and policy |
 | Reliability | Availability, restore, capacity and operations |
-| Designer | Writes the plan's design, or the revised design after a review |
+| Designer | Writes the plan's draft and, after the review, the revised design you use |
 | Design auditor | Independent, evidence-backed check of the frozen candidate |
 
 GPU, database, storage, cloud, cryptography and cost specialists join when relevant.
@@ -96,13 +96,16 @@ Never use a relative `scripts/` path: the working directory is the user's projec
 
      | Agent | Type | Reads | Writes |
      |---|---|---|---|
-     | Designer | `infra-principal-architect` | `<skill-dir>/references/lean-designer.md` | `<scratch>/design.md` (plan), `<output folder>/design-revised.md` (review) |
+     | Designer | `infra-principal-architect` | `<skill-dir>/references/lean-designer.md` | `<scratch>/design.md` (plan draft), `<output folder>/design-revised.md` (both) |
      | Reviewer | `infra-principal-architect` | `<skill-dir>/references/lean-reviewer.md` | `<scratch>/review.json` |
      | Auditor | `infra-design-auditor` | `<skill-dir>/references/lean-auditor.md`, `<skill-dir>/profiles/<profile>.json` | `<scratch>/audit.json` |
 
-     Give every agent the mode, depth, profile, added roles and the requirements, and give the designer the goal or pasted text.
+     Give every agent the mode, depth, profile, added roles, the requirements and its file paths in a short prompt, without restating its reference, and give the designer the goal or pasted text.
+
+     Run every agent in the foreground (on Claude Code, `run_in_background: false`), so its result arrives in the same turn.
    - **Plan** (a goal or pasted text, no design file): start the designer to write `design.md`, then start the reviewer and the auditor in one message so they run in parallel on it.
-   - **Review** (a design file): start the reviewer and the auditor in one message so they run in parallel on the file; after the script has run, start the designer with the design file, the reviewer's findings and the script's failed and open design checks, to write `design-revised.md` next to the report.
+   - **Review** (a design file): start the reviewer and the auditor in one message so they run in parallel on the file.
+   - **Both**: then, in one message, run the script and start a fresh designer with the design, `review.json` and `audit.json`, to write `design-revised.md` in the output folder; the revised design is the deliverable, and the decision judges the design before revision.
    - Never send the reviewer or the auditor another agent's output, and never end your turn while an agent is still running.
 
      If an agent could not write its file and replied with its content, write it to its path yourself in one write, without listing the folder or running another command first.
@@ -119,10 +122,10 @@ Never use a relative `scripts/` path: the working directory is the user's projec
 
      If it reports a validation error, fix only the named field in the named file and run it again; the message lists the allowed values, so do not read `policy.py`.
    - Answer in this order, without reprinting the JSON files:
-     1. The decision, and the reviewer's findings as the changes to make, most important first.
-     2. The design-check line, and each failed or open design check with its fix; call a check FAIL only when the script lists it under Failed.
+     1. The decision on the design before revision (for a plan, on the draft), and the reviewer's findings as the changes the revised design makes, most important first.
+     2. The design-check line as printed, then the failed design checks, the implementation checks the design already fails and the open design checks, each with its fix, under those headings; never fold one list into another's count.
      3. The implementation line in one sentence: those checks need a test, document or approval later and are not design gaps.
-     4. The full paths of the report, the design and, for a review, the revised design.
+     4. The full paths of the report, the design that was judged and the revised design, which is the one to use.
    - Claude Code results are self-attested and capped at CONDITIONAL: never present APPROVE.
 
      Codex approval needs schema 2 and a runtime receipt from the repository's Codex review command.

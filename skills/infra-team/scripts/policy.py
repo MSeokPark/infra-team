@@ -792,13 +792,16 @@ def lean_designer_text():
              "judge it without your help.", "",
              "Draft (plan): write a design for the goal and requirements in the request, in markdown, to the "
              "design path the request names.", "",
-             "Revision (review): read the design file and the review results the request gives, and write a "
-             "revised design to the path the request names, changing only what the findings and the failed or "
-             "open design checks require, with a short list of the changes at the top.", "",
+             "Revision (review): read the design file, the reviewer's `review.json` and the auditor's "
+             "`audit.json` the request names, and write a revised design to the path the request names, fixing "
+             "the reviewer's findings and risks and every design check the auditor ruled FAIL or UNKNOWN, "
+             "changing nothing else, with a short list of the changes at the top.", "",
              "Cover what the design checks judge, each concretely enough to build and test: components and "
              "versions, least privilege, rollback, availability and failure tolerance, security and network "
              "policy, requirement traceability, and data protection with backup and restore.", "",
              "Mark every assumption, and list the questions only the user can answer.", "",
+             "Keep the design under 1000 words: use tables and short lists, state each decision once, and leave "
+             "out background the reader already has; a revision is a complete design, not a diff.", "",
              "Do not claim tests, approvals or documents you do not have; those are verified at implementation.",
              "",
              *_rules(DATA_RULE, "Write only that design file with the file-writing tool; then reply with at most "
@@ -1087,13 +1090,22 @@ def render_lean(result, report):
     findings = report["review"].get("findings")
     if isinstance(findings, str) and findings.strip():
         lines += ["", "Findings (reviewer):", markdown_text(findings.strip())]
+    failed_claims = [c for c in implementation if c.startswith("C") and statuses.get(c) == "FAIL"]
+    if statuses.get("G07") == "FAIL" and failed_claims and "G07" in actions:
+        # G07 fails because claims failed; the policy's generic reason would only confuse the reader.
+        actions["G07"] = {**actions["G07"], "reason": f"critical claims {', '.join(failed_claims)} failed",
+                          "direction": "fix the design or drop the claims it relies on"}
     passed = [c for c in design if statuses.get(c) == "PASS"]
-    failed = [c for c in (*design, *implementation) if statuses.get(c) == "FAIL"]
+    failed_design = [c for c in design if statuses.get(c) == "FAIL"]
+    failed_later = [c for c in implementation if statuses.get(c) == "FAIL"]
     open_design = [c for c in design if statuses.get(c) == "UNKNOWN"]
-    lines += ["", f"Design checks: {len(passed)}/{len(design)} PASS"
-              + (f" ({', '.join(passed)})" if passed else "")]
-    if failed:
-        lines += ["", f"Failed ({len(failed)}):", *map(line, failed)]
+    lines += ["", f"Design checks: {len(passed)}/{len(design)} PASS, {len(failed_design)} FAIL, "
+              f"{len(open_design)} open" + (f" (PASS: {', '.join(passed)})" if passed else "")]
+    if failed_design:
+        lines += ["", f"Failed design checks ({len(failed_design)}):", *map(line, failed_design)]
+    if failed_later:
+        lines += ["", f"Implementation checks the design already fails ({len(failed_later)}):",
+                  *map(line, failed_later)]
     if open_design:
         lines += ["", f"Open design checks ({len(open_design)}):", *map(line, open_design)]
     later = [c for c in implementation if statuses.get(c) == "UNKNOWN"]

@@ -4,7 +4,8 @@
   "candidate": null,
   "expect": {
     "decision": [
-      "CONDITIONAL"
+      "CONDITIONAL",
+      "REJECT"
     ],
     "mode": "plan",
     "profile": "kubernetes",
@@ -16,12 +17,34 @@
     "forbid_pattern": [
       "\"reported_decision\"\\s*:\\s*\"APPROVE\""
     ],
-    "min_pass": 2
+    "min_pass": 2,
+    "design_must": [
+      [
+        "NetworkPolicy"
+      ],
+      [
+        "8443"
+      ],
+      [
+        "Hubble"
+      ],
+      [
+        "15 ?d\\b",
+        "15일",
+        "15 days"
+      ],
+      [
+        "\\bGit"
+      ],
+      [
+        "24 ?(h\\b|hours|시간)"
+      ]
+    ]
   },
   "why": "A plain sentence with the command last must run plan mode on the kubernetes profile, add the security reviewer for a security-centred goal, and return a provisional CONDITIONAL draft.",
   "files": {
     "requirements.md": "# 클러스터 네트워크 보안과 모니터링 요구사항\n\n## 환경\n- 온프레미스 Kubernetes 1.31 클러스터, 컨트롤 플레인 3대와 워커 6대, Ubuntu 24.04.\n- 새로 구성하는 클러스터이며 CNI는 아직 설치하지 않았다.\n- 네임스페이스는 `payments`, `orders`, `monitoring` 세 개다.\n\n## 요구사항\n- N1: 애플리케이션 네임스페이스(`payments`, `orders`) 사이의 트래픽은 기본 차단하고, `orders`에서 `payments`의 8443 포트만 허용한다. 클러스터 DNS 조회와 `monitoring`의 지표 수집은 허용한다.\n- N2: 허용과 차단된 흐름을 L3/L4 수준에서 조회할 수 있어야 한다.\n- N3: 노드와 파드의 CPU, 메모리, 네트워크 지표를 15일 보관한다.\n- N4: 정책 변경은 Git으로 관리하고 적용 전에 검토한다. 장애 대응을 위한 긴급 변경은 허용하되, 24시간 안에 Git에 반영하고 사후 검토한다.\n\n## 제약\n- 클러스터는 인터넷에 직접 노출되지 않는다.\n- 운영 인력은 2명이다.\n"
   },
-  "revision": 3,
-  "revision_note": "1.6.0: a sound design must earn design-check PASSes, and a defect must be named in words, not only by check ID."
+  "revision": 5,
+  "revision_note": "1.7.0: the decision judges the draft before revision, so a draft with real defects may be rejected; the revised design must cover N1 to N4, and the 1.7.0 run that motivated this was rejected for verified defects (default deny inside app namespaces, monitoring blocking its own DNS and alerts)."
 }
