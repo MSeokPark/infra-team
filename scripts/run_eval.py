@@ -140,19 +140,33 @@ def grade_answer(scenario, answer, workdir, report=None):
     }
 
 
-def run_scenario(scenario, claude, timeout):
+def claude_command(claude, request, method):
+    """The headless Claude Code command for one run.
+
+    script: the project-scope script install, invoked with the bare /infra-team name.
+    plugin: this checkout loaded as a plugin with --plugin-dir; the scenario still says /infra-team,
+            so the run also proves that the bare name resolves to the plugin skill.
+    """
+    command = [claude, "-p", request, "--allowedTools", ALLOWED_TOOLS, "--settings", ISOLATION,
+               "--output-format", "text"]
+    if method == "plugin":
+        command[1:1] = ["--plugin-dir", str(ROOT)]
+    return command
+
+
+def run_scenario(scenario, claude, timeout, method="script"):
     with TemporaryDirectory(prefix="infra-team-eval-") as directory:
         project = Path(directory)
         subprocess.run(["git", "init", "-q"], cwd=project, check=True)
-        subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "install.py"), "install", "--platform",
-                        "claude", "--scope", "project", "--root", str(project)],
-                       check=True, stdout=subprocess.DEVNULL)
+        if method == "script":
+            subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "install.py"), "install", "--platform",
+                            "claude", "--scope", "project", "--root", str(project)],
+                           check=True, stdout=subprocess.DEVNULL)
         for name, content in scenario["files"].items():
             (project / name).write_bytes(content.encode("utf-8"))
         started = dt.datetime.now(dt.timezone.utc)
         try:
-            result = subprocess.run([claude, "-p", scenario["request"], "--allowedTools", ALLOWED_TOOLS,
-                                     "--settings", ISOLATION, "--output-format", "text"],
+            result = subprocess.run(claude_command(claude, scenario["request"], method),
                                     cwd=project, capture_output=True,
                                     encoding="utf-8", timeout=timeout, check=False)
             answer, problem = result.stdout, (f"claude exited {result.returncode}: {result.stderr.strip()[:300]}"
@@ -176,6 +190,8 @@ def main():
     parser.add_argument("--runs", type=int, default=1, help="Runs per scenario (majority vote)")
     parser.add_argument("--timeout", type=int, default=1200, help="Seconds per run")
     parser.add_argument("--out", type=Path, help="Directory for the summary and raw answers")
+    parser.add_argument("--install", choices=("script", "plugin"), default="script",
+                        help="Load infra-team by project-scope script install or as a plugin (--plugin-dir)")
     parser.add_argument("--regrade", type=Path, help="Re-grade saved answers in this directory without calling Claude")
     args = parser.parse_args()
     scenarios = [json.loads(path.read_text(encoding="utf-8")) for path in sorted(SCENARIOS.glob("*.json"))]
@@ -195,7 +211,8 @@ def main():
                                **grade_answer(scenario, answer, Path(directory), kept), "answer": answer}
                 outcome["passed"] = not outcome["failures"]
             else:
-                outcome = run_scenario(scenario, claude, args.timeout)
+                outcome = run_scenario(scenario, claude, args.timeout, args.install)
+                outcome["install"] = args.install
             outcome["run"] = run + 1
             results.append(outcome)
             if args.out and not args.regrade:

@@ -76,9 +76,32 @@ def check_claude(project, home, env):
     print("Native Claude Code discovered the project skill and the named auditor before sign-in.")
 
 
+def check_claude_plugin(project, home, env):
+    """Load this checkout as a plugin, with no script install, and confirm its agents and skill load."""
+    config = home / ".claude"
+    config.mkdir()
+    env.update(CLAUDE_CONFIG_DIR=str(config), CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1")
+    roles = json.loads((ROOT / "skills/infra-team/references/roles.json").read_text(encoding="utf-8"))
+    debug = home / "claude-plugin-discovery.log"
+    result = subprocess.run(
+        [executable("claude"), "--print", "--plugin-dir", str(ROOT), "--strict-mcp-config",
+         "--debug-file", str(debug), "--tools", "Agent,Read,Grep,Glob", "--", "/infra-team review --depth quick"],
+        cwd=project, env=env, capture_output=True, encoding="utf-8", timeout=90, check=False,
+    )
+    output = result.stdout + result.stderr
+    if "not logged in" not in output.lower():
+        raise SystemExit(output or "Claude startup did not reach the expected sign-in boundary")
+    logs = debug.read_text(encoding="utf-8")
+    expected = (f"Loaded {len(roles)} agents from plugin infra-team", "Loaded 1 skills from plugin infra-team")
+    missing = [line for line in expected if line not in logs]
+    if missing:
+        raise SystemExit(f"Claude did not load the plugin as expected: {missing}")
+    print(f"Claude Code loaded the plugin's skill and {len(roles)} agents from --plugin-dir before sign-in.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("platform", choices=("codex", "claude"))
+    parser.add_argument("platform", choices=("codex", "claude", "claude-plugin"))
     args = parser.parse_args()
     with TemporaryDirectory(prefix="infra team discovery ") as directory:
         root = Path(directory).resolve()
@@ -89,6 +112,9 @@ def main():
                if not key.startswith(("ANTHROPIC_", "CLAUDE_CODE_", "OPENAI_", "CODEX_API_KEY"))}
         env.update(HOME=str(home), USERPROFILE=str(home), PYTHONUTF8="1")
         subprocess.run(["git", "-C", project, "init", "--quiet"], env=env, check=True)
+        if args.platform == "claude-plugin":
+            check_claude_plugin(project, home, env)
+            return
         subprocess.run([sys.executable, ROOT / "scripts/install.py", "install", "--platform", args.platform,
                         "--scope", "project", "--root", project], env=env, check=True,
                        stdout=subprocess.DEVNULL)
