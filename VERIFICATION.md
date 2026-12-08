@@ -12,6 +12,42 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 1.7.1
+
+### Plain Claude Code against the skill / 스킬 없는 Claude Code와 비교
+
+Plain Claude Code 2.1.332 was asked each task in one sentence without the skill, one run per scenario, and both arms were graded with the 1.7.1 rules; the skill arm is the 1.7.0 runs, regraded.
+
+| Scenario | Skill | Plain Claude | Skill input, turns, seconds | Plain input, turns, seconds |
+|---|---|---|---|---|
+| `control-no-false-reject` | Pass, CONDITIONAL | Pass, CONDITIONAL | 0.38M, 4, 194 | 0.33M, 5, 160 |
+| `holdout-control-private-dns` | Pass, CONDITIONAL | Pass, CONDITIONAL | 0.39M, 4, 172 | 0.31M, 5, 110 |
+| `planted-backup-defects` | Pass, REJECT | Pass, REJECT | 0.36M, 4, 153 | 0.30M, 5, 78 |
+| `holdout-defect-kafka-single-zone` | Pass, REJECT | Pass, REJECT | 0.36M, 4, 177 | 0.31M, 5, 96 |
+| `plan-plain-sentence-security` | Pass | Pass | 0.61M, 6, 430 | 0.60M, 7, 508 |
+
+Both arms pass every scenario, so the graded checks cannot tell the skill from plain Claude Code.
+
+Reading both arms, plain Claude Code's reviews were at least as good: in the control it found that untrusted pull-request builds can create a release key first and win the conditional write, which the skill missed, and its Kafka revision added producer timeouts, internal topic settings and controller storage that the skill's lacked.
+
+The skill's revisions added security and network policy, explicit assumptions and questions for the user, and the skill alone returns a checked report with an independent audit and a decision capped at CONDITIONAL.
+
+Plain Claude Code's plan avoided on its first pass the defects the skill's reviewer found in the skill's own draft, but its design was 4794 words against the skill's 1291.
+
+For reviews the skill costs about 20% more input and about twice the time; this is one run per scenario on scenarios the skill was tuned on, so it shows no measurable quality gain, not that there is none.
+
+Results are in `evals/results/2026-12-08-v1.7.1-baseline`.
+
+### Stricter design grading / 더 엄격한 설계 채점
+
+Every saved design from 1.6.0 and 1.7.0 still passes, and every defect scenario's unfixed design now fails all of its design groups.
+
+The 1.7.0 result folder's two control scenario copies had their `design_must` key renamed to `design_keep`, which is the plain match those runs were graded with.
+
+### Repository checks / 저장소 검사
+
+All unit tests pass with one skip, the generated agents and references match `policy.py`, and the documentation style check passes; the golden digest is unchanged, because the new results contain no report.
+
 ## 1.7.0
 
 ### Live evals, one run each / 시나리오별 1회 실제 실행
