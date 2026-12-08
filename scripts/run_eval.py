@@ -273,6 +273,16 @@ def main():
             parser.error(f"{scenario['id']}: {error}")
     if args.scenario:
         scenarios = [s for s in scenarios if s["id"] in args.scenario]
+    if args.regrade:
+        # Grade saved answers against the scenario text they ran against, when the directory kept a copy.
+        kept = args.regrade / "scenarios"
+        scenarios = [json.loads((kept / f"{s['id']}.json").read_text(encoding="utf-8"))
+                     if (kept / f"{s['id']}.json").is_file() else s for s in scenarios]
+    elif args.out:
+        (args.out / "scenarios").mkdir(parents=True, exist_ok=True)
+        for scenario in scenarios:
+            (args.out / "scenarios" / f"{scenario['id']}.json").write_text(
+                json.dumps(scenario, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     results = []
     claude = None if args.regrade else (shutil.which("claude") or sys.exit("claude CLI not found on PATH"))
     for scenario in scenarios:
