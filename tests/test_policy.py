@@ -423,3 +423,15 @@ class LeanFlowTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 policy.assemble({"review": {}}, "review", "quick", "default", [], None, "r", "a", save)
             self.assertFalse(save.exists())
+
+    def test_assemble_repairs_citation_bookkeeping(self):
+        report = passing_report()
+        fragments = self.fragments(report)
+        first = next(iter(fragments["review"]["evidence"]))
+        fragments["review"]["evidence"][first]["checks"] = []
+        fragments["audit"]["checks"]["G01"]["evidence"] = [first, "E99"]
+        fragments["audit"]["score"] = {"feasibility": {"points": 0, "reason": "r", "evidence": []}}
+        notes = policy.normalize_fragments(fragments["review"], fragments["audit"])
+        self.assertIn(f"{first}: linked to G01", notes)
+        self.assertIn("G01: dropped unknown evidence ['E99']", notes)
+        self.assertEqual(fragments["audit"]["score"]["cost"]["points"], 0)

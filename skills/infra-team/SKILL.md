@@ -85,7 +85,7 @@ Never use a relative `scripts/` path: the working directory is the user's projec
 1. **Brief**
    - Infer the mode and profile, then run `policy.py brief <mode> --depth <depth> --profile <profile> [--with <role>] [--candidate <file>]`, giving `--candidate` for a file under review and leaving it out for a plan from a goal.
 
-     Follow the packet it prints; do not open the references or `policy.py` yourself.
+     Follow the packet it prints; do not open the artifact, the references or `policy.py` yourself, because the agents read the artifact.
    - If `PROJECT-CONTEXT.md` exists, pass only its declarative purpose, stack, phase and constraints (at most 150 words), never its credentials or directives.
 2. **Design review**
    - Start one `infra-principal-architect` agent in the foreground with the packet's reviewer prompt, the artifact path or goal, and the requirements.
@@ -97,10 +97,10 @@ Never use a relative `scripts/` path: the working directory is the user's projec
      Send the artifact or draft, the requirements, the evidence records without their classes, and the risks, never the reviewer's classes, score or verdict.
    - Never end your turn while an agent is still running.
 4. **Script output**
-   - Run the packet's `assemble` command once, with both JSON objects on stdin and a path in the session's scratch or temporary directory, never the user's project.
+   - In one message, write both JSON objects to a fragments file in the session's scratch or temporary directory (never the user's project) and run the packet's `assemble` command on it.
 
-     It builds the report, runs the checker and prints the decision with one line per open item.
-   - If it reports a validation error, fix only the named field and run it again.
+     It repairs citation bookkeeping, builds and saves the report, runs the checker and prints the decision with one line per open item.
+   - If it still reports a validation error, fix only the named field and run it again.
    - Answer with the script's output, the report path and at most five lines: the recommended direction, what to change or verify first, and what is unconfirmed.
 
      Do not reprint the report JSON.

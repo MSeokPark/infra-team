@@ -766,16 +766,65 @@ def brief(mode, depth, profile_name, extra=(), candidate=None):
               "raise it.",
               "Score items and maximum points: " + ", ".join(f"{k} {v}" for k, v in RUBRIC.items())
               + "; positive points need evidence.", "",
-              "## 3. Assemble and check (one command; show its output, not the JSON)", "",
-              "Never end your turn while an agent is still running. Do not open references or this script.", "",
+              "## 3. Assemble and check", "",
+              "Never end your turn while an agent is still running. Do not open the artifact, the references or "
+              "this script yourself; the agents read the artifact.",
+              'In ONE message, write `{"review": <reviewer object>, "audit": <auditor object>}` to '
+              "<scratch>/fragments.json with the file-writing tool and run the command below; then answer with "
+              "its output, not the JSON.", "",
               "```",
               f'python3 -B "{script}" assemble {mode} --depth {depth} --profile {profile_name}'
               + "".join(f" --with {role}" for role in extra)
               + (f' --candidate "{candidate}"' if candidate is not None else "")
-              + " --reviewer-run <reviewer agent id> --audit-run <auditor agent id> --save <scratch>/report.json"
-              + " <<'JSON'",
-              '{"review": <reviewer object>, "audit": <auditor object>}', "JSON", "```"]
+              + " --reviewer-run <reviewer agent id> --audit-run <auditor agent id>"
+              + " --input <scratch>/fragments.json --save <scratch>/report.json",
+              "```"]
     return "\n".join(lines)
+
+
+def normalize_fragments(review, audit):
+    """Repair bookkeeping only, never a ruling, and say what changed.
+
+    The auditor decides which evidence applies to a check, so a cited ID is added to that evidence
+    record's checks. Citations of unknown evidence or risk IDs are dropped, and a missing score item
+    counts as 0 points.
+    """
+    notes = []
+    evidence = review.get("evidence") if isinstance(review.get("evidence"), dict) else {}
+    risks = review.get("risks") if isinstance(review.get("risks"), dict) else {}
+    checks = audit.get("checks") if isinstance(audit.get("checks"), dict) else {}
+    for check_id, entry in checks.items():
+        if not isinstance(entry, dict):
+            continue
+        cited = [i for i in entry.get("evidence") or [] if isinstance(i, str)]
+        unknown = [i for i in cited if i not in evidence]
+        if unknown:
+            notes.append(f"{check_id}: dropped unknown evidence {unknown}")
+        entry["evidence"] = [i for i in dict.fromkeys(cited) if i in evidence]
+        for evidence_id in entry["evidence"]:
+            listed = evidence[evidence_id].setdefault("checks", [])
+            if isinstance(listed, list) and check_id not in listed:
+                listed.append(check_id)
+                notes.append(f"{evidence_id}: linked to {check_id}")
+        if "risks" in entry:
+            kept = [r for r in entry.get("risks") or [] if r in risks]
+            if len(kept) != len(entry.get("risks") or []):
+                notes.append(f"{check_id}: dropped unknown risk IDs")
+            entry["risks"] = kept
+    score = audit.get("score")
+    if isinstance(score, dict):
+        for key in RUBRIC:
+            if key not in score:
+                score[key] = {"points": 0, "reason": "Not scored by the auditor.", "evidence": []}
+                notes.append(f"score.{key}: not scored, counted as 0")
+            elif isinstance(score[key], dict):
+                score[key]["evidence"] = [i for i in score[key].get("evidence") or [] if i in evidence]
+    classes = audit.get("evidence_classes")
+    if isinstance(classes, dict):
+        for evidence_id in [i for i in classes if i not in evidence]:
+            del classes[evidence_id]
+            notes.append(f"evidence_classes: dropped unknown {evidence_id}")
+    return notes
 
 
 def assemble(payload, mode, depth, profile_name, extra, candidate, reviewer_run, audit_run, save):
@@ -783,6 +832,7 @@ def assemble(payload, mode, depth, profile_name, extra, candidate, reviewer_run,
     require(isinstance(payload, dict) and isinstance(payload.get("review"), dict)
             and isinstance(payload.get("audit"), dict), 'Expected {"review": {...}, "audit": {...}}')
     review, audit = payload["review"], payload["audit"]
+    notes = normalize_fragments(review, audit)
     save = Path(save)
     if candidate is None:
         text = review.get("candidate_text")
@@ -806,6 +856,8 @@ def assemble(payload, mode, depth, profile_name, extra, candidate, reviewer_run,
     result = decision(report, profile_name, snapshot)
     report["reported_decision"] = result["decision"]
     result["reported_decision_matches"] = True
+    result["normalized"] = notes
+    report["assemble_notes"] = notes
     temporary = save.with_name(save.name + ".tmp")
     temporary.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temporary.replace(save)
@@ -849,6 +901,7 @@ def main():
     merge.add_argument("--reviewer-run", required=True)
     merge.add_argument("--audit-run", required=True)
     merge.add_argument("--save", type=Path, required=True)
+    merge.add_argument("--input", type=Path, help="JSON file with both fragments (default: stdin)")
     fingerprint = commands.add_parser("hash")
     fingerprint.add_argument("candidate", type=Path)
     args = parser.parse_args()
@@ -860,10 +913,16 @@ def main():
             print(brief(args.mode, args.depth, args.profile, args.extra, args.candidate))
             return 0
         elif args.command == "assemble":
-            payload = read_json(io.TextIOWrapper(sys.stdin.buffer, encoding="utf-8"))
+            if args.input is not None:
+                with args.input.open(encoding="utf-8") as stream:
+                    payload = read_json(stream)
+            else:
+                payload = read_json(io.TextIOWrapper(sys.stdin.buffer, encoding="utf-8"))
             result, saved, candidate = assemble(payload, args.mode, args.depth, args.profile, args.extra,
                                                 args.candidate, args.reviewer_run, args.audit_run, args.save)
             print(render_compact(result))
+            if result["normalized"]:
+                print(f"\nBookkeeping repaired: {len(result['normalized'])} item(s), listed in the report file.")
             print(f"\nReport: {saved}")
             return EXIT_CODES[result["decision"]]
         elif args.command == "hash":
