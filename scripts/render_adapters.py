@@ -13,6 +13,12 @@ import policy  # noqa: E402
 
 CATALOG = ROOT / "skills" / "infra-team" / "references" / "roles.json"
 CLAUDE_TOOLS = "Read, Grep, Glob"
+# The lean flow's reviewer and auditor save their own JSON (and the reviewer its draft) so the
+# coordinating session never copies it; every other role stays read-only.
+FILE_WRITERS = ("principal", "design-auditor")
+CLAUDE_WRITER_TOOLS = "Read, Grep, Glob, Write"
+WRITER_SAFETY = ("The only files you may write are the result files the request names in a temporary or scratch "
+                 "directory, or in a folder the user named; write nothing else.")
 # Claude Code plugin layout: agents are discovered from agents/ (no manifest field).
 CLAUDE_AGENTS = ROOT / "agents"
 CODEX_AGENTS = ROOT / "adapters" / "codex"
@@ -38,9 +44,12 @@ def definitions():
         raise SystemExit(f"{CATALOG} roles {list(roles)} do not match policy.ROLES {list(policy.ROLES)}")
     for role, (description, mission) in roles.items():
         name = policy.agent_name(role)
-        prompt = f"{mission}\n\n{SAFETY}\n"
+        writer = role in FILE_WRITERS
+        safety = SAFETY.replace("Do not write files, run", "Do not write files except as below, run") if writer else SAFETY
+        prompt = f"{mission}\n\n{safety}\n" + (f"\n{WRITER_SAFETY}\n" if writer else "")
+        tools = CLAUDE_WRITER_TOOLS if writer else CLAUDE_TOOLS
         claude = (f"---\nname: {name}\ndescription: {json.dumps(description)}\n"
-                  f"tools: {CLAUDE_TOOLS}\nmodel: inherit\n---\n\n{prompt}")
+                  f"tools: {tools}\nmodel: inherit\n---\n\n{prompt}")
         codex = (f"name = {json.dumps(name)}\ndescription = {json.dumps(description)}\n"
                  f'developer_instructions = """\n{prompt}"""\n\n[features]\n'
                  + "".join(f"{feature} = false\n" for feature in CODEX_FEATURES))

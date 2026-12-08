@@ -370,7 +370,7 @@ class SelfAttestedCapTests(unittest.TestCase):
 
 
 class LeanFlowTests(unittest.TestCase):
-    """brief prints one packet; assemble builds, saves and checks a single-reviewer report."""
+    """assemble builds, saves and checks a report from the reviewer's and auditor's own files."""
 
     def test_lean_references_match_policy_and_cover_routes(self):
         references = ROOT / "skills" / "infra-team" / "references"
@@ -387,69 +387,91 @@ class LeanFlowTests(unittest.TestCase):
         skill = (ROOT / "skills" / "infra-team" / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("references/lean-reviewer.md", skill)
         self.assertIn("references/lean-auditor.md", skill)
-        self.assertNotIn("policy.py\" brief", skill)
-        self.assertIn("do not use shell variables", skill)
+        self.assertIn("no shell variables", skill)
+        self.assertIn("run in parallel", skill)
+        self.assertIn("--review <scratch>/review.json --audit <scratch>/audit.json", skill)
 
-    def fragments(self, report):
-        return {"review": {k: report[k] for k in ("persistent_data", "critical_claims", "evidence", "risks")},
-                "audit": {k: report["audit"].get(k) for k in ("checks", "evidence_classes", "score")}}
+    def files(self, report):
+        """The reviewer's and auditor's files for a report whose evidence the auditor gathered itself."""
+        report = json.loads(json.dumps(report))
+        classes = report["audit"].get("evidence_classes") or {}
+        evidence = {i: {**item, "class": classes.get(i, item["class"])} for i, item in report["evidence"].items()}
+        review = {"findings": "Lens findings.", "persistent_data": report["persistent_data"], "evidence": {},
+                  "risks": {}}
+        audit = {"persistent_data": report["persistent_data"], "critical_claims": report["critical_claims"],
+                 "evidence": evidence, "risks": report.get("risks", {}),
+                 "checks": report["audit"]["checks"], "score": report["audit"].get("score")}
+        return review, audit
 
-    def test_brief_lists_lenses_checks_and_the_assemble_command(self):
-        packet = policy.brief("plan", "standard", "kubernetes", ["security"])
-        for text in ("- security:", "- network:", "P-K8S-01", "G10", "candidate_text", "assemble plan",
-                     "--with security", "Never end your turn"):
-            self.assertIn(text, packet)
-        self.assertLess(len(packet), 6000)
+    def run_assemble(self, directory, review, audit, mode="review", **files):
+        return policy.assemble(review, audit, mode, "quick", "default", [], "rev-1", "aud-1",
+                               Path(directory) / "report.json", **files)
+
+    def candidate(self, directory):
+        path = Path(directory) / "candidate.md"
+        path.write_bytes(CANDIDATE)
+        return path
 
     def test_assemble_saves_a_checked_lens_report(self):
         report = passing_report()
         with tempfile.TemporaryDirectory() as directory:
-            candidate = Path(directory) / "candidate.md"
-            candidate.write_bytes(CANDIDATE)
-            save = Path(directory) / "report.json"
-            result, saved, _ = policy.assemble(self.fragments(report), report["mode"], report["depth"], "default",
-                                               [], candidate, "rev-1", "aud-1", save)
+            result, saved, _ = self.run_assemble(directory, *self.files(report), mode=report["mode"],
+                                                 candidate=self.candidate(directory))
             written = json.loads(saved.read_text(encoding="utf-8"))
         self.assertEqual(written["coverage"], "lenses")
         self.assertEqual(written["design_runs"], {"infra-principal-architect": "rev-1"})
         self.assertEqual(written["reported_decision"], result["decision"])
         self.assertEqual(policy.decision(written, "default", DIGEST)["decision"], result["decision"])
+        self.assertEqual(written["review"]["findings"], "Lens findings.")
 
-    def test_plan_assemble_hashes_the_draft(self):
-        report = passing_report()
-        fragments = self.fragments(report)
-        fragments["review"]["candidate_text"] = "# Draft\n"
+    def test_reviewer_evidence_never_decides_but_its_critical_risk_does(self):
+        review, audit = self.files(passing_report())
+        review["evidence"] = {"E01": {"class": "VERIFIED", "source_type": "test", "outcome": "PASS"}}
         with tempfile.TemporaryDirectory() as directory:
-            _, saved, candidate = policy.assemble(fragments, report["mode"], report["depth"], "default", [], None,
-                                                  "rev-1", "aud-1", Path(directory) / "report.json")
+            candidate = self.candidate(directory)
+            base, _, _ = self.run_assemble(directory, review, json.loads(json.dumps(audit)), candidate=candidate)
+            review["risks"] = {"R90": {"severity": "CRITICAL", "status": "OPEN", "description": "Shown data loss."}}
+            critical, _, _ = self.run_assemble(directory, review, json.loads(json.dumps(audit)), candidate=candidate)
+        self.assertEqual(critical["checks"]["G10"], "FAIL")
+        self.assertNotEqual(base["checks"]["G10"], "FAIL")
+
+    def test_overlapping_risk_ids_are_an_error(self):
+        review, audit = self.files(passing_report())
+        audit["risks"] = {"R01": {"severity": "LOW", "status": "OPEN", "description": "a"}}
+        review["risks"] = {"R01": {"severity": "LOW", "status": "OPEN", "description": "b"}}
+        with tempfile.TemporaryDirectory() as directory, self.assertRaisesRegex(ValueError, "overlap"):
+            self.run_assemble(directory, review, audit, candidate=self.candidate(directory))
+
+    def test_written_design_is_copied_hashed_and_never_overwritten(self):
+        review, audit = self.files(passing_report())
+        with tempfile.TemporaryDirectory() as directory:
+            design = Path(directory) / "scratch" / "design.md"
+            design.parent.mkdir()
+            design.write_text("# Draft\n", encoding="utf-8")
+            save = Path(directory) / "docs" / "infra" / "report.json"
+            args = ("plan", "quick", "default", [], "rev-1", "aud-1", save)
+            _, saved, candidate = policy.assemble(json.loads(json.dumps(review)), json.loads(json.dumps(audit)),
+                                                  *args, design=design)
+            self.assertEqual(candidate, save.parent / "report-candidate.md")
             written = json.loads(saved.read_text(encoding="utf-8"))
             self.assertEqual(written["snapshot"], policy.file_digest(candidate))
-
-    def test_pasted_review_saves_to_named_folder_without_overwriting(self):
-        report = passing_report()
-        fragments = self.fragments(report)
-        fragments["review"]["candidate_text"] = "# Pasted design\n"
-        with tempfile.TemporaryDirectory() as directory:
-            save = Path(directory) / "docs" / "infra" / "report.json"
-            _, saved, candidate = policy.assemble(json.loads(json.dumps(fragments)), "review", report["depth"],
-                                                  "default", [], None, "rev-1", "aud-1", save)
-            self.assertEqual(candidate, save.parent / "report-candidate.md")
-            self.assertEqual(candidate.read_text(encoding="utf-8"), "# Pasted design\n")
-            policy.assemble(json.loads(json.dumps(fragments)), "review", report["depth"], "default", [], None,
-                            "rev-1", "aud-1", save)
-            fragments["review"]["candidate_text"] = "# Another design\n"
+            policy.assemble(json.loads(json.dumps(review)), json.loads(json.dumps(audit)), *args, design=design)
+            design.write_text("# Another draft\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "Refusing to overwrite"):
-                policy.assemble(fragments, "review", report["depth"], "default", [], None, "rev-1", "aud-1", save)
-            self.assertEqual(candidate.read_text(encoding="utf-8"), "# Pasted design\n")
+                policy.assemble(review, audit, *args, design=design)
+            self.assertEqual(candidate.read_text(encoding="utf-8"), "# Draft\n")
+
+    def test_candidate_and_design_are_exclusive(self):
+        review, audit = self.files(passing_report())
+        with tempfile.TemporaryDirectory() as directory, self.assertRaisesRegex(ValueError, "exactly one"):
+            self.run_assemble(directory, review, audit)
 
     def test_assemble_repairs_single_source_type(self):
-        report = passing_report()
-        fragments = self.fragments(report)
-        evidence_id = next(iter(fragments["review"]["evidence"]))
-        record = fragments["review"]["evidence"][evidence_id]
+        review, audit = self.files(passing_report())
+        record = next(iter(audit["evidence"].values()))
         record.update({"class": "UNKNOWN", "source_type": "inspection"})
         record.pop("outcome", None)
-        notes = policy.normalize_fragments(fragments["review"], fragments["audit"])
+        notes = policy.normalize_audit(audit, audit["risks"])
         self.assertEqual(record["source_type"], "unavailable")
         self.assertTrue(any("source_type set to unavailable" in note for note in notes))
 
@@ -463,21 +485,19 @@ class LeanFlowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "deep review"):
             policy.decision(report, "default", DIGEST)
 
-    def test_bad_fragments_are_an_error_and_save_nothing(self):
+    def test_bad_files_are_an_error_and_save_nothing(self):
         with tempfile.TemporaryDirectory() as directory:
-            save = Path(directory) / "report.json"
             with self.assertRaises(ValueError):
-                policy.assemble({"review": {}}, "review", "quick", "default", [], None, "r", "a", save)
-            self.assertFalse(save.exists())
+                self.run_assemble(directory, {}, {"evidence": {}}, candidate=self.candidate(directory))
+            self.assertFalse((Path(directory) / "report.json").exists())
 
     def test_assemble_repairs_citation_bookkeeping(self):
-        report = passing_report()
-        fragments = self.fragments(report)
-        first = next(iter(fragments["review"]["evidence"]))
-        fragments["review"]["evidence"][first]["checks"] = []
-        fragments["audit"]["checks"]["G01"]["evidence"] = [first, "E99"]
-        fragments["audit"]["score"] = {"feasibility": {"points": 0, "reason": "r", "evidence": []}}
-        notes = policy.normalize_fragments(fragments["review"], fragments["audit"])
+        review, audit = self.files(passing_report())
+        first = next(iter(audit["evidence"]))
+        audit["evidence"][first]["checks"] = []
+        audit["checks"]["G01"]["evidence"] = [first, "E99"]
+        audit["score"] = {"feasibility": {"points": 0, "reason": "r", "evidence": []}}
+        notes = policy.normalize_audit(audit, audit["risks"])
         self.assertIn(f"{first}: linked to G01", notes)
         self.assertIn("G01: dropped unknown evidence ['E99']", notes)
-        self.assertEqual(fragments["audit"]["score"]["cost"]["points"], 0)
+        self.assertEqual(audit["score"]["cost"]["points"], 0)

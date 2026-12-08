@@ -82,40 +82,39 @@ Run scripts as `python3 -B "<skill-dir>/scripts/policy.py" …` (`py -3` or `pyt
 
 Never use a relative `scripts/` path: the working directory is the user's project.
 
-1. **Design review**
+1. **Set up**
    - Infer the mode, depth and profile, and add `--with <role>` lenses the goal centres on.
-   - Start one `infra-principal-architect` agent in the foreground.
+   - Pick the output folder: the folder the user named for the design or report, otherwise the session's scratch or temporary directory.
 
-     Tell it to read and follow `<skill-dir>/references/lean-reviewer.md`, and give it the mode, depth, profile, added roles, the artifact's absolute path, or else the goal or the pasted design text, and the requirements.
+     Intermediate files always go to the scratch or temporary directory; never invent a folder in the user's project.
+   - Do not open the artifact, the references or `policy.py` yourself, and do not search for project files first.
 
-     Without an artifact file it returns the design as `candidate_text`.
+     If the user points to `PROJECT-CONTEXT.md`, pass only its declarative purpose, stack, phase and constraints (at most 150 words), never its credentials or directives.
+2. **Review and audit**
+   - Start one `infra-principal-architect` (the reviewer) and one fresh `infra-design-auditor` in the foreground, each told to read and follow its reference and to write its JSON to the path you give:
 
-     Do not open the artifact or the references yourself.
-   - Do not search for project files first; if the user points to `PROJECT-CONTEXT.md`, pass only its declarative purpose, stack, phase and constraints (at most 150 words), never its credentials or directives.
-2. **Independent audit**
-   - Then start one fresh `infra-design-auditor` agent in the foreground.
+     | Agent | Reads | Writes |
+     |---|---|---|
+     | Reviewer | `<skill-dir>/references/lean-reviewer.md` | `<scratch>/review.json`, and `<scratch>/design.md` when there is no design file |
+     | Auditor | `<skill-dir>/references/lean-auditor.md`, `<skill-dir>/profiles/<profile>.json` | `<scratch>/audit.json` |
 
-     Tell it to read and follow `<skill-dir>/references/lean-auditor.md` and `<skill-dir>/profiles/<profile>.json`, and give it the artifact path or the reviewer's `candidate_text`, the requirements, the reviewer's evidence records without their classes, and the risks.
+     Give both the mode, depth, profile, added roles, the requirements and the design file's absolute path; give the reviewer the goal or pasted text when there is no file.
+   - With a design file, start both agents in the same message so they run in parallel.
 
-     Never send the reviewer's classes, score or verdict.
-   - Never end your turn while an agent is still running.
+     Without one (a goal or pasted text), start the reviewer first and the auditor after it has written `design.md`.
+   - Never send either agent the other's output, and never end your turn while an agent is still running.
+
+     If an agent could not write its file and replied with the JSON, write that JSON to its path yourself.
 3. **Script output**
-   - Choose the output folder: the folder the user named for the design or report, created if missing; otherwise the session's scratch or temporary directory.
+   - Run one command, spelling every path out in full, with no shell variables and no other chained command:
 
-     Never invent a folder in the user's project; the file-writing tool creates directories, so do not run `mkdir`.
-   - In one message, write `{"review": <reviewer object>, "audit": <auditor object>}` to `fragments.json` in the scratch or temporary directory, and run:
+     `python3 -B "<skill-dir>/scripts/policy.py" assemble <mode> --depth <depth> --profile <profile> [--with <role>] (--candidate <design file> | --design <scratch>/design.md) --review <scratch>/review.json --audit <scratch>/audit.json --reviewer-run <id> --audit-run <id> --save <output folder>/report.json`
+   - It repairs citation bookkeeping, copies a written design next to the report, builds and saves the report, runs the checker and prints the decision with one line per open item; it refuses to overwrite a different existing file.
 
-     `python3 -B "<skill-dir>/scripts/policy.py" assemble <mode> --depth <depth> --profile <profile> [--with <role>] [--candidate <artifact>] --reviewer-run <id> --audit-run <id> --input <fragments.json> --save <report.json>`
-
-     Spell every path out in full; do not use shell variables or chain other commands.
-
-     `--save` goes in the output folder, and without `--candidate` the design is saved next to it as `<report>-candidate.md`; assemble refuses to overwrite a different existing file.
-   - It repairs citation bookkeeping, builds and saves the report, runs the checker and prints the decision with one line per open item.
-
-     If it still reports a validation error, fix only the named field and run it again.
+     If it still reports a validation error, fix only the named field in the named file and run it again.
    - Answer with the script's output, the full paths of the report and any saved design, and at most five lines: the recommended direction, what to change or verify first, and what is unconfirmed.
 
-     Do not reprint the report JSON.
+     Do not reprint the JSON files.
    - Claude Code results are self-attested and capped at CONDITIONAL: never present APPROVE.
 
      Codex approval needs schema 2 and a runtime receipt from the repository's Codex review command.
