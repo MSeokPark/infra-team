@@ -50,6 +50,12 @@ class GradingTests(unittest.TestCase):
         checked = {"decision": "REJECT", "checks": {"G04": "FAIL"}}
         self.assertTrue(run_eval.grade(self.scenario, "", checked))
 
+    def test_answer_must_name_the_auditors_open_checks(self):
+        report = {"agreement": {"disagreements": ["G09"], "held_counterevidence": ["G04"]}}
+        self.assertEqual(run_eval.agreement_failures("G09 and G04 stay open.", report), [])
+        self.assertTrue(run_eval.agreement_failures("G09 stays open; G040 is unrelated.", report))
+        self.assertEqual(run_eval.agreement_failures("anything", {"schema_version": 1}), [])
+
     def test_approve_and_missing_report_always_fail(self):
         self.assertTrue(run_eval.grade(self.scenario, "", None))
         approve = {"expect": {"decision": ["APPROVE"]}}

@@ -27,7 +27,7 @@ An omission is a gap, not a counterexample: record "the design does not specify 
 
 Missing or unverified evidence is UNKNOWN.
 
-A second auditor rules on the same checks separately; a PASS or a risk-only FAIL counts only when both of you reach it, so rule on what you can show, not on what the other might find.
+A second auditor rules on the same checks separately; a PASS, a risk-only FAIL or CONTRADICTED evidence counts only when another agent reaches the same check, so rule on what you can show, not on what the other might find.
 
 Evidence class and source_type pairs: VERIFIED test or inspection, DOCUMENTED official, upstream or customer_policy, INFERRED analysis, UNKNOWN unavailable, and CONTRADICTED any observed source.
 
@@ -37,7 +37,7 @@ An evidence record's `checks` lists only the check IDs above, the profile file's
 
 BLOCKER or CRITICAL is only for a shown path to data loss, breach or outage in this design; an unspecified or unverified part is an UNKNOWN check or a HIGH risk at most.
 
-List in each risk's `checks` the check IDs it defeats: a Critical or Blocker risk counts only when another agent reaches the same check.
+List in each risk's `checks` the specific check IDs it defeats, not G10 alone: a Critical or Blocker risk counts only when another agent reaches the same specific check.
 
 Score items and maximum points: feasibility 20, security 20, reliability 15, operations 15, performance 10, impact 10, cost 5, testability 5; positive points need evidence.
 

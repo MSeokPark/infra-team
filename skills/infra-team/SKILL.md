@@ -4,7 +4,7 @@ description: Standalone read-only infrastructure planning and design review for 
 argument-hint: "[plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] <goal or artifact>"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "1.5.7"
+  version: "1.5.8"
 ---
 
 # Infra Team
@@ -114,13 +114,13 @@ Never use a relative `scripts/` path: the working directory is the user's projec
      `python3 -B "<skill-dir>/scripts/policy.py" assemble <mode> --depth <depth> --profile <profile> [--with <role>] (--candidate <design file> | --design <scratch>/design.md) --review <scratch>/review.json --audit <scratch>/audit.json --audit-b <scratch>/audit-b.json --reviewer-run <id> --audit-run <id> --audit-b-run <id> --save <output folder>/report.json`
 
      A run ID is the agent ID the agent tool returned, or any other label unique to that run; do not search for one.
-   - A gate passes only when both auditors pass it, and a Critical or Blocker risk counts only when a second agent raised one too, so there is no follow-up round.
+   - A gate passes only when both auditors pass it, and a Critical or Blocker risk or CONTRADICTED evidence counts only when another agent reaches the same specific check, so there is no follow-up round.
    - It repairs citation bookkeeping, builds and checks the report, then saves it and copies a written design next to it; it refuses to overwrite a different existing file and writes nothing when validation fails.
 
      If it still reports a validation error, fix only the named field in the named file and run it again; the message lists the allowed values, so do not read `policy.py`.
    - Answer with the script's output, the full paths of the report and any saved design, and at most five lines: the recommended direction, what to change or verify first, and what is unconfirmed.
 
-     Call a check FAIL only when the script lists it under Failed; a check only one auditor failed is a disagreement and stays UNKNOWN.
+     Call a check FAIL only when the script lists it under Failed, and name every check it lists as a disagreement or as held counterevidence: those stay UNKNOWN.
 
      Do not reprint the JSON files.
    - Claude Code results are self-attested and capped at CONDITIONAL: never present APPROVE.

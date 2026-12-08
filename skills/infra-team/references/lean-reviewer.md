@@ -56,7 +56,7 @@ A test needs outcome PASS or FAIL, and a failed test is CONTRADICTED.
 
 BLOCKER or CRITICAL is only for a shown path to data loss, breach or outage in this design; an unspecified or unverified part is an UNKNOWN check or a HIGH risk at most.
 
-List in each risk's `checks` the check IDs it defeats: a Critical or Blocker risk counts only when another agent reaches the same check.
+List in each risk's `checks` the specific check IDs it defeats, not G10 alone: a Critical or Blocker risk counts only when another agent reaches the same specific check.
 
 Write the JSON object with the file-writing tool to the exact path the request names, and write no other file; then reply with at most 150 words and the path, not the JSON.
 
