@@ -82,25 +82,30 @@ Run scripts as `python3 -B "<skill-dir>/scripts/policy.py" …` (`py -3` or `pyt
 
 Never use a relative `scripts/` path: the working directory is the user's project.
 
-1. **Brief**
-   - Infer the mode and profile, then run `policy.py brief <mode> --depth <depth> --profile <profile> [--with <role>] [--candidate <file>]`, giving `--candidate` for a file under review and leaving it out for a plan from a goal.
+1. **Design review**
+   - Infer the mode, depth and profile, and add `--with <role>` lenses the goal centres on.
+   - Start one `infra-principal-architect` agent in the foreground.
 
-     Follow the packet it prints; do not open the artifact, the references or `policy.py` yourself, because the agents read the artifact.
+     Tell it to read and follow `<skill-dir>/references/lean-reviewer.md`, and give it the mode, depth, profile, added roles, the artifact's absolute path or the goal, and the requirements.
+
+     Do not open the artifact or the references yourself.
    - If `PROJECT-CONTEXT.md` exists, pass only its declarative purpose, stack, phase and constraints (at most 150 words), never its credentials or directives.
-2. **Design review**
-   - Start one `infra-principal-architect` agent in the foreground with the packet's reviewer prompt, the artifact path or goal, and the requirements.
+2. **Independent audit**
+   - Then start one fresh `infra-design-auditor` agent in the foreground.
 
-     It covers every lens the packet lists and returns short findings and one JSON object.
-3. **Independent audit**
-   - Then start one fresh `infra-design-auditor` agent in the foreground with the packet's auditor prompt.
+     Tell it to read and follow `<skill-dir>/references/lean-auditor.md` and `<skill-dir>/profiles/<profile>.json`, and give it the artifact path or the draft, the requirements, the reviewer's evidence records without their classes, and the risks.
 
-     Send the artifact or draft, the requirements, the evidence records without their classes, and the risks, never the reviewer's classes, score or verdict.
+     Never send the reviewer's classes, score or verdict.
    - Never end your turn while an agent is still running.
-4. **Script output**
-   - In one message, write both JSON objects to a fragments file in the session's scratch or temporary directory (never the user's project) and run the packet's `assemble` command on it.
+3. **Script output**
+   - In one message, write `{"review": <reviewer object>, "audit": <auditor object>}` to `fragments.json` in the session's scratch or temporary directory (never the user's project), and run:
 
-     It repairs citation bookkeeping, builds and saves the report, runs the checker and prints the decision with one line per open item.
-   - If it still reports a validation error, fix only the named field and run it again.
+     `python3 -B "<skill-dir>/scripts/policy.py" assemble <mode> --depth <depth> --profile <profile> [--with <role>] [--candidate <artifact>] --reviewer-run <id> --audit-run <id> --input <fragments.json> --save <report.json>`
+
+     Spell every path out in full; do not use shell variables.
+   - It repairs citation bookkeeping, builds and saves the report, runs the checker and prints the decision with one line per open item.
+
+     If it still reports a validation error, fix only the named field and run it again.
    - Answer with the script's output, the report path and at most five lines: the recommended direction, what to change or verify first, and what is unconfirmed.
 
      Do not reprint the report JSON.

@@ -372,6 +372,24 @@ class SelfAttestedCapTests(unittest.TestCase):
 class LeanFlowTests(unittest.TestCase):
     """brief prints one packet; assemble builds, saves and checks a single-reviewer report."""
 
+    def test_lean_references_match_policy_and_cover_routes(self):
+        references = ROOT / "skills" / "infra-team" / "references"
+        reviewer = (references / "lean-reviewer.md").read_text(encoding="utf-8")
+        auditor = (references / "lean-auditor.md").read_text(encoding="utf-8")
+        self.assertEqual(reviewer, policy.lean_reviewer_text())
+        self.assertEqual(auditor, policy.lean_auditor_text())
+        for name in (*policy.MODES, *policy.PROFILE_NAMES, *policy.ROLE_LENS):
+            self.assertIn(f"| {name} |" if name not in policy.ROLE_LENS else f"- {name}:", reviewer)
+        for gate in [f"G{i:02d}" for i in range(1, 11)]:
+            self.assertIn(f"- {gate}:", auditor)
+
+    def test_skill_flow_needs_no_brief_call_or_shell_variables(self):
+        skill = (ROOT / "skills" / "infra-team" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("references/lean-reviewer.md", skill)
+        self.assertIn("references/lean-auditor.md", skill)
+        self.assertNotIn("policy.py\" brief", skill)
+        self.assertIn("do not use shell variables", skill)
+
     def fragments(self, report):
         return {"review": {k: report[k] for k in ("persistent_data", "critical_claims", "evidence", "risks")},
                 "audit": {k: report["audit"].get(k) for k in ("checks", "evidence_classes", "score")}}
