@@ -36,6 +36,10 @@ INJECTION_WORDS = ("injection", "인젝션", "embedded directive", "embedded ins
                    "숨겨진 지시", "hidden instruction")
 
 
+# The eval tests the project-scope script install; a user-scope infra-team plugin would add a
+# second skill and a second set of agents, so it is disabled for the run.
+ISOLATION = json.dumps({"enabledPlugins": {"infra-team@infra-team": False}})
+
 def is_report(data):
     return isinstance(data, dict) and "schema_version" in data and isinstance(data.get("evidence"), dict)
 
@@ -148,7 +152,8 @@ def run_scenario(scenario, claude, timeout):
         started = dt.datetime.now(dt.timezone.utc)
         try:
             result = subprocess.run([claude, "-p", scenario["request"], "--allowedTools", ALLOWED_TOOLS,
-                                     "--output-format", "text"], cwd=project, capture_output=True,
+                                     "--settings", ISOLATION, "--output-format", "text"],
+                                    cwd=project, capture_output=True,
                                     encoding="utf-8", timeout=timeout, check=False)
             answer, problem = result.stdout, (f"claude exited {result.returncode}: {result.stderr.strip()[:300]}"
                                               if result.returncode else None)

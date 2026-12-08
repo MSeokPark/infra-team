@@ -8,6 +8,7 @@
   },
   "homepage": "https://github.com/MSeokPark/infra-team",
   "repository": "https://github.com/MSeokPark/infra-team",
+  "license": "MIT",
   "keywords": [
     "infrastructure",
     "architecture-review",
