@@ -12,6 +12,33 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 1.5.4
+
+### Token cost and speed / 토큰 비용과 속도
+
+Claude Code 2.1.332 ran `control-no-false-reject` once from commit f36982f with a project-scope script install.
+
+| Version | Input tokens | Output tokens | Coordinating turns | Seconds | Result |
+|---|---|---|---|---|---|
+| 1.5.3 | 0.40M | 35k | 5 | 281 | Pass |
+| 1.5.4 | 0.33M | 19k | 4 | 138 | Pass |
+
+The reviewer and auditor started in the same message and finished about 53 and 92 seconds later; one of the four turns came from the maintainer's local pre-tool hook.
+
+For comparison, the four dev-team personas used about 48 thousand tokens each (194 thousand in all) in about 11 seconds, while the two infra-team agents used 15 and 19 thousand tokens in the earlier sequential run.
+
+Results are in `evals/results/2026-12-08-v1.5.4`.
+
+### Trade-off / 절충
+
+The auditor now classifies evidence it gathered itself, so no second agent checks those classes; schema 1 results stay capped at CONDITIONAL, and the reviewer's evidence never counts towards a gate.
+
+### Repository checks / 저장소 검사
+
+127 unit tests pass with one skip, the generated agents and references match `policy.py`, and the documentation style check passes.
+
+The golden digest over the earlier reports is unchanged, with the new result added; the other scenarios were not rerun.
+
 ## 1.5.3
 
 ### Token cost / 토큰 비용

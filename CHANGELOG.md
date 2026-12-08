@@ -4,6 +4,18 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 1.5.4 (2026-12-08)
+
+- The reviewer and auditor save their own JSON with the file-writing tool, and the reviewer saves its draft as `design.md`, so the coordinating session no longer copies their output; they are the only roles allowed to write, and only the result files the request names.
+
+- The auditor no longer receives the reviewer's evidence: it reads the design, gathers and classifies its own evidence (`A01`…) and risks (`AR01`…), and lists the critical claims, so with a design file both agents start in the same message and run in parallel.
+
+- The gates rest on the auditor's evidence; the reviewer's risks still join the risk register, so its Critical and Blocker risks decide G10, and its findings stay in the report.
+
+- `policy.py assemble` takes `--review`, `--audit` and either `--candidate` (the user's file) or `--design` (a written draft, copied next to the report), and the unused `brief` command is removed.
+
+- A control review dropped from 0.40 to 0.33 million input tokens, 35 to 19 thousand output tokens, 5 to 4 coordinating turns and 281 to 138 seconds.
+
 ## 1.5.3 (2026-12-08)
 
 - The default flow is one design review, one independent audit and one script call: a single `infra-principal-architect` covers every routed lens, and `policy.py assemble` builds, saves and checks the report.
