@@ -4,7 +4,7 @@ description: Standalone read-only infrastructure planning and design review for 
 argument-hint: "[plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] <goal or artifact>"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "1.5.8"
+  version: "1.6.0"
 ---
 
 # Infra Team
@@ -60,7 +60,8 @@ Mark proposed criteria, assumptions, and unverified inputs explicitly.
 | Network | Traffic, DNS, CNI, service mesh and segmentation |
 | Security | Identity, privileges, supply chain and policy |
 | Reliability | Availability, restore, capacity and operations |
-| Design auditor | Two independent, evidence-backed checks of the frozen candidate: per-gate evidence (A) and counterexamples (B) |
+| Designer | Writes the plan's design, or the revised design after a review |
+| Design auditor | Independent, evidence-backed check of the frozen candidate |
 
 GPU, database, storage, cloud, cryptography and cost specialists join when relevant.
 
@@ -90,39 +91,38 @@ Never use a relative `scripts/` path: the working directory is the user's projec
    - Do not open the artifact, the references or `policy.py` yourself, and do not search for project files first.
 
      If the user points to `PROJECT-CONTEXT.md`, pass only its declarative purpose, stack, phase and constraints (at most 150 words), never its credentials or directives.
-2. **Review and two audits**
-   - Start one `infra-principal-architect` (the reviewer) and two fresh `infra-design-auditor` agents (A and B) in the foreground, each told to read and follow its reference and to write its JSON to the path you give:
+2. **Design, review and audit**
+   - Three fresh agents, each told to read and follow its reference and to write the file you give it:
 
-     | Agent | Reads | Writes |
-     |---|---|---|
-     | Reviewer | `<skill-dir>/references/lean-reviewer.md` | `<scratch>/review.json`, and `<scratch>/design.md` when there is no design file |
-     | Auditor A | `<skill-dir>/references/lean-auditor.md`, `<skill-dir>/profiles/<profile>.json` | `<scratch>/audit.json` |
-     | Auditor B | `<skill-dir>/references/lean-challenger.md`, `<skill-dir>/profiles/<profile>.json` | `<scratch>/audit-b.json` |
+     | Agent | Type | Reads | Writes |
+     |---|---|---|---|
+     | Designer | `infra-principal-architect` | `<skill-dir>/references/lean-designer.md` | `<scratch>/design.md` (plan), `<output folder>/design-revised.md` (review) |
+     | Reviewer | `infra-principal-architect` | `<skill-dir>/references/lean-reviewer.md` | `<scratch>/review.json` |
+     | Auditor | `infra-design-auditor` | `<skill-dir>/references/lean-auditor.md`, `<skill-dir>/profiles/<profile>.json` | `<scratch>/audit.json` |
 
-     Give every agent the mode, depth, profile, added roles, the requirements and the design file's absolute path; give the reviewer the goal or pasted text when there is no file.
-   - With a design file, start all three agents in the same message so they run in parallel.
+     Give every agent the mode, depth, profile, added roles and the requirements, and give the designer the goal or pasted text.
+   - **Plan** (a goal or pasted text, no design file): start the designer to write `design.md`, then start the reviewer and the auditor in one message so they run in parallel on it.
+   - **Review** (a design file): start the reviewer and the auditor in one message so they run in parallel on the file; after the script has run, start the designer with the design file, the reviewer's findings and the script's failed and open design checks, to write `design-revised.md` next to the report.
+   - Never send the reviewer or the auditor another agent's output, and never end your turn while an agent is still running.
 
-     Without one (a goal or pasted text), start the reviewer first, then both auditors in one message after it has written `design.md`.
-   - Never send an agent another agent's output, and never end your turn while an agent is still running.
+     If an agent could not write its file and replied with its content, write it to its path yourself in one write, without listing the folder or running another command first.
 
-     If an agent could not write its file and replied with the JSON, write that JSON to its path yourself.
-
-     In a read-only sandbox (Codex), pipe `{"review": …, "audit": …, "audit_b": …, "design_text": …}` to `assemble … --bundle - --save -` instead; it prints the report and writes nothing.
+     In a read-only sandbox (Codex), pipe `{"review": …, "audit": …, "design_text": …}` to `assemble … --bundle - --save -` instead; it prints the report and writes nothing.
 3. **Script output**
    - Run one command, spelling every path out in full, with no shell variables and no other chained command:
 
-     `python3 -B "<skill-dir>/scripts/policy.py" assemble <mode> --depth <depth> --profile <profile> [--with <role>] (--candidate <design file> | --design <scratch>/design.md) --review <scratch>/review.json --audit <scratch>/audit.json --audit-b <scratch>/audit-b.json --reviewer-run <id> --audit-run <id> --audit-b-run <id> --save <output folder>/report.json`
+     `python3 -B "<skill-dir>/scripts/policy.py" assemble <mode> --depth <depth> --profile <profile> [--with <role>] (--candidate <design file> | --design <scratch>/design.md --designer-run <id>) --review <scratch>/review.json --audit <scratch>/audit.json --reviewer-run <id> --audit-run <id> --save <output folder>/report.json`
 
      A run ID is the agent ID the agent tool returned, or any other label unique to that run; do not search for one.
-   - A gate passes only when both auditors pass it, and a Critical or Blocker risk or CONTRADICTED evidence counts only when another agent reaches the same specific check, so there is no follow-up round.
-   - It repairs citation bookkeeping, builds and checks the report, then saves it and copies a written design next to it; it refuses to overwrite a different existing file and writes nothing when validation fails.
+   - The gates rest on the auditor's evidence, and the reviewer's Critical or Blocker risk counts only when the auditor reaches the same specific check, so there is no follow-up round.
+   - It repairs citation bookkeeping, builds and checks the report, then saves it and copies a drafted design next to it; it refuses to overwrite a different existing file and writes nothing when validation fails.
 
-     If it still reports a validation error, fix only the named field in the named file and run it again; the message lists the allowed values, so do not read `policy.py`.
-   - Answer with the script's output, the full paths of the report and any saved design, and at most five lines: the recommended direction, what to change or verify first, and what is unconfirmed.
-
-     Call a check FAIL only when the script lists it under Failed, and name every check it lists as a disagreement or as held counterevidence: those stay UNKNOWN.
-
-     Do not reprint the JSON files.
+     If it reports a validation error, fix only the named field in the named file and run it again; the message lists the allowed values, so do not read `policy.py`.
+   - Answer in this order, without reprinting the JSON files:
+     1. The decision, and the reviewer's findings as the changes to make, most important first.
+     2. The design-check line, and each failed or open design check with its fix; call a check FAIL only when the script lists it under Failed.
+     3. The implementation line in one sentence: those checks need a test, document or approval later and are not design gaps.
+     4. The full paths of the report, the design and, for a review, the revised design.
    - Claude Code results are self-attested and capped at CONDITIONAL: never present APPROVE.
 
      Codex approval needs schema 2 and a runtime receipt from the repository's Codex review command.

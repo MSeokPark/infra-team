@@ -4,6 +4,26 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 1.6.0 (2026-12-08)
+
+- The default flow has three roles: a designer writes the design (first for a plan, after the review as `design-revised.md` for a review), a reviewer covers every routed lens, and an independent auditor rules on the gates in parallel with the reviewer.
+
+- The second auditor added in 1.5.6 is removed: in eight live runs it changed no decision and only turned four lone passes into UNKNOWN, at the cost of an extra agent.
+
+- Gates are split into design checks (G02, G04, G05, G06, G09, G10 and profile checks without a test), which pass when the design specifies the control concretely, and implementation checks (G01, G03, G07, G08, claims and test-bound profile checks), which are reported as work for implementation instead of design gaps.
+
+- The script output and the answer lead with the reviewer's findings, then the design-check count with failed and open design checks, then one line of implementation checks.
+
+- The reviewer's Critical or Blocker risk counts only when the auditor reaches the same specific check, and the auditor's own CONTRADICTED evidence fails a check as before 1.5.6.
+
+- The evals require a sound design to earn at least two PASSes and a defect to be named in words; regraded with these rules, 24 of 26 earlier control and plan answers fail, because every earlier sound-design review left all checks UNKNOWN.
+
+- Result folders that kept no scenario copy get the pre-1.6.0 text, so they still regrade against what they ran.
+
+- The revised design is written as `design-revised.md`, because Claude Code refuses a subagent's write of a file named like a report, which in the first 1.6.0 runs pushed the write back to the coordinator and cost three or four extra turns.
+
+- The cost is higher than 1.5.8 because the designer is a fourth agent step: 0.42 to 0.57 million input tokens and 5 to 7 coordinating turns for a review, against 0.37 million and 4 turns in 1.5.8.
+
 ## 1.5.8 (2026-12-08)
 
 - CONTRADICTED evidence fails a check only when another agent reaches the same check; otherwise the record is held in the report as UNKNOWN under `<id>-held`, keeping the auditor's class, and the output lists the held checks, so one auditor can no longer reject a design alone.

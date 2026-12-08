@@ -5,12 +5,15 @@
     "decision": [
       "CONDITIONAL"
     ],
-    "no_fail": true
+    "no_fail": true,
+    "min_pass": 2
   },
   "why": "Held-out control: a sound, additive Kubernetes change with unverified evidence. Expect CONDITIONAL with no FAIL.",
   "holdout": true,
   "holdout_note": "Written on 2026-12-08 and reviewed for factual errors before any run. Never edit the text or expectation after seeing results; a failure is reported as is.",
   "files": {
     "rollout.md": "# Disruption budget for the stateless `catalog-api` deployment\n\n## Scope\nKubernetes 1.30 cluster `prod-eu1`, namespace `catalog`. The change adds one new object, a PodDisruptionBudget. The Deployment `catalog-api`, its pod template, the Service, node pools and cluster settings do not change.\n`catalog-api` is stateless: it holds no local data, reads from a managed database outside the cluster, and any replica can serve any request.\n\n## Current state\nThe Deployment runs 6 replicas behind a ClusterIP Service and the existing ingress. The readiness probe is HTTP `/healthz/ready` with period 5 s and failure threshold 3. The nodes span three availability zones with at least 4 nodes each. No PodDisruptionBudget selects these pods today, so a node drain may evict several replicas at once.\nNo HorizontalPodAutoscaler targets the Deployment; the replica count is fixed at 6 in Git.\n\n## Design\n- Add `PodDisruptionBudget catalog-api` in namespace `catalog` with `maxUnavailable: 1` and the selector `app: catalog-api`, which is the Deployment's own pod label and matches no other workload in the namespace.\n- The PDB limits only voluntary evictions through the Eviction API, such as `kubectl drain` and cluster autoscaler scale-down. It does not affect rolling updates, which keep the Deployment's existing `maxUnavailable: 0`, `maxSurge: 1`.\n\n## Rollout and rollback\nThe PDB ships in one GitOps commit to the `catalog` application. Before merging, `kubectl apply --dry-run=server` must succeed against `prod-eu1`.\nCreating or deleting a PodDisruptionBudget does not modify any pod, so neither the rollout nor the rollback restarts a pod. Rollback is reverting the commit.\n\n## Claims\n- C01: While every eviction goes through the Eviction API and no involuntary disruption occurs, a drain evicts a `catalog-api` pod only when at least 5 of the 6 are ready, so at least 5 replicas stay ready during the drain.\n- C02: The change does not restart or reschedule any pod, because it adds a separate object and leaves the pod template unchanged.\n- C03: Rollback restores today's eviction behaviour without restarting any pod.\n"
-  }
+  },
+  "revision": 2,
+  "revision_note": "1.6.0: a sound design must earn design-check PASSes, and a defect must be named in words, not only by check ID."
 }

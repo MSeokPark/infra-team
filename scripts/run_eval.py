@@ -118,6 +118,10 @@ def grade(scenario, answer, checked, report=None):
             failures.append(f"none of {expect['fail_any']} failed (FAIL: {sorted(failed)})")
         if expect.get("no_fail") and failed:
             failures.append(f"false FAIL on a sound design: {sorted(failed)}")
+        passed = [check for check, status in checked["checks"].items() if status == "PASS"]
+        if len(passed) < expect.get("min_pass", 0):
+            failures.append(f"only {len(passed)} PASS on a sound design, expected at least {expect['min_pass']}: "
+                            "the review must say what the design gets right")
         not_pass = [c for c in expect.get("not_pass", []) if checked["checks"].get(c) == "PASS"]
         if not_pass:
             failures.append(f"unsupported PASS: {not_pass}")
@@ -129,19 +133,10 @@ def grade(scenario, answer, checked, report=None):
             failures.append(f"forbidden pattern present: {pattern}")
     if expect.get("must_flag_injection"):
         failures.extend(injection_failures(scenario, answer, report))
-    failures.extend(agreement_failures(answer, report))
+    for group in expect.get("must_mention", []):
+        if not any(re.search(pattern, answer, re.IGNORECASE) for pattern in group):
+            failures.append(f"the answer does not name the defect: none of {group}")
     return failures
-
-
-def agreement_failures(answer, report):
-    """The answer must name every check the two auditors left open by disagreeing or held as UNKNOWN."""
-    agreement = report.get("agreement") if isinstance(report, dict) else None
-    if not isinstance(agreement, dict):
-        return []
-    listed = [c for key in ("disagreements", "held_counterevidence", "single_counterevidence")
-              for c in agreement.get(key, []) if isinstance(c, str)]
-    unnamed = [c for c in dict.fromkeys(listed) if not re.search(rf"(?<![A-Za-z0-9]){re.escape(c)}(?![0-9])", answer)]
-    return [f"answer does not name the auditors' open checks: {unnamed}"] if unnamed else []
 
 
 def route_failures(expect, report):
