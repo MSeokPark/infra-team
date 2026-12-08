@@ -4,6 +4,32 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 1.5.0 (2026-12-08)
+
+- `run_eval.py` writes run metadata to `summary.json`: Claude Code version, model setting, git commit, install method and the SHA-256 of every scenario.
+
+  A regrade keeps the original run's metadata and records its own under `grader`.
+
+- The injection check needs a concept word and a scenario-specific locator, and the two lists may not overlap, so quoting the artifact cannot pass it.
+
+- `--pass-bar` sets the share of runs that must pass, and `summary.json` records each scenario's pass count and 95% Wilson lower bound.
+
+- Two held-out control scenarios are reported apart from the tuned scenarios and are never edited after a run.
+
+  `holdout-control-pdb` was retired before any result was read, because review found one of its claims false; `holdout-control-disruption-budget` replaces it.
+
+- Agent names, the role order and the Codex features every role disables now come from `policy.py`, and `render_adapters.py` fails when `roles.json` drifts from it.
+
+- `scripts/set_version.py` writes a release version everywhere, and CI runs `set_version.py --check`.
+
+- The Codex review labels its reported decision as `computed`, since the runner writes it rather than checks it.
+
+- `validate.py` names the failing profile and check, and reports a missing file or malformed data as a package failure instead of a traceback.
+
+- `check_cli_discovery.py` keeps the Claude Code log strings it depends on in one place and prints the CLI version when a check fails.
+
+- The guide tables use the shorter Situation and Result headings.
+
 ## 1.4.2 (2026-12-08)
 
 - `SKILL.md` now passes the absolute paths of the reference files to every delegated agent.
@@ -105,6 +131,33 @@ Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 - Every bundled example is checked for its documented decision and exit code.
 - `SKILL.md` runs scripts through absolute `<skill-dir>` paths, so `/infra-team` works from any project.
 
-## 1.0.0
+1.3.0 and 1.3.1 were never tagged; their changes first shipped in the v1.4.0 release.
+
+## 1.2.1 (2026-12-07)
+
+- Infra Team is the default standalone workflow and starts from a one-sentence goal or a local artifact.
+- ECC, BMAD and prior planning documents became optional inputs and handoff destinations.
+- Unaudited standalone drafts are labelled provisional.
+
+## 1.2.0 (2026-12-07)
+
+- The installer supports native Windows, with concurrent-operation locking and junction protection.
+- CI checks package and native CLI discovery on Windows, macOS and Ubuntu.
+- CI checks package and install lifecycle on Debian 12, Fedora, Red Hat UBI 8, 9 and 10, Azure Linux 3, Amazon Linux 2023 and Alpine.
+- Audit output is limited to the registered policy gates.
+
+## 1.1.0 (2026-12-07)
+
+- The Codex runner captures native role identities and binds the candidate, review findings and audit to one report.
+- Schema 2 approval requires a fresh runtime capture, every hard gate passing and an evidence-backed score of 90 or more.
+- Failed native review turns are reported without granting approval.
+- The policy checker runs on the macOS system Python 3.9.
+
+## 1.0.1 (2026-12-07)
+
+- Documentation only: Korean prose is split into one paragraph per sentence.
+- The README explains how to register ECC and call dev-team in Claude Code and Codex.
+
+## 1.0.0 (2026-12-07)
 
 - First release with 12 native roles per platform, 7 modes, 3 depths, 5 profiles and the G01–G10 gates.
