@@ -4,7 +4,7 @@
 
 A Claude Code plugin and Codex skill that runs a **read-only infrastructure architecture team** on your goal or design.
 
-A principal reviewer covering every routed lens and an independent design auditor review in parallel, confirm each other's decisive findings when needed, and a bundled policy checker returns **APPROVE, CONDITIONAL or REJECT** with a prioritized fix list; `--depth deep` runs one agent per domain role.
+A principal reviewer covering every routed lens and two independent design auditors review in parallel, a gate counts only where both auditors agree, and a bundled policy checker returns **APPROVE, CONDITIONAL or REJECT** with a prioritized fix list; `--depth deep` runs one agent per domain role.
 
 > **Trust boundary:** in Claude Code the same session writes and labels the report, so the result is self-attested and capped at **CONDITIONAL**.
 >
@@ -45,7 +45,7 @@ Use when:
 | Network | `infra-network-architect` | Traffic, DNS, CNI, service mesh and segmentation |
 | Security | `infra-security-architect` | Access, workload isolation and supply chain |
 | Reliability | `infra-reliability-architect` | Availability, recovery, capacity and operations |
-| Design auditor | `infra-design-auditor` | Independent, evidence-backed check of the frozen candidate |
+| Design auditor | `infra-design-auditor` | Two independent, evidence-backed checks of the frozen candidate: per-gate evidence (A) and counterexamples (B) |
 
 Specialists join when the subject needs them:
 
@@ -67,7 +67,7 @@ As a plugin, the agents are registered with the plugin prefix, for example `infr
 1. **Design review**: one principal reviewer covers every lens the mode, depth and profile route, from a design file, pasted text or a goal.
 2. **Synthesis**: the current system, the simplest feasible alternative and the proposal are compared, and the candidate is frozen by SHA-256.
 3. **Lenses or roles**: `quick` and `standard` keep this to one reviewer; `--depth deep` runs every routed role as its own agent in parallel.
-4. **Independent audit**: a fresh design auditor reads the same design without seeing the reviewer's work, gathers and classifies its own evidence and rules on every gate; with a design file it runs in parallel with the reviewer.
+4. **Two independent audits**: two fresh design auditors read the same design without seeing the reviewer's or each other's work; auditor A gathers evidence for every gate and auditor B tries to break each gate with a concrete failure scenario, a PASS or a risk-only FAIL counts only when both reach it, and with a design file all three agents run in parallel.
 5. **Decision**: the policy checker applies gates G01–G10, profile checks, evidence classes and the score, and computes the verdict.
 6. **Deliver**: you get the decision, the recommended direction, and a fix list with owners, acceptance checks and rollback conditions.
 
@@ -77,7 +77,7 @@ Missing or unverified evidence is UNKNOWN, never FAIL.
 
 The checker enforces this rule, and in the 1.5.2 evals no sound control design was rejected, but a plan draft can still be rejected on gaps in itself ([VERIFICATION.md](VERIFICATION.md)).
 
-A quick or standard review runs two agents that save their own result files, and in the 1.5.4 eval took about 0.33 million input tokens, mostly cache reads, 4 coordinating turns and 2 minutes 18 seconds; `--depth deep` costs several times more.
+A quick or standard review runs three agents that save their own result files, and in the 1.5.6 evals took about 0.34 to 0.37 million input tokens, mostly cache reads, and 4 coordinating turns for a design file, or 0.53 million and 6 turns when the reviewer first writes a draft; `--depth deep` costs several times more.
 
 The design and report are saved to the folder you name, or else to the session's scratch directory, and existing files are never overwritten.
 

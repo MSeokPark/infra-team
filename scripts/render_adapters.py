@@ -58,6 +58,7 @@ def definitions():
     references = ROOT / "skills" / "infra-team" / "references"
     yield references / "lean-reviewer.md", policy.lean_reviewer_text()
     yield references / "lean-auditor.md", policy.lean_auditor_text()
+    yield references / "lean-challenger.md", policy.lean_challenger_text()
 
 
 def generated_files():
