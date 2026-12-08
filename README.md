@@ -67,7 +67,7 @@ As a plugin, the agents are registered with the plugin prefix, for example `infr
 1. **Design review**: one principal reviewer covers every lens the mode, depth and profile route, from a design file, pasted text or a goal.
 2. **Synthesis**: the current system, the simplest feasible alternative and the proposal are compared, and the candidate is frozen by SHA-256.
 3. **Lenses or roles**: `quick` and `standard` keep this to one reviewer; `--depth deep` runs every routed role as its own agent in parallel.
-4. **Independent audit**: a fresh design auditor rules on every gate and classifies every evidence ID without seeing the author's classes or score.
+4. **Independent audit**: a fresh design auditor reads the same design without seeing the reviewer's work, gathers and classifies its own evidence and rules on every gate; with a design file it runs in parallel with the reviewer.
 5. **Decision**: the policy checker applies gates G01–G10, profile checks, evidence classes and the score, and computes the verdict.
 6. **Deliver**: you get the decision, the recommended direction, and a fix list with owners, acceptance checks and rollback conditions.
 
@@ -77,7 +77,7 @@ Missing or unverified evidence is UNKNOWN, never FAIL.
 
 The checker enforces this rule, and in the 1.5.2 evals no sound control design was rejected, but a plan draft can still be rejected on gaps in itself ([VERIFICATION.md](VERIFICATION.md)).
 
-A quick or standard review runs two agents, one reviewer and one auditor, and in the 1.5.3 eval took about 0.4 million input tokens, mostly cache reads, in 5 coordinating turns; `--depth deep` costs several times more.
+A quick or standard review runs two agents that save their own result files, and in the 1.5.4 eval took about 0.33 million input tokens, mostly cache reads, 4 coordinating turns and 2 minutes 18 seconds; `--depth deep` costs several times more.
 
 The design and report are saved to the folder you name, or else to the session's scratch directory, and existing files are never overwritten.
 
