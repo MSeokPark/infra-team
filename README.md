@@ -4,7 +4,7 @@
 
 A Claude Code plugin and Codex skill that runs a **read-only infrastructure architecture team** on your goal or design.
 
-By default the session reviews and designs in one pass, covering every routed lens, and a bundled checker turns its rulings into **CONDITIONAL or REJECT**, labelled a self-review, with the findings first, design checks you can pass from the design itself and the checks left for implementation; `--audit` adds an independent auditor and the full gate report, and `--depth deep` runs one agent per domain role.
+By default one persona per routed lens reviews the design, or proposes its part of a plan, in parallel, the session consolidates their replies into the design to use, and a bundled checker turns its rulings into **CONDITIONAL or REJECT**, labelled a self-review, with the findings first, design checks you can pass from the design itself and the checks left for implementation; `--audit` adds an independent auditor and the full gate report, and `--depth deep` runs one agent per domain role.
 
 > **Trust boundary:** in Claude Code the same session writes and labels the report, so the result is self-attested and capped at **CONDITIONAL**.
 >
@@ -58,17 +58,19 @@ Specialists join when the subject needs them:
 | Cryptography | `infra-cryptography-architect` | TLS, PKI, KMS and PQC compatibility |
 | Cost | `infra-cost-architect` | TCO, licensing and cost |
 
-Agents are **read-only**, except that the principal and the auditor save their own result files to scratch or a folder you name.
+Agents are **read-only**, except that the session and the auditor save their own result files to scratch or a folder you name.
 
 As a plugin, the agents are registered with the plugin prefix, for example `infra-team:infra-design-auditor`.
 
 ## Workflow
 
-1. **One pass**: the session reads the design or requirements and the profile checklist, covers every lens the mode, depth and profile route, and writes its rulings and the design to use: a revised design for a review, a checked design for a plan.
-2. **Self-check**: `selfcheck` makes sure every check is ruled, turns a PASS without a design line, a passed implementation check or a FAIL without a HIGH risk into UNKNOWN, and derives the decision, labelled a self-review.
-3. **Independent audit (`--audit`)**: a fresh auditor reads the same design in parallel without seeing the review and rules on every gate; the gate report rests on its evidence, and a Critical risk of the review counts only when the auditor reaches the same check.
-4. **Roles (`--depth deep`)**: every routed role runs as its own agent, with the full manual report.
-5. **Deliver**: you get the decision, the findings as changes to make, the design checks passed, failed and open, the checks to verify at implementation, and the design to use.
+1. **Personas in parallel**: one read-only persona per lens the mode, depth, profile and `--with` route, so one to five or more, reads the design or goal and replies in at most 200 words with its findings, its first rulings on the checks it owns and, for a plan, its design decisions.
+
+2. **Principal**: the session keeps the findings it can tie to a design line, resolves conflicts, covers the principal lens and any lens without a reply, makes the final ruling on every check and writes the design to use: a revised design for a review, a checked design for a plan.
+3. **Self-check**: `selfcheck` makes sure every check is ruled, turns a PASS without a design line, a passed implementation check or a FAIL without a HIGH risk into UNKNOWN, and derives the decision, labelled a self-review.
+4. **Independent audit (`--audit`)**: a fresh auditor reads the same design in parallel without seeing the review and rules on every gate; the gate report rests on its evidence, and a Critical risk of the review counts only when the auditor reaches the same check.
+5. **Roles (`--depth deep`)**: every routed role runs as its own agent, with the full manual report.
+6. **Deliver**: you get the decision, the findings as changes to make, the design checks passed, failed and open, the checks to verify at implementation, and the design to use.
 
 A FAIL needs a counterexample: CONTRADICTED evidence, or an open risk of HIGH or worse severity linked to the check together with observed (VERIFIED or DOCUMENTED) evidence for it.
 
@@ -76,9 +78,9 @@ Missing or unverified evidence is UNKNOWN, never FAIL.
 
 The checker enforces this rule, and since 1.6.0 the evals also require a sound design to earn design-check PASSes and a defect to be named in words ([VERIFICATION.md](VERIFICATION.md)).
 
-A quick or standard review is one pass by the main session with no agent, and in the 1.8.0 evals took about 0.27 million input tokens, mostly cache reads, 4 coordinating turns and about 2 minutes including the revised design, or 0.34 million, 5 turns and about 3 minutes for a plan; `--audit` adds one auditor and `--depth deep` costs several times more.
+In the 1.9.0 evals a standard review, with three personas, took about 0.32 to 0.33 million input tokens, mostly cache reads, 4 coordinating turns and about 2.5 minutes including the revised design, a quick review with one persona about 0.28 to 0.29 million, and a Kubernetes security plan with four personas 0.41 million, 5 turns and 3 minutes; `--audit` adds one auditor and `--depth deep` costs several times more.
 
-Four personas run in parallel and then consolidated passed the same checks at about 1.0 million input tokens and a similar time, and in one control they found a security issue the one pass missed; plain Claude Code also passes these checks, so the skill's measured gain is a checked, capped result at low cost, not better findings; see [VERIFICATION.md](VERIFICATION.md).
+In the control, the standard review's security persona found the release-key pre-claim and the missing release provenance that the 1.8.0 one pass missed; plain Claude Code also passes the graded checks, so this is one run's evidence, not a measured gain; see [VERIFICATION.md](VERIFICATION.md).
 
 The design and report are saved to the folder you name, or else to the session's scratch directory, and existing files are never overwritten.
 

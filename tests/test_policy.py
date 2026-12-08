@@ -375,33 +375,48 @@ class LeanFlowTests(unittest.TestCase):
 
     def test_lean_references_match_policy_and_cover_routes(self):
         references = ROOT / "skills" / "infra-team" / "references"
-        texts = {name: (references / f"lean-{name}.md").read_text(encoding="utf-8") for name in ("single", "auditor")}
-        self.assertEqual(texts["single"], policy.lean_single_text())
+        texts = {name: (references / f"lean-{name}.md").read_text(encoding="utf-8")
+                 for name in ("principal", "persona", "auditor")}
+        self.assertEqual(texts["principal"], policy.lean_principal_text())
+        self.assertEqual(texts["persona"], policy.lean_persona_text())
         self.assertEqual(texts["auditor"], policy.lean_auditor_text())
-        for gone in ("challenger", "designer", "reviewer"):
+        for gone in ("challenger", "designer", "reviewer", "single"):
             self.assertFalse((references / f"lean-{gone}.md").exists())
-        for name in (*policy.MODES, *policy.PROFILE_NAMES, *policy.ROLE_LENS):
-            self.assertIn(f"| {name} |" if name not in policy.ROLE_LENS else f"- {name}:", texts["single"])
+        for role in policy.ROLE_LENS:
+            if role != "principal":
+                self.assertIn(f"| {role} |", texts["persona"])
+        for role, checks in policy.PERSONA_CHECKS.items():
+            self.assertTrue(set(checks) <= set(policy.GATES))
+            self.assertIn(f"| {', '.join(checks)} |", texts["persona"])
         for gate in policy.GATES:
-            self.assertIn(f"- {gate} (", texts["auditor"])
-            self.assertIn(f"- {gate} (", texts["single"])
+            for name in texts:
+                self.assertIn(f"- {gate} (", texts[name])
         for rule in (policy.DESIGN_PASS_RULE, policy.IMPLEMENTATION_RULE, policy.ABSENCE_RULE, policy.DATA_RULE):
             self.assertIn(rule, texts["auditor"])
-        for rule in (policy.SELF_PASS_RULE, policy.SELF_FAIL_RULE, policy.SELF_LATER_RULE, policy.DATA_RULE):
-            self.assertIn(rule, texts["single"])
+        for name in ("principal", "persona"):
+            for rule in (policy.SELF_PASS_RULE, policy.SELF_FAIL_RULE, policy.SELF_LATER_RULE, policy.DATA_RULE):
+                self.assertIn(rule, texts[name])
+        self.assertIn(policy.PERSONA_REPLY, texts["persona"])
+        self.assertIn("write nothing", texts["persona"])
+        self.assertIn('"personas"', texts["principal"])
         self.assertEqual(set(policy.DESIGN_GATES) | set(policy.IMPLEMENTATION_GATES), set(policy.GATES))
 
-    def test_skill_flow_is_one_pass_with_an_optional_audit(self):
+    def test_skill_flow_runs_routed_personas_in_parallel_with_an_optional_audit(self):
         skill = (ROOT / "skills" / "infra-team" / "SKILL.md").read_text(encoding="utf-8")
-        for reference in ("lean-single.md", "lean-auditor.md"):
+        for reference in ("lean-principal.md", "lean-persona.md", "lean-auditor.md"):
             self.assertIn(f"references/{reference}", skill)
         self.assertIn("no shell variables", skill)
-        self.assertIn("there is no designer or reviewer agent", skill)
+        self.assertIn("one persona agent per routed lens", skill)
+        self.assertIn("Never send a persona another persona's reply", skill)
         self.assertIn("selfcheck <mode>", skill)
         self.assertIn("--review <scratch>/review.json --audit <scratch>/audit.json", skill)
         self.assertIn("design-revised.md", skill)
         self.assertIn("[--audit]", skill)
-        for gone in ("audit-b", "cross-audit", "lean-challenger", "lean-designer", "lean-reviewer"):
+        for mode, (quick, standard, _) in policy.MODES.items():
+            self.assertIn(f"| {mode} | {', '.join(quick) or '-'} | {', '.join(standard) or '-'} |", skill)
+        for name in policy.PROFILE_NAMES:
+            self.assertIn(f"| {name} | {', '.join(policy.profile(name)['reviewers']) or '-'} |", skill)
+        for gone in ("audit-b", "cross-audit", "lean-challenger", "lean-designer", "lean-reviewer", "lean-single"):
             self.assertNotIn(gone, skill)
 
     def files(self, report):
@@ -652,7 +667,18 @@ class LeanFlowTests(unittest.TestCase):
     def self_review(self):
         checks = {gate: {"status": "PASS", "reason": "specified", "where": "design.md:1"} for gate in policy.DESIGN_GATES}
         checks.update({gate: {"status": "UNKNOWN", "reason": "needs a test"} for gate in policy.IMPLEMENTATION_GATES})
-        return {"findings": "Pin the uploader version.", "persistent_data": False, "risks": {}, "checks": checks}
+        return {"personas": ["platform"], "findings": "Pin the uploader version.", "persistent_data": False,
+                "risks": {}, "checks": checks}
+
+    def test_selfcheck_records_which_routed_personas_replied(self):
+        review = {**self.self_review(), "personas": ["security", "gpu"]}
+        report = policy.selfcheck(review, "review", "standard", "kubernetes")
+        self.assertEqual(report["lenses"], ["principal", "platform", "network", "security", "reliability"])
+        self.assertEqual(report["personas"], ["security"])
+        self.assertIn("personas: gpu is not a routed lens, ignored", report["notes"])
+        self.assertIn("personas: no reliability persona replied; the principal covered that lens alone",
+                      report["notes"])
+        self.assertIn("Personas: 1/4 replied (security)", policy.render_self(report))
 
     def test_selfcheck_is_capped_and_labelled(self):
         report = policy.selfcheck(self.self_review(), "review", "quick", "default", design=b"# D\n")

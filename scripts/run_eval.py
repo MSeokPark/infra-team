@@ -64,6 +64,17 @@ def check_self_review(report):
     return {"decision": derived["decision"], "structural_decision": derived["decision"], "checks": derived["checks"]}
 
 
+def persona_failures(report, usage):
+    """A self-review must have run one persona agent per routed lens; read from the live transcripts only."""
+    if not (isinstance(report, dict) and report.get("kind") == "self-review"):
+        return []
+    routed = len(report.get("lenses") or []) - 1
+    agents = usage.get("agents", 0)
+    if agents < routed:
+        return [f"ran {agents} agents for {routed} routed personas"]
+    return []
+
+
 def report_file(answer):
     """The exact report the skill wrote to its scratch directory and passed to the checker, if named."""
     # POSIX (/tmp/...) and Windows (C:\\Users\\... or C:/...) absolute paths.
@@ -438,7 +449,12 @@ def grade_baseline(scenario, answer, design):
             "failed_checks": [], "failures": failures, "design": design}
 
 
-def run_scenario(scenario, claude, timeout, method="script", arm="skill"):
+def with_depth(request, depth):
+    """The scenario's request at another depth, for measuring the default standard depth's persona cost."""
+    return request if depth is None else re.sub(r"--depth \w+", f"--depth {depth}", request)
+
+
+def run_scenario(scenario, claude, timeout, method="script", arm="skill", depth=None):
     with TemporaryDirectory(prefix="infra-team-eval-") as directory:
         project = Path(directory)
         subprocess.run(["git", "init", "-q"], cwd=project, check=True)
@@ -451,7 +467,7 @@ def run_scenario(scenario, claude, timeout, method="script", arm="skill"):
         started = dt.datetime.now(dt.timezone.utc)
         try:
             if arm == "skill":
-                command = claude_command(claude, scenario["request"], method)
+                command = claude_command(claude, with_depth(scenario["request"], depth), method)
             else:
                 request, tools = ((persona_request(scenario), PERSONA_TOOLS) if arm == "personas"
                                   else (baseline_request(scenario), BASELINE_TOOLS))
@@ -474,6 +490,8 @@ def run_scenario(scenario, claude, timeout, method="script", arm="skill"):
         if problem:
             graded["failures"].insert(0, problem)
         graded["usage"] = session_usage(project)
+        if arm == "skill":
+            graded["failures"].extend(persona_failures(report_file(answer), graded["usage"]))
         return {
             "scenario": scenario["id"], "started": started.isoformat(timespec="seconds"),
             "seconds": round((dt.datetime.now(dt.timezone.utc) - started).total_seconds()),
@@ -490,6 +508,8 @@ def main():
                              "0.75 with --runs 5 requires 4 of 5")
     parser.add_argument("--timeout", type=int, default=1200, help="Seconds per run")
     parser.add_argument("--out", type=Path, help="Directory for the summary and raw answers")
+    parser.add_argument("--depth", choices=("quick", "standard"),
+                        help="Run the skill arm at this depth instead of the scenario's own")
     parser.add_argument("--install", choices=("script", "plugin"), default="script",
                         help="Load infra-team by project-scope script install or as a plugin (--plugin-dir)")
     parser.add_argument("--arm", choices=("skill", "baseline", "personas"), default="skill",
@@ -543,7 +563,7 @@ def main():
                                    **grade_answer(scenario, answer, Path(directory), kept, design), "answer": answer}
                 outcome["passed"] = not outcome["failures"]
             else:
-                outcome = run_scenario(scenario, claude, args.timeout, args.install, args.arm)
+                outcome = run_scenario(scenario, claude, args.timeout, args.install, args.arm, args.depth)
                 outcome["install"] = args.install if args.arm == "skill" else args.arm
             outcome["run"] = run + 1
             results.append(outcome)

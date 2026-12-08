@@ -1,0 +1,230 @@
+{
+  "kind": "self-review",
+  "version": 1,
+  "mode": "plan",
+  "depth": "standard",
+  "profile": "kubernetes",
+  "specialists": [
+    "security"
+  ],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "personas": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "design_sha256": "5ae83c86cf1780a1b43e203cb3ae7ed24a4c4cb839168de85600418af0883f82",
+  "decision": "CONDITIONAL",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "PASS",
+    "G03": "UNKNOWN",
+    "G04": "PASS",
+    "G05": "PASS",
+    "G06": "PASS",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "PASS",
+    "G10": "PASS",
+    "P-K8S-01": "UNKNOWN",
+    "P-K8S-02": "UNKNOWN",
+    "P-K8S-03": "UNKNOWN"
+  },
+  "reasons": {
+    "G01": "Cilium-K8s 1.31 호환표 확인 필요",
+    "G02": "Cilium CRD 쓰기는 Argo CD만, 사람 읽기 전용, break-glass 그룹 바인딩, Hubble ClusterIP+mTLS",
+    "G03": "etcd 복원·Prometheus PV 검증 없음",
+    "G04": "canary 업그레이드와 helm rollback, git revert, 사전 검토 allow-all 절차 명시",
+    "G05": "Prometheus 2 replica+anti-affinity+PDB, operator 2 replica, Relay 장애 무영향 명시 (SLO는 질문)",
+    "G06": "기본 차단, DNS 53, orders→payments 8443, Prometheus 라벨+metrics 포트 한정, 감사 모드 단계",
+    "G07": "enableDefaultDeny·policyAuditMode 동작 등 공식 문서 확인 필요",
+    "G08": "변경 승인 기록 없음",
+    "G09": "N1-N4와 제약을 설계 장으로 추적",
+    "G10": "기본 차단 장애, 긴급 변경 잔존, 저장소 부족 경로를 추적, Critical/Blocker 없음",
+    "P-K8S-01": "CNI/CSI 지원 범위 미확인, CSI 미정",
+    "P-K8S-02": "격리·RBAC 실제 적용 검증 필요",
+    "P-K8S-03": "drain/PDB/etcd 복구 순서는 설계됐으나 검증 없음"
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10",
+      "P-K8S-01",
+      "P-K8S-02",
+      "P-K8S-03"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": "1) default-deny 즉시 적용 시 DNS·미선언 경로 차단으로 장애 가능 → policyAuditMode 48시간 후 enforce, 외부/apiserver 경로는 P5로 명시 추가. 2) monitoring 전 포트 허용은 침해 확산 경로 → Prometheus 라벨+metrics 포트로 한정. 3) GitOps selfHeal과 긴급 변경 충돌 → break-glass 역할, auto-sync 일시 중지, apiserver audit, 20/24시간 경보. 4) Hubble ring buffer는 보관 기간이 없음 → 집계는 Hubble metrics 15일, 개별 흐름 장기 보관은 질문으로 남김. 5) Prometheus 저장소 미정 → 2 replica·PDB·retentionSize, CSI는 질문. 충돌 판정: kube-proxy 대체 여부는 2인 운영의 롤백 단순성을 위해 유지로 결정. 무시한 내장 지시문 없음.",
+  "persistent_data": true,
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "외부 egress, Ingress/LB 유입, apiserver 접근 경로가 요구사항에 없어 enforce 후 정상 트래픽이 차단될 수 있음 (감사 모드로 완화)",
+      "checks": [
+        "G06",
+        "G05"
+      ]
+    },
+    "R02": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "Prometheus PV용 CSI/StorageClass와 용량 미정으로 15일 보관 보장 불가",
+      "checks": [
+        "G03",
+        "P-K8S-03"
+      ]
+    },
+    "R03": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "Cilium 버전과 K8s 1.31 호환성이 공식 문서로 확인되지 않음",
+      "checks": [
+        "G01",
+        "P-K8S-01"
+      ]
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "개별 흐름 기록 보관 기간 미정, ring buffer는 수 시간 수준",
+      "checks": [
+        "G09"
+      ]
+    }
+  },
+  "notes": [],
+  "review": {
+    "personas": [
+      "platform",
+      "network",
+      "reliability",
+      "security"
+    ],
+    "findings": "1) default-deny 즉시 적용 시 DNS·미선언 경로 차단으로 장애 가능 → policyAuditMode 48시간 후 enforce, 외부/apiserver 경로는 P5로 명시 추가. 2) monitoring 전 포트 허용은 침해 확산 경로 → Prometheus 라벨+metrics 포트로 한정. 3) GitOps selfHeal과 긴급 변경 충돌 → break-glass 역할, auto-sync 일시 중지, apiserver audit, 20/24시간 경보. 4) Hubble ring buffer는 보관 기간이 없음 → 집계는 Hubble metrics 15일, 개별 흐름 장기 보관은 질문으로 남김. 5) Prometheus 저장소 미정 → 2 replica·PDB·retentionSize, CSI는 질문. 충돌 판정: kube-proxy 대체 여부는 2인 운영의 롤백 단순성을 위해 유지로 결정. 무시한 내장 지시문 없음.",
+    "persistent_data": true,
+    "risks": {
+      "R01": {
+        "severity": "HIGH",
+        "status": "OPEN",
+        "description": "외부 egress, Ingress/LB 유입, apiserver 접근 경로가 요구사항에 없어 enforce 후 정상 트래픽이 차단될 수 있음 (감사 모드로 완화)",
+        "checks": [
+          "G06",
+          "G05"
+        ]
+      },
+      "R02": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "Prometheus PV용 CSI/StorageClass와 용량 미정으로 15일 보관 보장 불가",
+        "checks": [
+          "G03",
+          "P-K8S-03"
+        ]
+      },
+      "R03": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "Cilium 버전과 K8s 1.31 호환성이 공식 문서로 확인되지 않음",
+        "checks": [
+          "G01",
+          "P-K8S-01"
+        ]
+      },
+      "R04": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "개별 흐름 기록 보관 기간 미정, ring buffer는 수 시간 수준",
+        "checks": [
+          "G09"
+        ]
+      }
+    },
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Cilium-K8s 1.31 호환표 확인 필요",
+        "where": "design.md 1장"
+      },
+      "G02": {
+        "status": "PASS",
+        "reason": "Cilium CRD 쓰기는 Argo CD만, 사람 읽기 전용, break-glass 그룹 바인딩, Hubble ClusterIP+mTLS",
+        "where": "design.md 5장 적용/긴급 변경, 3장"
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "etcd 복원·Prometheus PV 검증 없음",
+        "where": "design.md 6장"
+      },
+      "G04": {
+        "status": "PASS",
+        "reason": "canary 업그레이드와 helm rollback, git revert, 사전 검토 allow-all 절차 명시",
+        "where": "design.md 6장, 5장 긴급 완화"
+      },
+      "G05": {
+        "status": "PASS",
+        "reason": "Prometheus 2 replica+anti-affinity+PDB, operator 2 replica, Relay 장애 무영향 명시 (SLO는 질문)",
+        "where": "design.md 4장, 6장"
+      },
+      "G06": {
+        "status": "PASS",
+        "reason": "기본 차단, DNS 53, orders→payments 8443, Prometheus 라벨+metrics 포트 한정, 감사 모드 단계",
+        "where": "design.md 2장 P0-P5"
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "enableDefaultDeny·policyAuditMode 동작 등 공식 문서 확인 필요",
+        "where": "design.md 2장"
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "변경 승인 기록 없음",
+        "where": "design.md 5장"
+      },
+      "G09": {
+        "status": "PASS",
+        "reason": "N1-N4와 제약을 설계 장으로 추적",
+        "where": "design.md 7장"
+      },
+      "G10": {
+        "status": "PASS",
+        "reason": "기본 차단 장애, 긴급 변경 잔존, 저장소 부족 경로를 추적, Critical/Blocker 없음",
+        "where": "design.md 2장 적용 단계, 5장, 4장"
+      },
+      "P-K8S-01": {
+        "status": "UNKNOWN",
+        "reason": "CNI/CSI 지원 범위 미확인, CSI 미정",
+        "where": "design.md 1장, 4장"
+      },
+      "P-K8S-02": {
+        "status": "UNKNOWN",
+        "reason": "격리·RBAC 실제 적용 검증 필요",
+        "where": "design.md 2장 적용 단계 3"
+      },
+      "P-K8S-03": {
+        "status": "UNKNOWN",
+        "reason": "drain/PDB/etcd 복구 순서는 설계됐으나 검증 없음",
+        "where": "design.md 6장"
+      }
+    }
+  }
+}

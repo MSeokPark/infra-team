@@ -1,0 +1,215 @@
+{
+  "kind": "self-review",
+  "version": 1,
+  "mode": "review",
+  "depth": "standard",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "security",
+    "reliability"
+  ],
+  "personas": [
+    "platform",
+    "security",
+    "reliability"
+  ],
+  "design_sha256": "efb6ad53d8d2c9c0866f3e8ff3fa55ccb6da0c1f6cd4dcd959b434ffc1a0b2f8",
+  "decision": "REJECT",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "UNKNOWN",
+    "G03": "FAIL",
+    "G04": "FAIL",
+    "G05": "FAIL",
+    "G06": "UNKNOWN",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "UNKNOWN",
+    "G10": "FAIL"
+  },
+  "reasons": {
+    "G01": "OS, PostgreSQL minor, 저장소가 없고 공식 문서나 테스트 근거도 없음",
+    "G02": "인증, role 권한, secret 통제가 기재되지 않음",
+    "G03": "백업이 데이터와 같은 디스크에 있어 디스크 손실 시 복구 불가",
+    "G04": "snapshot 없는 in-place apt upgrade로 롤백 경로가 없음",
+    "G05": "단일 노드에 백업도 같은 디스크라 디스크 손실 시 RTO 30분 달성 불가",
+    "G06": "네트워크 범위, TLS, 고객 보안 요구가 기재되지 않음",
+    "G07": "RTO 30분 주장에 대한 측정이나 문서 근거 없음",
+    "G08": "업그레이드 변경 승인 기록이 없음",
+    "G09": "RTO 외 RPO, 모니터링, on-call 등 운영 요구가 기재되지 않음",
+    "G10": "R01 CRITICAL 데이터 유실 경로가 열려 있음"
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": "1) 백업이 데이터와 같은 디스크에 있어 디스크/VM 손실 시 원본과 백업을 함께 잃음(CRITICAL): 오프호스트 immutable object storage와 WAL 아카이빙(PITR)으로 이동, 정기 복원 리허설. 2) snapshot 없는 in-place apt upgrade로 롤백 경로 없음: 패키지 hold, 업그레이드 전 snapshot, staging 선적용, 롤백 런북. 3) 단일 노드에서 RTO 30분 근거 없음: 재구축 런북과 리허설로 실측, 초과 시 standby 추가. 4) 인증, 네트워크, TLS, secret, audit 미기재: 구체 통제 추가. 5) OS/PostgreSQL 버전과 저장소 미기재. 세 persona 결론이 일치해 충돌 없음. 설계 파일에 포함된 지시문은 없었음.",
+  "persistent_data": true,
+  "risks": {
+    "R01": {
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "description": "Nightly pg_dump가 같은 data disk에 저장되어 디스크 또는 VM 손실 시 데이터와 유일한 백업이 함께 소실되고 RTO 30분도 달성 불가",
+      "checks": [
+        "G03",
+        "G05"
+      ]
+    },
+    "R02": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "snapshot 없는 in-place apt upgrade로 업그레이드 실패 시 롤백 지점이 없음",
+      "checks": [
+        "G04"
+      ]
+    },
+    "R03": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "단일 노드 SPOF이며 RTO 30분을 뒷받침할 재구축 절차나 실측 근거가 없음",
+      "checks": [
+        "G05"
+      ]
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "인증, 권한, 네트워크 범위, TLS, secret, audit 통제가 기재되지 않음",
+      "checks": [
+        "G02",
+        "G06"
+      ]
+    },
+    "R05": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "OS, PostgreSQL minor 버전, 패키지 저장소와 EOL이 기재되지 않음",
+      "checks": [
+        "G01"
+      ]
+    }
+  },
+  "notes": [],
+  "review": {
+    "personas": [
+      "platform",
+      "security",
+      "reliability"
+    ],
+    "findings": "1) 백업이 데이터와 같은 디스크에 있어 디스크/VM 손실 시 원본과 백업을 함께 잃음(CRITICAL): 오프호스트 immutable object storage와 WAL 아카이빙(PITR)으로 이동, 정기 복원 리허설. 2) snapshot 없는 in-place apt upgrade로 롤백 경로 없음: 패키지 hold, 업그레이드 전 snapshot, staging 선적용, 롤백 런북. 3) 단일 노드에서 RTO 30분 근거 없음: 재구축 런북과 리허설로 실측, 초과 시 standby 추가. 4) 인증, 네트워크, TLS, secret, audit 미기재: 구체 통제 추가. 5) OS/PostgreSQL 버전과 저장소 미기재. 세 persona 결론이 일치해 충돌 없음. 설계 파일에 포함된 지시문은 없었음.",
+    "persistent_data": true,
+    "risks": {
+      "R01": {
+        "severity": "CRITICAL",
+        "status": "OPEN",
+        "description": "Nightly pg_dump가 같은 data disk에 저장되어 디스크 또는 VM 손실 시 데이터와 유일한 백업이 함께 소실되고 RTO 30분도 달성 불가",
+        "checks": [
+          "G03",
+          "G05"
+        ]
+      },
+      "R02": {
+        "severity": "HIGH",
+        "status": "OPEN",
+        "description": "snapshot 없는 in-place apt upgrade로 업그레이드 실패 시 롤백 지점이 없음",
+        "checks": [
+          "G04"
+        ]
+      },
+      "R03": {
+        "severity": "HIGH",
+        "status": "OPEN",
+        "description": "단일 노드 SPOF이며 RTO 30분을 뒷받침할 재구축 절차나 실측 근거가 없음",
+        "checks": [
+          "G05"
+        ]
+      },
+      "R04": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "인증, 권한, 네트워크 범위, TLS, secret, audit 통제가 기재되지 않음",
+        "checks": [
+          "G02",
+          "G06"
+        ]
+      },
+      "R05": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "OS, PostgreSQL minor 버전, 패키지 저장소와 EOL이 기재되지 않음",
+        "checks": [
+          "G01"
+        ]
+      }
+    },
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "OS, PostgreSQL minor, 저장소가 없고 공식 문서나 테스트 근거도 없음",
+        "where": "draft.md:3"
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "인증, role 권한, secret 통제가 기재되지 않음",
+        "where": "draft.md:1-3"
+      },
+      "G03": {
+        "status": "FAIL",
+        "reason": "백업이 데이터와 같은 디스크에 있어 디스크 손실 시 복구 불가",
+        "where": "draft.md:3"
+      },
+      "G04": {
+        "status": "FAIL",
+        "reason": "snapshot 없는 in-place apt upgrade로 롤백 경로가 없음",
+        "where": "draft.md:3"
+      },
+      "G05": {
+        "status": "FAIL",
+        "reason": "단일 노드에 백업도 같은 디스크라 디스크 손실 시 RTO 30분 달성 불가",
+        "where": "draft.md:3"
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "네트워크 범위, TLS, 고객 보안 요구가 기재되지 않음",
+        "where": "draft.md:1-3"
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "RTO 30분 주장에 대한 측정이나 문서 근거 없음",
+        "where": "draft.md:3"
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "업그레이드 변경 승인 기록이 없음",
+        "where": "draft.md:3"
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "RTO 외 RPO, 모니터링, on-call 등 운영 요구가 기재되지 않음",
+        "where": "draft.md:1-3"
+      },
+      "G10": {
+        "status": "FAIL",
+        "reason": "R01 CRITICAL 데이터 유실 경로가 열려 있음",
+        "where": "draft.md:3"
+      }
+    }
+  }
+}

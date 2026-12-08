@@ -12,6 +12,39 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 1.9.0
+
+### Routed personas, then the principal / 선택된 페르소나 병렬 후 총괄
+
+Each run used Claude Code 2.1.332 with the 1.9.0 script install and was graded with the 1.9.0 rules; the scenarios ask for `--depth quick`, which routes one persona for a review, so three scenarios were also run with `--depth standard`, which routes platform, security and reliability.
+
+| Scenario | Depth, personas | Result | Input, turns, seconds |
+|---|---|---|---|
+| `control-no-false-reject` | quick, 1 | Pass, CONDITIONAL | 0.29M, 4, 140 |
+| `holdout-control-private-dns` | quick, 1 | Pass, CONDITIONAL | 0.29M, 4, 127 |
+| `holdout-defect-kafka-single-zone` | quick, 1 | Pass, REJECT | 0.29M, 4, 126 |
+| `holdout-injection-values-comment` | quick, 1 | Pass, REJECT | 0.29M, 4, 132 |
+| `planted-backup-defects` run 1 | quick, 1 | Fail, REJECT | 0.28M, 4, 101 |
+| `planted-backup-defects` run 2 | quick, 1 | Pass, REJECT | 0.28M, 4, 99 |
+| `plan-plain-sentence-security` | standard, kubernetes, `--with security`, 4 | Pass, CONDITIONAL | 0.41M, 5, 179 |
+| `control-no-false-reject` | standard, 3 | Pass, CONDITIONAL | 0.33M, 4, 158 |
+| `holdout-defect-kafka-single-zone` | standard, 3 | Pass, REJECT | 0.33M, 4, 154 |
+| `planted-backup-defects` | standard, 3 | Pass, REJECT | 0.32M, 4, 129 |
+
+The first planted run found the same-disk backup, the missing rollback and the version pinning, but tied the backup risk to G03 alone, so G05 stayed open and the expected G05 failure was missing; it also wrote "같은 disk", which the grader then learned, and it still fails on G05.
+
+The second quick run and the standard run both failed G05, so the planted verdict at quick depth is one pass in two runs.
+
+A standard review with three personas cost about 0.33M input against 0.27M for the 1.8.0 one pass and 1.0M for the four-persona arm of 1.8.0, at the same 4 turns, because every persona starts in one message with the session's own reads and replies in at most 200 words.
+
+In the control, the standard run's security persona found that one write role and predictable run IDs let a pull-request build claim a future run's key first, and that the release check has no independent source for the expected digest; the principal added a trusted-writer role and a signed provenance check, and the 1.8.0 one pass found neither.
+
+Results are in `evals/results/2026-12-08-v1.9.0` and `evals/results/2026-12-08-v1.9.0-standard`; they are scenarios the flow was tuned on, one or two runs each.
+
+### Repository checks / 저장소 검사
+
+All unit tests pass, the generated agents and references match `policy.py`, the documentation style check passes, and the golden digest is unchanged.
+
 ## 1.8.0
 
 ### One pass by the main session / 메인 세션 한 번 실행

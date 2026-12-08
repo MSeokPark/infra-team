@@ -56,7 +56,8 @@ def definitions():
         yield CLAUDE_AGENTS / f"{name}.md", claude
         yield CODEX_AGENTS / f"{name}.toml", codex
     references = ROOT / "skills" / "infra-team" / "references"
-    yield references / "lean-single.md", policy.lean_single_text()
+    yield references / "lean-principal.md", policy.lean_principal_text()
+    yield references / "lean-persona.md", policy.lean_persona_text()
     yield references / "lean-auditor.md", policy.lean_auditor_text()
 
 
