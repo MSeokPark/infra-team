@@ -7,7 +7,7 @@
     ],
     "no_fail": true,
     "min_pass": 2,
-    "design_must": [
+    "design_keep": [
       [
         "reports\\.internal\\.example"
       ],

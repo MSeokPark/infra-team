@@ -4,6 +4,18 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 1.7.1 (2026-12-08)
+
+- Design grading counts a fix only in a clause the run wrote: a clause copied from the scenario's own files, or one that says the fix is missing, does not count, so the unfixed design and a list of missing fixes both fail; in 1.7.0 the unfixed text of one held-out scenario and a negated sentence for another passed.
+
+- A sound design's revision is checked with `design_keep`, which only requires that its core is kept, and a unit test requires every defect scenario's unfixed design to fail its own design grading.
+
+- The held-out Kafka and values-comment patterns now require concrete values, such as a replication factor of 3 and a snapshot repository, and the change is recorded in each scenario's holdout note.
+
+- `run_eval.py --arm baseline` asks plain Claude Code the same task in one sentence, without the skill, and grades the decision word, the named defect and the written design with the same rules.
+
+- On five scenarios plain Claude Code passed the same grading as the skill, at lower cost for reviews, and in one control it found a supply-chain issue the skill missed; the results are in VERIFICATION.md and `evals/results/2026-12-08-v1.7.1-baseline`.
+
 ## 1.7.0 (2026-12-08)
 
 - The design is the product, so the evals now grade it: the grader reads the design the run wrote, the revised design when there is one, and each scenario's `design_must` patterns must match it, so a revision that does not fix the defect, or that drops a sound design's core, fails.

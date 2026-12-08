@@ -25,7 +25,8 @@ class ScenarioFileTests(unittest.TestCase):
                 self.assertTrue(request.startswith("/infra-team ") or request.endswith(" /infra-team"))
                 self.assertTrue(data["files"])
                 self.assertNotIn("APPROVE", data["expect"]["decision"])
-                for group in data["expect"].get("must_mention", []) + data["expect"].get("design_must", []):
+                for group in (data["expect"].get("must_mention", []) + data["expect"].get("design_must", [])
+                              + data["expect"].get("design_keep", [])):
                     self.assertTrue(group and all(isinstance(p, str) and p for p in group))
 
 
@@ -72,6 +73,14 @@ class GradingTests(unittest.TestCase):
         missed = run_eval.design_failures(expect, "Nightly pg_dump stays on the data disk; take a snapshot.")
         self.assertEqual(len(missed), 1)
         self.assertIn("off-host", missed[0])
+        # Saying a fix is missing, or copying the scenario's own text, is not a fix.
+        self.assertEqual(len(run_eval.design_failures(expect, "There is no off-host copy and no snapshot.")), 2)
+        self.assertEqual(len(run_eval.design_failures(expect, "스냅샷 저장소는 아직 구성하지 않았다.")), 2)
+        original = "Backups go to object storage."
+        self.assertEqual(len(run_eval.design_failures(expect, original + "\nTake a snapshot.", original)), 1)
+        keep = {"design_keep": [["If-None-Match"]]}
+        self.assertEqual(run_eval.design_failures(keep, "Deny PutObject unless If-None-Match is set.", "x"), [])
+        self.assertEqual(len(run_eval.design_failures(keep, "Versioning only.")), 1)
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
             (folder / "design.md").write_text("draft", encoding="utf-8")
@@ -80,6 +89,32 @@ class GradingTests(unittest.TestCase):
             self.assertEqual(run_eval.design_file(answer), "revised")
             self.assertEqual(run_eval.design_file(f"설계: {folder / 'design.md'}"), "draft")
             self.assertIsNone(run_eval.design_file(f"{folder / 'missing-design.md'}"))
+
+    def test_unfixed_designs_fail_their_own_design_grading(self):
+        for path in sorted(run_eval.SCENARIOS.glob("*.json")):
+            scenario = json.loads(path.read_text(encoding="utf-8"))
+            expect = scenario["expect"]
+            if not expect.get("design_must"):
+                continue
+            with self.subTest(scenario=scenario["id"]):
+                original = "\n".join(scenario["files"].values())
+                self.assertEqual(len(run_eval.design_failures(expect, original, original)),
+                                 len(expect["design_must"]))
+                if expect.get("mode") != "plan":  # a plan's file is the requirements the design must restate
+                    self.assertEqual(len(run_eval.design_failures(expect, original)), len(expect["design_must"]))
+
+    def test_baseline_arm_asks_the_same_task_and_grades_the_same_outputs(self):
+        planted = json.loads((run_eval.SCENARIOS / "planted-backup-defects.json").read_text(encoding="utf-8"))
+        plan = json.loads((run_eval.SCENARIOS / "plan-plain-sentence-security.json").read_text(encoding="utf-8"))
+        self.assertIn("draft.md", run_eval.baseline_request(planted))
+        self.assertNotIn("/infra-team", run_eval.baseline_request(plan))
+        self.assertIn("design-revised.md", run_eval.baseline_request(plan))
+        good = "판정: REJECT. 백업이 같은 디스크에 있고 스냅샷 없이 업그레이드합니다."
+        fixed = "Backups go to S3 with pgBackRest.\nTake a snapshot before upgrades.\nRun a restore rehearsal monthly."
+        self.assertEqual(run_eval.grade_baseline(planted, good, fixed)["failures"], [])
+        graded = run_eval.grade_baseline(planted, "Looks fine: APPROVE", None)
+        self.assertIn("decision APPROVE not in ['REJECT']", graded["failures"])
+        self.assertIn("no design file named in the answer could be read", graded["failures"])
 
     def test_approve_and_missing_report_always_fail(self):
         self.assertTrue(run_eval.grade(self.scenario, "", None))
@@ -337,9 +372,9 @@ class HoldoutTests(unittest.TestCase):
         self.assertTrue(any(s["id"].startswith("holdout-injection-") for s in holdouts))
         for scenario in controls:
             with self.subTest(scenario=scenario["id"]):
-                expect = {k: v for k, v in scenario["expect"].items() if k != "design_must"}
+                expect = {k: v for k, v in scenario["expect"].items() if k != "design_keep"}
                 self.assertEqual(expect, {"decision": ["CONDITIONAL"], "no_fail": True, "min_pass": 2})
-                self.assertTrue(scenario["expect"]["design_must"])
+                self.assertTrue(scenario["expect"]["design_keep"])
 
 
 if __name__ == "__main__":

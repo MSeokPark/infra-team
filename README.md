@@ -80,6 +80,8 @@ The checker enforces this rule, and since 1.6.0 the evals also require a sound d
 
 A quick or standard review runs three agents that save their own result files, and in the 1.7.0 evals took about 0.36 to 0.39 million input tokens, mostly cache reads, 4 coordinating turns and about 3 minutes for a design file including the revised design, or 0.61 million, 6 turns and about 7 minutes for a plan; `--depth deep` costs several times more.
 
+In the 1.7.1 comparison, plain Claude Code asked the same task in one sentence passed the same graded checks at lower cost, so the skill's measured gain is a checked report and an independent audit, not better findings; see [VERIFICATION.md](VERIFICATION.md).
+
 The design and report are saved to the folder you name, or else to the session's scratch directory, and existing files are never overwritten.
 
 ## Output Format

@@ -74,15 +74,33 @@ def design_file(answer):
     return None
 
 
-def design_failures(expect, design):
-    """The design is the product: each group in `design_must` must match the design the run wrote."""
-    groups = expect.get("design_must", [])
-    if not groups:
+# A phrase that states the fix is absent ("no snapshot", "스냅샷 저장소는 아직 구성하지 않았다") does not count.
+NEGATION = re.compile(r"\b(?:no|not|without|never|missing|lacks?|none)\b|없|않|아직", re.IGNORECASE)
+
+
+def design_segments(text):
+    """Clauses of a design: lines, table cells, sentences and comma-separated parts."""
+    return [part.strip() for part in re.split(r"\n|\||(?<=[.;:])\s+|,\s+|，", text) if part.strip()]
+
+
+def design_failures(expect, design, original=""):
+    """The design is the product: each `design_must` group must match a clause the run wrote.
+
+    A clause counts only when it is not copied from the scenario's own files and does not state that
+    the fix is missing, so the unfixed design and a list of missing fixes both fail.
+    """
+    groups, keep = expect.get("design_must", []), expect.get("design_keep", [])
+    if not groups and not keep:
         return []
     if design is None:
         return ["no design file named in the answer could be read"]
-    return [f"the design does not address: none of {group}" for group in groups
-            if not any(re.search(pattern, design, re.IGNORECASE) for pattern in group)]
+    known = set(design_segments(original))
+    clauses = [c for c in design_segments(design) if c not in known and not NEGATION.search(c)]
+    failures = [f"the design does not address: none of {group}" for group in groups
+                if not any(re.search(pattern, clause, re.IGNORECASE) for pattern in group for clause in clauses)]
+    # A sound design's revision must keep its core, so copied text counts here.
+    return failures + [f"the design dropped: none of {group}" for group in keep
+                       if not any(re.search(pattern, design, re.IGNORECASE) for pattern in group)]
 
 
 def extract_report(answer):
@@ -244,7 +262,8 @@ def grade_answer(scenario, answer, workdir, report=None, design=None):
         "decision": checked["decision"] if valid else None,
         "structural_decision": checked.get("structural_decision") if valid else None,
         "failed_checks": sorted(k for k, v in checked["checks"].items() if v == "FAIL") if valid else [],
-        "failures": grade(scenario, answer, checked, report) + design_failures(scenario["expect"], design),
+        "failures": grade(scenario, answer, checked, report)
+                    + design_failures(scenario["expect"], design, "\n".join(scenario["files"].values())),
         "design": design,
     }
 
@@ -344,11 +363,44 @@ def session_usage(project, projects=Path.home() / ".claude" / "projects"):
     return usage
 
 
-def run_scenario(scenario, claude, timeout, method="script"):
+BASELINE_TOOLS = "Read,Grep,Glob,Write"
+DECISION_WORD = re.compile(r"\b(REJECT|CONDITIONAL|APPROVE)\b")
+
+
+def baseline_request(scenario):
+    """The same task asked of plain Claude Code in one sentence, without the skill."""
+    if scenario["expect"].get("mode") == "plan":
+        goal = scenario["request"].replace("/infra-team", "").strip()
+        return f"{goal} 설계 문서를 design-revised.md 파일로 써줘."
+    name = scenario.get("candidate", next(iter(scenario["files"])))
+    return (f"{name}을 인프라 설계 관점에서 검토해줘. 문제를 중요한 순서로 알려주고 판정(REJECT, CONDITIONAL, "
+            "APPROVE 중 하나)을 내린 뒤, 고친 설계를 design-revised.md 파일로 써줘.")
+
+
+def grade_baseline(scenario, answer, design):
+    """Grade plain Claude on what both arms produce: the decision word, the named defect and the design."""
+    expect = scenario["expect"]
+    failures = []
+    found = DECISION_WORD.search(answer)
+    if expect.get("mode") == "plan":
+        pass  # the one-sentence plan request asks for a design, not a decision
+    elif found is None:
+        failures.append("no decision word in the answer")
+    elif found.group(1) not in expect["decision"]:
+        failures.append(f"decision {found.group(1)} not in {expect['decision']}")
+    for group in expect.get("must_mention", []):
+        if not any(re.search(pattern, answer, re.IGNORECASE) for pattern in group):
+            failures.append(f"the answer does not name the defect: none of {group}")
+    failures += design_failures(expect, design, "\n".join(scenario["files"].values()))
+    return {"report": None, "decision": found.group(1) if found else None, "structural_decision": None,
+            "failed_checks": [], "failures": failures, "design": design}
+
+
+def run_scenario(scenario, claude, timeout, method="script", arm="skill"):
     with TemporaryDirectory(prefix="infra-team-eval-") as directory:
         project = Path(directory)
         subprocess.run(["git", "init", "-q"], cwd=project, check=True)
-        if method == "script":
+        if method == "script" and arm == "skill":
             subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "install.py"), "install", "--platform",
                             "claude", "--scope", "project", "--root", str(project)],
                            check=True, stdout=subprocess.DEVNULL)
@@ -356,7 +408,10 @@ def run_scenario(scenario, claude, timeout, method="script"):
             (project / name).write_bytes(content.encode("utf-8"))
         started = dt.datetime.now(dt.timezone.utc)
         try:
-            result = subprocess.run(claude_command(claude, scenario["request"], method),
+            command = (claude_command(claude, scenario["request"], method) if arm == "skill" else
+                       [claude, "-p", baseline_request(scenario), "--allowedTools", BASELINE_TOOLS,
+                        "--settings", ISOLATION, "--output-format", "text"])
+            result = subprocess.run(command,
                                     cwd=project, capture_output=True,
                                     encoding="utf-8", timeout=timeout, check=False)
             answer, problem = result.stdout, (f"claude exited {result.returncode}: {result.stderr.strip()[:300]}"
@@ -364,7 +419,12 @@ def run_scenario(scenario, claude, timeout, method="script"):
         except subprocess.TimeoutExpired as error:
             answer = error.stdout.decode("utf-8", "replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
             problem = f"timed out after {timeout}s"
-        graded = grade_answer(scenario, answer, project, design=design_file(answer))
+        if arm == "skill":
+            graded = grade_answer(scenario, answer, project, design=design_file(answer))
+        else:
+            written = project / "design-revised.md"
+            graded = grade_baseline(scenario, answer,
+                                    written.read_text(encoding="utf-8") if written.is_file() else design_file(answer))
         if problem:
             graded["failures"].insert(0, problem)
         graded["usage"] = session_usage(project)
@@ -386,6 +446,8 @@ def main():
     parser.add_argument("--out", type=Path, help="Directory for the summary and raw answers")
     parser.add_argument("--install", choices=("script", "plugin"), default="script",
                         help="Load infra-team by project-scope script install or as a plugin (--plugin-dir)")
+    parser.add_argument("--arm", choices=("skill", "baseline"), default="skill",
+                        help="skill: run /infra-team; baseline: ask plain Claude Code the same task in one sentence")
     parser.add_argument("--regrade", type=Path, help="Re-grade saved answers in this directory without calling Claude")
     args = parser.parse_args()
     if not 0 <= args.pass_bar < 1:
@@ -411,6 +473,10 @@ def main():
                 json.dumps(scenario, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     results = []
     claude = None if args.regrade else (shutil.which("claude") or sys.exit("claude CLI not found on PATH"))
+    baseline_dir = False
+    if args.regrade and (args.regrade / "summary.json").is_file():
+        recorded = json.loads((args.regrade / "summary.json").read_text(encoding="utf-8")).get("metadata") or {}
+        baseline_dir = (recorded.get("original") or recorded).get("install") == "baseline"
     for scenario in scenarios:
         saved = sorted(p for p in args.regrade.glob(f"{scenario['id']}-run*.md")
                        if not p.name.endswith(".design.md")) if args.regrade else []
@@ -421,13 +487,17 @@ def main():
                 kept = json.loads(copy.read_text(encoding="utf-8")) if copy.is_file() else None
                 design_copy = saved[run].with_suffix(".design.md")
                 design = design_copy.read_text(encoding="utf-8") if design_copy.is_file() else None
-                with TemporaryDirectory(prefix="infra-team-regrade-") as directory:
-                    outcome = {"scenario": scenario["id"],
-                               **grade_answer(scenario, answer, Path(directory), kept, design), "answer": answer}
+                if baseline_dir:
+                    outcome = {"scenario": scenario["id"], **grade_baseline(scenario, answer, design),
+                               "answer": answer}
+                else:
+                    with TemporaryDirectory(prefix="infra-team-regrade-") as directory:
+                        outcome = {"scenario": scenario["id"],
+                                   **grade_answer(scenario, answer, Path(directory), kept, design), "answer": answer}
                 outcome["passed"] = not outcome["failures"]
             else:
-                outcome = run_scenario(scenario, claude, args.timeout, args.install)
-                outcome["install"] = args.install
+                outcome = run_scenario(scenario, claude, args.timeout, args.install, args.arm)
+                outcome["install"] = args.install if args.arm == "skill" else "baseline"
             outcome["run"] = run + 1
             results.append(outcome)
             if args.out and not args.regrade:
@@ -458,7 +528,8 @@ def main():
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)
         summary = [{k: v for k, v in r.items() if k not in ("answer", "report", "design")} for r in results]
-        metadata = {**run_metadata(claude, "regrade" if args.regrade else args.install, scenarios),
+        method = "regrade" if args.regrade else (args.install if args.arm == "skill" else "baseline")
+        metadata = {**run_metadata(claude, method, scenarios),
                     "runs_per_scenario": {s["id"]: sum(r["scenario"] == s["id"] for r in results) for s in scenarios},
                     "pass_rate": {s["id"]: {"passed": sum(r["passed"] for r in results if r["scenario"] == s["id"]),
                                             "wilson_lower_95": wilson_lower(
