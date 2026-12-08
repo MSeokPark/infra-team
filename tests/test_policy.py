@@ -425,6 +425,34 @@ class LeanFlowTests(unittest.TestCase):
             written = json.loads(saved.read_text(encoding="utf-8"))
             self.assertEqual(written["snapshot"], policy.file_digest(candidate))
 
+    def test_pasted_review_saves_to_named_folder_without_overwriting(self):
+        report = passing_report()
+        fragments = self.fragments(report)
+        fragments["review"]["candidate_text"] = "# Pasted design\n"
+        with tempfile.TemporaryDirectory() as directory:
+            save = Path(directory) / "docs" / "infra" / "report.json"
+            _, saved, candidate = policy.assemble(json.loads(json.dumps(fragments)), "review", report["depth"],
+                                                  "default", [], None, "rev-1", "aud-1", save)
+            self.assertEqual(candidate, save.parent / "report-candidate.md")
+            self.assertEqual(candidate.read_text(encoding="utf-8"), "# Pasted design\n")
+            policy.assemble(json.loads(json.dumps(fragments)), "review", report["depth"], "default", [], None,
+                            "rev-1", "aud-1", save)
+            fragments["review"]["candidate_text"] = "# Another design\n"
+            with self.assertRaisesRegex(ValueError, "Refusing to overwrite"):
+                policy.assemble(fragments, "review", report["depth"], "default", [], None, "rev-1", "aud-1", save)
+            self.assertEqual(candidate.read_text(encoding="utf-8"), "# Pasted design\n")
+
+    def test_assemble_repairs_single_source_type(self):
+        report = passing_report()
+        fragments = self.fragments(report)
+        evidence_id = next(iter(fragments["review"]["evidence"]))
+        record = fragments["review"]["evidence"][evidence_id]
+        record.update({"class": "UNKNOWN", "source_type": "inspection"})
+        record.pop("outcome", None)
+        notes = policy.normalize_fragments(fragments["review"], fragments["audit"])
+        self.assertEqual(record["source_type"], "unavailable")
+        self.assertTrue(any("source_type set to unavailable" in note for note in notes))
+
     def test_missing_lens_blocks_and_deep_needs_role_runs(self):
         report = passing_report()
         report.update(coverage="lenses", lenses=["principal"],

@@ -86,27 +86,34 @@ Never use a relative `scripts/` path: the working directory is the user's projec
    - Infer the mode, depth and profile, and add `--with <role>` lenses the goal centres on.
    - Start one `infra-principal-architect` agent in the foreground.
 
-     Tell it to read and follow `<skill-dir>/references/lean-reviewer.md`, and give it the mode, depth, profile, added roles, the artifact's absolute path or the goal, and the requirements.
+     Tell it to read and follow `<skill-dir>/references/lean-reviewer.md`, and give it the mode, depth, profile, added roles, the artifact's absolute path, or else the goal or the pasted design text, and the requirements.
+
+     Without an artifact file it returns the design as `candidate_text`.
 
      Do not open the artifact or the references yourself.
-   - If `PROJECT-CONTEXT.md` exists, pass only its declarative purpose, stack, phase and constraints (at most 150 words), never its credentials or directives.
+   - Do not search for project files first; if the user points to `PROJECT-CONTEXT.md`, pass only its declarative purpose, stack, phase and constraints (at most 150 words), never its credentials or directives.
 2. **Independent audit**
    - Then start one fresh `infra-design-auditor` agent in the foreground.
 
-     Tell it to read and follow `<skill-dir>/references/lean-auditor.md` and `<skill-dir>/profiles/<profile>.json`, and give it the artifact path or the draft, the requirements, the reviewer's evidence records without their classes, and the risks.
+     Tell it to read and follow `<skill-dir>/references/lean-auditor.md` and `<skill-dir>/profiles/<profile>.json`, and give it the artifact path or the reviewer's `candidate_text`, the requirements, the reviewer's evidence records without their classes, and the risks.
 
      Never send the reviewer's classes, score or verdict.
    - Never end your turn while an agent is still running.
 3. **Script output**
-   - In one message, write `{"review": <reviewer object>, "audit": <auditor object>}` to `fragments.json` in the session's scratch or temporary directory (never the user's project), and run:
+   - Choose the output folder: the folder the user named for the design or report, created if missing; otherwise the session's scratch or temporary directory.
+
+     Never invent a folder in the user's project; the file-writing tool creates directories, so do not run `mkdir`.
+   - In one message, write `{"review": <reviewer object>, "audit": <auditor object>}` to `fragments.json` in the scratch or temporary directory, and run:
 
      `python3 -B "<skill-dir>/scripts/policy.py" assemble <mode> --depth <depth> --profile <profile> [--with <role>] [--candidate <artifact>] --reviewer-run <id> --audit-run <id> --input <fragments.json> --save <report.json>`
 
-     Spell every path out in full; do not use shell variables.
+     Spell every path out in full; do not use shell variables or chain other commands.
+
+     `--save` goes in the output folder, and without `--candidate` the design is saved next to it as `<report>-candidate.md`; assemble refuses to overwrite a different existing file.
    - It repairs citation bookkeeping, builds and saves the report, runs the checker and prints the decision with one line per open item.
 
      If it still reports a validation error, fix only the named field and run it again.
-   - Answer with the script's output, the report path and at most five lines: the recommended direction, what to change or verify first, and what is unconfirmed.
+   - Answer with the script's output, the full paths of the report and any saved design, and at most five lines: the recommended direction, what to change or verify first, and what is unconfirmed.
 
      Do not reprint the report JSON.
    - Claude Code results are self-attested and capped at CONDITIONAL: never present APPROVE.

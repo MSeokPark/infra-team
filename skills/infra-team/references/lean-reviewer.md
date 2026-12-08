@@ -46,7 +46,7 @@ Then return one fenced JSON object with at most 8 evidence records and 5 risks:
 {"persistent_data": true|false|null, "critical_claims": ["C01"], "evidence": {"E01": {"class": "VERIFIED|DOCUMENTED|INFERRED|UNKNOWN|CONTRADICTED", "source_type": "inspection", "locator": "file:line or URL", "scope": "what it covers", "observation": "what was seen", "date": "YYYY-MM-DD", "checks": ["G03"]}}, "risks": {"R01": {"severity": "BLOCKER|CRITICAL|HIGH|MEDIUM|LOW", "status": "OPEN", "description": "..."}}}
 ```
 
-For a plan without a file, add `candidate_text` with the draft design in markdown.
+Without an artifact file, add `candidate_text`: your draft design for a plan, or else the design text under review, in markdown.
 
 Evidence class and source_type pairs: VERIFIED test or inspection, DOCUMENTED official, upstream or customer_policy, INFERRED analysis, UNKNOWN unavailable, and CONTRADICTED any observed source.
 
