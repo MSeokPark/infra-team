@@ -12,7 +12,7 @@
       "name": "infra-team",
       "source": "./",
       "description": "Read-only infrastructure planning and design review: a principal, domain architects and an independent design auditor return an evidence-gated decision with risks and next steps.",
-      "version": "1.4.2",
+      "version": "1.5.0",
       "author": {
         "name": "MSeokPark",
         "url": "https://github.com/MSeokPark"

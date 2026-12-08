@@ -4,7 +4,7 @@ description: Standalone read-only infrastructure planning and design review for 
 argument-hint: "[plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] <goal or artifact>"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "1.4.2"
+  version: "1.5.0"
 ---
 
 # Infra Team

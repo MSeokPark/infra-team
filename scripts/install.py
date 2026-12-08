@@ -354,7 +354,7 @@ def run(args, config, locations):
     next_manifest = None
     if new:
         next_manifest = (json.dumps({
-            "schema": 1, "platform": args.platform, "version": (ROOT / "VERSION").read_text().strip(),
+            "schema": 1, "platform": args.platform, "version": (ROOT / "VERSION").read_text(encoding="utf-8").strip(),
             "core_only": core_only, "files": {key: digest(data) for key, data in new.items()},
         }, sort_keys=True, indent=2) + "\n").encode()
     if previous != next_manifest:
@@ -366,7 +366,8 @@ def run(args, config, locations):
         print(f"{'discard':7} {path}")
     if not args.dry_run:
         # Host-generated caches are not owned; drop them so stale bytecode and empty
-        # directories never outlive the files they belong to.
+        # directories never outlive the files they belong to. This runs before apply on purpose:
+        # apply removes emptied skill directories, which a leftover __pycache__ would keep alive.
         discard(junk)
         apply(changes, locations["skill"])
     print(f"{args.platform}: {args.action} {'preview' if args.dry_run else 'complete'} "

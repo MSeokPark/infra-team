@@ -286,3 +286,18 @@ class PluginLayoutTests(unittest.TestCase):
         self.assertEqual({key for key in files if key.startswith("agent/")},
                          {f"agent/{name}.md" for name in install.expected_agents(False)})
         self.assertFalse(any("__pycache__" in key or key.endswith(".pyc") for key in files))
+
+
+class SingleSourceTests(unittest.TestCase):
+    def test_role_catalog_order_and_names_come_from_policy(self):
+        roles = json.loads((ROOT / "skills/infra-team/references/roles.json").read_text(encoding="utf-8"))
+        self.assertEqual(tuple(roles), install.policy.ROLES)
+        self.assertEqual(install.agent_stem("design-auditor"), install.policy.AUDITOR)
+        self.assertEqual(install.agent_stem("gpu"), "infra-gpu-architect")
+
+    def test_every_version_copy_matches_version_file(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import set_version
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertEqual(set_version.mismatches(version), {})
+        self.assertTrue(set_version.mismatches("0.0.0"))

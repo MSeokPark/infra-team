@@ -85,7 +85,7 @@ def package():
             check(values["name"] == path.stem and set(values) == {
                 "name", "description", "developer_instructions", "features"
             }, f"Invalid native agent fields: {path}")
-            check(values["features"] and not any(values["features"].values()))
+            check(values["features"] and not any(values["features"].values()), f"Native agent must disable every listed feature: {path}")
     check(native == generated_files(), "Unexpected files in agents/ or adapters/codex/")
     check(not (ROOT / "adapters" / "claude").exists(), "Claude agents belong in agents/")
     style = [f"{path.relative_to(ROOT)}:{number}: {message}" for path in check_doc_style.documents()
@@ -93,13 +93,17 @@ def package():
     check(not style, "Documentation style:\n" + "\n".join(style[:20]))
     for name in policy.PROFILE_NAMES:
         profile = policy.profile(name)
-        check(profile["name"] == name)
-        check(set(profile["reviewers"]) <= set(policy.DESIGNERS[1:] + policy.SPECIALISTS))
+        check(profile["name"] == name, f"Profile {name}: name field is {profile['name']!r}")
+        check(set(profile["reviewers"]) <= set(policy.DESIGNERS[1:] + policy.SPECIALISTS),
+              f"Profile {name}: unknown reviewers {sorted(set(profile['reviewers']) - set(policy.ROLES))}")
         for control in profile["checks"]:
             cid = control["id"]
-            check(cid.startswith("P-") and cid not in seen and control["description"])
-            check(set(control["accepted"]) <= {"VERIFIED", "DOCUMENTED"} and control["accepted"])
-            check(not control["test"] or "VERIFIED" in control["accepted"])
+            check(cid.startswith("P-") and cid not in seen and control["description"],
+                  f"Profile {name}: check {cid!r} needs a unique P- ID and a description")
+            check(set(control["accepted"]) <= {"VERIFIED", "DOCUMENTED"} and control["accepted"],
+                  f"Profile {name}: check {cid} must accept VERIFIED and/or DOCUMENTED only")
+            check(not control["test"] or "VERIFIED" in control["accepted"],
+                  f"Profile {name}: check {cid} requires a test, so it must accept VERIFIED")
             seen.add(cid)
         for mode in policy.MODES:
             for depth in ("quick", "standard", "deep"):
@@ -116,5 +120,8 @@ if __name__ == "__main__":
             package()
         except PackageError as error:
             sys.exit(f"Package check failed: {error}")
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            # A missing file or malformed JSON/TOML is a package defect, not a crash.
+            sys.exit(f"Package check failed: {type(error).__name__}: {error}")
     else:
         sys.exit(policy.main())
