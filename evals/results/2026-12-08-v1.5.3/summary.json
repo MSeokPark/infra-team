@@ -1,0 +1,49 @@
+{
+  "verdicts": {
+    "control-no-false-reject": true
+  },
+  "metadata": {
+    "recorded": "2026-12-08T06:52:33+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "3210db2d7493cbc46a30809936366e9a1fbc5568",
+    "git_dirty": false,
+    "install": "script",
+    "scenarios": {
+      "control-no-false-reject": "546edef8c8145128932009ddcb4939b0f399a728ea3c2db705d09ce95687ca30"
+    },
+    "runs_per_scenario": {
+      "control-no-false-reject": 1
+    },
+    "pass_rate": {
+      "control-no-false-reject": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": []
+  },
+  "runs": [
+    {
+      "scenario": "control-no-false-reject",
+      "started": "2026-12-08T06:47:52+00:00",
+      "seconds": 281,
+      "decision": "CONDITIONAL",
+      "structural_decision": "CONDITIONAL",
+      "failed_checks": [],
+      "failures": [],
+      "usage": {
+        "input": 398762,
+        "cache_read": 315589,
+        "output": 35432,
+        "main_turns": 5,
+        "agents": 2,
+        "max_gap_seconds": 50
+      },
+      "passed": true,
+      "install": "script",
+      "run": 1
+    }
+  ]
+}

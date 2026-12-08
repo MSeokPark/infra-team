@@ -8,7 +8,7 @@ import sys
 import tomllib
 
 import check_doc_style
-from render_adapters import CATALOG, ROOT, definitions, generated_files
+from render_adapters import CATALOG, CLAUDE_AGENTS, CODEX_AGENTS, ROOT, definitions, generated_files
 
 SKILL = ROOT / "skills" / "infra-team"
 sys.path.insert(0, str(SKILL / "scripts"))
@@ -86,7 +86,8 @@ def package():
                 "name", "description", "developer_instructions", "features"
             }, f"Invalid native agent fields: {path}")
             check(values["features"] and not any(values["features"].values()), f"Native agent must disable every listed feature: {path}")
-    check(native == generated_files(), "Unexpected files in agents/ or adapters/codex/")
+    check({path for path in native if path.parent in (CLAUDE_AGENTS, CODEX_AGENTS)} == generated_files(),
+          "Unexpected files in agents/ or adapters/codex/")
     check(not (ROOT / "adapters" / "claude").exists(), "Claude agents belong in agents/")
     style = [f"{path.relative_to(ROOT)}:{number}: {message}" for path in check_doc_style.documents()
              for number, message in check_doc_style.violations(path.read_text(encoding="utf-8"))]

@@ -12,6 +12,33 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 1.5.3
+
+### Token cost / 토큰 비용
+
+Claude Code 2.1.332 ran `control-no-false-reject` once per change with a project-scope script install, as the maintainer asked to keep test runs to one or two.
+
+| Run | Input tokens | Output tokens | Coordinating turns | Result |
+|---|---|---|---|---|
+| 1.5.2 quick review | 1.0M to 1.5M | 30k to 50k | about 16 | Pass |
+| Lean flow with a brief call | 0.53M | not recorded | 7 | Pass |
+| Agents read references | 0.98M | 39k | 12 | Pass |
+| Final, commit 3210db2 | 0.40M | 35k | 5 | Pass |
+
+The 12-turn run lost turns to a project-file search, a refused chained `mkdir` and three retries on a source type, which the final flow removes.
+
+One of the final run's five turns came from a local pre-tool hook in the maintainer's environment, so a plain install needs four.
+
+A dev-team run with four personas uses about 0.2 to 0.3 million input tokens, so the default review is now within about 1.5 times of it.
+
+Results are in `evals/results/2026-12-08-v1.5.3`.
+
+### Repository checks / 저장소 검사
+
+126 unit tests pass with one skip, adapters and generated references match `policy.py`, and the documentation style check passes.
+
+The other scenarios were not rerun for 1.5.3; the gates and FAIL rule are unchanged, and the golden digest over the earlier reports is the same as in 1.5.2, with the new result added.
+
 ## 1.5.2
 
 ### Live evals, 5 runs per scenario / 시나리오별 5회 실제 실행

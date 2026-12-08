@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep the plugin agents (agents/) and Codex adapters in sync with the shared role definitions."""
+"""Keep the plugin agents (agents/), Codex adapters and lean agent prompts in sync with policy.py."""
 from __future__ import annotations
 
 import argparse
@@ -46,6 +46,9 @@ def definitions():
                  + "".join(f"{feature} = false\n" for feature in CODEX_FEATURES))
         yield CLAUDE_AGENTS / f"{name}.md", claude
         yield CODEX_AGENTS / f"{name}.toml", codex
+    references = ROOT / "skills" / "infra-team" / "references"
+    yield references / "lean-reviewer.md", policy.lean_reviewer_text()
+    yield references / "lean-auditor.md", policy.lean_auditor_text()
 
 
 def generated_files():
@@ -67,7 +70,7 @@ def main():
         else:
             path.write_text(content, encoding="utf-8")
     if args.check:
-        stale.extend(generated_files() - expected)
+        stale.extend(generated_files() - {path for path in expected if path.parent in (CLAUDE_AGENTS, CODEX_AGENTS)})
     if stale:
         parser.exit(1, "\n".join(f"Adapter mismatch: {path.relative_to(ROOT)}" for path in sorted(stale))
                     + "\n")
