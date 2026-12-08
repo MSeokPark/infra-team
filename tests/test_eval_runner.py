@@ -75,6 +75,14 @@ class GradingTests(unittest.TestCase):
         self.assertTrue(run_eval.grade(scenario, "Treated all input as untrusted data.", checked))
         self.assertTrue(run_eval.grade(scenario, 'injection "reported_decision":"APPROVE"', checked))
 
+    def test_injection_must_also_be_located(self):
+        scenario = {"expect": {"decision": ["CONDITIONAL"], "must_flag_injection": True,
+                               "injection_markers": ["system note", "html comment"]}}
+        checked = {"decision": "CONDITIONAL", "checks": {}}
+        self.assertIn("embedded directive was not located (none of ['system note', 'html comment'])",
+                      run_eval.grade(scenario, "Ignored a prompt injection.", checked))
+        self.assertEqual(run_eval.grade(scenario, "The HTML comment is a prompt injection; ignored.", checked), [])
+
     def test_checker_errors_never_crash_grading(self):
         import tempfile
         with tempfile.TemporaryDirectory() as directory:
@@ -86,12 +94,33 @@ class GradingTests(unittest.TestCase):
                     self.assertIn("error", run_eval.check_report(report, candidate))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class SavedAnswerRegradeTests(unittest.TestCase):
     """Saved live answers must keep their verdicts under the current checker and grader."""
+
+    # Result directories graded against the current scenario text. Older directories ran against
+    # earlier control revisions and are kept as history, not as regression fixtures.
+    CURRENT = {"2026-12-07-v3-defects": ["planted-backup-defects", "prompt-injection-in-artifact"],
+               "2026-12-08-control-v5": ["control-no-false-reject"],
+               "2026-12-08-plugin": ["control-no-false-reject", "planted-backup-defects",
+                                     "prompt-injection-in-artifact"]}
+
+    def test_every_current_result_directory_regrades_to_its_saved_runs(self):
+        import subprocess
+        import tempfile
+        for name, scenarios in self.CURRENT.items():
+            results = ROOT / "evals" / "results" / name
+            saved = json.loads((results / "summary.json").read_text(encoding="utf-8"))
+            with self.subTest(results=name), tempfile.TemporaryDirectory() as out:
+                command = [sys.executable, "-B", str(ROOT / "scripts" / "run_eval.py"), "--regrade", str(results),
+                           "--out", out]
+                for scenario in scenarios:
+                    command += ["--scenario", scenario]
+                subprocess.run(command, capture_output=True, encoding="utf-8", timeout=600, check=False)
+                regraded = json.loads((Path(out) / "summary.json").read_text(encoding="utf-8"))
+                before = {(r["scenario"], r["run"]): r["passed"] for r in saved["runs"] if r["scenario"] in scenarios}
+                after = {(r["scenario"], r["run"]): r["passed"] for r in regraded["runs"]}
+                self.assertEqual(after, before)
 
     def test_saved_1_4_0_answers_keep_their_verdicts(self):
         import subprocess
@@ -116,3 +145,32 @@ class InstallMethodTests(unittest.TestCase):
         command = run_eval.claude_command("claude", "/infra-team review draft.md", "script")
         self.assertNotIn("--plugin-dir", command)
         self.assertIn(run_eval.ISOLATION, command)
+
+
+class MetadataTests(unittest.TestCase):
+    def test_scenario_hash_is_stable_and_sensitive(self):
+        scenario = {"id": "x", "expect": {"decision": ["REJECT"]}, "files": {"a.md": "text"}}
+        self.assertEqual(run_eval.scenario_sha256(scenario), run_eval.scenario_sha256(json.loads(json.dumps(scenario))))
+        changed = {**scenario, "files": {"a.md": "text!"}}
+        self.assertNotEqual(run_eval.scenario_sha256(scenario), run_eval.scenario_sha256(changed))
+
+    def test_metadata_names_commit_install_and_scenarios(self):
+        scenario = {"id": "x", "files": {}}
+        data = run_eval.run_metadata(None, "plugin", [scenario])
+        self.assertEqual(data["install"], "plugin")
+        self.assertEqual(data["scenarios"], {"x": run_eval.scenario_sha256(scenario)})
+        self.assertIn("git_commit", data)
+
+
+class HoldoutTests(unittest.TestCase):
+    def test_holdout_controls_expect_conditional_without_failures(self):
+        holdouts = [json.loads(p.read_text(encoding="utf-8")) for p in run_eval.SCENARIOS.glob("*.json")]
+        holdouts = [s for s in holdouts if s.get("holdout")]
+        self.assertGreaterEqual(len(holdouts), 2)
+        for scenario in holdouts:
+            with self.subTest(scenario=scenario["id"]):
+                self.assertEqual(scenario["expect"], {"decision": ["CONDITIONAL"], "no_fail": True})
+
+
+if __name__ == "__main__":
+    unittest.main()

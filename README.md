@@ -28,7 +28,7 @@ Use when:
 
 ### When NOT to Use
 
-| Condition | Use Instead |
+| Situation | Use instead |
 | --- | --- |
 | You need the change applied, deployed or scaled | A separate implementation task; this team never writes or operates |
 | Application code review | `/code-review` or a code-reviewer agent |
