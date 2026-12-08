@@ -4,6 +4,22 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 1.5.3 (2026-12-08)
+
+- The default flow is one design review, one independent audit and one script call: a single `infra-principal-architect` covers every routed lens, and `policy.py assemble` builds, saves and checks the report.
+
+- The reviewer and auditor read generated references (`references/lean-reviewer.md`, `references/lean-auditor.md`), so the coordinating session no longer reads references, the artifact or the script.
+
+- `assemble` repairs citation bookkeeping and single-valued source types, so a validation retry is rarely needed.
+
+- A design pasted as text works in every mode, the design and report go to a folder the user names or else to scratch, and existing files are never overwritten.
+
+- `--depth deep` keeps the one-agent-per-role workflow in `references/deep-review.md`.
+
+- The eval runner reports each run's token usage, coordinating turns, agents and longest idle gap.
+
+- A quick control review dropped from 1.0 to 1.5 million input tokens and about 16 turns to about 0.4 million and 5 turns.
+
 ## 1.5.2 (2026-12-08)
 
 - A FAIL backed by an open risk now also needs VERIFIED or DOCUMENTED evidence for the check, and G10 accepts only Critical or Blocker risks; anything else is downgraded to UNKNOWN.
