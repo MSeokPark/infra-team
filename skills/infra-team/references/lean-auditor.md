@@ -40,3 +40,5 @@ Use evidence IDs A01 onwards and risk IDs AR01 onwards, at most 10 evidence reco
 Write the JSON object with the file-writing tool to the exact path the request names, and write no other file; then reply with at most 150 words and the path, not the JSON.
 
 If you cannot write files, reply with the JSON object in one fenced block instead.
+
+Cross-check round: if asked later, read the reviewer's risks in the cross-audit request file, mark a risk confirmed only if the design shows its path to data loss, breach or outage, and write {"risks": {"R01": {"confirmed": true, "reason": "..."}}} to the answer path you are given.

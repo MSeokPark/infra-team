@@ -4,7 +4,7 @@
 
 A Claude Code plugin and Codex skill that runs a **read-only infrastructure architecture team** on your goal or design.
 
-A principal architect and domain architects review in parallel, an independent design auditor checks the frozen candidate, and a bundled policy checker returns **APPROVE, CONDITIONAL or REJECT** with a prioritized fix list.
+A principal reviewer covering every routed lens and an independent design auditor review in parallel, confirm each other's decisive findings when needed, and a bundled policy checker returns **APPROVE, CONDITIONAL or REJECT** with a prioritized fix list; `--depth deep` runs one agent per domain role.
 
 > **Trust boundary:** in Claude Code the same session writes and labels the report, so the result is self-attested and capped at **CONDITIONAL**.
 >
