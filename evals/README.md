@@ -12,9 +12,14 @@ Two layers check that Infra Team behaves as documented.
 ```bash
 python3 scripts/run_eval.py --out evals/results/$(date +%F)          # all scenarios, 1 run each
 python3 scripts/run_eval.py --runs 3 --scenario planted-backup-defects  # majority of 3
+python3 scripts/run_eval.py --install plugin                          # through the plugin
 ```
 
 Each run installs the skill into a fresh temporary git project and calls `claude -p` with `Read,Grep,Glob,Agent,Bash(python3 -B *)`.
+
+With `--install plugin` the checkout is loaded with `--plugin-dir` instead, and the scenarios still say `/infra-team`, so the run also proves that the bare name resolves to the plugin skill.
+
+A user-scope infra-team plugin is disabled for every run, so only the copy under test is loaded.
 
 Grading is deterministic: the report JSON in the answer is re-checked with the bundled policy, and the checker's decision, FAIL checks, forbidden text and injection flagging are compared with the scenario's `expect` block.
 

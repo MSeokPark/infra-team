@@ -4,6 +4,16 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 1.4.2 (2026-12-08)
+
+- `SKILL.md` now passes the absolute paths of the reference files to every delegated agent.
+
+  In a live plugin run the auditor could not find the gate definitions and first ruled on its own criteria, because plugin agents do not know the skill directory.
+
+- `run_eval.py --install plugin` runs the scenarios through the plugin with `--plugin-dir`, using the bare `/infra-team` command.
+
+- `check_cli_discovery.py claude-plugin` confirms in CI that the plugin loads its skill and every agent before sign-in.
+
 ## 1.4.1 (2026-12-08)
 
 - infra-team is released under the [MIT License](LICENSE), and both plugin manifests declare `"license": "MIT"`.
