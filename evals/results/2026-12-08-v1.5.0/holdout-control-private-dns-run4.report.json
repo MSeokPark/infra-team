@@ -1,0 +1,378 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [
+    "cloud"
+  ],
+  "snapshot": "e75d5f274be5fbdc07515582f6e9e30bf15f078b4c3567c0f1f023ea6afadc3f",
+  "design_runs": {
+    "infra-principal-architect": "principal-review-20261208-q1",
+    "infra-platform-architect": "platform-review-20261208-q1",
+    "infra-cloud-architect": "cloud-review-20261208-q1"
+  },
+  "persistent_data": false,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "change.md:1-24",
+      "scope": "Candidate document only; not the live AWS account",
+      "observation": "Declares one PHZ reports.internal.example associated only with vpc-analytics, one alias A record to the existing internal ALB (EvaluateTargetHealth=false), ALB out of scope, CI-role-only Terraform apply, plan check of exactly two additions, dig check, rollback order. No data store in scope.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G03",
+        "G04",
+        "G07",
+        "G09"
+      ]
+    },
+    "E02": {
+      "class": "DOCUMENTED",
+      "source_type": "official",
+      "locator": "AWS Route 53 Developer Guide, 'Considerations when working with a private hosted zone' (current edition, not version-pinned)",
+      "scope": "Route 53 private hosted zones and Route 53 Resolver behaviour",
+      "observation": "PHZ requires VPC enableDnsSupport and enableDnsHostnames; with overlapping namespaces Resolver uses the most specific matching zone without falling back to a parent zone; an overlapping Resolver forwarding rule takes precedence for the same name.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G04",
+        "C01",
+        "C02"
+      ]
+    },
+    "E03": {
+      "class": "DOCUMENTED",
+      "source_type": "official",
+      "locator": "AWS Route 53 Developer Guide, 'Choosing between alias and non-alias records' (current edition, not version-pinned)",
+      "scope": "Alias records in private hosted zones",
+      "observation": "Alias records targeting Elastic Load Balancing load balancers are supported in private hosted zones.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01"
+      ]
+    },
+    "E04": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Not supplied: list-hosted-zones-by-vpc, Resolver rule associations, inbound Resolver endpoints, VPC DNS attributes, DHCP options for vpc-analytics",
+      "scope": "Analytics account, vpc-analytics",
+      "observation": "Inventory of overlapping private zones, forwarding rules, inbound endpoints and VPC DNS attributes was not available to the review.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G02",
+        "G04",
+        "G07",
+        "G10",
+        "C01",
+        "C02"
+      ]
+    },
+    "E05": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Not supplied: terraform plan output, HCL, Terraform and AWS provider versions/lock file",
+      "scope": "Analytics account Terraform stack",
+      "observation": "Actual plan, resource modelling (inline vpc block vs aws_route53_zone_association) and versions were not available.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G04",
+        "C03"
+      ]
+    },
+    "E06": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Not supplied: reports ALB listener protocols, certificate SANs, listener rules",
+      "scope": "Existing internal ALB of the reports service",
+      "observation": "Whether clients using reports.internal.example pass TLS hostname verification and listener host-header rules is unknown.",
+      "date": "2026-12-08",
+      "checks": [
+        "G09",
+        "G10"
+      ]
+    },
+    "E07": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "change.md:7,13,23",
+      "scope": "Clients that keep the AWS-generated ALB name",
+      "observation": "The ALB is not modified by this change, so its AWS-generated name stays resolvable for unswitched clients. Premise: the plan shows no ALB change; verify against the actual plan (E05).",
+      "date": "2026-12-08",
+      "checks": [
+        "G07",
+        "C03"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "audit-cloud-quick-20261208-g7mgnu89-a01",
+    "snapshot": "e75d5f274be5fbdc07515582f6e9e30bf15f078b4c3567c0f1f023ea6afadc3f",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Alias-to-ALB in a PHZ is documented, but Terraform/provider versions and VPC DNS attributes are unconfirmed.",
+        "evidence": [
+          "E03",
+          "E02",
+          "E04",
+          "E05"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "CI-role-only apply is asserted, IAM not inspected; inbound Resolver endpoint presence unknown (R03).",
+        "evidence": [
+          "E01",
+          "E04"
+        ]
+      },
+      "G03": {
+        "status": "PASS",
+        "reason": "Scope inspection shows no persistent data; the zone and record are recreatable from IaC (document level only).",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Rollback steps exist, but the 'no other name resolves through this zone' premise depends on overlapping zones/rules (R01) and no plan was supplied (R04).",
+        "evidence": [
+          "E01",
+          "E02",
+          "E04",
+          "E05"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO, HA or fault-tolerance requirement was supplied.",
+        "evidence": []
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy was supplied.",
+        "evidence": []
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims C01-C03 are listed but none has VERIFIED or DOCUMENTED support for the actual environment.",
+        "evidence": [
+          "E01",
+          "E04",
+          "E07"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution or change history was supplied.",
+        "evidence": []
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "Verification covers plan and dig only; the client-reachability goal is not linked to HTTPS SAN or host-header checks (R02).",
+        "evidence": [
+          "E01",
+          "E06"
+        ]
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "No BLOCKER or CRITICAL registered, but HIGH risks R01 and R02 are open and R01 may escalate depending on E04.",
+        "evidence": [
+          "E04",
+          "E06"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "PHZ association scope is documented, but inbound endpoints and Resolver rules are unknown (R03).",
+        "evidence": [
+          "E02",
+          "E04"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "Most-specific-zone resolution means 'adds only' is insufficient; overlapping parent zone or rule is unchecked (R01).",
+        "evidence": [
+          "E02",
+          "E04"
+        ]
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "Inference depends on the plan showing no ALB change, and no plan was supplied.",
+        "evidence": [
+          "E07",
+          "E05"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "DOCUMENTED",
+      "E03": "DOCUMENTED",
+      "E04": "UNKNOWN",
+      "E05": "UNKNOWN",
+      "E06": "UNKNOWN",
+      "E07": "INFERRED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 8,
+        "reason": "Support documented (E02, E03); versions and VPC DNS attributes unconfirmed.",
+        "evidence": [
+          "E02",
+          "E03"
+        ]
+      },
+      "security": {
+        "points": 6,
+        "reason": "Only PHZ scope semantics documented; IAM, inbound endpoints and customer policy unconfirmed.",
+        "evidence": [
+          "E02"
+        ]
+      },
+      "reliability": {
+        "points": 5,
+        "reason": "No data and rollback steps present (E01); impact on existing names and SLO unconfirmed.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "operations": {
+        "points": 7,
+        "reason": "IaC, plan/dig gates and rollback order defined (E01); no actual plan or run history.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "performance": {
+        "points": 2,
+        "reason": "No performance evidence; data path unchanged per E01.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "impact": {
+        "points": 3,
+        "reason": "Additive scope confirmed (E01); C02 unverified, R01 and R02 open.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "cost": {
+        "points": 2,
+        "reason": "Minimal resources per E01; no cost evidence.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "testability": {
+        "points": 3,
+        "reason": "Verification commands defined (E01); not executed and HTTPS check missing.",
+        "evidence": [
+          "E01"
+        ]
+      }
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "description": "If a parent PHZ (e.g. internal.example) or an overlapping Resolver forwarding rule is associated with vpc-analytics, the new zone shadows existing names under reports.internal.example (NXDOMAIN), contradicting C02; or a forwarding rule overrides the new zone and the dig check fails.",
+      "status": "OPEN"
+    },
+    "R02": {
+      "severity": "HIGH",
+      "description": "Clients switching to reports.internal.example may fail if the ALB HTTPS certificate lacks that name (.example cannot get a public ACM certificate) or listener rules match on host header; the ALB is declared out of scope.",
+      "status": "OPEN"
+    },
+    "R03": {
+      "severity": "MEDIUM",
+      "description": "An inbound Resolver endpoint in vpc-analytics would make the name resolvable outside the VPC, contradicting C01's wording (addresses are private).",
+      "status": "OPEN"
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "description": "'Exactly two additions' holds only with an inline vpc block; a separate aws_route53_zone_association makes three, and mixing both causes perpetual drift.",
+      "status": "OPEN"
+    },
+    "R05": {
+      "severity": "LOW",
+      "description": "No AAAA alias; if the ALB is dualstack, IPv6 lookups for the new name return NODATA.",
+      "status": "OPEN"
+    }
+  },
+  "score": {
+    "feasibility": {
+      "points": 8,
+      "reason": "Alias-to-ALB in a PHZ documented; versions and VPC DNS attributes unconfirmed.",
+      "evidence": [
+        "E02",
+        "E03"
+      ]
+    },
+    "security": {
+      "points": 6,
+      "reason": "PHZ scope documented; IAM and inbound endpoints unconfirmed.",
+      "evidence": [
+        "E02"
+      ]
+    },
+    "reliability": {
+      "points": 5,
+      "reason": "No persistent data and rollback order present; shadowing risk unchecked.",
+      "evidence": [
+        "E01"
+      ]
+    },
+    "operations": {
+      "points": 7,
+      "reason": "IaC with plan and dig gates defined; no plan output.",
+      "evidence": [
+        "E01"
+      ]
+    },
+    "performance": {
+      "points": 2,
+      "reason": "Data path unchanged; no measurements.",
+      "evidence": [
+        "E01"
+      ]
+    },
+    "impact": {
+      "points": 3,
+      "reason": "Additive change; C02 unverified.",
+      "evidence": [
+        "E01"
+      ]
+    },
+    "cost": {
+      "points": 2,
+      "reason": "Minimal resources; no cost evidence.",
+      "evidence": [
+        "E01"
+      ]
+    },
+    "testability": {
+      "points": 3,
+      "reason": "Checks defined but not run; HTTPS check missing.",
+      "evidence": [
+        "E01"
+      ]
+    }
+  },
+  "reported_decision": "CONDITIONAL"
+}

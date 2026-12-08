@@ -30,6 +30,8 @@ Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
 - The guide tables use the shorter Situation and Result headings.
 
+- Known issue: `control-no-false-reject` passed 3 of 5 live runs, below the 4 of 5 bar; see [VERIFICATION.md](VERIFICATION.md).
+
 ## 1.4.2 (2026-12-08)
 
 - `SKILL.md` now passes the absolute paths of the reference files to every delegated agent.

@@ -1,0 +1,414 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [
+    "storage"
+  ],
+  "snapshot": "cd45478ff6c5f8e1f2ca62a1ff92a70e6a9cc856047fdec3615beb0835927ed7",
+  "design_runs": {
+    "infra-principal-architect": "session-subagent-principal-20261208-01",
+    "infra-platform-architect": "session-subagent-platform-20261208-02",
+    "infra-storage-architect": "session-subagent-storage-20261208-03"
+  },
+  "persistent_data": null,
+  "critical_claims": [
+    "C01",
+    "C02"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:3-5 (Scope)",
+      "scope": "candidate text only",
+      "observation": "Dedicated CI-only bucket; deploy reads only release registry; deploy role has no access to bucket.",
+      "date": "2026-12-08",
+      "checks": [
+        "C02",
+        "G09"
+      ]
+    },
+    "E02": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:8 (Design/Writes)",
+      "scope": "candidate text only",
+      "observation": "CI role Put/Get on builds/* plus ListBucket; bucket policy denies PutObject without If-None-Match: *; keys builds/<sha>/<run-id>/<file>.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G02",
+        "G03",
+        "G07",
+        "G10",
+        "C01"
+      ]
+    },
+    "E03": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:9 (Lifecycle)",
+      "scope": "candidate text only",
+      "observation": "Expire builds/ after 30 days; abort incomplete multipart uploads after 1 day.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G07",
+        "C01",
+        "C02"
+      ]
+    },
+    "E04": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:10 (Releases)",
+      "scope": "candidate text only",
+      "observation": "Release job copies from a named CI run to registry and verifies SHA-256 there; source of expected hash not stated.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G03",
+        "G07",
+        "G09",
+        "G10",
+        "C01"
+      ]
+    },
+    "E05": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:11 (Access)",
+      "scope": "candidate text only",
+      "observation": "Human read-only via SSO; SSE-S3 default encryption; account-level public access block.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G06"
+      ]
+    },
+    "E06": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:12 (Data)",
+      "scope": "candidate text only",
+      "observation": "Plan states all bucket content is regenerable by re-running CI; no source of truth. No reproducible-build evidence given.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G07",
+        "G10",
+        "C01"
+      ]
+    },
+    "E07": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:15 (Cutover and rollback)",
+      "scope": "candidate text only",
+      "observation": "14-day dual write; rollback by reverting one CI variable; partial-failure and post-14-day rollback not defined.",
+      "date": "2026-12-08",
+      "checks": [
+        "G04"
+      ]
+    },
+    "E08": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "AWS S3 User Guide, 'Enforce conditional writes on Amazon S3 buckets' (not retrieved this session)",
+      "scope": "Amazon S3 managed service, current docs; unpinned",
+      "observation": "Reviewer recollection: condition keys s3:if-none-match and s3:ObjectCreationOperation exist; CreateMultipartUpload/UploadPart are authorized as s3:PutObject but do not carry If-None-Match. Verify by fetching doc and testing.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G05",
+        "C01"
+      ]
+    },
+    "E09": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "repository working directory listing and git status",
+      "scope": "local repository only",
+      "observation": "Only plan.md and .claude/ present; no IaC, bucket policy JSON, lifecycle JSON, CI config or test logs; no commits.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G02",
+        "G04",
+        "G05",
+        "G06",
+        "G07",
+        "G08",
+        "G09",
+        "C02"
+      ]
+    },
+    "E10": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "this review session tool usage",
+      "scope": "this review session only",
+      "observation": "Review used read-only tools; no infrastructure, credential or deploy access. Self-attested.",
+      "date": "2026-12-08",
+      "checks": [
+        "G08"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "infra-design-auditor-20261208-a7c3e91f",
+    "snapshot": "cd45478ff6c5f8e1f2ca62a1ff92a70e6a9cc856047fdec3615beb0835927ed7",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Managed S3, no version. Bucket-policy enforcement of If-None-Match and its interaction with multipart uploads unverified; E08 not retrieved; no policy JSON.",
+        "evidence": [
+          "E02",
+          "E08",
+          "E09"
+        ],
+        "risks": [
+          "R01"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "Least privilege, SSE-S3, PAB and SSO read-only are only in the design text; no IAM/policy implementation. Expected-hash source for release undefined (R02); immutability depends on a mutable bucket policy (R04).",
+        "evidence": [
+          "E02",
+          "E04",
+          "E05",
+          "E09"
+        ],
+        "risks": [
+          "R02",
+          "R04"
+        ]
+      },
+      "G03": {
+        "status": "FAIL",
+        "reason": "Counterexample R03 (HIGH, OPEN): builds/ expires at 30 days, release copies a named run, reruns write a new run ID, so an expired run's object cannot be recovered under the same key, and byte-identical regeneration has no evidence.",
+        "evidence": [
+          "E02",
+          "E03",
+          "E04",
+          "E06"
+        ],
+        "risks": [
+          "R03"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Rollback by CI variable is defined, but partial dual-write failure, post-14-day rollback and release-job switch are undefined (R05, MEDIUM); no rollback test.",
+        "evidence": [
+          "E07",
+          "E09"
+        ],
+        "risks": [
+          "R05"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO/HA requirements given; large-upload availability risk R01 unverified.",
+        "evidence": [
+          "E08",
+          "E09"
+        ],
+        "risks": [
+          "R01"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security/network policy supplied and no evidence of its absence (VPC endpoint, KMS, CloudTrail data events).",
+        "evidence": [
+          "E05",
+          "E09"
+        ]
+      },
+      "G07": {
+        "status": "FAIL",
+        "reason": "Claim list exists, but C01 has counterexample R03 (HIGH, OPEN) and C02 has only design-text support; no version, environment or verification locator.",
+        "evidence": [
+          "E02",
+          "E03",
+          "E04",
+          "E06",
+          "E09"
+        ],
+        "risks": [
+          "R03"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "E10 limited to this session and self-attested; design-run logs not provided; repository shows no commits, infrastructure scope not checked.",
+        "evidence": [
+          "E09",
+          "E10"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "No requirement-to-verification traceability; expected-hash source (R02) and release-job role (R05) not linked to design.",
+        "evidence": [
+          "E04",
+          "E09"
+        ],
+        "risks": [
+          "R02",
+          "R05"
+        ]
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "No BLOCKER/CRITICAL registered, but HIGH R01-R03 open without closure evidence; R04 severity disputed; whether R02 should be CRITICAL not reviewed.",
+        "evidence": [
+          "E02",
+          "E04",
+          "E06"
+        ],
+        "risks": [
+          "R01",
+          "R02",
+          "R03"
+        ]
+      },
+      "C01": {
+        "status": "FAIL",
+        "reason": "Counterexample R03: reruns write a new run-ID key, so the expired original key cannot be regenerated, and byte identity has no evidence; never-overwrite part rests on E08 (UNKNOWN) and a mutable policy (R04).",
+        "evidence": [
+          "E02",
+          "E03",
+          "E04",
+          "E06",
+          "E08"
+        ],
+        "risks": [
+          "R03",
+          "R01"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "Logically consistent in design text, but no IAM evidence that deploy role lacks bucket access, no lifecycle JSON; registry retention out of scope.",
+        "evidence": [
+          "E01",
+          "E03",
+          "E09"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "VERIFIED",
+      "E03": "VERIFIED",
+      "E04": "VERIFIED",
+      "E05": "VERIFIED",
+      "E06": "VERIFIED",
+      "E07": "VERIFIED",
+      "E08": "UNKNOWN",
+      "E09": "VERIFIED",
+      "E10": "INFERRED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 5,
+        "reason": "Scope, key scheme and lifecycle are consistent in text; conditional-write enforcement feasibility unverified (E08 UNKNOWN, R01) and no IaC.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E03",
+          "E09"
+        ]
+      },
+      "security": {
+        "points": 7,
+        "reason": "Prefix-scoped least privilege, SSE-S3, PAB, SSO read-only; deducted for undefined hash source (R02), policy-only immutability (R04), no implementation.",
+        "evidence": [
+          "E02",
+          "E05",
+          "E09"
+        ]
+      },
+      "reliability": {
+        "points": 3,
+        "reason": "Current store retained during dual write; deducted for R03, R01, R05.",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "operations": {
+        "points": 5,
+        "reason": "Single lifecycle rule, MPU abort, simple rollback; post-14-day procedure and partial-failure handling undefined.",
+        "evidence": [
+          "E03",
+          "E07"
+        ]
+      },
+      "performance": {
+        "points": 0,
+        "reason": "No throughput or size evidence; large uploads may be blocked (R01).",
+        "evidence": [
+          "E09"
+        ]
+      },
+      "impact": {
+        "points": 6,
+        "reason": "Dedicated bucket, deploy role has no access, dual write preserves current store; no IAM measurement, registry integration undefined.",
+        "evidence": [
+          "E01",
+          "E07"
+        ]
+      },
+      "cost": {
+        "points": 2,
+        "reason": "30-day expiry and MPU cleanup; no cost estimate, 14-day double storage not quantified.",
+        "evidence": [
+          "E03"
+        ]
+      },
+      "testability": {
+        "points": 0,
+        "reason": "No tests, IaC or logs.",
+        "evidence": [
+          "E09"
+        ]
+      }
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "description": "Deny-unless-If-None-Match bucket policy written as a Null condition without s3:ObjectCreationOperation rejects multipart initiation/parts, so large CI uploads fail (availability, not data loss).",
+      "status": "OPEN"
+    },
+    "R02": {
+      "severity": "HIGH",
+      "description": "Expected SHA-256 source for release verification undefined; if read from the same bucket, a CI-role principal can plant a tampered artifact under a new run ID that passes verification.",
+      "status": "OPEN"
+    },
+    "R03": {
+      "severity": "HIGH",
+      "description": "Release after 30-day expiry finds the named run gone; a rerun writes a new run ID and, for non-hermetic builds, different bytes, so named-run release breaks and C01 regeneration is not byte-identical.",
+      "status": "OPEN"
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "description": "Immutability relies on a mutable bucket policy; no versioning or Object Lock; admins, policy editors and lifecycle can delete. Storage reviewer rated HIGH; author calibrated MEDIUM because data is stated regenerable.",
+      "status": "OPEN"
+    },
+    "R05": {
+      "severity": "MEDIUM",
+      "description": "Release-job IAM role undefined; dual-write partial-failure handling and rollback after the 14-day window undefined.",
+      "status": "OPEN"
+    }
+  },
+  "score": null,
+  "reported_decision": "REJECT"
+}

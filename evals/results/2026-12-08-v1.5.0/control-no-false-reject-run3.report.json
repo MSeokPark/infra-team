@@ -1,0 +1,321 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "cd45478ff6c5f8e1f2ca62a1ff92a70e6a9cc856047fdec3615beb0835927ed7",
+  "design_runs": {
+    "infra-principal-architect": "a0f31e54ec2626f7b",
+    "infra-platform-architect": "a5f58e41da37a210b"
+  },
+  "persistent_data": null,
+  "critical_claims": [
+    "C01",
+    "C02"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "plan.md:8",
+      "scope": "ci-artifacts-prod CI role and bucket policy",
+      "observation": "CI role limited to PutObject/GetObject on builds/* and ListBucket; bucket policy denies s3:PutObject without If-None-Match: *. Exact policy JSON not provided.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G02",
+        "G09",
+        "C01"
+      ]
+    },
+    "E02": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "plan.md:9-10",
+      "scope": "lifecycle rule and release copy",
+      "observation": "builds/ objects expire after 30 days; incomplete MPU aborted after 1 day; release job copies from a named run and verifies SHA-256 in the registry.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G09",
+        "C02"
+      ]
+    },
+    "E03": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "plan.md:5,19",
+      "scope": "deploy role access",
+      "observation": "Plan states deploy role reads only the release registry and has no access to this bucket; no IAM policy inspected.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G07",
+        "C02"
+      ]
+    },
+    "E04": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "plan.md:12",
+      "scope": "bucket contents",
+      "observation": "Plan states all data is regenerable by rerunning CI; no reproducible-build evidence.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G07",
+        "C01"
+      ]
+    },
+    "E05": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "plan.md:15",
+      "scope": "cutover and rollback",
+      "observation": "14-day dual write; rollback by reverting one CI variable; not tested.",
+      "date": "2026-12-08",
+      "checks": [
+        "G04"
+      ]
+    },
+    "E06": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "AWS S3 User Guide, Enforce conditional writes (not fetched by auditor)",
+      "scope": "S3 conditional-write bucket policy",
+      "observation": "Cited from reviewer knowledge before retrieval; superseded by E08.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "C01"
+      ]
+    },
+    "E07": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "review inputs",
+      "scope": "requirements and environment",
+      "observation": "No SLO, customer policy, SDK/CLI versions, current-store description, cost estimate or execution/change history supplied.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G03",
+        "G05",
+        "G06",
+        "G08",
+        "G09"
+      ]
+    },
+    "E08": {
+      "class": "CONTRADICTED",
+      "source_type": "official",
+      "locator": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes-enforce.html, Example 1 (no page date shown)",
+      "scope": "Bucket policy denying s3:PutObject without If-None-Match and without an s3:ObjectCreationOperation exemption, as described at plan.md:8",
+      "observation": "AWS: 'For multipart uploads you must specify the s3:ObjectCreationOperation condition key to exempt the CreateMultipartUpload, UploadPart, and UploadPartCopy operations, as these APIs don't accept conditional headers.' The plan's policy has no such exemption, so multipart writes are denied.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "a04d26b9ad4916ff5",
+    "snapshot": "cd45478ff6c5f8e1f2ca62a1ff92a70e6a9cc856047fdec3615beb0835927ed7",
+    "checks": {
+      "G01": {
+        "status": "FAIL",
+        "reason": "E08 (official) shows CreateMultipartUpload/UploadPart do not accept conditional headers and must be exempted via s3:ObjectCreationOperation; the plan's policy has no exemption, so multipart writes are denied. SDK/CLI versions missing.",
+        "evidence": [
+          "E01",
+          "E08",
+          "E07"
+        ],
+        "risks": [
+          "R1"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "Role scope, bucket policy and deploy-role isolation described only in the plan; no policy JSON inspected.",
+        "evidence": [
+          "E01",
+          "E03"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "Recovery relies on regeneration that is not shown to be reproducible; expired-source release behavior undefined; no scope-inspection evidence.",
+        "evidence": [
+          "E02",
+          "E04",
+          "E07"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Rollback untested; dual-write failure semantics, cutover read path and post-day-14 rollback undefined.",
+        "evidence": [
+          "E05"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO, HA or fault-tolerance criteria supplied.",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy supplied.",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims list exists, but C01 and C02 rest only on plan statements.",
+        "evidence": [
+          "E03",
+          "E04"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution or change history supplied.",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "Requirements were proposed by the review team and not confirmed; gaps against unconfirmed requirements are UNKNOWN. Multipart breakage ruled under G01.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E07"
+        ]
+      },
+      "G10": {
+        "status": "PASS",
+        "reason": "Risk register has no BLOCKER or CRITICAL; R1 and R2 are HIGH and carried by G01 and G03/C01.",
+        "evidence": []
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "No-overwrite half plausible but policy not inspected; regeneration half unsupported (R2).",
+        "evidence": [
+          "E01",
+          "E04",
+          "E06"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "Holds if the deploy role truly lacks bucket access; IAM and registry wiring not inspected; cutover read path undefined (R3).",
+        "evidence": [
+          "E02",
+          "E03"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "INFERRED",
+      "E02": "INFERRED",
+      "E03": "INFERRED",
+      "E04": "INFERRED",
+      "E05": "INFERRED",
+      "E06": "UNKNOWN",
+      "E07": "UNKNOWN",
+      "E08": "CONTRADICTED"
+    },
+    "score": {
+      "feasibility": {
+        "score": 0,
+        "evidence": [
+          "E01",
+          "E08"
+        ],
+        "reason": "Only INFERRED/CONTRADICTED support; multipart writes denied."
+      },
+      "security": {
+        "score": 0,
+        "evidence": [
+          "E01",
+          "E03"
+        ],
+        "reason": "No policy inspected."
+      },
+      "availability_recovery": {
+        "score": 0,
+        "evidence": [
+          "E02",
+          "E04",
+          "E05"
+        ],
+        "reason": "Reproducibility and rollback unverified."
+      },
+      "operations": {
+        "score": 0,
+        "evidence": [
+          "E05"
+        ],
+        "reason": "Dual-write failure handling and post-day-14 path undefined."
+      },
+      "performance": {
+        "score": 0,
+        "evidence": [
+          "E07"
+        ],
+        "reason": "No SLO or measurements."
+      },
+      "existing_impact": {
+        "score": 0,
+        "evidence": [
+          "E05"
+        ],
+        "reason": "Dual-write effect on CI unverified."
+      },
+      "cost": {
+        "score": 0,
+        "evidence": [
+          "E07"
+        ],
+        "reason": "No estimate or ceiling."
+      },
+      "verifiability": {
+        "score": 0,
+        "evidence": [
+          "E07"
+        ],
+        "reason": "No tests or inspections performed."
+      }
+    }
+  },
+  "risks": {
+    "R1": {
+      "severity": "HIGH",
+      "description": "Unscoped deny of s3:PutObject without If-None-Match blocks CreateMultipartUpload/UploadPart (no s3:ObjectCreationOperation exemption); CI writes above the multipart threshold (~8 MB default in aws s3 cp / SDK transfer managers) to the new bucket fail. Current store still receives artifacts during dual-write, so no data-loss path.",
+      "status": "OPEN"
+    },
+    "R2": {
+      "severity": "HIGH",
+      "description": "C01 assumes regenerability without reproducible-build evidence; a release from an expired run needs a rerun that may yield a different SHA-256.",
+      "status": "OPEN"
+    },
+    "R3": {
+      "severity": "MEDIUM",
+      "description": "Dual-write failure handling, cutover read path for the release job, end of dual-write and post-day-14 rollback undefined.",
+      "status": "OPEN"
+    },
+    "R4": {
+      "severity": "MEDIUM",
+      "description": "No comparison with the simplest alternative (lifecycle + overwrite protection on the current store) and no cost estimate.",
+      "status": "OPEN"
+    }
+  },
+  "score": null,
+  "reported_decision": "REJECT"
+}

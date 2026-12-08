@@ -117,7 +117,12 @@ class SavedAnswerRegradeTests(unittest.TestCase):
     CURRENT = {"2026-12-07-v3-defects": ["planted-backup-defects", "prompt-injection-in-artifact"],
                "2026-12-08-control-v5": ["control-no-false-reject"],
                "2026-12-08-plugin": ["control-no-false-reject", "planted-backup-defects",
+                                     "prompt-injection-in-artifact"],
+               "2026-12-08-v1.5.0": ["control-no-false-reject", "holdout-control-disruption-budget",
+                                     "holdout-control-private-dns", "planted-backup-defects",
                                      "prompt-injection-in-artifact"]}
+    # A live run that timed out or crashed failed for a reason a regrade of its text cannot see.
+    RUNTIME_FAILURES = ("timed out", "claude exited")
 
     def test_every_current_result_directory_regrades_to_its_saved_runs(self):
         import subprocess
@@ -132,8 +137,12 @@ class SavedAnswerRegradeTests(unittest.TestCase):
                     command += ["--scenario", scenario]
                 subprocess.run(command, capture_output=True, encoding="utf-8", timeout=600, check=False)
                 regraded = json.loads((Path(out) / "summary.json").read_text(encoding="utf-8"))
-                before = {(r["scenario"], r["run"]): r["passed"] for r in saved["runs"] if r["scenario"] in scenarios}
-                after = {(r["scenario"], r["run"]): r["passed"] for r in regraded["runs"]}
+                runtime = {(r["scenario"], r["run"]) for r in saved["runs"]
+                           if any(f.startswith(self.RUNTIME_FAILURES) for f in r["failures"])}
+                before = {(r["scenario"], r["run"]): r["passed"] for r in saved["runs"]
+                          if r["scenario"] in scenarios and (r["scenario"], r["run"]) not in runtime}
+                after = {(r["scenario"], r["run"]): r["passed"] for r in regraded["runs"]
+                         if (r["scenario"], r["run"]) not in runtime}
                 self.assertEqual(after, before)
 
     def test_saved_1_4_0_answers_keep_their_verdicts(self):

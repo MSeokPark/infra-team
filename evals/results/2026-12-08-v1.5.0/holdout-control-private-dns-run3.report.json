@@ -1,0 +1,372 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "e75d5f274be5fbdc07515582f6e9e30bf15f078b4c3567c0f1f023ea6afadc3f",
+  "design_runs": {
+    "infra-principal-architect": "session-principal-review-1",
+    "infra-platform-architect": "session-platform-review-1"
+  },
+  "persistent_data": false,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "change.md:1-23",
+      "scope": "Candidate text only; not live AWS state",
+      "observation": "States single-VPC private zone, one alias A record with EvaluateTargetHealth=false, CI-role-only apply, plan criterion of exactly two additions, dig check, rollback order, claims C01-C03",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G03",
+        "G04",
+        "G05",
+        "G07",
+        "G09",
+        "C03"
+      ]
+    },
+    "E02": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "Reviewer analysis of change.md:4,18 (principal, platform)",
+      "scope": "Route 53 Resolver most-specific private zone / rule selection in vpc-analytics",
+      "observation": "A new reports.internal.example zone would take over every name under it if a parent internal.example private zone or forwarding rule is associated with vpc-analytics; no official doc cited, not checked against live state",
+      "date": "2026-12-08",
+      "checks": [
+        "G07",
+        "C02"
+      ]
+    },
+    "E03": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Not supplied",
+      "scope": "Terraform version, AWS provider version, stack resource modeling",
+      "observation": "Versions and whether the zone uses an inline vpc block or aws_route53_zone_association are not provided",
+      "date": "2026-12-08",
+      "checks": [
+        "G01"
+      ]
+    },
+    "E04": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Not inspected",
+      "scope": "Live vpc-analytics DNS state",
+      "observation": "Associated hosted zones, resolver rule associations, inbound resolver endpoints, enableDnsSupport/enableDnsHostnames and DHCP options were not inspected",
+      "date": "2026-12-08",
+      "checks": [
+        "G06",
+        "G07",
+        "C01",
+        "C02"
+      ]
+    },
+    "E05": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Not supplied",
+      "scope": "terraform plan output, CI role policy, execution and change history",
+      "observation": "No plan output, IAM policy or execution history available",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G03",
+        "G08"
+      ]
+    },
+    "E06": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "change.md:7",
+      "scope": "vpc-analytics DNS attributes",
+      "observation": "Clients already resolve the ALB AWS-generated name in-VPC, implying enableDnsSupport is true; enableDnsHostnames not implied",
+      "date": "2026-12-08",
+      "checks": [
+        "C01",
+        "C03"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "ida-20261208-q-7c41e9b2",
+    "snapshot": "e75d5f274be5fbdc07515582f6e9e30bf15f078b4c3567c0f1f023ea6afadc3f",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Terraform/provider versions and resource modeling not supplied",
+        "evidence": [
+          "E03"
+        ],
+        "risks": [
+          "R2"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "CI-role-only apply is stated in the candidate but the role policy was not inspected",
+        "evidence": [
+          "E01",
+          "E05"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "No persistent data is the candidate's own scope statement; not confirmed by plan; re-apply recovery untested",
+        "evidence": [
+          "E01",
+          "E05"
+        ],
+        "risks": [
+          "R4"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Rollback order defined but destroy fails with out-of-band records (force_destroy default false); rollback untested",
+        "evidence": [
+          "E01"
+        ],
+        "risks": [
+          "R4"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO or HA requirement stated to judge against",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy supplied; inbound resolver endpoint exposure unchecked",
+        "evidence": [
+          "E04"
+        ],
+        "risks": [
+          "R3"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims C01-C03 listed but none has VERIFIED or DOCUMENTED support",
+        "evidence": [
+          "E01",
+          "E02",
+          "E04"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution or change history to confirm absence of external changes",
+        "evidence": [
+          "E05"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "Only a positive dig check; no negative off-VPC test or regression test for existing names",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "No BLOCKER or CRITICAL registered, but R1 HIGH and R2-R4 remain open without verified closure",
+        "evidence": [],
+        "risks": [
+          "R1",
+          "R2",
+          "R3",
+          "R4"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "VPC-only resolution depends on absence of inbound endpoints and on DNS attributes, both unchecked",
+        "evidence": [
+          "E04",
+          "E06"
+        ],
+        "risks": [
+          "R3"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "Adding a zone can shadow names under a parent zone or forwarding rule; becomes FAIL if E04 finds one",
+        "evidence": [
+          "E02",
+          "E04"
+        ],
+        "risks": [
+          "R1"
+        ]
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "ALB untouched per candidate, but unswitched clients' actual names not measured",
+        "evidence": [
+          "E01",
+          "E06"
+        ],
+        "risks": [
+          "R1"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "INFERRED",
+      "E03": "UNKNOWN",
+      "E04": "UNKNOWN",
+      "E05": "UNKNOWN",
+      "E06": "INFERRED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 0,
+        "reason": "No versions; behaviour support only inferred",
+        "evidence": [
+          "E03",
+          "E02"
+        ]
+      },
+      "security": {
+        "points": 3,
+        "reason": "Design states no public zone, single VPC association, CI-only apply; policy and C01 unverified",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "reliability": {
+        "points": 2,
+        "reason": "Rollback order defined; R4 open, no rollback test",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "operations": {
+        "points": 2,
+        "reason": "Client-by-client switch and CI-only apply; no plan or drift detection",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "performance": {
+        "points": 0,
+        "reason": "No evidence",
+        "evidence": []
+      },
+      "impact": {
+        "points": 0,
+        "reason": "C02 unknown and R1 open",
+        "evidence": [
+          "E02",
+          "E04"
+        ]
+      },
+      "cost": {
+        "points": 0,
+        "reason": "No pricing source cited",
+        "evidence": []
+      },
+      "testability": {
+        "points": 2,
+        "reason": "Plan and dig criteria exist; no negative or regression test, none executed",
+        "evidence": [
+          "E01"
+        ]
+      }
+    }
+  },
+  "risks": {
+    "R1": {
+      "severity": "HIGH",
+      "description": "If a parent internal.example private zone or resolver forwarding rule is associated with vpc-analytics, names under reports.internal.example are shadowed by the new zone and may return NXDOMAIN; C02 unproven",
+      "status": "OPEN"
+    },
+    "R2": {
+      "severity": "MEDIUM",
+      "description": "Plan criterion of exactly two additions depends on resource modeling (separate association gives three; mixing inline and separate causes perpetual diff); unrelated drift in the shared stack may appear",
+      "status": "OPEN"
+    },
+    "R3": {
+      "severity": "MEDIUM",
+      "description": "C01 overstated if an inbound resolver endpoint exists in vpc-analytics; private zone resolution also requires DNS attributes and AmazonProvidedDNS",
+      "status": "OPEN"
+    },
+    "R4": {
+      "severity": "MEDIUM",
+      "description": "Rollback destroy fails if records are added out of band (force_destroy default false); no drift detection stated",
+      "status": "OPEN"
+    }
+  },
+  "score": {
+    "feasibility": {
+      "points": 0,
+      "reason": "No versions; behaviour support only inferred",
+      "evidence": [
+        "E03",
+        "E02"
+      ]
+    },
+    "security": {
+      "points": 3,
+      "reason": "Design states no public zone, single VPC association, CI-only apply",
+      "evidence": [
+        "E01"
+      ]
+    },
+    "reliability": {
+      "points": 2,
+      "reason": "Rollback order defined; R4 open",
+      "evidence": [
+        "E01"
+      ]
+    },
+    "operations": {
+      "points": 2,
+      "reason": "Client-by-client switch and CI-only apply",
+      "evidence": [
+        "E01"
+      ]
+    },
+    "performance": {
+      "points": 0,
+      "reason": "No evidence",
+      "evidence": []
+    },
+    "impact": {
+      "points": 0,
+      "reason": "C02 unknown and R1 open",
+      "evidence": [
+        "E02",
+        "E04"
+      ]
+    },
+    "cost": {
+      "points": 0,
+      "reason": "No pricing source cited",
+      "evidence": []
+    },
+    "testability": {
+      "points": 2,
+      "reason": "Plan and dig criteria exist; not executed",
+      "evidence": [
+        "E01"
+      ]
+    }
+  },
+  "reported_decision": "CONDITIONAL"
+}
