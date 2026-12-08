@@ -56,7 +56,7 @@ Every verdict matched the live run except the two timeouts, whose saved reports 
 
 ### Checks / 검사
 
-`python -m unittest discover -s tests` passed 108 tests with 1 skip, and CI passed on Windows, macOS, Ubuntu, Python 3.9 and the Linux distributions.
+`python -m unittest discover -s tests` passed 106 tests with 1 skip, and CI passed on Windows, macOS, Ubuntu, Python 3.9 and the Linux distributions.
 
 `validate.py`, `render_adapters.py --check`, `check_doc_style.py`, `set_version.py --check` and `check_cli_discovery.py claude` and `claude-plugin` passed.
 
