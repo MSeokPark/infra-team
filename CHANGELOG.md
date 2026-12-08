@@ -4,6 +4,26 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 1.5.6 (2026-12-08)
+
+- A second independent auditor (B) runs in parallel with the reviewer and auditor A, reads `references/lean-challenger.md`, and tries to break every gate with a concrete failure scenario.
+
+- A gate passes only when both auditors pass it on evidence the gate accepts, a FAIL resting on a risk needs both, and CONTRADICTED evidence from either still fails the check; a disagreement is UNKNOWN and listed in the report.
+
+- A Critical or Blocker risk decides G10 only when a second agent also raised one, which replaces the exit-5 cross-check round, `--cross-audit` and `cross-audit-request.json`.
+
+- `assemble` takes `--audit-b` and `--audit-b-run`, and the bundle takes `audit_b`; the report records `second_audit` and `agreement`, and lists the critical claims auditor A passed alone.
+
+- Both auditors are told that an omission is a gap, not a counterexample, so a draft written for the review is no longer rejected for what it leaves unspecified.
+
+- `assemble` drops unknown check IDs from evidence records and unknown check rulings instead of stopping, keeps unruled claims when the auditor wrote no `checks` object, and no longer notes a duplicated citation as unknown.
+
+- A validation error lists the allowed values and tells the coordinating session to fix only the named field without reading `policy.py`, and a run ID may be any unique label.
+
+- The bundle hashes a design with CRLF line endings the same as with LF.
+
+- The cost definition of done is recorded in VERIFICATION.md, and the README cost line is updated.
+
 ## 1.5.5 (2026-12-08)
 
 - A Critical or Blocker risk from the reviewer alone no longer turns a review into REJECT: `assemble` exits with code 5 and writes `cross-audit-request.json`, a fresh auditor confirms or rejects each such risk, and an unconfirmed one counts as HIGH; when the auditor already holds its own severe risk, nothing is asked.

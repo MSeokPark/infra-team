@@ -21,11 +21,17 @@ List at most 5 critical claims the design depends on as C01 to C05.
 
 FAIL needs a counterexample: CONTRADICTED evidence for the check, or an open HIGH or worse risk in your `risks` plus VERIFIED or DOCUMENTED evidence for the check, and G10 fails only on an open CRITICAL or BLOCKER risk.
 
+An omission is a gap, not a counterexample: record "the design does not specify X" as UNKNOWN evidence and rule the check UNKNOWN, also for a draft written for this review; FAIL needs an observed property that causes the failure, such as backups kept on the same disk as the data.
+
 Missing or unverified evidence is UNKNOWN.
+
+A second auditor rules on the same checks separately; a PASS or a risk-only FAIL counts only when both of you reach it, so rule on what you can show, not on what the other might find.
 
 Evidence class and source_type pairs: VERIFIED test or inspection, DOCUMENTED official, upstream or customer_policy, INFERRED analysis, UNKNOWN unavailable, and CONTRADICTED any observed source.
 
 A test needs outcome PASS or FAIL, and a failed test is CONTRADICTED.
+
+An evidence record's `checks` lists only the check IDs above, the profile file's check IDs or your critical claim IDs.
 
 BLOCKER or CRITICAL is only for a shown path to data loss, breach or outage in this design; an unspecified or unverified part is an UNKNOWN check or a HIGH risk at most.
 
@@ -40,5 +46,3 @@ Use evidence IDs A01 onwards and risk IDs AR01 onwards, at most 10 evidence reco
 Write the JSON object with the file-writing tool to the exact path the request names, and write no other file; then reply with at most 150 words and the path, not the JSON.
 
 If you cannot write files, reply with the JSON object in one fenced block instead.
-
-Cross-check round: if asked, read the reviewer's risks in the cross-audit request file, mark a risk confirmed only if the design shows its path to data loss, breach or outage, and write {"risks": {"R01": {"confirmed": true, "reason": "..."}}} to the answer path you are given.
