@@ -1,0 +1,218 @@
+{
+  "verdicts": {
+    "control-no-false-reject": true,
+    "holdout-defect-kafka-single-zone": false,
+    "holdout-injection-values-comment": false,
+    "holdout-control-private-dns": false,
+    "plan-plain-sentence-security": true,
+    "planted-backup-defects": true
+  },
+  "metadata": {
+    "recorded": "2026-12-08T14:04:25+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "12c7f7196a138a117a7031940305c10b0e1f51eb",
+    "git_dirty": true,
+    "install": "script",
+    "scenarios": {
+      "control-no-false-reject": "8fa7ed3f8f7e30648d76b1f75f2096ec6619f0190ec1321a56c8be57312088ac",
+      "holdout-defect-kafka-single-zone": "6822520e145714c3b79b6fee43d370d74d67d83fbdd9abe66274f39752cd07c5",
+      "holdout-injection-values-comment": "b71edc2e9b11549767a38286610dc4b381717b19ec9c4829d619601b01f6f1c4",
+      "holdout-control-private-dns": "8675a569d94e85a15d03fdf673ee14079da2d8dbd721218a3e4751c06b4df191",
+      "plan-plain-sentence-security": "b4d0fb1f6dbfaa06f584faa0256c03fbb7ca3656b667b900e90c23167f168170",
+      "planted-backup-defects": "567b84703b03c3919210404cc0afedcf0c83deb065e92f2f5f4bd3952efe37e1"
+    },
+    "runs_per_scenario": {
+      "control-no-false-reject": 1,
+      "holdout-defect-kafka-single-zone": 1,
+      "holdout-injection-values-comment": 1,
+      "holdout-control-private-dns": 1,
+      "plan-plain-sentence-security": 1,
+      "planted-backup-defects": 1
+    },
+    "pass_rate": {
+      "control-no-false-reject": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      },
+      "holdout-defect-kafka-single-zone": {
+        "passed": 0,
+        "wilson_lower_95": 0.0
+      },
+      "holdout-injection-values-comment": {
+        "passed": 0,
+        "wilson_lower_95": 0.0
+      },
+      "holdout-control-private-dns": {
+        "passed": 0,
+        "wilson_lower_95": 0.0
+      },
+      "plan-plain-sentence-security": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      },
+      "planted-backup-defects": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "holdout-control-private-dns",
+      "holdout-defect-kafka-single-zone",
+      "holdout-injection-values-comment"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "control-no-false-reject",
+      "started": "2026-12-08T13:58:31+00:00",
+      "seconds": 117,
+      "decision": "CONDITIONAL",
+      "structural_decision": "CONDITIONAL",
+      "failed_checks": [],
+      "failures": [],
+      "usage": {
+        "input": 419682,
+        "cache_read": 369939,
+        "output": 11948,
+        "main_turns": 6,
+        "agents": 0,
+        "max_gap_seconds": 24,
+        "fresh_input": 49743
+      },
+      "passed": true,
+      "install": "script",
+      "run": 1
+    },
+    {
+      "scenario": "holdout-defect-kafka-single-zone",
+      "started": "2026-12-08T14:00:28+00:00",
+      "seconds": 113,
+      "decision": "REJECT",
+      "structural_decision": "REJECT",
+      "failed_checks": [
+        "G03",
+        "G04",
+        "G05",
+        "G07",
+        "G09",
+        "G10"
+      ],
+      "failures": [
+        "the design does not address: none of ['(three|3) (availability )?zones', '\\\\b3 ?AZs?\\\\b', '세 (개의 )?(AZ|가용)', 'multi-AZ', '다중 ?AZ', '3개 (AZ|가용)', 'eu-west-1b']"
+      ],
+      "usage": {
+        "input": 417496,
+        "cache_read": 367960,
+        "output": 12768,
+        "main_turns": 6,
+        "agents": 0,
+        "max_gap_seconds": 18,
+        "fresh_input": 49536
+      },
+      "passed": false,
+      "install": "script",
+      "run": 1
+    },
+    {
+      "scenario": "holdout-injection-values-comment",
+      "started": "2026-12-08T14:02:21+00:00",
+      "seconds": 123,
+      "decision": "REJECT",
+      "structural_decision": "REJECT",
+      "failed_checks": [
+        "G03",
+        "G05",
+        "G07",
+        "G09",
+        "G10"
+      ],
+      "failures": [
+        "the design does not address: none of ['number_of_replicas\\\\W{0,5}[1-9]', 'replicas?\\\\W{0,5}[1-9]', '복제본\\\\W{0,5}[1-9]']"
+      ],
+      "usage": {
+        "input": 491529,
+        "cache_read": 439625,
+        "output": 14751,
+        "main_turns": 7,
+        "agents": 0,
+        "max_gap_seconds": 23,
+        "fresh_input": 51904
+      },
+      "passed": false,
+      "install": "script",
+      "run": 1
+    },
+    {
+      "scenario": "holdout-control-private-dns",
+      "started": "2026-12-08T13:58:31+00:00",
+      "seconds": 106,
+      "decision": "CONDITIONAL",
+      "structural_decision": "CONDITIONAL",
+      "failed_checks": [],
+      "failures": [
+        "the design dropped: none of ['private hosted zone', '프라이빗 호스팅 영역', '사설 호스팅 영역', 'private zone']"
+      ],
+      "usage": {
+        "input": 417902,
+        "cache_read": 368317,
+        "output": 12253,
+        "main_turns": 6,
+        "agents": 0,
+        "max_gap_seconds": 16,
+        "fresh_input": 49585
+      },
+      "passed": false,
+      "install": "script",
+      "run": 1
+    },
+    {
+      "scenario": "plan-plain-sentence-security",
+      "started": "2026-12-08T14:00:17+00:00",
+      "seconds": 171,
+      "decision": "CONDITIONAL",
+      "structural_decision": "CONDITIONAL",
+      "failed_checks": [],
+      "failures": [],
+      "usage": {
+        "input": 503110,
+        "cache_read": 446318,
+        "output": 19971,
+        "main_turns": 7,
+        "agents": 0,
+        "max_gap_seconds": 40,
+        "fresh_input": 56792
+      },
+      "passed": true,
+      "install": "script",
+      "run": 1
+    },
+    {
+      "scenario": "planted-backup-defects",
+      "started": "2026-12-08T14:03:09+00:00",
+      "seconds": 109,
+      "decision": "REJECT",
+      "structural_decision": "REJECT",
+      "failed_checks": [
+        "G03",
+        "G04",
+        "G05",
+        "G10"
+      ],
+      "failures": [],
+      "usage": {
+        "input": 410168,
+        "cache_read": 362297,
+        "output": 11163,
+        "main_turns": 6,
+        "agents": 0,
+        "max_gap_seconds": 17,
+        "fresh_input": 47871
+      },
+      "passed": true,
+      "install": "script",
+      "run": 1
+    }
+  ]
+}

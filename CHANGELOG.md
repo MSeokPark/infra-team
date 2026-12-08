@@ -4,6 +4,22 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 1.8.0 (2026-12-08)
+
+- The default flow is one pass by the main session: it reads `lean-single.md`, the profile and the design, then in one message writes the revised design, writes its rulings to `review.json` and runs `policy.py selfcheck`; there is no designer or reviewer agent, and `lean-designer.md` and `lean-reviewer.md` are removed.
+
+- `selfcheck` validates the rulings and derives the decision itself: a missing or malformed ruling, a PASS on an implementation check or a PASS without a location is UNKNOWN, a FAIL needs an open HIGH or higher risk that names the check, an open CRITICAL risk fails G10, and the result is at most CONDITIONAL and labelled a self-review that was not independently audited.
+
+- `--audit` adds the independent `infra-design-auditor` in parallel and builds the full report with `assemble --reviewer-run self`, for a user who asks for an independent audit.
+
+- The three calls go in one message, because the first 1.8.0 runs that wrote and ran them one at a time took 6 to 7 turns and 0.41 to 0.50 million input tokens when a local hook blocked each call; in one message a review took 4 turns and 0.27 million.
+
+- Design grading no longer splits a clause at a colon, so `number_of_replicas: 1` stays one clause, and the held-out Kafka and private DNS patterns accept "three AZs", "eu-west-1a/b/c" and "private hosted zone"; each change is in the scenario's holdout note.
+
+- `run_eval.py --arm personas` asks plain Claude Code to run four infrastructure personas in parallel and then one consolidating review, the dev-team shape, and grades it like the baseline arm.
+
+- On six scenarios the one-pass flow passed every graded check at 0.27 million input tokens, 4 turns and about 110 seconds a review, against 0.36 to 0.39 million and about 3 minutes in 1.7.0; the four-persona arm also passed, at about 1.0 million, 10 turns and a similar time, and in the control it found the release-key pre-claim and circular release check the one pass missed; the numbers are in VERIFICATION.md.
+
 ## 1.7.1 (2026-12-08)
 
 - Design grading counts a fix only in a clause the run wrote: a clause copied from the scenario's own files, or one that says the fix is missing, does not count, so the unfixed design and a list of missing fixes both fail; in 1.7.0 the unfixed text of one held-out scenario and a negated sentence for another passed.

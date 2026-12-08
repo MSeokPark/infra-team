@@ -375,31 +375,33 @@ class LeanFlowTests(unittest.TestCase):
 
     def test_lean_references_match_policy_and_cover_routes(self):
         references = ROOT / "skills" / "infra-team" / "references"
-        texts = {name: (references / f"lean-{name}.md").read_text(encoding="utf-8")
-                 for name in ("designer", "reviewer", "auditor")}
-        self.assertEqual(texts["designer"], policy.lean_designer_text())
-        self.assertEqual(texts["reviewer"], policy.lean_reviewer_text())
+        texts = {name: (references / f"lean-{name}.md").read_text(encoding="utf-8") for name in ("single", "auditor")}
+        self.assertEqual(texts["single"], policy.lean_single_text())
         self.assertEqual(texts["auditor"], policy.lean_auditor_text())
-        self.assertFalse((references / "lean-challenger.md").exists())
+        for gone in ("challenger", "designer", "reviewer"):
+            self.assertFalse((references / f"lean-{gone}.md").exists())
         for name in (*policy.MODES, *policy.PROFILE_NAMES, *policy.ROLE_LENS):
-            self.assertIn(f"| {name} |" if name not in policy.ROLE_LENS else f"- {name}:", texts["reviewer"])
+            self.assertIn(f"| {name} |" if name not in policy.ROLE_LENS else f"- {name}:", texts["single"])
         for gate in policy.GATES:
             self.assertIn(f"- {gate} (", texts["auditor"])
+            self.assertIn(f"- {gate} (", texts["single"])
         for rule in (policy.DESIGN_PASS_RULE, policy.IMPLEMENTATION_RULE, policy.ABSENCE_RULE, policy.DATA_RULE):
             self.assertIn(rule, texts["auditor"])
-        for text in texts.values():
-            self.assertIn(policy.DATA_RULE, text)
+        for rule in (policy.SELF_PASS_RULE, policy.SELF_FAIL_RULE, policy.SELF_LATER_RULE, policy.DATA_RULE):
+            self.assertIn(rule, texts["single"])
         self.assertEqual(set(policy.DESIGN_GATES) | set(policy.IMPLEMENTATION_GATES), set(policy.GATES))
 
-    def test_skill_flow_has_three_roles_and_no_shell_variables(self):
+    def test_skill_flow_is_one_pass_with_an_optional_audit(self):
         skill = (ROOT / "skills" / "infra-team" / "SKILL.md").read_text(encoding="utf-8")
-        for reference in ("lean-designer.md", "lean-reviewer.md", "lean-auditor.md"):
+        for reference in ("lean-single.md", "lean-auditor.md"):
             self.assertIn(f"references/{reference}", skill)
         self.assertIn("no shell variables", skill)
-        self.assertIn("run in parallel", skill)
+        self.assertIn("there is no designer or reviewer agent", skill)
+        self.assertIn("selfcheck <mode>", skill)
         self.assertIn("--review <scratch>/review.json --audit <scratch>/audit.json", skill)
         self.assertIn("design-revised.md", skill)
-        for gone in ("audit-b", "cross-audit", "lean-challenger"):
+        self.assertIn("[--audit]", skill)
+        for gone in ("audit-b", "cross-audit", "lean-challenger", "lean-designer", "lean-reviewer"):
             self.assertNotIn(gone, skill)
 
     def files(self, report):
@@ -646,6 +648,67 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Implementation checks the design already fails (2):", text)
         self.assertIn("- G07: critical claims C01 failed", text)
         self.assertNotIn("resolved the check differently", text)
+
+    def self_review(self):
+        checks = {gate: {"status": "PASS", "reason": "specified", "where": "design.md:1"} for gate in policy.DESIGN_GATES}
+        checks.update({gate: {"status": "UNKNOWN", "reason": "needs a test"} for gate in policy.IMPLEMENTATION_GATES})
+        return {"findings": "Pin the uploader version.", "persistent_data": False, "risks": {}, "checks": checks}
+
+    def test_selfcheck_is_capped_and_labelled(self):
+        report = policy.selfcheck(self.self_review(), "review", "quick", "default", design=b"# D\n")
+        self.assertEqual(report["decision"], "CONDITIONAL")
+        self.assertEqual(report["label"], policy.SELF_LABEL)
+        self.assertEqual(report["notes"], [])
+        self.assertEqual(report["design_sha256"], hashlib.sha256(b"# D\n").hexdigest())
+        self.assertEqual(report["coverage"], "lenses")
+        text = policy.render_self(report)
+        self.assertTrue(text.startswith("**CONDITIONAL** (self-review; not independently audited"))
+        self.assertIn("Design checks: 6/6 PASS, 0 FAIL, 0 open", text)
+        self.assertIn("Verify at implementation (not design gaps): G01, G03, G07, G08", text)
+
+    def test_selfcheck_downgrades_unsupported_rulings(self):
+        review = self.self_review()
+        review["checks"]["G01"] = {"status": "PASS", "reason": "version", "where": "design.md:2"}
+        review["checks"]["G04"] = {"status": "FAIL", "reason": "no rollback"}
+        review["checks"]["G05"] = {"status": "PASS", "reason": "HA"}
+        del review["checks"]["G09"]
+        report = policy.selfcheck(review, "review", "quick", "default")
+        self.assertEqual({c: report["checks"][c] for c in ("G01", "G04", "G05", "G09")},
+                         dict.fromkeys(("G01", "G04", "G05", "G09"), "UNKNOWN"))
+        self.assertEqual(report["decision"], "CONDITIONAL")
+        self.assertEqual(len(report["notes"]), 4)
+
+    def test_selfcheck_rejects_on_a_supported_failure(self):
+        review = self.self_review()
+        review["risks"] = {"R01": {"severity": "CRITICAL", "status": "OPEN", "description": "backups on the data disk",
+                                   "checks": ["G03"]},
+                           "R02": {"severity": "BLOCKER", "status": "OPEN", "description": "vague", "checks": ["G10"]}}
+        review["checks"]["G03"] = {"status": "FAIL", "reason": "same disk"}
+        report = policy.selfcheck(review, "review", "quick", "default")
+        self.assertEqual(report["decision"], "REJECT")
+        self.assertEqual(report["checks"]["G03"], "FAIL")
+        self.assertEqual(report["checks"]["G10"], "FAIL")
+        self.assertEqual(report["risks"]["R02"]["severity"], "HIGH")
+        self.assertIn("open CRITICAL R01", report["reasons"]["G10"])
+        text = policy.render_self(report)
+        self.assertIn("Failed design checks (1):", text)
+        self.assertIn("Implementation checks the design already fails (1):", text)
+
+    def test_selfcheck_cli_saves_and_prints(self):
+        script = ROOT / "skills" / "infra-team" / "scripts" / "policy.py"
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / "review.json").write_text(json.dumps(self.self_review()), encoding="utf-8")
+            (folder / "design.md").write_bytes(b"# D\r\n")
+            done = subprocess.run([sys.executable, "-B", str(script), "selfcheck", "plan", "--profile", "kubernetes",
+                                   "--input", str(folder / "review.json"), "--design", str(folder / "design.md"),
+                                   "--save", str(folder / "report.json")],
+                                  capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(done.returncode, policy.EXIT_CODES["CONDITIONAL"], done.stderr)
+            saved = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual(saved["design_sha256"], hashlib.sha256(b"# D\n").hexdigest())
+        self.assertIn("platform", saved["lenses"])
+        self.assertIn("P-K8S-01", saved["checks"])
 
     def test_cli_files_and_bundle_with_crlf_design(self):
         review, audit = self.files(passing_report())

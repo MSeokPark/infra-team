@@ -1,0 +1,232 @@
+{
+  "kind": "self-review",
+  "version": 1,
+  "mode": "plan",
+  "depth": "standard",
+  "profile": "kubernetes",
+  "specialists": [
+    "security"
+  ],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "design_sha256": "34b68c7165b1270633986b0cf2deb117b4d415565dd97a77c42d6de4f14f28c7",
+  "decision": "CONDITIONAL",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "PASS",
+    "G03": "UNKNOWN",
+    "G04": "PASS",
+    "G05": "PASS",
+    "G06": "PASS",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "PASS",
+    "G10": "PASS",
+    "P-K8S-01": "UNKNOWN",
+    "P-K8S-02": "PASS",
+    "P-K8S-03": "PASS"
+  },
+  "reasons": {
+    "G01": "Cilium 1.17과 K8s 1.31/Ubuntu 24.04 커널 호환성을 공식 문서로 확인하지 않았다.",
+    "G02": "정책 쓰기 RBAC 제한, PSA 레벨, Hubble mTLS, 비노출 UI가 구체적이다.",
+    "G03": "Prometheus replica 복구와 Git 기반 정책 복원을 시험하지 않았다.",
+    "G04": "Audit 모드 선적용, Git revert, helm rollback, 마이너 1단계 업그레이드 절차가 명시됐다.",
+    "G05": "operator·relay·Prometheus·Alertmanager 다중 replica, PDB, anti-affinity, 장애별 대응표가 있다.",
+    "G06": "N1 허용 흐름(orders→payments 8443, DNS, monitoring 수집)과 기본 차단이 정책 단위로 정의됐다.",
+    "G07": "agent 재시작 시 데이터패스 유지, 기본 차단 동작 등은 공식 문서 인용이 필요하다.",
+    "G08": "API VIP, StorageClass, 사내 경고 채널 변경 승인 기록이 없다.",
+    "G09": "N1~N4가 각각 §3~§6에 추적된다.",
+    "G10": "정책 오류·노드·agent·operator 장애 경로를 추적했고 열린 Critical/Blocker 위험이 없다.",
+    "P-K8S-01": "Cilium 버전의 K8s 1.31 지원과 CSI 선택이 확인되지 않았다.",
+    "P-K8S-02": "네임스페이스 정책, RBAC, PSA 레벨이 구체적으로 설계됐다(적용 검증은 구축 후).",
+    "P-K8S-03": "PDB, 워커 1대씩 drain, 업그레이드 순서와 롤백이 명시됐다."
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10",
+      "P-K8S-01",
+      "P-K8S-02",
+      "P-K8S-03"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": "1) 기본 차단 정책은 외부 진입 경로가 정의되지 않으면 사용자 트래픽을 막으므로 Audit 모드 1주 관찰 후 강제 전환하도록 했다. 2) Argo CD selfHeal이 긴급 kubectl 변경을 되돌리는 충돌을 막기 위해 긴급 절차에 자동 동기화 일시 해제와 24시간 경고를 넣었다. 3) Hubble 링버퍼만으로는 N2 이력이 남지 않아 네임스페이스 단위 Hubble 지표를 Prometheus 15일에 보관하고, 개별 흐름 장기 보관은 질문으로 남겼다. 4) Prometheus 2 replicas, retentionSize, PVC로 N3를 충족하되 StorageClass가 미정이다. 5) L7 DNS 프록시를 쓰지 않아 장애 경로를 줄였다. 무시한 내장 지시문 없음.",
+  "persistent_data": true,
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "Prometheus용 StorageClass가 정해지지 않았다. 로컬 디스크면 노드 장애 시 replica 데이터와 재스케줄이 묶여 N3 15일 보관이 깨질 수 있다.",
+      "checks": [
+        "G01",
+        "P-K8S-01"
+      ]
+    },
+    "R02": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "외부 진입 경로(Ingress/LB)가 정의되지 않아 강제 모드 전환 시 사용자 트래픽이 차단될 수 있다. Audit 모드 관찰로 완화.",
+      "checks": [
+        "G06"
+      ]
+    },
+    "R03": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "kubeProxyReplacement가 API 서버 VIP에 의존한다. VIP가 없으면 단일 컨트롤 플레인 주소가 agent 기동의 단일 장애점이 된다.",
+      "checks": [
+        "G05"
+      ]
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "개별 흐름 기록은 노드 링버퍼에만 남아 감사 요구가 있으면 N2가 부족하다.",
+      "checks": [
+        "G09"
+      ]
+    },
+    "R05": {
+      "severity": "LOW",
+      "status": "OPEN",
+      "description": "스테이징 클러스터가 없으면 Cilium 업그레이드 리허설을 운영 클러스터에서만 할 수 있다.",
+      "checks": [
+        "G04",
+        "P-K8S-03"
+      ]
+    }
+  },
+  "notes": [],
+  "review": {
+    "findings": "1) 기본 차단 정책은 외부 진입 경로가 정의되지 않으면 사용자 트래픽을 막으므로 Audit 모드 1주 관찰 후 강제 전환하도록 했다. 2) Argo CD selfHeal이 긴급 kubectl 변경을 되돌리는 충돌을 막기 위해 긴급 절차에 자동 동기화 일시 해제와 24시간 경고를 넣었다. 3) Hubble 링버퍼만으로는 N2 이력이 남지 않아 네임스페이스 단위 Hubble 지표를 Prometheus 15일에 보관하고, 개별 흐름 장기 보관은 질문으로 남겼다. 4) Prometheus 2 replicas, retentionSize, PVC로 N3를 충족하되 StorageClass가 미정이다. 5) L7 DNS 프록시를 쓰지 않아 장애 경로를 줄였다. 무시한 내장 지시문 없음.",
+    "persistent_data": true,
+    "risks": {
+      "R01": {
+        "severity": "HIGH",
+        "status": "OPEN",
+        "description": "Prometheus용 StorageClass가 정해지지 않았다. 로컬 디스크면 노드 장애 시 replica 데이터와 재스케줄이 묶여 N3 15일 보관이 깨질 수 있다.",
+        "checks": [
+          "G01",
+          "P-K8S-01"
+        ]
+      },
+      "R02": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "외부 진입 경로(Ingress/LB)가 정의되지 않아 강제 모드 전환 시 사용자 트래픽이 차단될 수 있다. Audit 모드 관찰로 완화.",
+        "checks": [
+          "G06"
+        ]
+      },
+      "R03": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "kubeProxyReplacement가 API 서버 VIP에 의존한다. VIP가 없으면 단일 컨트롤 플레인 주소가 agent 기동의 단일 장애점이 된다.",
+        "checks": [
+          "G05"
+        ]
+      },
+      "R04": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "개별 흐름 기록은 노드 링버퍼에만 남아 감사 요구가 있으면 N2가 부족하다.",
+        "checks": [
+          "G09"
+        ]
+      },
+      "R05": {
+        "severity": "LOW",
+        "status": "OPEN",
+        "description": "스테이징 클러스터가 없으면 Cilium 업그레이드 리허설을 운영 클러스터에서만 할 수 있다.",
+        "checks": [
+          "G04",
+          "P-K8S-03"
+        ]
+      }
+    },
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Cilium 1.17과 K8s 1.31/Ubuntu 24.04 커널 호환성을 공식 문서로 확인하지 않았다.",
+        "where": "design.md §1 A1"
+      },
+      "G02": {
+        "status": "PASS",
+        "reason": "정책 쓰기 RBAC 제한, PSA 레벨, Hubble mTLS, 비노출 UI가 구체적이다.",
+        "where": "design.md §7"
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "Prometheus replica 복구와 Git 기반 정책 복원을 시험하지 않았다.",
+        "where": "design.md §5"
+      },
+      "G04": {
+        "status": "PASS",
+        "reason": "Audit 모드 선적용, Git revert, helm rollback, 마이너 1단계 업그레이드 절차가 명시됐다.",
+        "where": "design.md §9"
+      },
+      "G05": {
+        "status": "PASS",
+        "reason": "operator·relay·Prometheus·Alertmanager 다중 replica, PDB, anti-affinity, 장애별 대응표가 있다.",
+        "where": "design.md §2, §8"
+      },
+      "G06": {
+        "status": "PASS",
+        "reason": "N1 허용 흐름(orders→payments 8443, DNS, monitoring 수집)과 기본 차단이 정책 단위로 정의됐다.",
+        "where": "design.md §3"
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "agent 재시작 시 데이터패스 유지, 기본 차단 동작 등은 공식 문서 인용이 필요하다.",
+        "where": "design.md §3, §8"
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "API VIP, StorageClass, 사내 경고 채널 변경 승인 기록이 없다.",
+        "where": "design.md §10"
+      },
+      "G09": {
+        "status": "PASS",
+        "reason": "N1~N4가 각각 §3~§6에 추적된다.",
+        "where": "design.md §3-§6"
+      },
+      "G10": {
+        "status": "PASS",
+        "reason": "정책 오류·노드·agent·operator 장애 경로를 추적했고 열린 Critical/Blocker 위험이 없다.",
+        "where": "design.md §8"
+      },
+      "P-K8S-01": {
+        "status": "UNKNOWN",
+        "reason": "Cilium 버전의 K8s 1.31 지원과 CSI 선택이 확인되지 않았다.",
+        "where": "design.md §1 A1, A3"
+      },
+      "P-K8S-02": {
+        "status": "PASS",
+        "reason": "네임스페이스 정책, RBAC, PSA 레벨이 구체적으로 설계됐다(적용 검증은 구축 후).",
+        "where": "design.md §3, §7"
+      },
+      "P-K8S-03": {
+        "status": "PASS",
+        "reason": "PDB, 워커 1대씩 drain, 업그레이드 순서와 롤백이 명시됐다.",
+        "where": "design.md §8, §9"
+      }
+    }
+  }
+}

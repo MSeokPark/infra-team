@@ -4,7 +4,7 @@
 
 A Claude Code plugin and Codex skill that runs a **read-only infrastructure architecture team** on your goal or design.
 
-A designer writes the design, a reviewer covering every routed lens and an independent auditor judge it in parallel, and a bundled policy checker returns **APPROVE, CONDITIONAL or REJECT** with the reviewer's findings first, design checks you can pass from the design itself, and the checks left for implementation; `--depth deep` runs one agent per domain role.
+By default the session reviews and designs in one pass, covering every routed lens, and a bundled checker turns its rulings into **CONDITIONAL or REJECT**, labelled a self-review, with the findings first, design checks you can pass from the design itself and the checks left for implementation; `--audit` adds an independent auditor and the full gate report, and `--depth deep` runs one agent per domain role.
 
 > **Trust boundary:** in Claude Code the same session writes and labels the report, so the result is self-attested and capped at **CONDITIONAL**.
 >
@@ -45,8 +45,7 @@ Use when:
 | Network | `infra-network-architect` | Traffic, DNS, CNI, service mesh and segmentation |
 | Security | `infra-security-architect` | Access, workload isolation and supply chain |
 | Reliability | `infra-reliability-architect` | Availability, recovery, capacity and operations |
-| Designer | `infra-principal-architect` | Writes the plan's draft and, after the review, the revised design you use |
-| Design auditor | `infra-design-auditor` | Independent, evidence-backed check of the frozen candidate |
+| Design auditor | `infra-design-auditor` | Independent, evidence-backed check of the design, with `--audit` |
 
 Specialists join when the subject needs them:
 
@@ -59,18 +58,17 @@ Specialists join when the subject needs them:
 | Cryptography | `infra-cryptography-architect` | TLS, PKI, KMS and PQC compatibility |
 | Cost | `infra-cost-architect` | TCO, licensing and cost |
 
-Every agent is **read-only**: its only tools are `Read`, `Grep` and `Glob`.
+Agents are **read-only**, except that the principal and the auditor save their own result files to scratch or a folder you name.
 
 As a plugin, the agents are registered with the plugin prefix, for example `infra-team:infra-design-auditor`.
 
 ## Workflow
 
-1. **Design**: for a goal or pasted text, the designer writes the design first; for a design file, the file is the design.
-2. **Review**: one reviewer covers every lens the mode, depth and profile route, and the design is frozen by SHA-256.
-3. **Lenses or roles**: `quick` and `standard` keep this to one reviewer; `--depth deep` runs every routed role as its own agent in parallel.
-4. **Independent audit**: a fresh auditor reads the same design without seeing the designer's or reviewer's work and rules on every gate, in parallel with the reviewer; design checks pass when the design specifies the control concretely, and the reviewer's Critical risk counts only when the auditor reaches the same specific check.
-5. **Decision**: the policy checker applies gates G01–G10, profile checks, evidence classes and the score, and computes the verdict.
-6. **Deliver**: you get the decision, the reviewer's findings as changes to make, the design checks passed and open, the checks to verify at implementation, and a revised design from the designer that fixes the findings, for a plan as well as a review.
+1. **One pass**: the session reads the design or requirements and the profile checklist, covers every lens the mode, depth and profile route, and writes its rulings and the design to use: a revised design for a review, a checked design for a plan.
+2. **Self-check**: `selfcheck` makes sure every check is ruled, turns a PASS without a design line, a passed implementation check or a FAIL without a HIGH risk into UNKNOWN, and derives the decision, labelled a self-review.
+3. **Independent audit (`--audit`)**: a fresh auditor reads the same design in parallel without seeing the review and rules on every gate; the gate report rests on its evidence, and a Critical risk of the review counts only when the auditor reaches the same check.
+4. **Roles (`--depth deep`)**: every routed role runs as its own agent, with the full manual report.
+5. **Deliver**: you get the decision, the findings as changes to make, the design checks passed, failed and open, the checks to verify at implementation, and the design to use.
 
 A FAIL needs a counterexample: CONTRADICTED evidence, or an open risk of HIGH or worse severity linked to the check together with observed (VERIFIED or DOCUMENTED) evidence for it.
 
@@ -78,9 +76,9 @@ Missing or unverified evidence is UNKNOWN, never FAIL.
 
 The checker enforces this rule, and since 1.6.0 the evals also require a sound design to earn design-check PASSes and a defect to be named in words ([VERIFICATION.md](VERIFICATION.md)).
 
-A quick or standard review runs three agents that save their own result files, and in the 1.7.0 evals took about 0.36 to 0.39 million input tokens, mostly cache reads, 4 coordinating turns and about 3 minutes for a design file including the revised design, or 0.61 million, 6 turns and about 7 minutes for a plan; `--depth deep` costs several times more.
+A quick or standard review is one pass by the main session with no agent, and in the 1.8.0 evals took about 0.27 million input tokens, mostly cache reads, 4 coordinating turns and about 2 minutes including the revised design, or 0.34 million, 5 turns and about 3 minutes for a plan; `--audit` adds one auditor and `--depth deep` costs several times more.
 
-In the 1.7.1 comparison, plain Claude Code asked the same task in one sentence passed the same graded checks at lower cost, so the skill's measured gain is a checked report and an independent audit, not better findings; see [VERIFICATION.md](VERIFICATION.md).
+Four personas run in parallel and then consolidated passed the same checks at about 1.0 million input tokens and a similar time, and in one control they found a security issue the one pass missed; plain Claude Code also passes these checks, so the skill's measured gain is a checked, capped result at low cost, not better findings; see [VERIFICATION.md](VERIFICATION.md).
 
 The design and report are saved to the folder you name, or else to the session's scratch directory, and existing files are never overwritten.
 
