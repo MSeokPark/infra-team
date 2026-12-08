@@ -40,17 +40,19 @@ def mismatches(version):
 
 
 def write(version):
+    """Build every new file first, so a malformed copy stops the run before anything is written."""
     text = read(SKILL)
     if not SKILL_LINE.search(text):
         raise SystemExit(f"{SKILL}: no metadata version line")
-    VERSION.write_text(version + "\n", encoding="utf-8")
-    SKILL.write_text(SKILL_LINE.sub(lambda m: f"{m.group(1)}{version}{m.group(3)}", text, count=1),
-                     encoding="utf-8")
+    planned = {VERSION: version + "\n",
+               SKILL: SKILL_LINE.sub(lambda m: f"{m.group(1)}{version}{m.group(3)}", text, count=1)}
     for path in (PLUGIN, MARKETPLACE):
         data = json.loads(read(path))
         for target in (data["plugins"] if path == MARKETPLACE else [data]):
             target["version"] = version
-        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        planned[path] = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    for path, content in planned.items():
+        path.write_text(content, encoding="utf-8")
 
 
 def main():

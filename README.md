@@ -75,6 +75,8 @@ A FAIL needs a counterexample: CONTRADICTED evidence, or an open risk of HIGH or
 
 Missing or unverified evidence is UNKNOWN, never FAIL.
 
+The checker enforces this rule, but a reviewer can still link a wrong counterexample: in the 1.5.0 evals the sound control design was rejected in 2 of 5 runs ([VERIFICATION.md](VERIFICATION.md)).
+
 ## Output Format
 
 ```markdown

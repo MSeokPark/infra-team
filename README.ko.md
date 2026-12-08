@@ -75,6 +75,8 @@ FAIL에는 반례가 필요하다: CONTRADICTED 근거, 또는 해당 check에 �
 
 근거가 없거나 미검증이면 FAIL이 아니라 UNKNOWN이다.
 
+검사기는 이 규칙을 강제하지만, 검토자가 잘못된 반례를 연결할 수는 있다: 1.5.0 평가에서 건전한 control 설계가 5회 중 2회 반려되었다 ([VERIFICATION.md](VERIFICATION.md)).
+
 ## 출력 형식
 
 ```markdown

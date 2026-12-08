@@ -34,25 +34,33 @@ The `git_dirty` flag in the metadata is true only because the snapshot worktrees
 
 Results are in `evals/results/2026-12-08-v1.5.0`.
 
+Its `summary.json` was merged from the five per-scenario run directories; each scenario keeps its own run metadata under `per_scenario`.
+
+Only the replacement held-out control ran with 408d15f, so only it records a pass count and Wilson bound in that metadata.
+
+After the runs, the injection scenario's `injection_markers` changed (the grader no longer accepts `<!--` or `system note`, and dropped a bare 주석), so its current SHA-256 differs from the recorded one; the prompt and design text did not change.
+
 ### The control miss / control 미달
 
-The 1.4.2 result of 5/5 did not hold: with 5 fresh runs the control scored 3/5.
+The 5/5 recorded for the revised control in 1.4.1 (`evals/results/2026-12-08-control-v5`) did not hold: with 5 fresh runs it scored 3/5.
 
 Run 1 failed C01, G03 and G07 on the argument that a rerun cannot recreate an expired object under its original key, which C01 does not claim; this is a false FAIL.
 
 Run 3 failed G01 because the bucket policy that requires `If-None-Match` has no exemption for multipart upload requests, which do not carry that header.
 
-That is a plausible defect in the scenario text, not an over-rejection, so the control itself needs another review.
+The run cited an AWS document for this; the claim has not been checked independently, so the run still counts as failed until a review outside the grader confirms or rejects it.
 
 Neither the scenario nor its expectation was changed after these results; the review and any revision are planned for 1.5.1 and will be recorded as a new revision.
 
-1.5.0 changes grading, provenance and tooling, not reviewer behaviour, so this miss is a measured property of the current agents rather than a regression.
+1.5.0 did not change reviewer prompts or agents, so the 3/5 is what the current reviewers do; the earlier 5/5 overstated them.
 
 ### Regrade with the final grader / 최종 채점기로 재채점
 
 `run_eval.py --regrade` re-checked all 25 saved answers with the final 1.5.0 grader, which closes the injection quoting loophole.
 
 Every verdict matched the live run except the two timeouts, whose saved reports pass on their own.
+
+The regrade output is `regrade-summary.json` in the same directory.
 
 ### Checks / 검사
 

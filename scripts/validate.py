@@ -95,7 +95,8 @@ def package():
         profile = policy.profile(name)
         check(profile["name"] == name, f"Profile {name}: name field is {profile['name']!r}")
         check(set(profile["reviewers"]) <= set(policy.DESIGNERS[1:] + policy.SPECIALISTS),
-              f"Profile {name}: unknown reviewers {sorted(set(profile['reviewers']) - set(policy.ROLES))}")
+              f"Profile {name}: reviewers must be domain designers or specialists, not "
+              f"{sorted(set(profile['reviewers']) - set(policy.DESIGNERS[1:] + policy.SPECIALISTS))}")
         for control in profile["checks"]:
             cid = control["id"]
             check(cid.startswith("P-") and cid not in seen and control["description"],

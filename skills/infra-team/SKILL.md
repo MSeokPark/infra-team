@@ -141,7 +141,7 @@ Never use a relative `scripts/` path: the working directory is the user's projec
 
      Say "structural checks passed, not an approval"; never present APPROVE.
 
-     Codex approval needs schema 2 and a runtime receipt from the repository's Codex review command (`--runs` to replay).
+     Codex approval needs schema 2 and a runtime receipt from the repository's Codex review command (`--runs` re-checks a saved capture, which never approves).
    - FAIL needs a counterexample: CONTRADICTED evidence for the check, or an open HIGH or worse risk cited in the check's `risks` list.
 
      The validator downgrades any other FAIL to UNKNOWN and reports it as a blocker.

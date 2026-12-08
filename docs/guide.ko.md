@@ -362,7 +362,9 @@ python3 scripts/install.py uninstall --platform codex
 
 GitHub Actions에서 네이티브 OS와 Linux 배포판 검증을 실행한다.
 
-릴리스할 때는 Git 태그, 배포 ZIP 이름, `VERSION`, `.claude-plugin/plugin.json`과 `marketplace.json`의 버전을 같게 맞춘다.
+릴리스할 때는 Git 태그, 배포 ZIP 이름과 버전을 같게 맞춘다.
+
+`python3 scripts/set_version.py <버전>`이 `VERSION`, `SKILL.md`, `.claude-plugin/plugin.json`, `marketplace.json`에 버전을 쓰고, CI는 `set_version.py --check`로 확인한다.
 
 `render_adapters.py --check`는 생성된 에이전트 파일을 확인하고, `check_doc_style.py`는 문서가 한 줄에 한 문장과 평서형 종결을 지키는지 검사한다.
 

@@ -407,7 +407,7 @@ CI verifies the native OS and Linux distribution matrix above.
 
 For each release, use the same version in `VERSION`, the Git tag, and the ZIP filename.
 
-Keep the version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` in step with `VERSION`.
+Run `python3 scripts/set_version.py <version>` to write the version to `VERSION`, `SKILL.md`, `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`; CI runs `set_version.py --check`.
 
 The archive requires no release-specific build step.
 
