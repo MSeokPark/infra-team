@@ -254,11 +254,11 @@ def supported_failure(check_id, entry, evidence, risks):
     risk needs HIGH or worse plus VERIFIED or DOCUMENTED evidence cited for the check. A risk the
     reviewer opened on analysis alone (INFERRED or UNKNOWN evidence) is a gap, not a failure.
     """
-    if any(check_id in item["checks"] and item["class"] == "CONTRADICTED" for item in evidence.values()):
-        return True
     cited = entry.get("risks", [])
     require(cited == [] or (unique_strings(cited) and set(cited) <= risks.keys()),
             f"{check_id}: Invalid risk IDs")
+    if any(check_id in item["checks"] and item["class"] == "CONTRADICTED" for item in evidence.values()):
+        return True
     severities = G10_SEVERITIES if check_id == "G10" else FAILING_SEVERITIES
     if not any(risks[risk_id]["status"] == "OPEN" and risks[risk_id]["severity"] in severities
                for risk_id in cited):

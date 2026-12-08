@@ -306,6 +306,11 @@ class UnsupportedFailTests(unittest.TestCase):
         report["audit"]["checks"]["G03"].update(status="FAIL", risks=["R-NONE"])
         with self.assertRaisesRegex(ValueError, "risk IDs"):
             policy.decision(report, "default", DIGEST)
+        report = passing_report()
+        report["audit"]["checks"]["G01"].update(status="FAIL", risks=["R-NONE"])
+        report["evidence"][report["audit"]["checks"]["G01"]["evidence"][0]]["class"] = "CONTRADICTED"
+        with self.assertRaisesRegex(ValueError, "risk IDs"):
+            policy.decision(report, "default", DIGEST)
 
 
 class PluginNamespaceTests(unittest.TestCase):
