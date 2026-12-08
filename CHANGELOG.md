@@ -4,6 +4,20 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 1.7.0 (2026-12-08)
+
+- The design is the product, so the evals now grade it: the grader reads the design the run wrote, the revised design when there is one, and each scenario's `design_must` patterns must match it, so a revision that does not fix the defect, or that drops a sound design's core, fails.
+
+- A plan gets a revised design too: after the review the designer revises its own draft from the reviewer's and the auditor's files, and the answer says the decision judged the draft and the revised design is the one to use.
+
+- The designer revises in the same message as the script, reading `review.json` and `audit.json` directly, and every agent runs in the foreground, so a review takes 4 coordinating turns instead of 5 to 7.
+
+- The designer keeps a design under 1000 words, down from 2200 to 2500 words in 1.6.0.
+
+- The output separates failed design checks, implementation checks the design already fails and open design checks, and a G07 failure names the failed claims instead of a generic policy message.
+
+- The plan scenario accepts a rejected draft, because the decision judges the draft before revision; the first 1.7.0 plan run, kept in `2026-12-08-v1.7.0-plan-before-revision`, was rejected for verified defects and had no revision.
+
 ## 1.6.0 (2026-12-08)
 
 - The default flow has three roles: a designer writes the design (first for a plan, after the review as `design-revised.md` for a review), a reviewer covers every routed lens, and an independent auditor rules on the gates in parallel with the reviewer.

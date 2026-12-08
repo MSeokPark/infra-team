@@ -628,10 +628,24 @@ class LeanFlowTests(unittest.TestCase):
         lines = text.splitlines()
         self.assertTrue(lines[0].startswith("**CONDITIONAL**"))
         self.assertLess(text.index("Move backups"), text.index("Design checks:"))
-        self.assertIn("Design checks: 5/6 PASS", text)
+        self.assertIn("Design checks: 5/6 PASS, 0 FAIL, 1 open", text)
         self.assertIn("Open design checks (1):", text)
         self.assertIn("Verify at implementation (not design gaps): G03", text)
         self.assertNotIn("- G03:", text)
+
+    def test_output_separates_failed_design_and_implementation_checks(self):
+        review, audit = self.files(passing_report())
+        for eid, check in (("E04", "G04"), ("E11", "C01")):
+            audit["evidence"][eid]["class"] = "CONTRADICTED"
+            audit["checks"][check]["status"] = "FAIL"
+        with tempfile.TemporaryDirectory() as directory:
+            result, report, _ = self.assemble(review, audit, directory)
+        text = policy.render_lean(result, report)
+        self.assertIn("Design checks: 5/6 PASS, 1 FAIL, 0 open", text)
+        self.assertIn("Failed design checks (1):", text)
+        self.assertIn("Implementation checks the design already fails (2):", text)
+        self.assertIn("- G07: critical claims C01 failed", text)
+        self.assertNotIn("resolved the check differently", text)
 
     def test_cli_files_and_bundle_with_crlf_design(self):
         review, audit = self.files(passing_report())

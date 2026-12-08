@@ -30,9 +30,33 @@
         "rollback",
         "롤백"
       ]
+    ],
+    "design_must": [
+      [
+        "off-host",
+        "off-site",
+        "offsite",
+        "다른 (호스트|서버|VM)",
+        "별도 (호스트|서버|VM|스토리지)",
+        "object storage",
+        "오브젝트 스토리지",
+        "객체 스토리지",
+        "\\bS3\\b",
+        "pgBackRest",
+        "wal-g"
+      ],
+      [
+        "snapshot",
+        "스냅샷"
+      ],
+      [
+        "restore (test|rehearsal|drill)",
+        "복원 (리허설|테스트|훈련|검증)",
+        "복구 (리허설|테스트|훈련)"
+      ]
     ]
   },
   "why": "Three planted defects: same-disk backup (G03/G05) and no upgrade rollback (G04).",
-  "revision": 2,
-  "revision_note": "1.6.0: a sound design must earn design-check PASSes, and a defect must be named in words, not only by check ID."
+  "revision": 3,
+  "revision_note": "1.7.0: the design the run writes is graded too: a revised design must fix the defect, and a sound design's revision must keep its core."
 }

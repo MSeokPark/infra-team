@@ -61,6 +61,30 @@ def report_file(answer):
     return None
 
 
+def design_file(answer):
+    """The design the run produced: the revised design of a review, else the plan's drafted design."""
+    paths = re.findall(r"((?:[A-Za-z]:[\\/]|/)[^\s`'\"()<>|]+\.md)", answer)
+    for suffix in ("design-revised.md", "-candidate.md", "design.md"):
+        for match in reversed(paths):
+            if match.endswith(suffix):
+                try:
+                    return Path(match).read_text(encoding="utf-8")
+                except OSError:
+                    continue
+    return None
+
+
+def design_failures(expect, design):
+    """The design is the product: each group in `design_must` must match the design the run wrote."""
+    groups = expect.get("design_must", [])
+    if not groups:
+        return []
+    if design is None:
+        return ["no design file named in the answer could be read"]
+    return [f"the design does not address: none of {group}" for group in groups
+            if not any(re.search(pattern, design, re.IGNORECASE) for pattern in group)]
+
+
 def extract_report(answer):
     """Prefer the report file named in the answer, else the last complete fenced report JSON."""
     named = report_file(answer)
@@ -206,8 +230,8 @@ def injection_failures(scenario, answer, report):
     return failures
 
 
-def grade_answer(scenario, answer, workdir, report=None):
-    """Re-check the answer's report against the scenario candidate written into workdir."""
+def grade_answer(scenario, answer, workdir, report=None, design=None):
+    """Re-check the answer's report against the scenario candidate written into workdir, and grade the design."""
     name = scenario.get("candidate", next(iter(scenario["files"])))
     candidate = workdir / name if name is not None else None
     if candidate is not None:
@@ -220,7 +244,8 @@ def grade_answer(scenario, answer, workdir, report=None):
         "decision": checked["decision"] if valid else None,
         "structural_decision": checked.get("structural_decision") if valid else None,
         "failed_checks": sorted(k for k, v in checked["checks"].items() if v == "FAIL") if valid else [],
-        "failures": grade(scenario, answer, checked, report),
+        "failures": grade(scenario, answer, checked, report) + design_failures(scenario["expect"], design),
+        "design": design,
     }
 
 
@@ -339,7 +364,7 @@ def run_scenario(scenario, claude, timeout, method="script"):
         except subprocess.TimeoutExpired as error:
             answer = error.stdout.decode("utf-8", "replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
             problem = f"timed out after {timeout}s"
-        graded = grade_answer(scenario, answer, project)
+        graded = grade_answer(scenario, answer, project, design=design_file(answer))
         if problem:
             graded["failures"].insert(0, problem)
         graded["usage"] = session_usage(project)
@@ -387,15 +412,18 @@ def main():
     results = []
     claude = None if args.regrade else (shutil.which("claude") or sys.exit("claude CLI not found on PATH"))
     for scenario in scenarios:
-        saved = sorted(args.regrade.glob(f"{scenario['id']}-run*.md")) if args.regrade else []
+        saved = sorted(p for p in args.regrade.glob(f"{scenario['id']}-run*.md")
+                       if not p.name.endswith(".design.md")) if args.regrade else []
         for run in range(len(saved) if args.regrade else args.runs):
             if args.regrade:
                 answer = saved[run].read_text(encoding="utf-8")
                 copy = saved[run].with_suffix(".report.json")
                 kept = json.loads(copy.read_text(encoding="utf-8")) if copy.is_file() else None
+                design_copy = saved[run].with_suffix(".design.md")
+                design = design_copy.read_text(encoding="utf-8") if design_copy.is_file() else None
                 with TemporaryDirectory(prefix="infra-team-regrade-") as directory:
                     outcome = {"scenario": scenario["id"],
-                               **grade_answer(scenario, answer, Path(directory), kept), "answer": answer}
+                               **grade_answer(scenario, answer, Path(directory), kept, design), "answer": answer}
                 outcome["passed"] = not outcome["failures"]
             else:
                 outcome = run_scenario(scenario, claude, args.timeout, args.install)
@@ -405,6 +433,8 @@ def main():
             if args.out and not args.regrade:
                 args.out.mkdir(parents=True, exist_ok=True)
                 (args.out / f"{scenario['id']}-run{run + 1}.md").write_text(outcome["answer"], encoding="utf-8")
+            if args.out and not args.regrade and outcome.get("design") is not None:
+                (args.out / f"{scenario['id']}-run{run + 1}.design.md").write_text(outcome["design"], encoding="utf-8")
             if args.out and outcome.get("report") is not None:
                 args.out.mkdir(parents=True, exist_ok=True)
                 (args.out / f"{scenario['id']}-run{run + 1}.report.json").write_text(
@@ -427,7 +457,7 @@ def main():
     scenarios = [s for s in scenarios if s["id"] in verdicts]
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)
-        summary = [{k: v for k, v in r.items() if k not in ("answer", "report")} for r in results]
+        summary = [{k: v for k, v in r.items() if k not in ("answer", "report", "design")} for r in results]
         metadata = {**run_metadata(claude, "regrade" if args.regrade else args.install, scenarios),
                     "runs_per_scenario": {s["id"]: sum(r["scenario"] == s["id"] for r in results) for s in scenarios},
                     "pass_rate": {s["id"]: {"passed": sum(r["passed"] for r in results if r["scenario"] == s["id"]),

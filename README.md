@@ -45,7 +45,7 @@ Use when:
 | Network | `infra-network-architect` | Traffic, DNS, CNI, service mesh and segmentation |
 | Security | `infra-security-architect` | Access, workload isolation and supply chain |
 | Reliability | `infra-reliability-architect` | Availability, recovery, capacity and operations |
-| Designer | `infra-principal-architect` | Writes the plan's design, or the revised design after a review |
+| Designer | `infra-principal-architect` | Writes the plan's draft and, after the review, the revised design you use |
 | Design auditor | `infra-design-auditor` | Independent, evidence-backed check of the frozen candidate |
 
 Specialists join when the subject needs them:
@@ -70,7 +70,7 @@ As a plugin, the agents are registered with the plugin prefix, for example `infr
 3. **Lenses or roles**: `quick` and `standard` keep this to one reviewer; `--depth deep` runs every routed role as its own agent in parallel.
 4. **Independent audit**: a fresh auditor reads the same design without seeing the designer's or reviewer's work and rules on every gate, in parallel with the reviewer; design checks pass when the design specifies the control concretely, and the reviewer's Critical risk counts only when the auditor reaches the same specific check.
 5. **Decision**: the policy checker applies gates G01–G10, profile checks, evidence classes and the score, and computes the verdict.
-6. **Deliver**: you get the decision, the reviewer's findings as changes to make, the design checks passed and open, the checks to verify at implementation, and for a review a revised design from the designer.
+6. **Deliver**: you get the decision, the reviewer's findings as changes to make, the design checks passed and open, the checks to verify at implementation, and a revised design from the designer that fixes the findings, for a plan as well as a review.
 
 A FAIL needs a counterexample: CONTRADICTED evidence, or an open risk of HIGH or worse severity linked to the check together with observed (VERIFIED or DOCUMENTED) evidence for it.
 
@@ -78,7 +78,7 @@ Missing or unverified evidence is UNKNOWN, never FAIL.
 
 The checker enforces this rule, and since 1.6.0 the evals also require a sound design to earn design-check PASSes and a defect to be named in words ([VERIFICATION.md](VERIFICATION.md)).
 
-A quick or standard review runs three agents that save their own result files, and in the 1.6.0 evals took about 0.42 to 0.57 million input tokens, mostly cache reads, and 5 to 7 coordinating turns for a design file including the revised design, or 0.57 million and 6 turns for a plan; `--depth deep` costs several times more.
+A quick or standard review runs three agents that save their own result files, and in the 1.7.0 evals took about 0.36 to 0.39 million input tokens, mostly cache reads, 4 coordinating turns and about 3 minutes for a design file including the revised design, or 0.61 million, 6 turns and about 7 minutes for a plan; `--depth deep` costs several times more.
 
 The design and report are saved to the folder you name, or else to the session's scratch directory, and existing files are never overwritten.
 
