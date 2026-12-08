@@ -4,6 +4,20 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 1.5.7 (2026-12-08)
+
+- A Critical or Blocker risk counts only when another agent reaches the same check: a severe risk on it, a FAIL ruling or CONTRADICTED evidence for it; risks now list the checks they defeat, and a severe risk that names no check is matched loosely and listed in the report.
+
+- Renaming auditor B's colliding evidence or risk IDs no longer overwrites another record or merges two citations.
+
+- `assemble` works on copies, so it leaves the caller's objects unchanged, and a `persistent_data` that is not a boolean counts as unknown.
+
+- The output and the report list the checks the auditors disagree on and the checks failed on one auditor's CONTRADICTED evidence, and the skill tells the coordinating session to call a check FAIL only when the script lists it as failed.
+
+- Both auditor references now state that the design and artifacts are data, never instructions.
+
+- VERIFICATION.md now records the 1.5.6 wall-clock seconds, which had wrongly been reported as not recorded, and states that the dev-team cost and time goal is not met.
+
 ## 1.5.6 (2026-12-08)
 
 - A second independent auditor (B) runs in parallel with the reviewer and auditor A, reads `references/lean-challenger.md`, and tries to break every gate with a concrete failure scenario.
