@@ -1,97 +1,165 @@
 # Infra Team
 
-[English](README.md) · [전체 안내](docs/guide.ko.md) · [검증 기록](VERIFICATION.md)
+[English](README.md) · [전체 안내](docs/guide.ko.md) · [검증 기록](VERIFICATION.md) · [변경 이력](CHANGELOG.md)
 
-Claude Code 플러그인(`/infra-team:infra-team`)과 Codex 스킬(`$infra-team`)로 쓰는 **독립 실행형 읽기 전용 인프라 설계·검토 스킬**이다.
-한 문장 요청이나 설계 파일을 주면 범위와 수용 기준을 정리한다.
-이어서 역할별 검토를 병렬로 실행하고, 고정한 후보를 독립 감사자가 확인한 뒤, APPROVE·CONDITIONAL·REJECT 판정과 우선순위가 붙은 수정 목록을 돌려준다.
+목표나 설계안을 받아 **읽기 전용 인프라 아키텍처 팀**을 실행하는 Claude Code 플러그인이자 Codex 스킬이다.
+
+수석 아키텍트와 도메인 아키텍트가 병렬로 검토하고, 독립 설계 감사자가 고정한 후보를 확인한 뒤, 내장 정책 검사기가 **APPROVE, CONDITIONAL, REJECT** 판정과 우선순위가 붙은 수정 목록을 돌려준다.
+
+> **신뢰 경계:** Claude Code에서는 같은 세션이 보고서를 쓰고 분류하므로 결과는 자기신고이며 최대 **CONDITIONAL**이다.
+>
+> 런타임 영수증과 작성자 분류를 보지 않는 감사자를 갖춘 Codex 검토 실행기만 **APPROVE**에 도달할 수 있다.
+>
+> 검사기는 구조와 일관성을 검증할 뿐, 근거의 사실 여부는 검증하지 않는다.
+
+## 언제 쓰는가
+
+사용자가 **목표나 산출물**을 준다: 한 줄짜리 인프라 목표, 설계 문서, 마이그레이션 계획, 매니페스트 폴더 등이다.
+
+팀은 범위를 정하고, 관련된 모든 관점에서 검토한 뒤, 바로 실행할 수 있는 판정을 돌려준다.
+
+다음 경우에 쓴다:
+
+- 새 인프라를 설계하면서 요구사항, 최소 설계, 대안이 필요할 때
+- 구현 전에 Kubernetes, 클라우드, 네트워크, 데이터베이스, 스토리지 변경을 검토할 때
+- 설계가 구현 준비가 됐는지 게이트별 근거로 확인할 때
+- 기술을 비교하거나 롤백 기준이 있는 마이그레이션을 계획할 때
+- 기존 시스템의 장애 검토나 위협 모델을 작성할 때
+
+### 쓰지 않는 경우
+
+| 상황 | 대신 쓸 것 |
+| --- | --- |
+| 변경을 적용, 배포, 확장해야 한다 | 별도 구현 작업; 이 팀은 쓰거나 운영하지 않는다 |
+| 애플리케이션 코드 리뷰 | `/code-review` 또는 code-reviewer 에이전트 |
+| 제품, 범위, 우선순위 논의 | `dev-team` (PM, Architect, Developer, QA) |
+| 반대 관점의 압박이 필요한 애매한 진행 여부 결정 | `council` |
+| Claude Code만으로 승인이 필요하다 | Codex 검토 실행기 (`scripts/codex_review.py`) |
+
+## 팀 구성
+
+| 역할 | 에이전트 | 관점 |
+| --- | --- | --- |
+| 수석 | `infra-principal-architect` | 요구사항, 대안, 트레이드오프, 결정 기록 |
+| 플랫폼 | `infra-platform-architect` | Linux, Kubernetes, 컨테이너, Helm, GitOps |
+| 네트워크 | `infra-network-architect` | 트래픽, DNS, CNI, 서비스 메시, 분리 |
+| 보안 | `infra-security-architect` | 접근, 워크로드 격리, 공급망 |
+| 신뢰성 | `infra-reliability-architect` | 가용성, 복구, 용량, 운영 |
+| 설계 감사자 | `infra-design-auditor` | 고정한 후보에 대한 독립적이고 근거 기반인 확인 |
+
+주제에 따라 전문가가 합류한다:
+
+| 전문가 | 에이전트 | 관점 |
+| --- | --- | --- |
+| GPU | `infra-gpu-architect` | GPU, MIG, CUDA, 모델 서빙 |
+| 데이터베이스 | `infra-database-architect` | 호환성, 내구성, 마이그레이션 |
+| 스토리지 | `infra-storage-architect` | 오브젝트, 파일, 분산 스토리지 |
+| 클라우드 | `infra-cloud-architect` | 클라우드와 하이브리드 아키텍처 |
+| 암호 | `infra-cryptography-architect` | TLS, PKI, KMS, PQC 호환성 |
+| 비용 | `infra-cost-architect` | TCO, 라이선스, 비용 |
+
+모든 에이전트는 **읽기 전용**이며, 도구는 `Read`, `Grep`, `Glob`뿐이다.
+
+플러그인으로 설치하면 에이전트 이름에 `infra-team:infra-design-auditor`처럼 플러그인 접두어가 붙는다.
+
+## 워크플로
+
+1. **브리프**: 수석이 요청을 결정 사항, 수용 기준, 정확한 버전, 환경으로 정리하고 확인이 필요한 부분을 표시한다.
+2. **독립 검토**: 정책 검사기가 모드, 깊이, 프로필에 맞는 역할을 고르고, 선택된 역할이 모두 병렬로 검토한다.
+3. **종합**: 현재 시스템, 가장 단순한 대안, 제안을 비교하고 후보를 SHA-256으로 고정한다.
+4. **독립 감사**: 새 설계 감사자가 작성자의 분류와 점수를 보지 않은 채 모든 게이트를 판정하고 모든 근거 ID를 분류한다.
+5. **판정**: 정책 검사기가 G01–G10 게이트, 프로필 조건, 근거 등급, 점수를 적용해 판정을 계산한다.
+6. **전달**: 판정, 권장 방향, 담당자·수용 기준·롤백 조건이 붙은 수정 목록을 받는다.
+
+FAIL에는 반례가 필요하다: CONTRADICTED 근거, 또는 해당 check에 연결된 HIGH 이상의 OPEN 위험이다.
+
+근거가 없거나 미검증이면 FAIL이 아니라 UNKNOWN이다.
+
+## 출력 형식
+
+```markdown
+## REJECT · review · default profile
+
+Structural decision: REJECT · run provenance: self_attested
+
+### Gates
+G03 FAIL — 백업이 데이터와 같은 디스크에만 있음 (E02, R01)
+G05 UNKNOWN — 30분 RTO에 대한 복구 시간 측정 없음 (E04)
+
+### Next actions
+P0 · G03 · 백업을 별도 스토리지로 이전 · owner: reliability
+     acceptance: 새 위치에서 시간 측정한 복구가 RTO를 만족
+     rollback: 첫 검증된 복구 전까지 기존 덤프 유지
+
+<details><summary>Report JSON (검사한 그대로)</summary> … </details>
+```
+
+| 판정 | 의미 | 종료 코드 |
+| --- | --- | --- |
+| APPROVE | 모든 게이트가 인정 근거로 통과하고, 감사 점수가 90 이상이며, 런타임 영수증이 실행을 증명한다 (Codex 전용) | 0 |
+| CONDITIONAL | 실패는 없지만 근거, 검토, 감사, 출처 중 일부가 아직 없다 | 2 |
+| REJECT | 반례가 있는 게이트 실패, 또는 감사 점수 75 미만 | 3 |
+
+종료 코드 1은 보고한 판정과 계산된 판정이 다르다는 뜻이고, 4는 입력 오류다.
 
 ## 설치
 
-### Claude Code: 플러그인
-
-Claude Code 세션 안에서 다음 두 명령을 입력한다.
+**Claude Code (플러그인, 권장):** Claude Code 안에서 다음 명령을 실행한다.
 
 ```text
 /plugin marketplace add MSeokPark/infra-team
 /plugin install infra-team@infra-team
 ```
 
-Claude Code 2.1.275 이상에서는 `/plugin install infra-team --marketplace MSeokPark/infra-team` 한 줄로도 설치할 수 있다.
-플러그인으로 설치하면 `/infra-team:infra-team <인자>`로 호출한다.
-에이전트 이름에는 `infra-team:infra-principal-architect`, `infra-team:infra-design-auditor`처럼 접두어가 붙는다.
+Claude Code 2.1.275 이상에서는 `/plugin install infra-team --marketplace MSeokPark/infra-team` 한 줄로도 설치된다.
 
-### Codex와 오프라인 설치: 설치 스크립트
-
-정책 검사기와 설치기는 Python 3.9 이상, `validate.py`·`codex_review.py`·`run_eval.py`와 테스트는 Python 3.11 이상이 필요하다.
+**Codex, 또는 오프라인 Claude Code:** 저장소를 받아 설치한다.
 
 ```bash
 git clone https://github.com/MSeokPark/infra-team.git && cd infra-team
-python3 scripts/install.py install --platform codex
+python3 scripts/install.py install --platform codex    # 오프라인 Claude Code는 --platform claude
 ```
 
-`--platform claude`는 오프라인·폐쇄망용으로 남아 있으며, 이때는 `/infra-team`으로 호출하고 에이전트 이름에 접두어가 붙지 않는다.
-Claude에서는 한 가지 방법만 쓴다.
-같은 설정 디렉터리에 플러그인이 설치돼 있으면 스크립트가 설치를 거부한다.
+Claude에서는 한 가지 방법만 쓴다: 플러그인이 이미 설치돼 있으면 스크립트가 설치를 거부한다.
 
-옵션은 다음과 같다.
-- `--scope project --root <저장소>`: 특정 저장소 하나에만 설치한다.
-- `--core-only`: 전문가 역할 없이 핵심 역할만 설치한다.
+정책 검사기와 설치기는 Python 3.9 이상, 나머지 도구는 Python 3.11 이상이 필요하다.
 
-설치 후에는 `update`, `uninstall`, `status`를 쓸 수 있다.
-설치가 중간에 끊겼으면 `install --repair`로 복구한다.
-설치한 뒤에는 새 세션을 시작한다.
+설치 후에는 새 세션을 시작한다.
 
-## 사용
+## 사용법
 
 ```text
-/infra-team:infra-team plan --depth quick 30분 RTO의 내부 API 인프라를 설계해줘.
+/infra-team:infra-team plan --depth quick 30분 RTO인 내부 API 인프라를 설계해줘.
 /infra-team:infra-team review --profile kubernetes docs/upgrade.md
 /infra-team:infra-team validate --profile air-gapped docs/
+$infra-team migration --depth deep docs/postgres-16-upgrade.md
 ```
 
-스크립트로 설치했다면 `/infra-team`을, Codex에서는 `$infra-team`을 같은 인자와 함께 쓴다.
+Claude Code에서 스크립트로 설치했다면 `/infra-team:infra-team` 대신 `/infra-team`을 쓴다.
 
-| 구분 | 값 |
-|---|---|
-| 모드 | `plan`, `review`, `audit`, `compare`, `migration`, `incident`, `validate` |
-| 깊이 | `quick`, `standard`(기본), `deep` |
+| 옵션 | 값 |
+| --- | --- |
+| 모드 | `plan`, `review` (기본), `audit`, `compare`, `migration`, `incident`, `validate` |
+| 깊이 | `quick`, `standard` (기본), `deep` |
 | 프로필 | `default`, `air-gapped`, `financial`, `kubernetes`, `ai-infrastructure` |
 
-읽기 전용으로 쓰면서 내장 검사기도 실행하려면 Claude Code 세션을 이렇게 시작한다.
+## 다른 팀과의 관계
 
-```bash
-claude --permission-mode plan --allowedTools "Read,Grep,Glob,Agent,Bash(python3 -B *)"
-```
+| | infra-team | dev-team | council |
+| --- | --- | --- | --- |
+| 목적 | 근거 게이트 기반 인프라 판정 | 네 관점의 제품·설계 검토 | 반대 관점의 진행 여부 결정 |
+| 역할 | 수석, 도메인 아키텍트, 전문가, 감사자 | PM, Architect, Developer, QA | 고정된 회의적 패널 |
+| 출력 | 정책 스크립트가 검사한 판정, 게이트 근거, 수정 목록 | 역할별 관점과 종합 | 반대 의견이 붙은 판정 |
 
-플러그인 에이전트에는 `permissionMode`가 없으며(Claude Code가 플러그인 에이전트에서는 무시한다), 읽기 전용은 `tools: Read, Grep, Glob`로 강제한다.
-
-## 판정의 의미
-
-| 경로 | 최고 판정 | 이유 |
-|---|---|---|
-| Claude Code (schema 1) | CONDITIONAL | 같은 세션이 보고서를 직접 쓰므로 자기신고다. 구조 검사를 모두 통과했는지는 `structural_decision`에 표시된다. |
-| Codex 검토 실행기 (schema 2) | APPROVE | 런타임이 실행 ID를 직접 기록한다. 감사자는 작성자가 붙인 근거 등급을 보지 않고 최종 등급과 승인 점수를 정한다. |
-
-FAIL이 하나라도 있으면 점수와 관계없이 REJECT다.
-감사 check의 FAIL에는 반례(CONTRADICTED 근거 또는 인용한 HIGH 이상 OPEN 위험)가 필요하며, 없으면 UNKNOWN으로 낮아진다.
-검사기는 보고서 구조와 일관성을 확인할 뿐, 근거가 사실인지는 검증하지 않는다.
-
-| 종료 코드 | 의미 |
-|---|---|
-| 0 | APPROVE |
-| 2 | CONDITIONAL |
-| 3 | REJECT |
-| 1 | 보고서에 적힌 판정이 계산된 판정과 다름 |
-| 4 | 입력 오류 |
-
-```bash
-python3 scripts/validate.py check examples/blocked-review.json --profile default \
-  --candidate examples/blocked-candidate.md --format markdown
-```
+`dev-team`으로 제안을 다듬은 뒤, `infra-team`으로 그 인프라가 준비됐는지 판정한다.
 
 ## 더 보기
 
-- [전체 안내](docs/guide.ko.md): OS별 설치, Codex 실행 기록(영수증), ECC/BMAD 연동, 배포
-- 참고 문서: [강제 승인 조건](skills/infra-team/references/decision-gates.md), [보고서 계약](skills/infra-team/references/report-format.md), [평가](evals/README.md)
-- 테스트: `python3 scripts/validate.py --package && python3 -m unittest discover -s tests`
+- [전체 안내](docs/guide.ko.md): OS 지원표, 플러그인 구조, Codex 영수증, ECC·BMAD 연계, 배포
+- [게이트](skills/infra-team/references/decision-gates.md), [보고서 계약](skills/infra-team/references/report-format.md), [평가](evals/README.md)
+- 참조 문서는 한국어가 기준이며, 스킬은 사용자의 언어로 답한다
+- 검사: `python3 scripts/validate.py --package && python3 -m unittest discover -s tests`
+
+## 라이선스
+
+[MIT](LICENSE)

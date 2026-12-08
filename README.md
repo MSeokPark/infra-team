@@ -1,81 +1,165 @@
 # Infra Team
 
-[한국어](README.ko.md) · [Full guide](docs/guide.md) · [Verification](VERIFICATION.md)
+[한국어](README.ko.md) · [Full guide](docs/guide.md) · [Verification](VERIFICATION.md) · [Changelog](CHANGELOG.md)
 
-A **standalone, read-only infrastructure planning and design review skill** for Claude Code (a plugin, `/infra-team:infra-team`) and Codex (`$infra-team`).
-Give it one sentence or a design file.
-It builds scope and acceptance criteria, runs role reviewers in parallel, has an independent auditor check the frozen candidate, and returns APPROVE, CONDITIONAL or REJECT with a prioritized fix list.
+A Claude Code plugin and Codex skill that runs a **read-only infrastructure architecture team** on your goal or design.
+
+A principal architect and domain architects review in parallel, an independent design auditor checks the frozen candidate, and a bundled policy checker returns **APPROVE, CONDITIONAL or REJECT** with a prioritized fix list.
+
+> **Trust boundary:** in Claude Code the same session writes and labels the report, so the result is self-attested and capped at **CONDITIONAL**.
+>
+> Only the Codex review runner, with a runtime receipt and an auditor blind to author labels, can reach **APPROVE**.
+>
+> The checker verifies structure and consistency, not whether the evidence is true.
+
+## When to Use
+
+The user gives a **goal or an artifact**: a one-line infrastructure goal, a design document, a migration plan, or a folder of manifests.
+
+The team scopes it, reviews it from every relevant lens, and returns a decision you can act on.
+
+Use when:
+
+- Designing new infrastructure and wanting requirements, a minimal design and alternatives
+- Reviewing a Kubernetes, cloud, network, database or storage change before implementation
+- Checking whether a design is ready to implement, with evidence per gate
+- Comparing technologies or planning a migration with rollback criteria
+- Writing an incident review or a threat model for an existing system
+
+### When NOT to Use
+
+| Condition | Use Instead |
+| --- | --- |
+| You need the change applied, deployed or scaled | A separate implementation task; this team never writes or operates |
+| Application code review | `/code-review` or a code-reviewer agent |
+| A product, scope or prioritization discussion | `dev-team` (PM, Architect, Developer, QA) |
+| An ambiguous go/no-go decision that needs adversarial pressure | `council` |
+| You need an approval from Claude Code alone | The Codex review runner (`scripts/codex_review.py`) |
+
+## Team
+
+| Role | Agent | Lens |
+| --- | --- | --- |
+| Principal | `infra-principal-architect` | Requirements, alternatives, trade-offs and the decision record |
+| Platform | `infra-platform-architect` | Linux, Kubernetes, containers, Helm and GitOps |
+| Network | `infra-network-architect` | Traffic, DNS, CNI, service mesh and segmentation |
+| Security | `infra-security-architect` | Access, workload isolation and supply chain |
+| Reliability | `infra-reliability-architect` | Availability, recovery, capacity and operations |
+| Design auditor | `infra-design-auditor` | Independent, evidence-backed check of the frozen candidate |
+
+Specialists join when the subject needs them:
+
+| Specialist | Agent | Lens |
+| --- | --- | --- |
+| GPU | `infra-gpu-architect` | GPU, MIG, CUDA and model serving |
+| Database | `infra-database-architect` | Compatibility, durability and migration |
+| Storage | `infra-storage-architect` | Object, file and distributed storage |
+| Cloud | `infra-cloud-architect` | Cloud and hybrid architecture |
+| Cryptography | `infra-cryptography-architect` | TLS, PKI, KMS and PQC compatibility |
+| Cost | `infra-cost-architect` | TCO, licensing and cost |
+
+Every agent is **read-only**: its only tools are `Read`, `Grep` and `Glob`.
+
+As a plugin, the agents are registered with the plugin prefix, for example `infra-team:infra-design-auditor`.
+
+## Workflow
+
+1. **Brief**: the principal turns the request into a decision, acceptance criteria, exact versions and the environment, and marks what needs confirmation.
+2. **Independent review**: the policy checker routes the mode, depth and profile to a set of roles, and every routed role reviews in parallel.
+3. **Synthesis**: the current system, the simplest feasible alternative and the proposal are compared, and the candidate is frozen by SHA-256.
+4. **Independent audit**: a fresh design auditor rules on every gate and classifies every evidence ID without seeing the author's classes or score.
+5. **Decision**: the policy checker applies gates G01–G10, profile checks, evidence classes and the score, and computes the verdict.
+6. **Deliver**: you get the decision, the recommended direction, and a fix list with owners, acceptance checks and rollback conditions.
+
+A FAIL needs a counterexample: CONTRADICTED evidence, or an open risk of HIGH or worse severity linked to the check.
+
+Missing or unverified evidence is UNKNOWN, never FAIL.
+
+## Output Format
+
+```markdown
+## REJECT · review · default profile
+
+Structural decision: REJECT · run provenance: self_attested
+
+### Gates
+G03 FAIL — only backup on the same disk as the data (E02, R01)
+G05 UNKNOWN — no measured restore time for the 30-minute RTO (E04)
+
+### Next actions
+P0 · G03 · Move backups to separate storage · owner: reliability
+     acceptance: a timed restore from the new location meets the RTO
+     rollback: keep the current dump until the first verified restore
+
+<details><summary>Report JSON (exactly as checked)</summary> … </details>
+```
+
+| Verdict | Meaning | Exit code |
+| --- | --- | --- |
+| APPROVE | Every gate passed with accepted evidence, the audited score is 90 or more, and a runtime receipt proves the runs (Codex only) | 0 |
+| CONDITIONAL | No failure, but evidence, a review, the audit or provenance is still missing | 2 |
+| REJECT | A gate failed with a counterexample, or the audited score is below 75 | 3 |
+
+Exit code 1 means the reported decision differs from the computed one, and 4 means invalid input.
 
 ## Install
 
-You need a current Claude Code or Codex CLI.
-The policy checker (`policy.py`) and the installer need Python 3.9+; `validate.py`, `codex_review.py`, `run_eval.py` and the test suite need Python 3.11+.
-
-**Claude Code (plugin, recommended)** · run these commands inside Claude Code:
+**Claude Code (plugin, recommended):** run these commands inside Claude Code.
 
 ```text
 /plugin marketplace add MSeokPark/infra-team
 /plugin install infra-team@infra-team
 ```
 
-On Claude Code 2.1.275+ the one-step form `/plugin install infra-team --marketplace MSeokPark/infra-team` also works.
-As a plugin, the skill is invoked as `/infra-team:infra-team <args>` and the agents are named `infra-team:infra-principal-architect`, `infra-team:infra-design-auditor` and so on.
+On Claude Code 2.1.275 or later, `/plugin install infra-team --marketplace MSeokPark/infra-team` also works in one step.
 
-**Codex** · install from a checkout:
+**Codex, or Claude Code offline:** install from a checkout.
 
 ```bash
 git clone https://github.com/MSeokPark/infra-team.git && cd infra-team
-python3 scripts/install.py install --platform codex
+python3 scripts/install.py install --platform codex    # or --platform claude when offline
 ```
 
-**Claude Code offline or air-gapped** · `python3 scripts/install.py install --platform claude` copies the skill and agents instead; it is then invoked as `/infra-team` and the agents keep their bare names.
-Use one Claude method only: the script refuses to install when the plugin is installed at the same config directory.
+Use one Claude method only: the script refuses to install when the plugin is already installed.
 
-Add `--scope project --root <repo>` for one repository, `--core-only` to skip specialists.
-Use `update`, `uninstall` or `status` later; `install --repair` recovers an interrupted install.
-Start a new session afterwards.
+The policy checker and the installer need Python 3.9 or later; the rest of the tooling needs Python 3.11 or later.
 
-## Use
+Start a new session after installing.
+
+## Usage
 
 ```text
 /infra-team:infra-team plan --depth quick Design infrastructure for an internal API with a 30-minute RTO.
 /infra-team:infra-team review --profile kubernetes docs/upgrade.md
 /infra-team:infra-team validate --profile air-gapped docs/
+$infra-team migration --depth deep docs/postgres-16-upgrade.md
 ```
 
-With the script install, use `/infra-team` instead of `/infra-team:infra-team`.
+With the script install in Claude Code, the command is `/infra-team` instead of `/infra-team:infra-team`.
 
-Modes: `plan`, `review`, `audit`, `compare`, `migration`, `incident`, `validate`.
-Depth: `quick`, `standard` (default), `deep`.
-Profiles: `default`, `air-gapped`, `financial`, `kubernetes`, `ai-infrastructure`.
+| Option | Values |
+| --- | --- |
+| Mode | `plan`, `review` (default), `audit`, `compare`, `migration`, `incident`, `validate` |
+| Depth | `quick`, `standard` (default), `deep` |
+| Profile | `default`, `air-gapped`, `financial`, `kubernetes`, `ai-infrastructure` |
 
-For a dedicated read-only Claude Code session that can still run the bundled checker:
+## Relationship to Other Teams
 
-```bash
-claude --permission-mode plan --allowedTools "Read,Grep,Glob,Agent,Bash(python3 -B *)"
-```
+| | infra-team | dev-team | council |
+| --- | --- | --- | --- |
+| Purpose | Evidence-gated infrastructure decision | Four-lens product and design review | Adversarial go/no-go |
+| Roles | Principal, domain architects, specialists, auditor | PM, Architect, Developer, QA | Fixed skeptical panel |
+| Output | Verdict, gate evidence and fix list, checked by a policy script | Role perspectives and a synthesis | Verdict with dissent |
 
-## What a verdict means
-
-| Path | Highest possible verdict | Why |
-|---|---|---|
-| Claude Code (schema 1) | CONDITIONAL | The same session writes the report, so it is self-attested. `structural_decision` shows whether every structural check passed. |
-| Codex review runner (schema 2) | APPROVE | Native run IDs are captured by the runtime; the auditor, blind to author labels, sets final evidence classes and the approval score. |
-
-Any FAIL means REJECT regardless of score.
-An audited FAIL must carry a counterexample: CONTRADICTED evidence for that check, or a `risks` entry on the audit check citing an OPEN risk of severity HIGH, CRITICAL or BLOCKER.
-Otherwise the checker downgrades it to UNKNOWN and adds a blocker; missing evidence is UNKNOWN, not FAIL.
-The checker verifies structure and consistency, not whether the evidence is true.
-Exit codes: 0 APPROVE, 2 CONDITIONAL, 3 REJECT, 1 reported-decision mismatch, 4 invalid input.
-
-```bash
-python3 scripts/validate.py check examples/blocked-review.json --profile default \
-  --candidate examples/blocked-candidate.md --format markdown
-```
+Run `dev-team` to shape a proposal, then `infra-team` to decide whether its infrastructure is ready.
 
 ## More
 
-- [Full guide](docs/guide.md): OS matrix, plugin layout, Codex receipts, ECC/BMAD handoff, publishing.
-- Reference documents are written in Korean and are canonical; the skill answers in the user's language.
-- [Gates](skills/infra-team/references/decision-gates.md), [report contract](skills/infra-team/references/report-format.md) and [evals](evals/README.md).
-- Tests: `python3 scripts/validate.py --package && python3 -m unittest discover -s tests`.
+- [Full guide](docs/guide.md): OS matrix, plugin layout, Codex receipts, ECC and BMAD handoff, and publishing
+- [Gates](skills/infra-team/references/decision-gates.md), [report contract](skills/infra-team/references/report-format.md) and [evals](evals/README.md)
+- Korean references are canonical, and the skill answers in the user's language
+- Checks: `python3 scripts/validate.py --package && python3 -m unittest discover -s tests`
+
+## License
+
+[MIT](LICENSE)
