@@ -35,11 +35,15 @@ Continue independently when they are absent.
 
 Invoke it as `/infra-team:infra-team <arguments>` from the Claude Code plugin, `/infra-team <arguments>` from a script install, or `$infra-team <arguments>` in Codex.
 
-Infer the mode from the request or use `review`.
+A plain sentence works without options, with the command first or last, for example `/infra-team k8s 클러스터에 cilium으로 보안 및 모니터링 시스템을 설계해줘`.
 
-Default to `standard` and `default`.
+Infer the mode from the request: a goal to design or build is `plan`, a file or change to inspect is `review`, and otherwise use `review`.
 
-Apply a customer profile only when the user identifies it.
+Default to `standard`.
+
+Use the `kubernetes` or `ai-infrastructure` profile when the request is clearly about that platform, and say so in the scope line; otherwise use `default`.
+
+Apply the `air-gapped` and `financial` customer profiles only when the user identifies them.
 
 Clarify an omission only when it prevents useful work.
 

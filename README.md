@@ -130,6 +130,19 @@ Start a new session after installing.
 
 ## Usage
 
+A plain sentence works without options.
+
+The mode and profile are inferred from the request.
+
+```text
+/infra-team Design a Cilium-based security and monitoring system for our Kubernetes cluster
+Design a Cilium-based security and monitoring system for our Kubernetes cluster /infra-team
+```
+
+Putting the command first is the reliable form: at the end of a sentence it works because the model chooses to call the skill.
+
+Options set the mode, depth and profile explicitly.
+
 ```text
 /infra-team:infra-team plan --depth quick Design infrastructure for an internal API with a 30-minute RTO.
 /infra-team:infra-team review --profile kubernetes docs/upgrade.md

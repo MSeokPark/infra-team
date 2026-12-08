@@ -130,6 +130,19 @@ Claude에서는 한 가지 방법만 쓴다: 플러그인이 이미 설치돼 �
 
 ## 사용법
 
+옵션 없이 문장만 써도 된다.
+
+모드와 프로필은 요청에서 추론한다.
+
+```text
+/infra-team k8s 클러스터에 cilium으로 보안 및 모니터링 시스템을 설계해줘
+k8s 클러스터에 cilium으로 보안 및 모니터링 시스템을 설계해줘 /infra-team
+```
+
+명령을 앞에 두는 쪽이 확실하다: 문장 끝에 두면 모델이 스킬을 골라 호출하는 방식으로 동작한다.
+
+옵션으로 직접 정할 수도 있다.
+
 ```text
 /infra-team:infra-team plan --depth quick 30분 RTO인 내부 API 인프라를 설계해줘.
 /infra-team:infra-team review --profile kubernetes docs/upgrade.md
