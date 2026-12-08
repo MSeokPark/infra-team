@@ -32,7 +32,9 @@ CONTRADICTED 근거가 걸린 게이트는 재설계 및 신규 근거로 해소
 
 감사 check의 FAIL에는 반례가 필요하다.
 
-해당 check에 연결된 CONTRADICTED 근거가 있거나, 감사 check 항목의 `risks`가 심각도 HIGH·CRITICAL·BLOCKER인 OPEN 위험 ID를 인용해야 한다.
+해당 check에 연결된 CONTRADICTED 근거가 있거나, 감사 check 항목의 `risks`가 심각도 HIGH·CRITICAL·BLOCKER인 OPEN 위험 ID를 인용하고 그 check에 VERIFIED 또는 DOCUMENTED 근거를 함께 인용해야 한다.
+
+G10의 FAIL은 Critical 또는 Blocker OPEN 위험만 뒷받침한다.
 
 둘 다 없으면 검증기가 UNKNOWN으로 낮추고 "Unsupported FAIL downgraded to UNKNOWN: <check>" blocker를 남긴다.
 

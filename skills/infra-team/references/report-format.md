@@ -11,7 +11,7 @@ JSON 계약은 언어와 무관하게 공통이다.
 | Field | Meaning / 의미 |
 |---|---|
 | `schema_version` | Integer 2 for Codex runtime receipts. Schema 1 reads existing or Claude Code reports / Codex 런타임 증적은 2, 기존 또는 Claude Code 보고서는 1 |
-| `mode`, `depth`, `profile`, `specialists` | Selected route, with specialist short names / 경로와 전문가 짧은 이름 |
+| `mode`, `depth`, `profile`, `specialists` | Selected route, with the short names of added roles (specialists, or designers such as `security`) / 경로와 추가한 역할(전문가 또는 `security` 같은 설계 역할)의 짧은 이름 |
 | `snapshot` | Lowercase SHA-256 of the candidate / 후보 원본 바이트의 SHA-256 |
 | `design_runs` | Map of completed native roles to distinct execution IDs; keys may be bare or `infra-team:`-prefixed / 완료 역할별 실행 ID, 키는 접두어 없는 이름 또는 `infra-team:` 접두어 이름 |
 | `persistent_data` | Boolean, or null when unknown / 영속 데이터 범위 |
@@ -50,7 +50,9 @@ test에는 `outcome`(PASS 또는 FAIL)도 필요하다.
 
 항목을 빠뜨리면 UNKNOWN이다.
 
-FAIL에는 반례가 필요하며, 해당 check에 연결된 CONTRADICTED 근거가 있거나 `risks`가 심각도 HIGH·CRITICAL·BLOCKER인 OPEN 위험 ID를 인용해야 한다.
+FAIL에는 반례가 필요하며, 해당 check에 연결된 CONTRADICTED 근거가 있거나 `risks`가 심각도 HIGH·CRITICAL·BLOCKER인 OPEN 위험 ID를 인용하고 그 check에 VERIFIED 또는 DOCUMENTED 근거를 함께 인용해야 한다.
+
+G10의 FAIL은 Critical 또는 Blocker OPEN 위험만 뒷받침한다.
 
 둘 다 없으면 검증기가 UNKNOWN으로 낮추고 "Unsupported FAIL downgraded to UNKNOWN: <check>" blocker를 남긴다.
 

@@ -71,7 +71,7 @@ As a plugin, the agents are registered with the plugin prefix, for example `infr
 5. **Decision**: the policy checker applies gates G01–G10, profile checks, evidence classes and the score, and computes the verdict.
 6. **Deliver**: you get the decision, the recommended direction, and a fix list with owners, acceptance checks and rollback conditions.
 
-A FAIL needs a counterexample: CONTRADICTED evidence, or an open risk of HIGH or worse severity linked to the check.
+A FAIL needs a counterexample: CONTRADICTED evidence, or an open risk of HIGH or worse severity linked to the check together with observed (VERIFIED or DOCUMENTED) evidence for it.
 
 Missing or unverified evidence is UNKNOWN, never FAIL.
 

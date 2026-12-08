@@ -71,7 +71,7 @@
 5. **판정**: 정책 검사기가 G01–G10 게이트, 프로필 조건, 근거 등급, 점수를 적용해 판정을 계산한다.
 6. **전달**: 판정, 권장 방향, 담당자·수용 기준·롤백 조건이 붙은 수정 목록을 받는다.
 
-FAIL에는 반례가 필요하다: CONTRADICTED 근거, 또는 해당 check에 연결된 HIGH 이상의 OPEN 위험이다.
+FAIL에는 반례가 필요하다: CONTRADICTED 근거, 또는 해당 check에 연결된 HIGH 이상의 OPEN 위험과 관찰된(VERIFIED 또는 DOCUMENTED) 근거다.
 
 근거가 없거나 미검증이면 FAIL이 아니라 UNKNOWN이다.
 

@@ -223,7 +223,7 @@ Financial is an example customer policy with prescriptive controls.
 Confirm its applicability with the customer.
 
 ```bash
-python3 scripts/validate.py route migration --depth standard --profile kubernetes --specialist database
+python3 scripts/validate.py route migration --depth standard --profile kubernetes --with database
 python3 scripts/validate.py check report.json --profile kubernetes --candidate candidate.md
 ```
 
@@ -237,7 +237,9 @@ The checker verifies consistency, not the truth of the evidence.
 
 Any hard failure yields REJECT regardless of score.
 
-An audited check marked FAIL must carry a counterexample: CONTRADICTED evidence for that check, or an optional `risks` list on the audit check entry citing an OPEN risk of severity HIGH, CRITICAL or BLOCKER.
+An audited check marked FAIL must carry a counterexample: CONTRADICTED evidence for that check, or an optional `risks` list on the audit check entry citing an OPEN risk of severity HIGH, CRITICAL or BLOCKER together with VERIFIED or DOCUMENTED evidence for that check.
+
+A risk opened on INFERRED or UNKNOWN evidence alone is a gap, not a counterexample, and G10 accepts only CRITICAL or BLOCKER risks.
 
 Otherwise the validator downgrades it to UNKNOWN and adds the blocker "Unsupported FAIL downgraded to UNKNOWN: <check>".
 

@@ -190,7 +190,7 @@ GPU, DB, 스토리지, 클라우드, 암호화, 비용 전문가는 필요할 �
 금융권 프로필은 이전 설계의 고객 정책 예시이며 해당 요구가 적용되는 환경에서 사용한다.
 
 ```bash
-python3 scripts/validate.py route migration --depth standard --profile kubernetes --specialist database
+python3 scripts/validate.py route migration --depth standard --profile kubernetes --with database
 python3 scripts/validate.py check report.json --profile kubernetes --candidate candidate.md
 ```
 
@@ -206,7 +206,9 @@ schema 2에서는 작성자 등급을 보지 않은 독립 감사자가 근거�
 
 강제 조건 FAIL 한 건이면 100점이어도 반려한다.
 
-감사 check의 FAIL에는 반례가 필요하며, 연결된 CONTRADICTED 근거나 인용한 HIGH·CRITICAL·BLOCKER OPEN 위험이 없으면 UNKNOWN으로 낮아진다.
+감사 check의 FAIL에는 반례가 필요하며, 연결된 CONTRADICTED 근거나, 인용한 HIGH·CRITICAL·BLOCKER OPEN 위험과 그 check의 VERIFIED 또는 DOCUMENTED 근거가 없으면 UNKNOWN으로 낮아진다.
+
+G10은 CRITICAL 또는 BLOCKER 위험만 인정한다.
 
 필수 UNKNOWN, 검토·감사 누락, 후보 해시 미검증은 승인을 차단한다.
 
