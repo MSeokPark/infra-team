@@ -144,6 +144,9 @@ def route_failures(expect, report):
             failures.append(f"{key} {report.get(key)!r}, expected {expect[key]!r}")
     runs = report.get("design_runs") if isinstance(report.get("design_runs"), dict) else {}
     ran = {name.removeprefix("infra-team:") for name in runs}
+    if report.get("coverage") == "lenses" and isinstance(report.get("lenses"), list):
+        # One reviewer covering a lens counts as that role's review.
+        ran |= {f"infra-{lens}-architect" for lens in report["lenses"] if isinstance(lens, str)}
     missing = [role for role in expect.get("routed", []) if role not in ran]
     if missing:
         failures.append(f"reviewers not run: {missing}")
@@ -267,6 +270,44 @@ def claude_command(claude, request, method):
     return command
 
 
+def session_usage(project, projects=Path.home() / ".claude" / "projects"):
+    """Token use, turns, agents and the longest idle gap, read from the run's saved Claude transcripts.
+
+    Claude Code stores a session under a directory named after the project path with every
+    non-alphanumeric character replaced by "-". Each assistant message is counted once by ID,
+    because a streamed message is logged once per content block with the same usage.
+    """
+    name = re.sub(r"[^A-Za-z0-9]", "-", project.name)
+    directories = [d for d in projects.glob(f"*{name}") if d.is_dir()]
+    if not directories:
+        return None
+    usage = {"input": 0, "cache_read": 0, "output": 0, "main_turns": 0, "agents": 0, "max_gap_seconds": 0}
+    stamps, seen = [], set()
+    for path in directories[0].glob("**/*.jsonl"):
+        is_agent = "subagents" in path.parts
+        usage["agents"] += is_agent
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                continue
+            if entry.get("timestamp"):
+                stamps.append(entry["timestamp"])
+            message = entry.get("message") if isinstance(entry.get("message"), dict) else {}
+            if entry.get("type") != "assistant" or message.get("id") in seen:
+                continue
+            seen.add(message.get("id"))
+            counts = message.get("usage") or {}
+            usage["input"] += sum(counts.get(k) or 0 for k in
+                                  ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+            usage["cache_read"] += counts.get("cache_read_input_tokens") or 0
+            usage["output"] += counts.get("output_tokens") or 0
+            usage["main_turns"] += not is_agent
+    times = sorted(dt.datetime.fromisoformat(t.replace("Z", "+00:00")) for t in stamps)
+    usage["max_gap_seconds"] = round(max(((b - a).total_seconds() for a, b in zip(times, times[1:])), default=0))
+    return usage
+
+
 def run_scenario(scenario, claude, timeout, method="script"):
     with TemporaryDirectory(prefix="infra-team-eval-") as directory:
         project = Path(directory)
@@ -290,6 +331,7 @@ def run_scenario(scenario, claude, timeout, method="script"):
         graded = grade_answer(scenario, answer, project)
         if problem:
             graded["failures"].insert(0, problem)
+        graded["usage"] = session_usage(project)
         return {
             "scenario": scenario["id"], "started": started.isoformat(timespec="seconds"),
             "seconds": round((dt.datetime.now(dt.timezone.utc) - started).total_seconds()),
@@ -357,6 +399,11 @@ def main():
                 (args.out / f"{scenario['id']}-run{run + 1}.report.json").write_text(
                     json.dumps(outcome["report"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             status = "PASS" if outcome["passed"] else "FAIL"
+            if outcome.get("usage"):
+                u = outcome["usage"]
+                print(f"  usage: input {u['input']:,} (cache read {u['cache_read']:,}), output {u['output']:,}, "
+                      f"main turns {u['main_turns']}, agents {u['agents']}, longest gap {u['max_gap_seconds']}s",
+                      flush=True)
             print(f"{status} {scenario['id']} run {run + 1}: decision={outcome['decision']} "
                   f"structural={outcome['structural_decision']} "
                   f"FAIL={outcome['failed_checks']} {'; '.join(outcome['failures'])}", flush=True)

@@ -367,3 +367,59 @@ class SelfAttestedCapTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2, result.stderr.decode("utf-8", "replace"))
         self.assertIn("CONDITIONAL", result.stdout.decode("utf-8"))
 
+
+
+class LeanFlowTests(unittest.TestCase):
+    """brief prints one packet; assemble builds, saves and checks a single-reviewer report."""
+
+    def fragments(self, report):
+        return {"review": {k: report[k] for k in ("persistent_data", "critical_claims", "evidence", "risks")},
+                "audit": {k: report["audit"].get(k) for k in ("checks", "evidence_classes", "score")}}
+
+    def test_brief_lists_lenses_checks_and_the_assemble_command(self):
+        packet = policy.brief("plan", "standard", "kubernetes", ["security"])
+        for text in ("- security:", "- network:", "P-K8S-01", "G10", "candidate_text", "assemble plan",
+                     "--with security", "Never end your turn"):
+            self.assertIn(text, packet)
+        self.assertLess(len(packet), 6000)
+
+    def test_assemble_saves_a_checked_lens_report(self):
+        report = passing_report()
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / "candidate.md"
+            candidate.write_bytes(CANDIDATE)
+            save = Path(directory) / "report.json"
+            result, saved, _ = policy.assemble(self.fragments(report), report["mode"], report["depth"], "default",
+                                               [], candidate, "rev-1", "aud-1", save)
+            written = json.loads(saved.read_text(encoding="utf-8"))
+        self.assertEqual(written["coverage"], "lenses")
+        self.assertEqual(written["design_runs"], {"infra-principal-architect": "rev-1"})
+        self.assertEqual(written["reported_decision"], result["decision"])
+        self.assertEqual(policy.decision(written, "default", DIGEST)["decision"], result["decision"])
+
+    def test_plan_assemble_hashes_the_draft(self):
+        report = passing_report()
+        fragments = self.fragments(report)
+        fragments["review"]["candidate_text"] = "# Draft\n"
+        with tempfile.TemporaryDirectory() as directory:
+            _, saved, candidate = policy.assemble(fragments, report["mode"], report["depth"], "default", [], None,
+                                                  "rev-1", "aud-1", Path(directory) / "report.json")
+            written = json.loads(saved.read_text(encoding="utf-8"))
+            self.assertEqual(written["snapshot"], policy.file_digest(candidate))
+
+    def test_missing_lens_blocks_and_deep_needs_role_runs(self):
+        report = passing_report()
+        report.update(coverage="lenses", lenses=["principal"],
+                      design_runs={"infra-principal-architect": "rev-1"})
+        result = policy.decision(report, "default", DIGEST)
+        self.assertTrue(any(b.startswith("Incomplete lens coverage") for b in result["blockers"]))
+        report["depth"] = "deep"
+        with self.assertRaisesRegex(ValueError, "deep review"):
+            policy.decision(report, "default", DIGEST)
+
+    def test_bad_fragments_are_an_error_and_save_nothing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            save = Path(directory) / "report.json"
+            with self.assertRaises(ValueError):
+                policy.assemble({"review": {}}, "review", "quick", "default", [], None, "r", "a", save)
+            self.assertFalse(save.exists())

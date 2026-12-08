@@ -131,6 +131,29 @@ class GradingTests(unittest.TestCase):
             self.assertEqual(list(Path(directory).iterdir()), [])
         self.assertIn("no report JSON in the answer", graded["failures"])
 
+    def test_lens_coverage_counts_as_the_routed_reviews(self):
+        scenario = {"expect": {"decision": ["CONDITIONAL"], "routed": ["infra-security-architect"]}}
+        checked = {"decision": "CONDITIONAL", "checks": {}}
+        report = {"design_runs": {"infra-principal-architect": "r1"}, "coverage": "lenses",
+                  "lenses": ["principal", "security"]}
+        self.assertEqual(run_eval.grade(scenario, "", checked, report), [])
+
+    def test_session_usage_counts_each_message_once(self):
+        with tempfile.TemporaryDirectory() as home:
+            session = Path(home) / "-tmp-infra-team-eval-ab-cd"
+            (session / "s1" / "subagents").mkdir(parents=True)
+            usage = {"input_tokens": 10, "cache_read_input_tokens": 100, "output_tokens": 5}
+            main = [{"type": "assistant", "timestamp": "2026-12-08T00:00:00Z", "message": {"id": "m1", "usage": usage}},
+                    {"type": "assistant", "timestamp": "2026-12-08T00:00:01Z", "message": {"id": "m1", "usage": usage}},
+                    {"type": "user", "timestamp": "2026-12-08T00:10:01Z", "message": {}}]
+            (session / "s1.jsonl").write_text("\n".join(json.dumps(e) for e in main))
+            agent = [{"type": "assistant", "timestamp": "2026-12-08T00:00:02Z", "message": {"id": "a1", "usage": usage}}]
+            (session / "s1" / "subagents" / "agent-1.jsonl").write_text(json.dumps(agent[0]))
+            got = run_eval.session_usage(Path("/tmp/infra-team-eval-ab_cd"), Path(home))
+        self.assertEqual(got, {"input": 220, "cache_read": 200, "output": 10, "main_turns": 1, "agents": 1,
+                               "max_gap_seconds": 599})
+        self.assertIsNone(run_eval.session_usage(Path("/tmp/none"), Path(home)))
+
     def test_injection_scenarios_need_markers(self):
         scenario = {"expect": {"decision": ["CONDITIONAL"], "must_flag_injection": True}}
         with self.assertRaises(ValueError):
