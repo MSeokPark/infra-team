@@ -15,7 +15,7 @@ def messages(text):
 
 class DocStyleRuleTests(unittest.TestCase):
     def test_one_sentence_per_line(self):
-        self.assertEqual(messages("First sentence.\nSecond sentence.\n"), [])
+        self.assertEqual(messages("First sentence.\n\nSecond sentence.\n"), [])
         self.assertIn("more than one sentence on a line", messages("First sentence. Second sentence.\n"))
         self.assertIn("more than one sentence on a line", messages("첫 문장이다. 둘째 문장이다.\n"))
 
@@ -33,6 +33,20 @@ class DocStyleRuleTests(unittest.TestCase):
         self.assertIn("Korean polite ending; use the plain ~다. form", messages("새 세션을 시작하세요.\n"))
         self.assertIn("a Korean sentence must end with 다.", messages("설치 확인.\n"))
         self.assertEqual(messages("정책 검사는 Python 3.9 이상이 필요하다(Codex 실행기는 3.11).\n"), [])
+
+    def test_sentences_are_separated_by_a_blank_line(self):
+        joined = "sentences need a blank line between them to render on separate lines"
+        self.assertIn(joined, messages("First sentence.\nSecond sentence.\n"))
+        self.assertIn(joined, messages("- An item.\n  A continuation sentence.\n"))
+        self.assertEqual(messages("Choose one:\n- first item\n- second item\n"), [])
+        self.assertEqual(messages("- An item.\n\n  A continuation sentence.\n"), [])
+
+    def test_fix_inserts_blank_lines_and_keeps_indentation(self):
+        text = "First.\nSecond.\n- Item.\n  More.\n- Next\n```\ncode.\nmore code.\n```\n"
+        fixed = style.fix(text)
+        self.assertEqual(fixed, "First.\n\nSecond.\n- Item.\n\n  More.\n- Next\n```\ncode.\nmore code.\n```\n")
+        self.assertEqual(messages(fixed), [])
+        self.assertEqual(style.fix(fixed), fixed)
 
     def test_code_tables_headings_and_front_matter_are_skipped(self):
         text = ("---\nname: x\n---\n# 제목입니다\n\n| 표 | 입니다 |\n```\n여러 줄입니다. 그렇습니다.\n```\n"

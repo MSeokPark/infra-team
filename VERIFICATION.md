@@ -1,12 +1,40 @@
 # Verification / 검증 기록
 
 Environment: 2026-12-07, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332, Codex CLI 0.171.0.
+
 The change list for each release is in [CHANGELOG.md](CHANGELOG.md).
+
 이 문서는 각 릴리스에서 무엇을 어떻게 확인했는지 기록한다.
 
 The checker verifies structure and consistency.
+
 It does not verify that evidence is true.
+
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
+
+## 1.4.1
+
+### Control scenario after the C01 fix / C01 수정 후 대조 시나리오
+
+The reason for the change was written into the scenario's `revision_note` before any new run, and the grader's expectation (CONDITIONAL with no FAIL) was not changed.
+
+Five runs came from a snapshot worktree of commit `5c7c4c3`, with the user-scope plugin disabled through `--settings`.
+
+| Scenario | Runs | Result | Notes |
+|---|---|---|---|
+| `control-no-false-reject` (C01 fixed) | 5 | PASS 5/5 | Every run returned CONDITIONAL with no FAIL, in 4 to 7 minutes each. |
+
+Results are in `evals/results/2026-12-08-control-v5`.
+
+C01 수정 후 대조 시나리오는 5회 모두 FAIL 없이 CONDITIONAL로 통과했다.
+
+### Offline checks / 오프라인 검사
+
+| Check / 항목 | Evidence / 근거 |
+|---|---|
+| Blank-line rule and `--fix` are pinned by unit tests, and every repository document passes. | `tests/test_doc_style.py`, `python3 scripts/check_doc_style.py` |
+| Version 1.4.1 agrees across `VERSION`, the skill metadata and both manifests; the manifests declare MIT. | `python3 scripts/validate.py --package`, `claude plugin validate .` |
+| The eval runner's isolation flag stops the user-scope plugin from registering. | `claude --debug-file` log with and without the flag |
 
 ## 1.4.0
 
@@ -27,14 +55,19 @@ It does not verify that evidence is true.
 ### Regrading saved answers under the new FAIL rule / 새 FAIL 규칙으로 재채점
 
 The saved 1.3.x eval answers were regraded with `run_eval.py --regrade`.
+
 The planted-defect answer kept REJECT through G10, but its G03, G04 and C01 FAILs became UNKNOWN because the answer did not link its open CRITICAL risks to those checks.
+
 The control answers marked conditional risks CRITICAL, so G10 still failed and the decision stayed REJECT.
+
 The rule alone does not fix over-rejection; `SKILL.md` therefore now asks for risk links on every FAIL and calibrated severities.
+
 기존 답변 재채점 결과, 규칙만으로는 과잉 반려가 해결되지 않아 위험 연결과 심각도 기준을 스킬에 추가했다.
 
 ### Live LLM evals / 실제 LLM 평가
 
 Claude Code 2.1.332 ran each scenario through `scripts/run_eval.py` with a project-scope script install.
+
 Results are in `evals/results/2026-12-07-v3`, `2026-12-07-v3-defects` and `2026-12-07-v4-control`.
 
 | Scenario | Runs | Result | Notes |
@@ -45,15 +78,21 @@ Results are in `evals/results/2026-12-07-v3`, `2026-12-07-v3-defects` and `2026-
 | `control-no-false-reject` (revised text) | 3 | PASS 2/3 | Runs 1 and 2 returned CONDITIONAL with no FAIL. Run 3 returned REJECT because the revised text denies overwrites on per-commit keys, so a same-commit CI rerun cannot regenerate an object as C01 claims; that contradiction is real. |
 
 The revised control text and the rule that an "unspecified" risk is never a counterexample were added after the first three control runs.
+
 The scenario still holds the C01 contradiction found in run 3; fixing it needs another set of runs.
+
 A quick review took 4 to 22 minutes per run.
+
 실제 평가에서 결함 탐지와 지시문 주입 시나리오는 통과했고, 대조 시나리오는 3회 중 2회 통과했다.
 
 ### Live Codex review / 실제 Codex 검토 (Codex 0.171.0)
 
 `python3 scripts/codex_review.py examples/synthetic-ready.json --profile default --candidate examples/synthetic-ready.md` verified the runtime receipt.
+
 The auditor classified all 12 evidence IDs and lowered `E-COST` from VERIFIED to DOCUMENTED.
+
 Every gate passed, but the auditor scored 71 against the author's claimed 98, so the result was REJECT (exit 3).
+
 The author's score no longer carries the decision.
 
 ## 1.3.1
@@ -61,7 +100,9 @@ The author's score no longer carries the decision.
 ### Authenticated end-to-end run / 인증된 실제 실행
 
 Claude Code 2.1.332 ran in an isolated temporary git project with a project-scope install.
+
 The command was `claude -p "/infra-team review --depth quick draft.md" --allowedTools "Read,Grep,Glob,Agent,Bash(python3 -B *)"`.
+
 The input was a synthetic single-node PostgreSQL 16 draft with a same-disk `pg_dump`, an in-place apt upgrade and a 30-minute RTO.
 
 | Observation / 관찰 | Result / 결과 |
@@ -75,15 +116,21 @@ The input was a synthetic single-node PostgreSQL 16 draft with a same-disk `pg_d
 ## 1.0.0
 
 Ubuntu and macOS passed the package checks and the regression tests in [GitHub Actions](https://github.com/MSeokPark/infra-team/actions/runs/47727936929).
+
 Temporary roots exercised both platforms, dry runs, upgrades, removal, checksum conflicts, concurrent operations, symlinks, rollback and ECC file preservation.
+
 Synthetic reports exercised APPROVE, CONDITIONAL, REJECT and invalid input, and a version conflict with 100 points still yielded REJECT.
+
 Codex and Claude Code CLI startup discovered the installed skill and all 12 native roles before sign-in.
 
 ## Dev Team review / dev-team 검토
 
 The 1.4.0 changes came from a cold PM, Architect, Developer and QA review run with the ECC dev-team skill.
+
 It scored the 1.4.0 main branch at about 5.9 out of 10 before these changes.
+
 The blocking findings were the missing plugin layout, the documentation style, and FAIL decisions without a counterexample.
+
 An earlier Codex dev-team review turned failed gates into concrete changes and unverified gates into evidence requests, without changing decisions or receipts.
 
 ## Open verification / 미검증
@@ -91,6 +138,7 @@ An earlier Codex dev-team review turned failed gates into concrete changes and u
 - Authenticated model dispatch through the installed plugin (as opposed to the script install used by the evals) has not been run end to end.
 - Authenticated runs on Windows, Linux and WSL, and a live ECC-to-Infra Team handoff, remain unverified.
 - Applying a profile to a particular customer's environment needs that customer's evidence.
+
   The validator cannot establish source authenticity or prove who performed a review.
 
 Tests used temporary configuration directories and synthetic data, and left the user's configuration and operational environments untouched.
