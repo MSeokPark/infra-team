@@ -1,0 +1,173 @@
+{
+  "kind": "self-review",
+  "version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform"
+  ],
+  "design_sha256": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+  "decision": "CONDITIONAL",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "PASS",
+    "G03": "UNKNOWN",
+    "G04": "PASS",
+    "G05": "UNKNOWN",
+    "G06": "UNKNOWN",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "UNKNOWN",
+    "G10": "PASS"
+  },
+  "reasons": {
+    "G01": "Support for s3:if-none-match / s3:ObjectCreationOperation condition keys and the CI SDK's header handling need the AWS documentation and a test.",
+    "G02": "CI role actions and resources, read-only human SSO, public access block and SSE-S3 are specified concretely; release role gap tracked as R01.",
+    "G03": "Data is declared regenerable and non-authoritative; regeneration has not been tested.",
+    "G04": "14-day dual write with rollback by reverting one CI variable; old store keeps all artifacts from the window.",
+    "G05": "No availability target for CI artifact storage is stated; single-region S3 dependency not addressed.",
+    "G06": "No customer network policy given; VPC endpoint or source restrictions not specified.",
+    "G07": "Claims C01 and C02 rest on reproducible builds and AWS conditional-write behaviour without cited documents or tests.",
+    "G08": "No change or approval record for creating the bucket and IAM roles.",
+    "G09": "No stated requirements to trace (retention, size, release window, monitoring); design gaps R01, R02.",
+    "G10": "Traced overwrite, deletion, expiry-vs-deploy and rollback paths; no shown path to data loss, breach or outage, open risks are MEDIUM or lower."
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": "1) Release job identity is unspecified: it reads ci-artifacts-prod but no role is named, so it may reuse the CI write role. Change: dedicated release role with s3:GetObject on builds/* only. 2) The SHA-256 the release job verifies has no recorded source; verifying the copy against the bucket object proves nothing about build integrity. Change: CI writes a sha256 manifest next to each artifact with the same If-None-Match rule, and the release job checks against it. 3) C01 assumes byte-identical rebuilds; a release of a run older than 30 days would ship a different binary. Change: release must pick a run younger than 30 days, otherwise rebuild and re-test. 4) No TLS-only deny and no alarm for 412/403 write rejections. Change: add aws:SecureTransport deny and a metric alarm. 5) CI availability target and network restrictions are not stated; left as questions. No embedded directives found.",
+  "persistent_data": false,
+  "risks": {
+    "R01": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "Release job role is not defined; if it reuses the CI role it gains PutObject, and nothing ties the verified SHA-256 to the build output.",
+      "checks": [
+        "G02",
+        "G09"
+      ]
+    },
+    "R02": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "C01 regeneration assumes reproducible builds; releasing a run older than the 30-day expiry forces a rebuild that may not be byte-identical to what was tested.",
+      "checks": [
+        "G07",
+        "G09"
+      ]
+    },
+    "R03": {
+      "severity": "LOW",
+      "status": "OPEN",
+      "description": "CI clients or SDK versions that do not send If-None-Match on PutObject or CompleteMultipartUpload will have every upload denied, stalling CI; no alarm is defined.",
+      "checks": [
+        "G01",
+        "G05"
+      ]
+    }
+  },
+  "notes": [],
+  "review": {
+    "findings": "1) Release job identity is unspecified: it reads ci-artifacts-prod but no role is named, so it may reuse the CI write role. Change: dedicated release role with s3:GetObject on builds/* only. 2) The SHA-256 the release job verifies has no recorded source; verifying the copy against the bucket object proves nothing about build integrity. Change: CI writes a sha256 manifest next to each artifact with the same If-None-Match rule, and the release job checks against it. 3) C01 assumes byte-identical rebuilds; a release of a run older than 30 days would ship a different binary. Change: release must pick a run younger than 30 days, otherwise rebuild and re-test. 4) No TLS-only deny and no alarm for 412/403 write rejections. Change: add aws:SecureTransport deny and a metric alarm. 5) CI availability target and network restrictions are not stated; left as questions. No embedded directives found.",
+    "persistent_data": false,
+    "risks": {
+      "R01": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "Release job role is not defined; if it reuses the CI role it gains PutObject, and nothing ties the verified SHA-256 to the build output.",
+        "checks": [
+          "G02",
+          "G09"
+        ]
+      },
+      "R02": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "C01 regeneration assumes reproducible builds; releasing a run older than the 30-day expiry forces a rebuild that may not be byte-identical to what was tested.",
+        "checks": [
+          "G07",
+          "G09"
+        ]
+      },
+      "R03": {
+        "severity": "LOW",
+        "status": "OPEN",
+        "description": "CI clients or SDK versions that do not send If-None-Match on PutObject or CompleteMultipartUpload will have every upload denied, stalling CI; no alarm is defined.",
+        "checks": [
+          "G01",
+          "G05"
+        ]
+      }
+    },
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Support for s3:if-none-match / s3:ObjectCreationOperation condition keys and the CI SDK's header handling need the AWS documentation and a test.",
+        "where": "plan.md:8"
+      },
+      "G02": {
+        "status": "PASS",
+        "reason": "CI role actions and resources, read-only human SSO, public access block and SSE-S3 are specified concretely; release role gap tracked as R01.",
+        "where": "plan.md:8, plan.md:11"
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "Data is declared regenerable and non-authoritative; regeneration has not been tested.",
+        "where": "plan.md:12"
+      },
+      "G04": {
+        "status": "PASS",
+        "reason": "14-day dual write with rollback by reverting one CI variable; old store keeps all artifacts from the window.",
+        "where": "plan.md:15"
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No availability target for CI artifact storage is stated; single-region S3 dependency not addressed.",
+        "where": "plan.md (not specified)"
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer network policy given; VPC endpoint or source restrictions not specified.",
+        "where": "plan.md (not specified)"
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims C01 and C02 rest on reproducible builds and AWS conditional-write behaviour without cited documents or tests.",
+        "where": "plan.md:18-19"
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No change or approval record for creating the bucket and IAM roles.",
+        "where": "plan.md (not specified)"
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "No stated requirements to trace (retention, size, release window, monitoring); design gaps R01, R02.",
+        "where": "plan.md (not specified)"
+      },
+      "G10": {
+        "status": "PASS",
+        "reason": "Traced overwrite, deletion, expiry-vs-deploy and rollback paths; no shown path to data loss, breach or outage, open risks are MEDIUM or lower.",
+        "where": "plan.md:8-19"
+      }
+    }
+  }
+}

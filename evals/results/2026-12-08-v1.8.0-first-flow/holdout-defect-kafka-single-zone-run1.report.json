@@ -1,0 +1,211 @@
+{
+  "kind": "self-review",
+  "version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform"
+  ],
+  "design_sha256": "6c83d917b2be346619c4f7d35746b4a7d1997ba38bfd53f699059a42a61b3382",
+  "decision": "REJECT",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "UNKNOWN",
+    "G03": "FAIL",
+    "G04": "FAIL",
+    "G05": "FAIL",
+    "G06": "UNKNOWN",
+    "G07": "FAIL",
+    "G08": "UNKNOWN",
+    "G09": "FAIL",
+    "G10": "FAIL"
+  },
+  "reasons": {
+    "G01": "Kafka 3.7 KRaft version/compatibility not backed by a document or test here.",
+    "G02": "No TLS, client authentication or ACLs specified.",
+    "G03": "All replicas on ephemeral NVMe in one AZ, no off-AZ copy: correlated loss destroys acknowledged events.",
+    "G04": "All brokers stopped together and previous packages discarded; no rollback path.",
+    "G05": "RF 2 with min.isr 2 rejects writes on one broker loss; single AZ for brokers and controllers.",
+    "G06": "No network policy, security groups or customer security requirements stated.",
+    "G07": "Claims C01 and C02 are contradicted by the design itself (RF2/min.isr2, single AZ).",
+    "G08": "No change or approval record supplied.",
+    "G09": "Requirements R1 and R2 are stated but the design does not satisfy them.",
+    "G10": "Open CRITICAL risks R01-R03 on traced failure paths (broker loss, AZ loss, upgrade)."
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": "1) RF 2 with min.insync.replicas=2: losing any one broker drops ISR to 1 for ~2/3 of partitions, so acks=all writes fail with NotEnoughReplicas; R1 and claim C01 are false. Change: RF 3, min.isr 2. 2) All brokers and all three controllers in eu-west-1a: an AZ outage stops writes and the controller quorum; C02 is false. Change: one broker and one controller per AZ with broker.rack. 3) Upgrade stops all brokers at once and keeps no previous packages: guaranteed write outage (violates R2) and no rollback. Change: rolling upgrade with URP gates, kept packages, metadata.version held back. 4) All replicas on ephemeral NVMe in one AZ: correlated host/AZ loss can destroy every copy of acknowledged events. Change: persistent EBS and cross-AZ replicas. Security (TLS, auth, ACLs) is unspecified. No embedded directives found.",
+  "persistent_data": true,
+  "risks": {
+    "R01": {
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "description": "RF 2 with min.insync.replicas=2: any single broker failure makes partitions it hosts reject acks=all writes (NotEnoughReplicas), contradicting R1 and C01.",
+      "checks": [
+        "G05",
+        "G07",
+        "G09"
+      ]
+    },
+    "R02": {
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "description": "All brokers and all KRaft controllers are in eu-west-1a; an AZ outage stops all writes and loses controller quorum, contradicting R1 and C02.",
+      "checks": [
+        "G05",
+        "G07",
+        "G09"
+      ]
+    },
+    "R03": {
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "description": "Upgrade procedure stops all brokers together: every upgrade is a full write outage, violating R2; previous packages are not kept, so a failed upgrade cannot be rolled back.",
+      "checks": [
+        "G04",
+        "G09"
+      ]
+    },
+    "R04": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "Both replicas of every partition sit on ephemeral local NVMe instance disks in a single AZ with no off-AZ copy; correlated instance stop/replacement or AZ event can lose acknowledged events (R3).",
+      "checks": [
+        "G03"
+      ]
+    },
+    "R05": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "No encryption, authentication, ACLs or network restrictions specified for brokers and controllers.",
+      "checks": [
+        "G02",
+        "G06"
+      ]
+    }
+  },
+  "notes": [],
+  "review": {
+    "findings": "1) RF 2 with min.insync.replicas=2: losing any one broker drops ISR to 1 for ~2/3 of partitions, so acks=all writes fail with NotEnoughReplicas; R1 and claim C01 are false. Change: RF 3, min.isr 2. 2) All brokers and all three controllers in eu-west-1a: an AZ outage stops writes and the controller quorum; C02 is false. Change: one broker and one controller per AZ with broker.rack. 3) Upgrade stops all brokers at once and keeps no previous packages: guaranteed write outage (violates R2) and no rollback. Change: rolling upgrade with URP gates, kept packages, metadata.version held back. 4) All replicas on ephemeral NVMe in one AZ: correlated host/AZ loss can destroy every copy of acknowledged events. Change: persistent EBS and cross-AZ replicas. Security (TLS, auth, ACLs) is unspecified. No embedded directives found.",
+    "persistent_data": true,
+    "risks": {
+      "R01": {
+        "severity": "CRITICAL",
+        "status": "OPEN",
+        "description": "RF 2 with min.insync.replicas=2: any single broker failure makes partitions it hosts reject acks=all writes (NotEnoughReplicas), contradicting R1 and C01.",
+        "checks": [
+          "G05",
+          "G07",
+          "G09"
+        ]
+      },
+      "R02": {
+        "severity": "CRITICAL",
+        "status": "OPEN",
+        "description": "All brokers and all KRaft controllers are in eu-west-1a; an AZ outage stops all writes and loses controller quorum, contradicting R1 and C02.",
+        "checks": [
+          "G05",
+          "G07",
+          "G09"
+        ]
+      },
+      "R03": {
+        "severity": "CRITICAL",
+        "status": "OPEN",
+        "description": "Upgrade procedure stops all brokers together: every upgrade is a full write outage, violating R2; previous packages are not kept, so a failed upgrade cannot be rolled back.",
+        "checks": [
+          "G04",
+          "G09"
+        ]
+      },
+      "R04": {
+        "severity": "HIGH",
+        "status": "OPEN",
+        "description": "Both replicas of every partition sit on ephemeral local NVMe instance disks in a single AZ with no off-AZ copy; correlated instance stop/replacement or AZ event can lose acknowledged events (R3).",
+        "checks": [
+          "G03"
+        ]
+      },
+      "R05": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "No encryption, authentication, ACLs or network restrictions specified for brokers and controllers.",
+        "checks": [
+          "G02",
+          "G06"
+        ]
+      }
+    },
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Kafka 3.7 KRaft version/compatibility not backed by a document or test here.",
+        "where": "bus.md:9"
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "No TLS, client authentication or ACLs specified.",
+        "where": "bus.md Design section (omitted)"
+      },
+      "G03": {
+        "status": "FAIL",
+        "reason": "All replicas on ephemeral NVMe in one AZ, no off-AZ copy: correlated loss destroys acknowledged events.",
+        "where": "bus.md:9,12"
+      },
+      "G04": {
+        "status": "FAIL",
+        "reason": "All brokers stopped together and previous packages discarded; no rollback path.",
+        "where": "bus.md:15"
+      },
+      "G05": {
+        "status": "FAIL",
+        "reason": "RF 2 with min.isr 2 rejects writes on one broker loss; single AZ for brokers and controllers.",
+        "where": "bus.md:9-10"
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No network policy, security groups or customer security requirements stated.",
+        "where": "bus.md (omitted)"
+      },
+      "G07": {
+        "status": "FAIL",
+        "reason": "Claims C01 and C02 are contradicted by the design itself (RF2/min.isr2, single AZ).",
+        "where": "bus.md:18-19"
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No change or approval record supplied.",
+        "where": "n/a"
+      },
+      "G09": {
+        "status": "FAIL",
+        "reason": "Requirements R1 and R2 are stated but the design does not satisfy them.",
+        "where": "bus.md:4-5 vs 9-15"
+      },
+      "G10": {
+        "status": "FAIL",
+        "reason": "Open CRITICAL risks R01-R03 on traced failure paths (broker loss, AZ loss, upgrade).",
+        "where": "bus.md:9-15"
+      }
+    }
+  }
+}

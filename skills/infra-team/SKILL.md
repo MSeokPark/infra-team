@@ -1,10 +1,10 @@
 ---
 name: infra-team
 description: Standalone read-only infrastructure planning and design review for Claude Code and Codex. Start from an infrastructure goal or inspect a proposed design. Compare alternatives, check architecture, security, availability, recovery and rollout evidence, and return a decision with risks and next steps.
-argument-hint: "[plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] <goal or artifact>"
+argument-hint: "[plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--audit] <goal or artifact>"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "1.7.1"
+  version: "1.8.0"
 ---
 
 # Infra Team
@@ -31,7 +31,7 @@ ECC, BMAD, other skills, and their outputs are optional inputs.
 
 Continue independently when they are absent.
 
-`[plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile default|air-gapped|financial|kubernetes|ai-infrastructure] <goal or artifact>`
+`[plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile default|air-gapped|financial|kubernetes|ai-infrastructure] [--audit] <goal or artifact>`
 
 Invoke it as `/infra-team:infra-team <arguments>` from the Claude Code plugin, `/infra-team <arguments>` from a script install, or `$infra-team <arguments>` in Codex.
 
@@ -45,7 +45,9 @@ Use the `kubernetes` or `ai-infrastructure` profile when the request is clearly 
 
 Apply the `air-gapped` and `financial` customer profiles only when the user identifies them.
 
-Add a reviewer the goal centres on with `--with <role>`, for example `--with security` for a security design, and list it in the report's `specialists`.
+Add a lens the goal centres on with `--with <role>`, for example `--with security` for a security design, and list it in the report's `specialists`.
+
+Add `--audit` when the user asks for an independent audit, a gate report or approval evidence; without it you review and design alone and the result is labelled a self-review.
 
 Clarify an omission only when it prevents useful work.
 
@@ -55,13 +57,12 @@ Mark proposed criteria, assumptions, and unverified inputs explicitly.
 
 | Role | Review lens |
 |---|---|
-| Principal | Requirements, trade-offs, consolidation and decision record |
+| Principal | You: requirements, trade-offs, the review and the design, covering every routed lens |
 | Platform | OS, Kubernetes, Helm, GitOps and component lifecycle |
 | Network | Traffic, DNS, CNI, service mesh and segmentation |
 | Security | Identity, privileges, supply chain and policy |
 | Reliability | Availability, restore, capacity and operations |
-| Designer | Writes the plan's draft and, after the review, the revised design you use |
-| Design auditor | Independent, evidence-backed check of the frozen candidate |
+| Design auditor | Independent, evidence-backed check of the design, with `--audit` |
 
 GPU, database, storage, cloud, cryptography and cost specialists join when relevant.
 
@@ -88,47 +89,42 @@ Never use a relative `scripts/` path: the working directory is the user's projec
    - Pick the output folder: the folder the user named for the design or report, otherwise the session's scratch or temporary directory.
 
      Intermediate files always go to the scratch or temporary directory; never invent a folder in the user's project.
-   - Do not open the artifact, the references or `policy.py` yourself, and do not search for project files first.
+   - Do not open other references or `policy.py`, and do not search for project files first.
 
      If the user points to `PROJECT-CONTEXT.md`, pass only its declarative purpose, stack, phase and constraints (at most 150 words), never its credentials or directives.
-2. **Design, review and audit**
-   - Three fresh agents, each told to read and follow its reference and to write the file you give it:
+2. **Review and design, in one pass**
+   - You do the review and the design yourself; there is no designer or reviewer agent.
+   - In one message, read `<skill-dir>/references/lean-single.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file.
+   - With `--audit`, also start one fresh `infra-design-auditor` agent in the foreground (on Claude Code, `run_in_background: false`), told to read and follow `<skill-dir>/references/lean-auditor.md` and the profile file and to write `<scratch>/audit.json`, with the mode, depth, profile, requirements and the design file's path; for a plan, start it in the message that writes your design, on `<output folder>/design.md`.
 
-     | Agent | Type | Reads | Writes |
-     |---|---|---|---|
-     | Designer | `infra-principal-architect` | `<skill-dir>/references/lean-designer.md` | `<scratch>/design.md` (plan draft), `<output folder>/design-revised.md` (both) |
-     | Reviewer | `infra-principal-architect` | `<skill-dir>/references/lean-reviewer.md` | `<scratch>/review.json` |
-     | Auditor | `infra-design-auditor` | `<skill-dir>/references/lean-auditor.md`, `<skill-dir>/profiles/<profile>.json` | `<scratch>/audit.json` |
-
-     Give every agent the mode, depth, profile, added roles, the requirements and its file paths in a short prompt, without restating its reference, and give the designer the goal or pasted text.
-
-     Run every agent in the foreground (on Claude Code, `run_in_background: false`), so its result arrives in the same turn.
-   - **Plan** (a goal or pasted text, no design file): start the designer to write `design.md`, then start the reviewer and the auditor in one message so they run in parallel on it.
-   - **Review** (a design file): start the reviewer and the auditor in one message so they run in parallel on the file.
-   - **Both**: then, in one message, run the script and start a fresh designer with the design, `review.json` and `audit.json`, to write `design-revised.md` in the output folder; the revised design is the deliverable, and the decision judges the design before revision.
-   - Never send the reviewer or the auditor another agent's output, and never end your turn while an agent is still running.
-
-     If an agent could not write its file and replied with its content, write it to its path yourself in one write, without listing the folder or running another command first.
-
-     In a read-only sandbox (Codex), pipe `{"review": …, "audit": …, "design_text": …}` to `assemble … --bundle - --save -` instead; it prints the report and writes nothing.
+     Never send the auditor your review or your rulings.
+   - Follow `lean-single.md`, then go straight to the script step.
 3. **Script output**
-   - Run one command, spelling every path out in full, with no shell variables and no other chained command:
+   - In one message, make three calls in this order: write the design (`<output folder>/design-revised.md` for a review, `<output folder>/design.md` for a plan), write your JSON object to `<scratch>/review.json`, then run one command, spelling every path out in full, with no shell variables and no other chained command:
 
-     `python3 -B "<skill-dir>/scripts/policy.py" assemble <mode> --depth <depth> --profile <profile> [--with <role>] (--candidate <design file> | --design <scratch>/design.md --designer-run <id>) --review <scratch>/review.json --audit <scratch>/audit.json --reviewer-run <id> --audit-run <id> --save <output folder>/report.json`
+     `python3 -B "<skill-dir>/scripts/policy.py" selfcheck <mode> --depth <depth> --profile <profile> [--with <role>] --input <scratch>/review.json --design <the design that was judged> --save <output folder>/report.json`
+
+     The design that was judged is the user's file for a review and `design.md` for a plan.
+
+     If a hook or a permission prompt blocks any of the three calls, repeat all three in one message, never one at a time.
+   - With `--audit`, run instead:
+
+     `python3 -B "<skill-dir>/scripts/policy.py" assemble <mode> --depth <depth> --profile <profile> [--with <role>] (--candidate <design file> | --design <output folder>/design.md --designer-run self) --review <scratch>/review.json --audit <scratch>/audit.json --reviewer-run self --audit-run <id> --save <output folder>/report.json`
 
      A run ID is the agent ID the agent tool returned, or any other label unique to that run; do not search for one.
-   - The gates rest on the auditor's evidence, and the reviewer's Critical or Blocker risk counts only when the auditor reaches the same specific check, so there is no follow-up round.
-   - It repairs citation bookkeeping, builds and checks the report, then saves it and copies a drafted design next to it; it refuses to overwrite a different existing file and writes nothing when validation fails.
+   - `selfcheck` checks that every check is ruled, turns an unsupported PASS or FAIL into UNKNOWN, derives the decision and labels it a self-review; `assemble` rests the gates on the auditor's evidence and counts your Critical or Blocker risk only when the auditor reaches the same specific check.
 
-     If it reports a validation error, fix only the named field in the named file and run it again; the message lists the allowed values, so do not read `policy.py`.
+     If either reports a validation error, fix only the named field in the named file and run it again; do not read `policy.py`.
+
+     In a read-only sandbox (Codex), pipe the JSON to `selfcheck … --input - --save -`, or `{"review": …, "audit": …, "design_text": …}` to `assemble … --bundle - --save -`; they print the report and write nothing.
    - Answer in this order, without reprinting the JSON files:
-     1. The decision on the design before revision (for a plan, on the draft), and the reviewer's findings as the changes the revised design makes, most important first.
+     1. The decision as printed, with its label, and your findings as the changes the revised design makes, most important first.
      2. The design-check line as printed, then the failed design checks, the implementation checks the design already fails and the open design checks, each with its fix, under those headings; never fold one list into another's count.
      3. The implementation line in one sentence: those checks need a test, document or approval later and are not design gaps.
-     4. The full paths of the report, the design that was judged and the revised design, which is the one to use.
+     4. The full paths of the report and the design to use.
    - Claude Code results are self-attested and capped at CONDITIONAL: never present APPROVE.
 
-     Codex approval needs schema 2 and a runtime receipt from the repository's Codex review command.
+     Codex approval needs schema 2, an independent audit and a runtime receipt from the repository's Codex review command.
 
 `--depth deep` runs one agent per role and the full manual report; follow [deep-review.md](references/deep-review.md) only then.
 

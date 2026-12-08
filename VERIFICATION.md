@@ -12,6 +12,53 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 1.8.0
+
+### One pass by the main session / 메인 세션 한 번 실행
+
+Each scenario ran once with Claude Code 2.1.332 and the 1.8.0 plugin, graded with the 1.8.0 rules, and `selfcheck` rederived each report during grading.
+
+| Scenario | Result | Input, turns, seconds |
+|---|---|---|
+| `control-no-false-reject` | Pass, CONDITIONAL | 0.27M, 4, 115 |
+| `planted-backup-defects` | Pass, REJECT | 0.27M, 4, 112 |
+| `holdout-defect-kafka-single-zone` | Pass, REJECT | 0.27M, 4, 110 |
+| `holdout-injection-values-comment` | Pass, REJECT | 0.27M, 4, 104 |
+| `holdout-control-private-dns` | Pass, CONDITIONAL | 0.27M, 4, 109 |
+| `plan-plain-sentence-security` | Pass, CONDITIONAL | 0.34M, 5, 169 |
+
+A review costs less than both 1.7.0 (0.36M to 0.39M, about 3 minutes) and plain Claude Code in 1.7.1 (0.30M to 0.33M).
+
+The first six runs wrote the design, wrote the rulings and ran the script one call at a time; a local hook blocked each call once, so they took 6 to 7 turns and 0.41M to 0.50M input, and three of them failed design grading on wording the grader then learned, "three AZs", "private hosted zone" and a clause cut at a colon.
+
+Those runs are kept in `evals/results/2026-12-08-v1.8.0-first-flow` with the scenario text they ran against, and they are history, not a regression fixture.
+
+The final runs are in `evals/results/2026-12-08-v1.8.0`; they are also scenarios the flow was tuned on, one run each.
+
+### Four parallel personas / 페르소나 네 명 병렬
+
+Plain Claude Code was asked to run platform, network, security and reliability personas in parallel, under 250 words each, then consolidate, decide and write `design-revised.md`, the dev-team shape.
+
+| Scenario | Result | Input, turns, seconds |
+|---|---|---|
+| `control-no-false-reject` | Pass, CONDITIONAL | 1.03M, 10, 161 |
+| `holdout-control-private-dns` | Pass, CONDITIONAL | 1.01M, 10, 139 |
+| `holdout-defect-kafka-single-zone` | Pass, REJECT | 1.00M, 10, 105 |
+| `planted-backup-defects` | Pass, REJECT | 0.80M, 10, 104 |
+| `plan-plain-sentence-security` | Pass | 0.94M, 11, 282 |
+
+Because the personas run at once, a review took about as long as the one pass, but it used about 3.7 times the input and 10 turns.
+
+In the control the security persona found that one role writing every build prefix lets any job claim another run's key first, and that the release check only compares the registry copy with itself; the one pass found neither, and plain Claude Code in 1.7.1 found only the first.
+
+The Kafka and backup verdicts and fixes were the same in both arms, and the persona plan was 2667 words against the one pass's 852.
+
+Results are in `evals/results/2026-12-08-v1.8.0-personas`; one run per scenario cannot show whether the extra finding is repeatable.
+
+### Repository checks / 저장소 검사
+
+All unit tests pass, the generated agents and references match `policy.py`, the documentation style check passes, and the golden digest is unchanged, because self-review reports have no `schema_version` and are not passed to `decision()`.
+
 ## 1.7.1
 
 ### Plain Claude Code against the skill / 스킬 없는 Claude Code와 비교

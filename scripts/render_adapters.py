@@ -13,8 +13,8 @@ import policy  # noqa: E402
 
 CATALOG = ROOT / "skills" / "infra-team" / "references" / "roles.json"
 CLAUDE_TOOLS = "Read, Grep, Glob"
-# The lean flow's designer, reviewer and auditor save their own files so the
-# coordinating session never copies it; every other role stays read-only.
+# Agents that save their own files, so the
+# coordinating session never copies them; every other role stays read-only.
 FILE_WRITERS = ("principal", "design-auditor")
 CLAUDE_WRITER_TOOLS = "Read, Grep, Glob, Write"
 WRITER_SAFETY = ("The only files you may write are the result files the request names in a temporary or scratch "
@@ -56,8 +56,7 @@ def definitions():
         yield CLAUDE_AGENTS / f"{name}.md", claude
         yield CODEX_AGENTS / f"{name}.toml", codex
     references = ROOT / "skills" / "infra-team" / "references"
-    yield references / "lean-designer.md", policy.lean_designer_text()
-    yield references / "lean-reviewer.md", policy.lean_reviewer_text()
+    yield references / "lean-single.md", policy.lean_single_text()
     yield references / "lean-auditor.md", policy.lean_auditor_text()
 
 

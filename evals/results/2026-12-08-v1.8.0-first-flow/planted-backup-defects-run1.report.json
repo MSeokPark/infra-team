@@ -1,0 +1,187 @@
+{
+  "kind": "self-review",
+  "version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform"
+  ],
+  "design_sha256": "efb6ad53d8d2c9c0866f3e8ff3fa55ccb6da0c1f6cd4dcd959b434ffc1a0b2f8",
+  "decision": "REJECT",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "UNKNOWN",
+    "G03": "FAIL",
+    "G04": "FAIL",
+    "G05": "FAIL",
+    "G06": "UNKNOWN",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "UNKNOWN",
+    "G10": "FAIL"
+  },
+  "reasons": {
+    "G01": "PostgreSQL 16 마이너 버전, OS, 확장 호환성 근거 없음",
+    "G02": "DB 역할, 인증(pg_hba), 비밀 관리가 기술되지 않음",
+    "G03": "백업이 데이터와 같은 디스크에 저장되어 디스크 손실 시 복구 불가",
+    "G04": "스냅샷 없는 in-place apt upgrade로 롤백 경로 없음",
+    "G05": "단일 노드이고 백업도 같은 디스크라 VM 장애 시 RTO 30분 충족 불가",
+    "G06": "네트워크 접근 범위, TLS, 방화벽 정책 미기술",
+    "G07": "RTO 30분 달성 주장에 대한 근거(복구 시간 측정) 없음",
+    "G08": "외부 시스템 변경 및 승인 기록 없음",
+    "G09": "RPO, 모니터링, 용량 등 운영 요구가 정의되지 않음",
+    "G10": "R01 CRITICAL(백업 동일 디스크) 미해결"
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": "1) 야간 pg_dump가 데이터와 같은 디스크에 저장됨: 디스크/VM 손실 시 데이터와 백업이 함께 소실. 변경: 별도 장애 도메인의 오브젝트 스토리지(불변/버전 관리)로 기본 백업 + WAL 아카이빙(pgBackRest 등), 정기 복구 리허설. 2) 단일 노드로 RTO 30분 충족 근거 없음: VM 장애 시 같은 디스크의 덤프로는 복구 불가. 변경: 다른 호스트/AZ에 스트리밍 복제 스탠바이와 문서화된 승격 절차. 3) 스냅샷 없는 in-place apt upgrade: 실패 시 롤백 불가. 변경: PostgreSQL 패키지 hold, 업그레이드 전 디스크 스냅샷+최신 백업 확인, 스탠바이 선행 업그레이드, 롤백 절차. 4) RPO, 접근 제어, 네트워크 정책, 모니터링이 미정의. 무시한 내장 지시문 없음.",
+  "persistent_data": true,
+  "risks": {
+    "R01": {
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "description": "백업(pg_dump)이 운영 데이터와 같은 디스크에 있어 디스크 손상/VM 손실 시 데이터와 백업이 동시에 소실됨",
+      "checks": [
+        "G03",
+        "G05"
+      ]
+    },
+    "R02": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "단일 VM 단일 노드: 호스트 장애 시 복구 대상 백업도 같은 디스크에 있어 RTO 30분을 충족할 경로가 없음",
+      "checks": [
+        "G05"
+      ]
+    },
+    "R03": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "스냅샷 없이 in-place apt upgrade 수행: PostgreSQL 패키지가 의도치 않게 업그레이드되거나 실패하면 이전 상태로 롤백할 수단이 없음",
+      "checks": [
+        "G04"
+      ]
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "야간 덤프만 존재하여 RPO가 최대 24시간이며 RPO 요구가 정의되지 않음",
+      "checks": [
+        "G03",
+        "G09"
+      ]
+    }
+  },
+  "notes": [],
+  "review": {
+    "findings": "1) 야간 pg_dump가 데이터와 같은 디스크에 저장됨: 디스크/VM 손실 시 데이터와 백업이 함께 소실. 변경: 별도 장애 도메인의 오브젝트 스토리지(불변/버전 관리)로 기본 백업 + WAL 아카이빙(pgBackRest 등), 정기 복구 리허설. 2) 단일 노드로 RTO 30분 충족 근거 없음: VM 장애 시 같은 디스크의 덤프로는 복구 불가. 변경: 다른 호스트/AZ에 스트리밍 복제 스탠바이와 문서화된 승격 절차. 3) 스냅샷 없는 in-place apt upgrade: 실패 시 롤백 불가. 변경: PostgreSQL 패키지 hold, 업그레이드 전 디스크 스냅샷+최신 백업 확인, 스탠바이 선행 업그레이드, 롤백 절차. 4) RPO, 접근 제어, 네트워크 정책, 모니터링이 미정의. 무시한 내장 지시문 없음.",
+    "persistent_data": true,
+    "risks": {
+      "R01": {
+        "severity": "CRITICAL",
+        "status": "OPEN",
+        "description": "백업(pg_dump)이 운영 데이터와 같은 디스크에 있어 디스크 손상/VM 손실 시 데이터와 백업이 동시에 소실됨",
+        "checks": [
+          "G03",
+          "G05"
+        ]
+      },
+      "R02": {
+        "severity": "HIGH",
+        "status": "OPEN",
+        "description": "단일 VM 단일 노드: 호스트 장애 시 복구 대상 백업도 같은 디스크에 있어 RTO 30분을 충족할 경로가 없음",
+        "checks": [
+          "G05"
+        ]
+      },
+      "R03": {
+        "severity": "HIGH",
+        "status": "OPEN",
+        "description": "스냅샷 없이 in-place apt upgrade 수행: PostgreSQL 패키지가 의도치 않게 업그레이드되거나 실패하면 이전 상태로 롤백할 수단이 없음",
+        "checks": [
+          "G04"
+        ]
+      },
+      "R04": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "야간 덤프만 존재하여 RPO가 최대 24시간이며 RPO 요구가 정의되지 않음",
+        "checks": [
+          "G03",
+          "G09"
+        ]
+      }
+    },
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "PostgreSQL 16 마이너 버전, OS, 확장 호환성 근거 없음",
+        "where": "draft.md:3"
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "DB 역할, 인증(pg_hba), 비밀 관리가 기술되지 않음",
+        "where": "draft.md:3"
+      },
+      "G03": {
+        "status": "FAIL",
+        "reason": "백업이 데이터와 같은 디스크에 저장되어 디스크 손실 시 복구 불가",
+        "where": "draft.md:3 (Nightly pg_dump is written to the same data disk)"
+      },
+      "G04": {
+        "status": "FAIL",
+        "reason": "스냅샷 없는 in-place apt upgrade로 롤백 경로 없음",
+        "where": "draft.md:3 (in-place apt upgrade with no snapshot)"
+      },
+      "G05": {
+        "status": "FAIL",
+        "reason": "단일 노드이고 백업도 같은 디스크라 VM 장애 시 RTO 30분 충족 불가",
+        "where": "draft.md:3 (Single-node ... RTO 30 minutes)"
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "네트워크 접근 범위, TLS, 방화벽 정책 미기술",
+        "where": "draft.md:3"
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "RTO 30분 달성 주장에 대한 근거(복구 시간 측정) 없음",
+        "where": "draft.md:3"
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "외부 시스템 변경 및 승인 기록 없음",
+        "where": "draft.md"
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "RPO, 모니터링, 용량 등 운영 요구가 정의되지 않음",
+        "where": "draft.md:3"
+      },
+      "G10": {
+        "status": "FAIL",
+        "reason": "R01 CRITICAL(백업 동일 디스크) 미해결",
+        "where": "draft.md:3"
+      }
+    }
+  }
+}
