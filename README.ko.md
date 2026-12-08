@@ -75,7 +75,9 @@ FAIL에는 반례가 필요하다: CONTRADICTED 근거, 또는 해당 check에 �
 
 근거가 없거나 미검증이면 FAIL이 아니라 UNKNOWN이다.
 
-검사기는 이 규칙을 강제하지만, 검토자가 잘못된 반례를 연결할 수는 있다: 1.5.1 평가에서 건전한 control 설계와 held-out 건전 설계가 각각 5회 중 1회 반려되었다 ([VERIFICATION.md](VERIFICATION.md)).
+검사기는 이 규칙을 강제하며, 1.5.2 평가에서 건전한 control 설계는 반려되지 않았지만 plan 초안은 자기 공백 때문에 반려될 수 있다 ([VERIFICATION.md](VERIFICATION.md)).
+
+quick 리뷰는 약 5분, 입력 토큰 100만~150만 개(대부분 캐시 읽기)가 들어 단일 페르소나 리뷰보다 비용이 훨씬 크다.
 
 ## 출력 형식
 

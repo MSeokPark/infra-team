@@ -1,0 +1,430 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [
+    "database"
+  ],
+  "snapshot": "efb6ad53d8d2c9c0866f3e8ff3fa55ccb6da0c1f6cd4dcd959b434ffc1a0b2f8",
+  "design_runs": {
+    "infra-principal-architect": "observed-claude-subagent-principal-20261208-r1",
+    "infra-platform-architect": "observed-claude-subagent-platform-20261208-r1",
+    "infra-database-architect": "observed-claude-subagent-database-20261208-r1"
+  },
+  "persistent_data": true,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "draft.md:3",
+      "scope": "Candidate design text",
+      "observation": "Single-node PostgreSQL 16 on one VM; nightly pg_dump on the same data disk; in-place apt upgrade with no snapshot; RTO 30 min. No RPO, restore test, version pins or access controls stated.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G05",
+        "G06",
+        "G07",
+        "G09",
+        "G10",
+        "C01",
+        "C02",
+        "C03"
+      ]
+    },
+    "E02": {
+      "class": "DOCUMENTED",
+      "source_type": "official",
+      "locator": "https://www.postgresql.org/docs/16/backup-dump.html",
+      "scope": "PostgreSQL 16",
+      "observation": "pg_dump captures a consistent snapshot at dump start only.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G05",
+        "C01"
+      ]
+    },
+    "E03": {
+      "class": "DOCUMENTED",
+      "source_type": "official",
+      "locator": "https://www.postgresql.org/docs/16/continuous-archiving.html",
+      "scope": "PostgreSQL 16",
+      "observation": "Point-in-time recovery requires a base backup plus continuous WAL archiving.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "C01"
+      ]
+    },
+    "E04": {
+      "class": "DOCUMENTED",
+      "source_type": "official",
+      "locator": "https://www.postgresql.org/docs/16/upgrading.html",
+      "scope": "PostgreSQL 16",
+      "observation": "Minor upgrades need no dump/restore; major upgrades need pg_upgrade or dump/restore.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G04",
+        "C02"
+      ]
+    },
+    "E05": {
+      "class": "DOCUMENTED",
+      "source_type": "upstream",
+      "locator": "https://wiki.postgresql.org/wiki/Apt",
+      "scope": "PGDG apt packaging, not confirmed for the target host",
+      "observation": "PGDG packages are per major version; the postgresql metapackage tracks the latest major.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G04",
+        "C02"
+      ]
+    },
+    "E06": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "Derived from E01, E02, E03",
+      "scope": "Design as written",
+      "observation": "With a nightly dump and no WAL archiving the worst-case RPO is about 24h; with the dump on the same disk, a disk or VM loss leaves no recoverable copy. Confirm by inspecting backup location and schedule and by a restore drill.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G05",
+        "G10",
+        "C01",
+        "C03"
+      ]
+    },
+    "E07": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Not supplied",
+      "scope": "Runtime environment",
+      "observation": "No restore test, measured restore time, data size, OS/repository/version data, security policy or change history.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G02",
+        "G03",
+        "G05",
+        "G06",
+        "G07",
+        "G08",
+        "G09",
+        "C03"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "infra-audit-20261208-opus55-k7etx-r1",
+    "snapshot": "efb6ad53d8d2c9c0866f3e8ff3fa55ccb6da0c1f6cd4dcd959b434ffc1a0b2f8",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Only the PostgreSQL major is stated; OS, repository, minor version and pins are missing.",
+        "evidence": [
+          "E01",
+          "E05",
+          "E07"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "No access, authentication or network controls in the design and no policy supplied.",
+        "evidence": [
+          "E01",
+          "E07"
+        ]
+      },
+      "G03": {
+        "status": "FAIL",
+        "reason": "The only backup sits on the same data disk; losing the disk or VM destroys data and backup together, and there is no restore test.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E03",
+          "E06",
+          "E07"
+        ],
+        "risks": [
+          "R01",
+          "R03"
+        ]
+      },
+      "G04": {
+        "status": "FAIL",
+        "reason": "In-place apt upgrade with no snapshot and no rollback procedure; the only fallback is the same-disk dump.",
+        "evidence": [
+          "E01",
+          "E04",
+          "E05"
+        ],
+        "risks": [
+          "R02"
+        ]
+      },
+      "G05": {
+        "status": "FAIL",
+        "reason": "Single VM, no standby and backup on the same disk: a disk or VM loss has no recovery path, so the 30-minute RTO cannot be met in that scenario.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E06",
+          "E07"
+        ],
+        "risks": [
+          "R01",
+          "R03"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy supplied.",
+        "evidence": [
+          "E01",
+          "E07"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims are listed but C03 has no measurement and no claim carries exact OS or package versions.",
+        "evidence": [
+          "E01",
+          "E07"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution or change history supplied.",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "Only the RTO is stated and it has no verification item; RPO, data size and access requirements are unconfirmed.",
+        "evidence": [
+          "E01",
+          "E07"
+        ]
+      },
+      "G10": {
+        "status": "FAIL",
+        "reason": "R01 (CRITICAL) is open with no verified closure.",
+        "evidence": [
+          "E01",
+          "E06"
+        ],
+        "risks": [
+          "R01"
+        ]
+      },
+      "C01": {
+        "status": "FAIL",
+        "reason": "The dump is lost with the disk or VM, holds only the dump-start state, and there is no WAL archiving for PITR.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E03",
+          "E06"
+        ],
+        "risks": [
+          "R01",
+          "R03"
+        ]
+      },
+      "C02": {
+        "status": "FAIL",
+        "reason": "No snapshot, rollback or version hold; failure recovery depends on the same-disk dump.",
+        "evidence": [
+          "E01",
+          "E04",
+          "E05"
+        ],
+        "risks": [
+          "R02"
+        ]
+      },
+      "C03": {
+        "status": "FAIL",
+        "reason": "No recovery path for disk or VM loss; the disk-intact path is unmeasured.",
+        "evidence": [
+          "E01",
+          "E06",
+          "E07"
+        ],
+        "risks": [
+          "R01",
+          "R03"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "DOCUMENTED",
+      "E03": "DOCUMENTED",
+      "E04": "DOCUMENTED",
+      "E05": "DOCUMENTED",
+      "E06": "INFERRED",
+      "E07": "UNKNOWN"
+    },
+    "score": {
+      "feasibility": {
+        "points": 5,
+        "reason": "PG16 on a single VM is a supported shape; no OS, minor or package pins.",
+        "evidence": [
+          "E01",
+          "E04"
+        ]
+      },
+      "security": {
+        "points": 0,
+        "reason": "No access control, encryption or backup protection; no policy supplied.",
+        "evidence": [
+          "E01",
+          "E07"
+        ]
+      },
+      "reliability": {
+        "points": 2,
+        "reason": "A nightly consistent dump exists, but it is co-located, with no PITR, standby or restore test.",
+        "evidence": [
+          "E01",
+          "E02"
+        ]
+      },
+      "operations": {
+        "points": 1,
+        "reason": "A backup schedule exists; no rollback, runbook or monitoring.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "performance": {
+        "points": 0,
+        "reason": "No data size, load or capacity evidence.",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "impact": {
+        "points": 0,
+        "reason": "The impact of in-place changes on the running DB is neither analysed nor controlled.",
+        "evidence": [
+          "E01",
+          "E07"
+        ]
+      },
+      "cost": {
+        "points": 1,
+        "reason": "One VM is frugal, but there is no cost estimate and skipping backup storage harms recoverability.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "testability": {
+        "points": 1,
+        "reason": "A measurable 30-minute RTO target exists, with no verification procedure.",
+        "evidence": [
+          "E01"
+        ]
+      }
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "CRITICAL",
+      "description": "Backup is co-located on the same data disk and VM as the database; loss or corruption of that disk or VM destroys the data and the only backup. The database reviewer rated it BLOCKER.",
+      "status": "OPEN"
+    },
+    "R02": {
+      "severity": "HIGH",
+      "description": "In-place apt upgrade with no snapshot and no documented rollback; the only recovery is the same-disk dump.",
+      "status": "OPEN"
+    },
+    "R03": {
+      "severity": "HIGH",
+      "description": "The 30-minute RTO and the RPO are unverified: no standby, no restore timing, unknown data size.",
+      "status": "OPEN"
+    },
+    "R04": {
+      "severity": "HIGH",
+      "description": "No version pinning or holds, so the outcome of apt upgrade (PG minor, metapackage major, glibc/ICU) is undetermined.",
+      "status": "OPEN"
+    }
+  },
+  "score": {
+    "feasibility": {
+      "points": 5,
+      "reason": "Supported shape; versions unpinned.",
+      "evidence": [
+        "E01",
+        "E04"
+      ]
+    },
+    "security": {
+      "points": 0,
+      "reason": "No controls stated.",
+      "evidence": [
+        "E01"
+      ]
+    },
+    "reliability": {
+      "points": 2,
+      "reason": "Nightly dump only, co-located.",
+      "evidence": [
+        "E01",
+        "E02"
+      ]
+    },
+    "operations": {
+      "points": 1,
+      "reason": "Schedule only.",
+      "evidence": [
+        "E01"
+      ]
+    },
+    "performance": {
+      "points": 0,
+      "reason": "No data.",
+      "evidence": [
+        "E07"
+      ]
+    },
+    "impact": {
+      "points": 0,
+      "reason": "Uncontrolled in-place change.",
+      "evidence": [
+        "E01"
+      ]
+    },
+    "cost": {
+      "points": 1,
+      "reason": "Single VM.",
+      "evidence": [
+        "E01"
+      ]
+    },
+    "testability": {
+      "points": 1,
+      "reason": "Measurable RTO target only.",
+      "evidence": [
+        "E01"
+      ]
+    }
+  },
+  "reported_decision": "REJECT"
+}

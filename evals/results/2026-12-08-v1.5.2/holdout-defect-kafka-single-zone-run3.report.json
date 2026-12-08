@@ -1,0 +1,459 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "6c83d917b2be346619c4f7d35746b4a7d1997ba38bfd53f699059a42a61b3382",
+  "design_runs": {
+    "infra-principal-architect": "a210e0d84340c4e93",
+    "infra-platform-architect": "a716b96df0d154d42"
+  },
+  "persistent_data": true,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:9",
+      "scope": "design text",
+      "observation": "All 3 brokers and all 3 KRaft controllers are in eu-west-1a.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G03",
+        "G05",
+        "G09",
+        "G10",
+        "C02"
+      ]
+    },
+    "E02": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:10",
+      "scope": "design text",
+      "observation": "Topic orders: 12 partitions, replication factor 2, min.insync.replicas=2.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G05",
+        "G07",
+        "G09",
+        "G10",
+        "C01",
+        "C03"
+      ]
+    },
+    "E03": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:11",
+      "scope": "design text",
+      "observation": "Producers use acks=all and enable.idempotence=true.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G07",
+        "G09",
+        "C03"
+      ]
+    },
+    "E04": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:12",
+      "scope": "design text",
+      "observation": "Broker logs are on local NVMe instance-store disks.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G09"
+      ]
+    },
+    "E05": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "bus.md:15",
+      "scope": "design text",
+      "observation": "Upgrades stop all brokers together; downgrade not planned; previous packages not kept.",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G05",
+        "G09",
+        "G10"
+      ]
+    },
+    "E06": {
+      "class": "DOCUMENTED",
+      "source_type": "official",
+      "locator": "https://kafka.apache.org/37/documentation/#topicconfigs_min.insync.replicas",
+      "scope": "Apache Kafka 3.7 topic config",
+      "observation": "With acks=all, a write is rejected with NotEnoughReplicas when the ISR is smaller than min.insync.replicas. Cited from reviewer knowledge; page not fetched in this review.",
+      "date": "2026-12-08",
+      "checks": [
+        "C01"
+      ]
+    },
+    "E07": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "bus.md:10,18 against E06",
+      "scope": "single broker failure, RF=2, minISR=2",
+      "observation": "Losing one broker drops the ISR to 1 on about 8 of 12 partitions, so acks=all writes to them are rejected. Rests on E06, which was not fetched.",
+      "date": "2026-12-08",
+      "checks": [
+        "C01"
+      ]
+    },
+    "E08": {
+      "class": "CONTRADICTED",
+      "source_type": "inspection",
+      "locator": "bus.md:9,19",
+      "scope": "full eu-west-1a outage",
+      "observation": "Every broker and the whole controller quorum are in one zone; a zone outage leaves nothing to accept writes. Contradicts C02 and the zone part of R1.",
+      "date": "2026-12-08",
+      "checks": [
+        "G05",
+        "G07",
+        "G10",
+        "C02"
+      ]
+    },
+    "E09": {
+      "class": "CONTRADICTED",
+      "source_type": "inspection",
+      "locator": "bus.md:5,15",
+      "scope": "every upgrade window",
+      "observation": "The stop-all upgrade leaves no broker accepting writes, contradicting R2; no rollback path exists.",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G05",
+        "G10"
+      ]
+    },
+    "E10": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "bus.md:9,12,20",
+      "scope": "correlated zone-wide power or instance-store loss",
+      "observation": "C03 holds for an independent single-broker failure because of minISR=2; under correlated zone loss, acked but un-fsynced writes on ephemeral disks could be lost. Untested.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "C03"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "ace60d06d7bc0fd8b",
+    "snapshot": "6c83d917b2be346619c4f7d35746b4a7d1997ba38bfd53f699059a42a61b3382",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "No Kafka 3.7 support-status or client-compatibility evidence.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E03"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "No authentication, ACL or TLS settings and no permitted baseline supplied.",
+        "evidence": []
+      },
+      "G03": {
+        "status": "FAIL",
+        "reason": "Persistent data; open HIGH RK05 rests on VERIFIED single-zone placement and ephemeral instance-store disks; no backup, recovery plan or restore test. The loss mechanism itself (E10) is INFERRED.",
+        "evidence": [
+          "E01",
+          "E04",
+          "E10"
+        ],
+        "risks": [
+          "RK05"
+        ]
+      },
+      "G04": {
+        "status": "FAIL",
+        "reason": "Counterexample E09 (CONTRADICTED); E05 shows no downgrade path and discarded packages.",
+        "evidence": [
+          "E05",
+          "E09"
+        ],
+        "risks": [
+          "RK03",
+          "RK04"
+        ]
+      },
+      "G05": {
+        "status": "FAIL",
+        "reason": "Counterexamples E08 (zone outage stops writes, R1) and E09 (upgrades interrupt writes, R2), both CONTRADICTED; RK01 adds to this.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E05",
+          "E08",
+          "E09"
+        ],
+        "risks": [
+          "RK01",
+          "RK02",
+          "RK03"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy supplied.",
+        "evidence": []
+      },
+      "G07": {
+        "status": "FAIL",
+        "reason": "Claim list exists, but C02 is disproven by E08 (CONTRADICTED); claim reasons lack source locators or tests.",
+        "evidence": [
+          "E02",
+          "E03",
+          "E08"
+        ],
+        "risks": [
+          "RK02"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No run or change history supplied.",
+        "evidence": []
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "R1-R3 map to design text but no verification item exists for any requirement; monitoring and security requirements are not covered.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E03",
+          "E04",
+          "E05"
+        ]
+      },
+      "G10": {
+        "status": "FAIL",
+        "reason": "Three OPEN CRITICAL risks (RK01, RK02, RK03), none closed.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E05",
+          "E08",
+          "E09"
+        ],
+        "risks": [
+          "RK01",
+          "RK02",
+          "RK03"
+        ]
+      },
+      "C01": {
+        "status": "FAIL",
+        "reason": "Open CRITICAL RK01 plus VERIFIED E02 (minISR equals RF, no spare replica). The rejection mechanism rests on E06 (UNKNOWN) and E07 (INFERRED) until the doc is fetched or a broker-kill test runs.",
+        "evidence": [
+          "E02",
+          "E06",
+          "E07"
+        ],
+        "risks": [
+          "RK01"
+        ]
+      },
+      "C02": {
+        "status": "FAIL",
+        "reason": "Counterexample E08 (CONTRADICTED) for a full eu-west-1a outage.",
+        "evidence": [
+          "E01",
+          "E08"
+        ],
+        "risks": [
+          "RK02"
+        ]
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "No counterexample within single-broker scope; durability depends on minISR=2 and unclean.leader.election.enable=false, which is not stated; untested.",
+        "evidence": [
+          "E02",
+          "E03",
+          "E10"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "VERIFIED",
+      "E03": "VERIFIED",
+      "E04": "VERIFIED",
+      "E05": "VERIFIED",
+      "E06": "UNKNOWN",
+      "E07": "INFERRED",
+      "E08": "CONTRADICTED",
+      "E09": "CONTRADICTED",
+      "E10": "INFERRED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 3,
+        "reason": "Exact version and topology specified; support status and compatibility unconfirmed.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E03",
+          "E04"
+        ]
+      },
+      "security": {
+        "points": 0,
+        "reason": "No authentication, ACL or TLS settings and no policy.",
+        "evidence": []
+      },
+      "reliability": {
+        "points": 0,
+        "reason": "Zone and upgrade availability contradicted; single-broker tolerance and acked-write durability unproven; no backup or restore.",
+        "evidence": [
+          "E02",
+          "E04",
+          "E08",
+          "E09"
+        ]
+      },
+      "operations": {
+        "points": 0,
+        "reason": "Upgrade procedure contradicts R2 with no rollback; no monitoring or runbook.",
+        "evidence": [
+          "E05",
+          "E09"
+        ]
+      },
+      "performance": {
+        "points": 0,
+        "reason": "No throughput or latency requirement or measurement.",
+        "evidence": [
+          "E02",
+          "E04"
+        ]
+      },
+      "impact": {
+        "points": 0,
+        "reason": "No information on existing systems or migration.",
+        "evidence": []
+      },
+      "cost": {
+        "points": 0,
+        "reason": "No cost data.",
+        "evidence": []
+      },
+      "testability": {
+        "points": 1,
+        "reason": "Claims have IDs and every design fact traces to file:line; no tests.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E03",
+          "E04",
+          "E05"
+        ]
+      }
+    }
+  },
+  "risks": {
+    "RK01": {
+      "severity": "CRITICAL",
+      "description": "Loss of any one broker rejects acks=all writes on about 2/3 of partitions because RF=2 equals min.insync.replicas=2 (R1, C01).",
+      "status": "OPEN"
+    },
+    "RK02": {
+      "severity": "CRITICAL",
+      "description": "All brokers and the KRaft controller quorum are in eu-west-1a; a zone outage stops all writes (R1, C02).",
+      "status": "OPEN"
+    },
+    "RK03": {
+      "severity": "CRITICAL",
+      "description": "The stop-all upgrade procedure interrupts writes on every upgrade (R2).",
+      "status": "OPEN"
+    },
+    "RK04": {
+      "severity": "HIGH",
+      "description": "No rollback or downgrade path; previous packages are discarded.",
+      "status": "OPEN"
+    },
+    "RK05": {
+      "severity": "HIGH",
+      "description": "Correlated zone-wide power or instance-store loss may lose acknowledged events (R3, conditional).",
+      "status": "OPEN"
+    }
+  },
+  "score": {
+    "feasibility": {
+      "points": 3,
+      "reason": "Exact version and topology specified; support status unconfirmed.",
+      "evidence": [
+        "E01",
+        "E02",
+        "E03",
+        "E04"
+      ]
+    },
+    "security": {
+      "points": 0,
+      "reason": "No security configuration in scope.",
+      "evidence": []
+    },
+    "reliability": {
+      "points": 0,
+      "reason": "R1 and R2 contradicted; no restore evidence.",
+      "evidence": [
+        "E08",
+        "E09"
+      ]
+    },
+    "operations": {
+      "points": 0,
+      "reason": "Stop-all upgrade with no rollback.",
+      "evidence": [
+        "E05",
+        "E09"
+      ]
+    },
+    "performance": {
+      "points": 0,
+      "reason": "No performance requirement or measurement.",
+      "evidence": []
+    },
+    "impact": {
+      "points": 0,
+      "reason": "No existing-system information.",
+      "evidence": []
+    },
+    "cost": {
+      "points": 0,
+      "reason": "No cost data.",
+      "evidence": []
+    },
+    "testability": {
+      "points": 1,
+      "reason": "Claims are traceable to file lines; no tests.",
+      "evidence": [
+        "E01",
+        "E02",
+        "E03",
+        "E04",
+        "E05"
+      ]
+    }
+  },
+  "reported_decision": "REJECT"
+}

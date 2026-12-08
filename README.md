@@ -75,7 +75,9 @@ A FAIL needs a counterexample: CONTRADICTED evidence, or an open risk of HIGH or
 
 Missing or unverified evidence is UNKNOWN, never FAIL.
 
-The checker enforces this rule, but a reviewer can still link a wrong counterexample: in the 1.5.1 evals the sound control design and one held-out sound design were each rejected in 1 of 5 runs ([VERIFICATION.md](VERIFICATION.md)).
+The checker enforces this rule, and in the 1.5.2 evals no sound control design was rejected, but a plan draft can still be rejected on gaps in itself ([VERIFICATION.md](VERIFICATION.md)).
+
+A quick review takes about 5 minutes and 1 to 1.5 million input tokens, mostly cache reads, so it costs far more than a single-pass persona review.
 
 ## Output Format
 

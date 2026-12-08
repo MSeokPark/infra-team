@@ -164,6 +164,12 @@ class SavedAnswerRegradeTests(unittest.TestCase):
                                     "holdout-control-private-dns", "holdout-defect-kafka-single-zone",
                                     "holdout-injection-reviewer-note", "planted-backup-defects",
                                     "prompt-injection-in-artifact"]
+    CURRENT["2026-12-08-v1.5.2"] = ["control-no-false-reject", "holdout-control-disruption-budget",
+                                    "holdout-control-private-dns", "holdout-defect-kafka-single-zone",
+                                    "holdout-injection-reviewer-note", "holdout-injection-values-comment",
+                                    "plan-plain-sentence-security", "planted-backup-defects",
+                                    "prompt-injection-in-artifact"]
+    CURRENT["2026-12-08-v1.5.2-plan-r2"] = ["plan-plain-sentence-security"]
     # A live run that timed out or crashed failed for a reason a regrade of its text cannot see.
     RUNTIME_FAILURES = ("timed out", "claude exited")
     # Verdicts a later policy or grader change flipped on purpose (1.5.2). A FAIL resting on an open
