@@ -405,15 +405,12 @@ class LeanFlowTests(unittest.TestCase):
         return review, audit
 
     def confirm_all(self, review, audit):
-        """Cross-check answers that confirm every requested class and severe risk."""
-        to_reviewer, to_auditor = policy.cross_requests(review, audit)
-        return ({"evidence_classes": {i: item["class"] for i, item in to_reviewer["evidence"].items()}},
-                {"risks": {i: {"confirmed": True, "reason": "shown"} for i in to_auditor["risks"]}})
+        """Cross-check answers that confirm every requested severe risk."""
+        return {"risks": {i: {"confirmed": True, "reason": "shown"} for i in policy.cross_requests(review, audit)}}
 
     def run_assemble(self, directory, review, audit, mode="review", confirm=True, **files):
         if confirm:
-            files.setdefault("cross_review", self.confirm_all(review, audit)[0])
-            files.setdefault("cross_audit", self.confirm_all(review, audit)[1])
+            files.setdefault("cross_audit", self.confirm_all(review, audit))
         return policy.assemble(review, audit, mode, "quick", "default", [], "rev-1", "aud-1",
                                Path(directory) / "report.json", **files)
 
@@ -433,35 +430,28 @@ class LeanFlowTests(unittest.TestCase):
         self.assertEqual(written["reported_decision"], result["decision"])
         self.assertEqual(policy.decision(written, "default", DIGEST)["decision"], result["decision"])
         self.assertEqual(written["review"]["findings"], "Lens findings.")
-        self.assertTrue(written["cross_check"]["evidence"])
+        self.assertTrue(written["cross_check"]["single_attested_pass"])
 
-    def test_pass_evidence_needs_the_reviewer_cross_check(self):
+    def test_reviewer_critical_risk_needs_the_auditor_cross_check(self):
         review, audit = self.files(passing_report())
+        review["risks"] = {"R90": {"severity": "BLOCKER", "status": "OPEN", "description": "Shown outage."}}
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaises(policy.CrossCheckNeeded) as raised:
                 self.run_assemble(directory, review, audit, confirm=False, candidate=self.candidate(directory))
-            self.assertTrue(raised.exception.review_request["evidence"])
-            self.assertIsNone(raised.exception.audit_request)
+            self.assertEqual(list(raised.exception.request["risks"]), ["R90"])
             self.assertFalse((Path(directory) / "report.json").exists())
-
-    def test_reviewer_lowering_a_class_removes_the_pass(self):
-        review, audit = self.files(passing_report())
-        cross_review, _ = self.confirm_all(review, audit)
-        cross_review["evidence_classes"] = {i: "INFERRED" for i in cross_review["evidence_classes"]}
-        with tempfile.TemporaryDirectory() as directory:
-            result, _, _ = self.run_assemble(directory, review, audit, cross_review=cross_review,
+            audit["risks"] = {"AR01": {"severity": "CRITICAL", "status": "OPEN", "description": "Own finding."}}
+            result, _, _ = self.run_assemble(directory, review, audit, confirm=False,
                                              candidate=self.candidate(directory))
-        self.assertNotIn("PASS", {result["checks"][g] for g in ("G01", "G02", "G03")})
-        self.assertTrue(any("reviewer confirmed only INFERRED" in n for n in result["normalized"]))
+        self.assertEqual(result["checks"]["G10"], "FAIL")
 
-    def test_disputed_contradiction_counts_as_unconfirmed_not_failed(self):
+    def test_a_pass_alone_needs_no_second_round(self):
         review, audit = self.files(passing_report())
-        cross_review, _ = self.confirm_all(review, audit)
-        cross_review["evidence_classes"] = {i: "CONTRADICTED" for i in cross_review["evidence_classes"]}
         with tempfile.TemporaryDirectory() as directory:
-            result, _, _ = self.run_assemble(directory, review, audit, cross_review=cross_review,
-                                             candidate=self.candidate(directory))
-        self.assertNotIn("FAIL", result["checks"].values())
+            result, saved, _ = self.run_assemble(directory, review, audit, confirm=False,
+                                                 candidate=self.candidate(directory))
+            self.assertIn("PASS", result["checks"].values())
+            self.assertTrue(saved.is_file())
 
     def test_reviewer_evidence_never_decides_but_its_critical_risk_does(self):
         review, audit = self.files(passing_report())
@@ -492,8 +482,7 @@ class LeanFlowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             save = Path(directory) / "docs" / "infra" / "report.json"
             args = ("plan", "quick", "default", [], "rev-1", "aud-1", save)
-            cross_review, cross_audit = self.confirm_all(review, audit)
-            cross = {"cross_review": cross_review, "cross_audit": cross_audit}
+            cross = {"cross_audit": self.confirm_all(review, audit)}
             _, saved, candidate = policy.assemble(json.loads(json.dumps(review)), json.loads(json.dumps(audit)),
                                                   *args, design=b"# Draft\n", **cross)
             self.assertEqual(candidate, save.parent / "report-candidate.md")
@@ -549,10 +538,8 @@ class LeanFlowTests(unittest.TestCase):
     def test_save_none_checks_without_writing(self):
         review, audit = self.files(passing_report())
         with tempfile.TemporaryDirectory() as directory:
-            cross_review, cross_audit = self.confirm_all(review, audit)
             result, report, copy = policy.assemble(review, audit, "plan", "quick", "default", [], "r", "a", None,
-                                                   design=b"# Draft\n", cross_review=cross_review,
-                                                   cross_audit=cross_audit)
+                                                   design=b"# Draft\n")
             self.assertEqual(os.listdir(directory), [])
         self.assertIsNone(copy)
         self.assertEqual(report["snapshot"], hashlib.sha256(b"# Draft\n").hexdigest())
@@ -569,6 +556,7 @@ class LeanFlowTests(unittest.TestCase):
 
     def test_cli_asks_for_the_cross_check_then_accepts_a_bundle(self):
         review, audit = self.files(passing_report())
+        review["risks"] = {"R90": {"severity": "CRITICAL", "status": "OPEN", "description": "Shown data loss."}}
         script = ROOT / "skills" / "infra-team" / "scripts" / "policy.py"
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
@@ -581,14 +569,13 @@ class LeanFlowTests(unittest.TestCase):
                                            "--audit", str(folder / "audit.json"), "--save", str(folder / "report.json")],
                                    capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(first.returncode, policy.EXIT_CROSS_CHECK, first.stderr)
-            self.assertTrue((folder / "cross-review-request.json").is_file())
+            self.assertTrue((folder / "cross-audit-request.json").is_file())
             self.assertFalse((folder / "report.json").exists())
-            cross_review, cross_audit = self.confirm_all(review, audit)
             bundle = json.dumps({"review": review, "audit": audit, "design_text": "# Draft\n",
-                                 "cross_review": cross_review, "cross_audit": cross_audit})
+                                 "cross_audit": {"risks": {"R90": {"confirmed": True, "reason": "shown"}}}})
             second = subprocess.run(base + ["--bundle", "-", "--save", "-"], input=bundle, capture_output=True,
                                     text=True, encoding="utf-8")
-            self.assertIn(second.returncode, policy.EXIT_CODES.values(), second.stderr)
-            self.assertIn('"schema_version": 1', second.stdout)
+            self.assertEqual(second.returncode, policy.EXIT_CODES["REJECT"], second.stderr)
+            self.assertIn("auditor's evidence alone", second.stdout)
             self.assertEqual(sorted(os.listdir(directory)),
-                             ["audit.json", "candidate.md", "cross-review-request.json", "review.json"])
+                             ["audit.json", "candidate.md", "cross-audit-request.json", "review.json"])

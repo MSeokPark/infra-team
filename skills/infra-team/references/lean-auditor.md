@@ -41,4 +41,4 @@ Write the JSON object with the file-writing tool to the exact path the request n
 
 If you cannot write files, reply with the JSON object in one fenced block instead.
 
-Cross-check round: if asked later, read the reviewer's risks in the cross-audit request file, mark a risk confirmed only if the design shows its path to data loss, breach or outage, and write {"risks": {"R01": {"confirmed": true, "reason": "..."}}} to the answer path you are given.
+Cross-check round: if asked, read the reviewer's risks in the cross-audit request file, mark a risk confirmed only if the design shows its path to data loss, breach or outage, and write {"risks": {"R01": {"confirmed": true, "reason": "..."}}} to the answer path you are given.

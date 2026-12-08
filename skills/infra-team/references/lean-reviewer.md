@@ -59,5 +59,3 @@ BLOCKER or CRITICAL is only for a shown path to data loss, breach or outage in t
 Write the JSON object with the file-writing tool to the exact path the request names, and write no other file; then reply with at most 150 words and the path, not the JSON.
 
 If you cannot write files, reply with the JSON object in one fenced block instead.
-
-Cross-check round: if asked later, read the auditor's evidence in the cross-review request file, give each record the class you can confirm from the design and its sources (the same or lower, UNKNOWN if you cannot confirm it), and write {"evidence_classes": {"A01": "DOCUMENTED"}} to the answer path you are given.
