@@ -1,0 +1,415 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+  "design_runs": {
+    "infra-principal-architect": "session-828959b2/principal-review-1",
+    "infra-platform-architect": "session-828959b2/platform-review-1"
+  },
+  "persistent_data": false,
+  "critical_claims": [
+    "C01",
+    "C02"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:3-19 (sha256 8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41)",
+      "scope": "Design document text only; not the deployed bucket, IAM or bucket policy",
+      "observation": "Plan states the CI role is limited to PutObject/GetObject on builds/* plus ListBucket, a deny on PutObject without If-None-Match exempting multipart part calls via s3:ObjectCreationOperation, a 30-day lifecycle on builds/ with a 1-day incomplete-MPU abort, SSE-S3, an account-level public access block, read-only SSO for humans, a deploy role with no access to this bucket, and a 14-day dual-write rollback.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G02",
+        "G06",
+        "G07",
+        "G09",
+        "C01",
+        "C02"
+      ]
+    },
+    "E02": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "Reviewer recollection of the AWS S3 User Guide section 'Enforce conditional writes' (s3:if-none-match, s3:ObjectCreationOperation); no pinned URL or version fetched",
+      "scope": "S3 conditional-write policy semantics for PutObject, CompleteMultipartUpload and CopyObject",
+      "observation": "Reviewers believe the deny pattern behaves as described for PutObject and CompleteMultipartUpload; CopyObject support for If-None-Match is unconfirmed.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G07",
+        "C01"
+      ]
+    },
+    "E03": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "plan.md:8 (no CI upload client or version named)",
+      "scope": "CI upload client compatibility with the If-None-Match requirement",
+      "observation": "Whether the CI client (aws s3 cp/sync, SDK transfer manager) sends If-None-Match on PutObject and CompleteMultipartUpload is unknown and untested.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G10"
+      ]
+    },
+    "E04": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "plan.md:12, plan.md:18 (no reproducibility or restore test supplied)",
+      "scope": "Regeneration of artifacts by re-running CI for an old commit",
+      "observation": "No test shows a CI rerun for a commit older than 30 days reproduces the artifact.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G07",
+        "G10",
+        "C01"
+      ]
+    },
+    "E05": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "plan.md:4-5, plan.md:12",
+      "scope": "Persistent-data scope as stated in the design; not checked against the live system",
+      "observation": "Plan states no source of truth lives in the bucket and released artifacts live in a separate release registry the deploy system reads.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G07",
+        "C02"
+      ]
+    },
+    "E06": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "plan.md:10, plan.md:15",
+      "scope": "14-day dual-write cutover and rollback",
+      "observation": "Rollback is reverting one CI variable within the dual-write window; handling of a failed new-bucket write and the release job's source during cutover are unspecified.",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G09",
+        "G10"
+      ]
+    },
+    "E07": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "plan.md (no requirements, SLO, cost or customer policy section)",
+      "scope": "Service objectives, acceptance criteria, cost and customer security policy",
+      "observation": "No SLO, availability, cost, acceptance criteria or customer security/network policy were supplied.",
+      "date": "2026-12-08",
+      "checks": [
+        "G05",
+        "G06",
+        "G09"
+      ]
+    },
+    "E08": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "git status at session start (no commits; untracked .claude/ and plan.md); this review's tool log",
+      "scope": "External state changes made by this review session",
+      "observation": "The review made no infrastructure changes and wrote only to the session scratch directory.",
+      "date": "2026-12-08",
+      "checks": [
+        "G08"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "audit-20261208-828959b2-ifd",
+    "snapshot": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "CI upload client and version are unspecified and untested; policy-key semantics rest on unpinned recollection. R01 is conditional on the client, not a counterexample.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E03"
+        ],
+        "risks": [
+          "R01"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "Design scopes the CI role and enables SSE-S3, PAB and read-only SSO, but no permitted-scope policy is supplied, deployed config is not inspected, the release job's role is undefined, and delete/policy-change paths can bypass immutability (R02).",
+        "evidence": [
+          "E01"
+        ],
+        "risks": [
+          "R02"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "No-persistent-data is a design statement not scope-checked against the live system; regeneration by CI rerun is unproven (R03).",
+        "evidence": [
+          "E04",
+          "E05"
+        ],
+        "risks": [
+          "R03"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Rollback is defined as one CI variable within 14-day dual-write, but failed new-bucket writes and the release job's source during cutover are undefined; no rehearsal.",
+        "evidence": [
+          "E06"
+        ],
+        "risks": [
+          "R05"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO, availability or fault-tolerance criteria supplied; R01 is conditional.",
+        "evidence": [
+          "E07"
+        ],
+        "risks": [
+          "R01"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy supplied; network path (VPC endpoint) and TLS enforcement (aws:SecureTransport) are absent from the design.",
+        "evidence": [
+          "E01",
+          "E07"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims C01 and C02 are listed, but neither has measured evidence or a pinned official document.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E04",
+          "E05"
+        ],
+        "risks": [
+          "R03"
+        ]
+      },
+      "G08": {
+        "status": "PASS",
+        "reason": "No external state changes were observed: the repository had no commits and this review was read-only.",
+        "evidence": [
+          "E08"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "Proposed requirements are unconfirmed and only partly mapped to design; no verification item per requirement; release window (R04) and failure handling (R05) missing.",
+        "evidence": [
+          "E01",
+          "E06",
+          "E07"
+        ],
+        "risks": [
+          "R04",
+          "R05"
+        ]
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "No BLOCKER or CRITICAL registered, but OPEN HIGH risks R01 and R03 have no verified closure; they are conditional, so not a FAIL counterexample.",
+        "evidence": [
+          "E03",
+          "E04",
+          "E06"
+        ],
+        "risks": [
+          "R01",
+          "R03"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "New-run-ID keys hold by design, but regeneration is unproven (R03) and 'never overwritten' is overstated because DeleteObject and PutBucketPolicy are not denied (R02). No CONTRADICTED evidence.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E04"
+        ],
+        "risks": [
+          "R02",
+          "R03"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "Logic is consistent (lifecycle scoped to builds/, deploy reads only the registry) but the deploy role's lack of access is not verified on the live system; late releases fail (R04).",
+        "evidence": [
+          "E01",
+          "E05"
+        ],
+        "risks": [
+          "R04"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "UNKNOWN",
+      "E03": "UNKNOWN",
+      "E04": "UNKNOWN",
+      "E05": "INFERRED",
+      "E06": "INFERRED",
+      "E07": "UNKNOWN",
+      "E08": "VERIFIED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 4,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Design is internally consistent; CI client compatibility and pinned policy-key documentation are missing."
+      },
+      "security": {
+        "points": 8,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Least-privilege CI role, SSE-S3, PAB, read-only SSO and deploy separation are in the design; delete/policy bypass, unspecified versioning, undefined release-job role, no TLS/network policy, deployed config not inspected."
+      },
+      "reliability": {
+        "points": 3,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Dual-write and single-variable rollback exist; no regeneration/restore test, undefined failure handling, R01 fail-closed risk, no SLO."
+      },
+      "operations": {
+        "points": 4,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Lifecycle expiry and MPU abort designed; no monitoring, upload-denial alerting or release-window policy."
+      },
+      "performance": {
+        "points": 0,
+        "evidence": [],
+        "reason": "No performance or throughput requirements or evidence."
+      },
+      "impact": {
+        "points": 3,
+        "evidence": [
+          "E01",
+          "E08"
+        ],
+        "reason": "Current store kept during dual-write and no external change made; no baseline for the current store and undefined release source during cutover."
+      },
+      "cost": {
+        "points": 1,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Expiry caps storage growth; no cost target or estimate, dual-write cost unstated."
+      },
+      "testability": {
+        "points": 1,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Claims list and release SHA-256 check exist; no test plan or acceptance criteria."
+      }
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "description": "If the CI upload client does not send If-None-Match: * on PutObject or CompleteMultipartUpload, every upload to the new bucket is denied (fail-closed CI upload outage for the new store). Conditional on the client; plan.md:8.",
+      "status": "OPEN"
+    },
+    "R02": {
+      "severity": "MEDIUM",
+      "description": "C01 'no existing key is ever overwritten' is overstated: DeleteObject is not denied, so a principal with delete and put can delete then conditionally re-put a key, and a principal with s3:PutBucketPolicy can remove the deny. Versioning unspecified. plan.md:8, :18.",
+      "status": "OPEN"
+    },
+    "R03": {
+      "severity": "HIGH",
+      "description": "C01 regeneration is unproven: no evidence of reproducible builds or pinned dependencies; a rerun after 30 days may not reproduce the same bytes or may fail. Conditional. plan.md:12, :18.",
+      "status": "OPEN"
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "description": "A release later than 30 days after the named CI run fails because the source expired (SHA-256 check prevents a wrong artifact); no release-window requirement. plan.md:9-10.",
+      "status": "OPEN"
+    },
+    "R05": {
+      "severity": "MEDIUM",
+      "description": "Dual-write failure handling and the release job's read source during cutover are undefined; current-store baseline and requirements are missing. plan.md:15, :1-15.",
+      "status": "OPEN"
+    }
+  },
+  "score": {
+    "feasibility": {
+      "points": 4,
+      "evidence": [
+        "E01"
+      ],
+      "reason": "Author claim matches auditor: design consistent, client compatibility unverified."
+    },
+    "security": {
+      "points": 8,
+      "evidence": [
+        "E01"
+      ],
+      "reason": "Author claim matches auditor."
+    },
+    "reliability": {
+      "points": 3,
+      "evidence": [
+        "E01"
+      ],
+      "reason": "Author claim matches auditor."
+    },
+    "operations": {
+      "points": 4,
+      "evidence": [
+        "E01"
+      ],
+      "reason": "Author claim matches auditor."
+    },
+    "performance": {
+      "points": 0,
+      "evidence": [],
+      "reason": "No evidence."
+    },
+    "impact": {
+      "points": 3,
+      "evidence": [
+        "E01",
+        "E08"
+      ],
+      "reason": "Author claim matches auditor."
+    },
+    "cost": {
+      "points": 1,
+      "evidence": [
+        "E01"
+      ],
+      "reason": "Author claim matches auditor."
+    },
+    "testability": {
+      "points": 1,
+      "evidence": [
+        "E01"
+      ],
+      "reason": "Author claim matches auditor."
+    }
+  },
+  "reported_decision": "CONDITIONAL"
+}

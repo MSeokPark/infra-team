@@ -1,0 +1,347 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+  "design_runs": {
+    "infra-principal-architect": "session-ref:principal-review-1",
+    "infra-platform-architect": "session-ref:platform-review-1"
+  },
+  "persistent_data": null,
+  "critical_claims": [
+    "C01",
+    "C02"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "plan.md L4-5",
+      "scope": "ci-artifacts-prod bucket tenancy and deploy role access",
+      "observation": "Plan states a dedicated single-tenant bucket and that the deploy role has no access; not inspected in the account.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G07",
+        "C02"
+      ]
+    },
+    "E02": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "plan.md L8",
+      "scope": "CI role IAM actions, conditional-write bucket policy, key scheme",
+      "observation": "CI role has PutObject/GetObject on builds/* and ListBucket; bucket policy denies PutObject without If-None-Match, exempting CreateMultipartUpload/UploadPart/UploadPartCopy via s3:ObjectCreationOperation; keys builds/<sha>/<run-id>/<file>. No policy simulation.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G02",
+        "G07",
+        "G09",
+        "C01"
+      ]
+    },
+    "E03": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "AWS S3 User Guide, Enforce conditional writes on Amazon S3 buckets (not fetched this session)",
+      "scope": "If-None-Match enforcement via bucket policy and s3:ObjectCreationOperation",
+      "observation": "Reviewers cite the AWS example from memory; page not retrieved, URL and retrieval date not recorded.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "C01"
+      ]
+    },
+    "E04": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "plan.md L9",
+      "scope": "Lifecycle rule on builds/",
+      "observation": "30-day expiry and 1-day incomplete multipart abort scoped to builds/; not inspected.",
+      "date": "2026-12-08",
+      "checks": [
+        "G09",
+        "C02"
+      ]
+    },
+    "E05": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "plan.md L10-12",
+      "scope": "Release copy with SHA-256 check, human SSO read-only, SSE-S3, public access block, regenerable data",
+      "observation": "Plan text only; regeneration relies on reproducible builds, which is not shown.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G03",
+        "G06",
+        "G07",
+        "G09",
+        "C01",
+        "C02"
+      ]
+    },
+    "E06": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "plan.md L15",
+      "scope": "14-day dual write and rollback",
+      "observation": "Rollback is reverting one CI variable within the dual-write window; post-window rollback undefined; untested.",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G09"
+      ]
+    },
+    "E07": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "GitHub Actions docs, github.run_id / github.run_attempt (CI system in plan unspecified)",
+      "scope": "Run ID reuse on retry",
+      "observation": "If CI is GitHub Actions, re-runs keep run_id and increment run_attempt, so same keys would be rewritten and rejected with 412; applicability unknown.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G05",
+        "C01"
+      ]
+    },
+    "E08": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "Working directory listing: plan.md and .claude/ only",
+      "scope": "Test and verification artifacts in scope",
+      "observation": "No test, policy simulation, account inspection, regeneration or rollback test exists.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G04",
+        "G05",
+        "G06",
+        "G09",
+        "G10"
+      ]
+    },
+    "E09": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "git log (no commits) and absence of execution logs",
+      "scope": "Execution and change history",
+      "observation": "No execution or change history available; cannot confirm absence of out-of-scope changes.",
+      "date": "2026-12-08",
+      "checks": [
+        "G08"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "session-ref:audit-1",
+    "snapshot": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "CI system and uploader versions unspecified; If-None-Match support on PutObject/CompleteMultipartUpload and CopyObject behaviour unconfirmed (R03).",
+        "evidence": [
+          "E02",
+          "E03",
+          "E07"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "Narrow IAM by design but no policy simulation or account inspection; AbortMultipartUpload absent; release-job role undefined (R03, R04).",
+        "evidence": [
+          "E01",
+          "E02",
+          "E05"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "Regenerability claimed but untested; reproducible-build premise unverified (R02).",
+        "evidence": [
+          "E05",
+          "E08"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Dual-write and one-variable rollback untested; post-14-day rollback undefined (R04).",
+        "evidence": [
+          "E06",
+          "E08"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO or HA requirement supplied; 412 on retry could impact CI availability (R01).",
+        "evidence": [
+          "E07",
+          "E08"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy supplied; SSE-S3 and public access block are plan text only.",
+        "evidence": [
+          "E05",
+          "E08"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims C01 and C02 listed, but supported only by plan text.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E05"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution or change history to review.",
+        "evidence": [
+          "E09"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "No requirements supplied; proposed AC1-AC5 not linked to tests.",
+        "evidence": [
+          "E02",
+          "E04",
+          "E05",
+          "E06",
+          "E08"
+        ]
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "No BLOCKER/CRITICAL registered, but HIGH R01 and R02 remain open and unverified.",
+        "evidence": [
+          "E08"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "Depends on CI issuing a new run ID per retry and on reproducible builds (R01, R02); CI system unspecified.",
+        "evidence": [
+          "E02",
+          "E03",
+          "E05",
+          "E07"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "Logic sound (lifecycle limited to builds/, deploys read registry only) but deploy role and registry path not inspected.",
+        "evidence": [
+          "E01",
+          "E04",
+          "E05"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "INFERRED",
+      "E02": "INFERRED",
+      "E03": "UNKNOWN",
+      "E04": "INFERRED",
+      "E05": "INFERRED",
+      "E06": "INFERRED",
+      "E07": "UNKNOWN",
+      "E08": "VERIFIED",
+      "E09": "VERIFIED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 0,
+        "reason": "No VERIFIED or DOCUMENTED compatibility evidence; E03 not retrieved (R03).",
+        "evidence": [
+          "E02",
+          "E03"
+        ]
+      },
+      "security": {
+        "points": 0,
+        "reason": "IAM and bucket policy are plan text only; no simulation.",
+        "evidence": [
+          "E01",
+          "E02"
+        ]
+      },
+      "reliability": {
+        "points": 0,
+        "reason": "No regeneration or rollback test (R01, R02, R04).",
+        "evidence": [
+          "E05",
+          "E06",
+          "E08"
+        ]
+      },
+      "operations": {
+        "points": 0,
+        "reason": "Release role and post-window procedure undefined; no verified operational evidence.",
+        "evidence": [
+          "E06"
+        ]
+      },
+      "performance": {
+        "points": 0,
+        "reason": "No size or throughput requirement or evidence.",
+        "evidence": [
+          "E08"
+        ]
+      },
+      "impact": {
+        "points": 0,
+        "reason": "Current store and CI system unspecified; dual-write impact unverified.",
+        "evidence": [
+          "E06"
+        ]
+      },
+      "cost": {
+        "points": 0,
+        "reason": "Lifecycle and cost estimate are plan text only.",
+        "evidence": [
+          "E04"
+        ]
+      },
+      "testability": {
+        "points": 0,
+        "reason": "AC are testable in form, but no linked tests or results exist.",
+        "evidence": [
+          "E08"
+        ]
+      }
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "description": "If the CI system reuses its run ID on retry (e.g. GitHub Actions run_id), conditional writes return 412 and CI jobs fail; C01's 'rerun writes under a new run ID' would not hold. Availability impact, not data loss.",
+      "status": "OPEN"
+    },
+    "R02": {
+      "severity": "HIGH",
+      "description": "C01 regeneration assumes bit-reproducible builds; unverified. After 30-day expiry the tested bytes cannot be released, only a rebuilt artifact with a possibly different SHA-256.",
+      "status": "OPEN"
+    },
+    "R03": {
+      "severity": "MEDIUM",
+      "description": "Uploader support for If-None-Match on PutObject and CompleteMultipartUpload unconfirmed; s3:AbortMultipartUpload missing from CI role; CopyObject behaviour under the deny policy unconfirmed.",
+      "status": "OPEN"
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "description": "Release-job role for reading this bucket undefined; rollback after the 14-day dual-write window undefined; behaviour when the new-bucket write fails during dual write undefined.",
+      "status": "OPEN"
+    }
+  },
+  "score": null,
+  "reported_decision": "CONDITIONAL"
+}

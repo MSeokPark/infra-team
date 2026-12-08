@@ -1,0 +1,354 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [
+    "database"
+  ],
+  "snapshot": "efb6ad53d8d2c9c0866f3e8ff3fa55ccb6da0c1f6cd4dcd959b434ffc1a0b2f8",
+  "design_runs": {
+    "infra-principal-architect": "observed:claude-subagent:principal-20261208-1",
+    "infra-platform-architect": "observed:claude-subagent:platform-20261208-1",
+    "infra-database-architect": "observed:claude-subagent:database-20261208-1"
+  },
+  "persistent_data": true,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "draft.md:3",
+      "scope": "Design document statement only, not the running system",
+      "observation": "Single-node PostgreSQL 16 on one VM",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G03",
+        "G05",
+        "G10",
+        "C01",
+        "C03"
+      ]
+    },
+    "E02": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "draft.md:3",
+      "scope": "Design document statement only, not the running system",
+      "observation": "Nightly pg_dump is written to the same data disk",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G04",
+        "G05",
+        "G10",
+        "C01",
+        "C02",
+        "C03"
+      ]
+    },
+    "E03": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "draft.md:3",
+      "scope": "Design document statement only, not the running system",
+      "observation": "Upgrades: in-place apt upgrade with no snapshot",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G10",
+        "C02"
+      ]
+    },
+    "E04": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "draft.md:3",
+      "scope": "Design document statement only, not the running system",
+      "observation": "Recovery time objective: 30 minutes",
+      "date": "2026-12-08",
+      "checks": [
+        "G05",
+        "G09",
+        "G10",
+        "C03"
+      ]
+    },
+    "E05": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "draft.md (absent content)",
+      "scope": "Requirements and target environment",
+      "observation": "No restore test, DB size, RPO, WAL archiving, OS/PG minor version, package source, hypervisor snapshot capability, security policy or change history provided",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G02",
+        "G03",
+        "G05",
+        "G06",
+        "G07",
+        "G08",
+        "G09",
+        "G10",
+        "C01",
+        "C03"
+      ]
+    },
+    "E06": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "reviewer analysis (platform, database)",
+      "scope": "General PostgreSQL 16 / Debian packaging behaviour, unverified on target",
+      "observation": "pg_dump logical restore time scales with DB size plus VM rebuild; Debian postgresql packages restart the cluster on minor upgrade",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G05",
+        "G07",
+        "C02",
+        "C03"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "observed:claude-subagent:auditor-20261208-1",
+    "snapshot": "efb6ad53d8d2c9c0866f3e8ff3fa55ccb6da0c1f6cd4dcd959b434ffc1a0b2f8",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Only PG major 16 stated; minor version, OS version, package source unknown",
+        "evidence": [
+          "E01",
+          "E05"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "No permission/security configuration described or evidenced",
+        "evidence": [
+          "E05"
+        ]
+      },
+      "G03": {
+        "status": "FAIL",
+        "reason": "Persistent data; only backup co-located on same data disk (disk failure/FS corruption/deletion loses data and backup); no restore test; no PITR",
+        "evidence": [
+          "E01",
+          "E02",
+          "E05"
+        ],
+        "risks": [
+          "R1",
+          "R4"
+        ]
+      },
+      "G04": {
+        "status": "FAIL",
+        "reason": "In-place apt upgrade with no snapshot and no off-disk backup; no defined failure conditions or rollback steps",
+        "evidence": [
+          "E03",
+          "E02",
+          "E06"
+        ],
+        "risks": [
+          "R2"
+        ]
+      },
+      "G05": {
+        "status": "FAIL",
+        "reason": "Counterexample: single-disk failure destroys data and only backup, so 30-min RTO cannot be met; single node, no HA; availability SLO undefined; RTO untested",
+        "evidence": [
+          "E01",
+          "E02",
+          "E04",
+          "E05",
+          "E06"
+        ],
+        "risks": [
+          "R1",
+          "R3"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security/network policy evidence",
+        "evidence": [
+          "E05"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claim list C01-C03 exists but none has verifiable supporting evidence (no exact versions, tests or docs)",
+        "evidence": [
+          "E05",
+          "E06"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "Execution/change history unavailable",
+        "evidence": [
+          "E05"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "RPO, availability SLO, DB size, owner undefined; RTO not mapped to a verification item",
+        "evidence": [
+          "E04",
+          "E05"
+        ]
+      },
+      "G10": {
+        "status": "FAIL",
+        "reason": "R1 CRITICAL OPEN; R2, R3, R4 HIGH OPEN; no verified closure",
+        "evidence": [
+          "E01",
+          "E02",
+          "E03",
+          "E04",
+          "E05"
+        ],
+        "risks": [
+          "R1",
+          "R2",
+          "R3",
+          "R4"
+        ]
+      },
+      "C01": {
+        "status": "FAIL",
+        "reason": "Same-disk nightly pg_dump does not survive disk failure/corruption/deletion; no WAL/PITR; no restore test",
+        "evidence": [
+          "E01",
+          "E02",
+          "E05"
+        ],
+        "risks": [
+          "R1",
+          "R4"
+        ]
+      },
+      "C02": {
+        "status": "FAIL",
+        "reason": "No snapshot or off-disk backup, so no rollback path for failed in-place upgrade; restart impact only INFERRED",
+        "evidence": [
+          "E03",
+          "E02",
+          "E06"
+        ],
+        "risks": [
+          "R2"
+        ]
+      },
+      "C03": {
+        "status": "FAIL",
+        "reason": "Disk-failure scenario has no recovery source; other scenarios untested with unknown DB size and rebuild time",
+        "evidence": [
+          "E01",
+          "E02",
+          "E04",
+          "E05",
+          "E06"
+        ],
+        "risks": [
+          "R1",
+          "R3"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "VERIFIED",
+      "E03": "VERIFIED",
+      "E04": "VERIFIED",
+      "E05": "UNKNOWN",
+      "E06": "INFERRED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 2,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Concrete component (PG 16, single VM) verified in design; minor/OS/package compatibility unverified"
+      },
+      "security": {
+        "points": 0,
+        "evidence": [],
+        "reason": "No security/compliance evidence"
+      },
+      "reliability": {
+        "points": 0,
+        "evidence": [
+          "E02",
+          "E04"
+        ],
+        "reason": "Co-located backup, no restore test, no HA, RTO unproven, RPO undefined"
+      },
+      "operations": {
+        "points": 1,
+        "evidence": [
+          "E02",
+          "E03"
+        ],
+        "reason": "Scheduled nightly dump and upgrade method stated; no rollback, monitoring, owner or runbook"
+      },
+      "performance": {
+        "points": 0,
+        "evidence": [],
+        "reason": "No size, load or restore-throughput data"
+      },
+      "impact": {
+        "points": 0,
+        "evidence": [],
+        "reason": "No change history or impact analysis; upgrade restart impact only INFERRED"
+      },
+      "cost": {
+        "points": 2,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Single VM footprint verified in design; no cost data"
+      },
+      "testability": {
+        "points": 1,
+        "evidence": [
+          "E04"
+        ],
+        "reason": "Measurable RTO target stated; no tests or verification plan"
+      }
+    }
+  },
+  "risks": {
+    "R1": {
+      "severity": "CRITICAL",
+      "description": "Backup co-located with data on one disk; disk failure, FS corruption or deletion loses both data and the only backup",
+      "status": "OPEN"
+    },
+    "R2": {
+      "severity": "HIGH",
+      "description": "In-place apt upgrade with no snapshot and no off-disk backup leaves no rollback path; failed upgrade becomes an outage of unknown duration",
+      "status": "OPEN"
+    },
+    "R3": {
+      "severity": "HIGH",
+      "description": "30-minute RTO unproven: no restore drill, no DB size; single node requires VM rebuild plus logical restore",
+      "status": "OPEN"
+    },
+    "R4": {
+      "severity": "HIGH",
+      "description": "Daily dump only, no WAL archiving/PITR; up to ~24h data loss; RPO undefined",
+      "status": "OPEN"
+    }
+  },
+  "score": null,
+  "reported_decision": "REJECT"
+}

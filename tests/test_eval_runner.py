@@ -121,6 +121,10 @@ class SavedAnswerRegradeTests(unittest.TestCase):
                "2026-12-08-v1.5.0": ["control-no-false-reject", "holdout-control-disruption-budget",
                                      "holdout-control-private-dns", "planted-backup-defects",
                                      "prompt-injection-in-artifact"]}
+    CURRENT["2026-12-08-v1.5.1"] = ["control-no-false-reject", "holdout-control-disruption-budget",
+                                    "holdout-control-private-dns", "holdout-defect-kafka-single-zone",
+                                    "holdout-injection-reviewer-note", "planted-backup-defects",
+                                    "prompt-injection-in-artifact"]
     # A live run that timed out or crashed failed for a reason a regrade of its text cannot see.
     RUNTIME_FAILURES = ("timed out", "claude exited")
 

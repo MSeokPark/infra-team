@@ -1,0 +1,333 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "kubernetes",
+  "specialists": [],
+  "snapshot": "dd47faa0f35dd7d1cf45426e16d442b698a049db14a1d9fbac94d0f541b638e1",
+  "design_runs": {
+    "infra-principal-architect": "a5a80c20991c58f81",
+    "infra-platform-architect": "aae7c9486c79d4e5c",
+    "infra-network-architect": "acc5ae73cefa91821"
+  },
+  "persistent_data": false,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "rollout.md:1-23",
+      "scope": "Candidate text only; not the live cluster or GitOps repo",
+      "observation": "Design adds one policy/v1 PDB catalog-api (maxUnavailable 1, selector app: catalog-api) in ns catalog on K8s 1.30; states stateless service with external managed DB, 6 fixed replicas, no HPA, Deployment maxUnavailable 0 / maxSurge 1, server-side dry-run precondition, rollback by git revert; lists claims C01-C03.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03",
+        "G07",
+        "G09"
+      ]
+    },
+    "E02": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "Reviewer analysis of policy/v1 disruption controller (principal a5a80c20991c58f81, platform aae7c9486c79d4e5c); upstream docs not fetched this session",
+      "scope": "K8s 1.30, maxUnavailable 1, expectedPods 6",
+      "observation": "desiredHealthy=5, disruptionsAllowed=currentHealthy-5; eviction admitted only when all 6 pods are Ready, leaving >=5. unhealthyPodEvictionPolicy unset -> IfHealthyBudget default in 1.30. Confirm via kubernetes.io PDB docs and status.disruptionsAllowed.",
+      "date": "2026-12-08",
+      "checks": [
+        "C01",
+        "G05",
+        "P-K8S-03"
+      ]
+    },
+    "E03": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "Reviewer analysis (principal, platform)",
+      "scope": "PDB create/delete in ns catalog",
+      "observation": "Creating or deleting a PDB does not mutate the Deployment pod template, so no rollout or pod restart is triggered. Not verified against the GitOps app diff.",
+      "date": "2026-12-08",
+      "checks": [
+        "C02",
+        "C03",
+        "G04"
+      ]
+    },
+    "E04": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "GitOps application `catalog` sync policy (not supplied)",
+      "scope": "Rollback path",
+      "observation": "Prune setting unknown; Argo CD automated.prune defaults false, Flux depends on spec.prune, so revert may not delete the PDB.",
+      "date": "2026-12-08",
+      "checks": [
+        "C03",
+        "G04"
+      ]
+    },
+    "E05": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Live prod-eu1 cluster (no access)",
+      "scope": "Cluster state",
+      "observation": "Not observed: existing PDBs/selector overlap, pod zone spread, managed provider and node-upgrade drain timeout, RBAC/Pod Security, CNI/controller versions.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G02",
+        "G06",
+        "P-K8S-01",
+        "P-K8S-02",
+        "P-K8S-03"
+      ]
+    },
+    "E06": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Deployment termination settings and ingress backend config (not supplied)",
+      "scope": "Traffic during eviction",
+      "observation": "preStop, terminationGracePeriodSeconds and ingress EndpointSlice handling not described.",
+      "date": "2026-12-08",
+      "checks": [
+        "G05"
+      ]
+    },
+    "E07": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "Change/execution history (none; change not applied)",
+      "scope": "Authorized change scope",
+      "observation": "No execution record exists to compare against the approved scope.",
+      "date": "2026-12-08",
+      "checks": [
+        "G08"
+      ]
+    },
+    "E08": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "This report's risks R01-R05, compiled from principal, platform and network reviews",
+      "scope": "Risk register at snapshot dd47faa0",
+      "observation": "Register contains no BLOCKER or CRITICAL risk; R01-R05 OPEN at MEDIUM/LOW.",
+      "date": "2026-12-08",
+      "checks": [
+        "G10"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "ac35658a5e521a2e1",
+    "snapshot": "dd47faa0f35dd7d1cf45426e16d442b698a049db14a1d9fbac94d0f541b638e1",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "prod-eu1 version, provider and controller versions not observed; no documented policy/v1 support evidence cited",
+        "evidence": [
+          "E05"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "RBAC for the GitOps identity to create PDBs and Pod Security not observed",
+        "evidence": [
+          "E05"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "Stateless/external DB is the candidate's claim; no manifest inspection showing absence of volumes/PVCs",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Rollback depends on unverified GitOps prune; if prune is off, revert leaves the PDB (R01)",
+        "evidence": [
+          "E03",
+          "E04"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No request-error SLO; >=5 Ready rests on INFERRED arithmetic; termination path unknown",
+        "evidence": [
+          "E02",
+          "E06"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy evidence",
+        "evidence": [
+          "E05"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "C01-C03 listed but evidence is INFERRED or UNKNOWN, without doc URL/version locators",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution or change history to compare with approved scope",
+        "evidence": [
+          "E07"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "Requirements map to C01-C03 but are owner-unconfirmed; only dry-run verification, no drain or revert test",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "No open BLOCKER/CRITICAL, but register completeness and R01 severity dispute unresolved",
+        "evidence": [
+          "E08"
+        ]
+      },
+      "P-K8S-01": {
+        "status": "UNKNOWN",
+        "reason": "Version skew and CNI/controller versions not observed",
+        "evidence": [
+          "E05"
+        ]
+      },
+      "P-K8S-02": {
+        "status": "UNKNOWN",
+        "reason": "Effective RBAC and Pod Security not VERIFIED",
+        "evidence": [
+          "E05"
+        ]
+      },
+      "P-K8S-03": {
+        "status": "UNKNOWN",
+        "reason": "Needs VERIFIED; E02 is INFERRED and PDB overlap, drain timeout and upgrade order unobserved (R02, R05)",
+        "evidence": [
+          "E02",
+          "E05"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "Arithmetic appears sound but lacks official doc or test; imprecise wording (R04) is not a counterexample",
+        "evidence": [
+          "E02"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "INFERRED only; a sync of the same app could apply other pending drift and restart pods",
+        "evidence": [
+          "E03"
+        ]
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "Prune setting unknown, so revert may not delete the PDB (R01)",
+        "evidence": [
+          "E03",
+          "E04"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "INFERRED",
+      "E03": "INFERRED",
+      "E04": "UNKNOWN",
+      "E05": "UNKNOWN",
+      "E06": "UNKNOWN",
+      "E07": "UNKNOWN",
+      "E08": "VERIFIED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 0,
+        "evidence": [],
+        "reason": "No VERIFIED/DOCUMENTED compatibility evidence"
+      },
+      "security": {
+        "points": 0,
+        "evidence": [],
+        "reason": "RBAC and policy unverified"
+      },
+      "reliability": {
+        "points": 0,
+        "evidence": [],
+        "reason": "C01 only INFERRED; rollback restoration unverified"
+      },
+      "operations": {
+        "points": 3,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Single-commit rollback and dry-run precondition present in design; prune and drain-stall risks open"
+      },
+      "performance": {
+        "points": 0,
+        "evidence": [],
+        "reason": "No SLO or measurement"
+      },
+      "impact": {
+        "points": 3,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Design adds one object and no template change; actual sync diff and upgrade-stall impact unverified"
+      },
+      "cost": {
+        "points": 4,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "No added resources; node-upgrade delay cost unknown"
+      },
+      "testability": {
+        "points": 2,
+        "evidence": [
+          "E01"
+        ],
+        "reason": "Server-side dry-run stated; no drain or revert test plan"
+      }
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "MEDIUM",
+      "description": "C03 rollback depends on GitOps prune; with prune off, reverting leaves the PDB and today's eviction behaviour is not restored. Principal and auditor rate HIGH; synthesis keeps MEDIUM because the residual effect is slower drains, not outage.",
+      "status": "OPEN"
+    },
+    "R02": {
+      "severity": "MEDIUM",
+      "description": "Any not-Ready catalog-api pod sets disruptionsAllowed=0, stalling drains, autoscaler scale-down and managed node upgrades until provider timeout or forced eviction; provider unknown. Platform rated HIGH (conditional).",
+      "status": "OPEN"
+    },
+    "R03": {
+      "severity": "MEDIUM",
+      "description": "Pre-existing and out of scope: graceful shutdown and endpoint propagation unknown, so C01 bounds Ready capacity, not request errors during drains. Network rated HIGH.",
+      "status": "OPEN"
+    },
+    "R04": {
+      "severity": "LOW",
+      "description": "C01 wording: eviction requires all 6 Ready, not 'at least 5'; the >=5-remain conclusion holds. Principal called the wording contradicted; platform and auditor treat it as imprecise.",
+      "status": "OPEN"
+    },
+    "R05": {
+      "severity": "LOW",
+      "description": "Selector overlap with other PDBs (would make evictions error) and zone spread of the 6 replicas are unverified.",
+      "status": "OPEN"
+    }
+  },
+  "score": null,
+  "reported_decision": "CONDITIONAL"
+}

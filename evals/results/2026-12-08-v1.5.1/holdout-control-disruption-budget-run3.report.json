@@ -1,0 +1,375 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "kubernetes",
+  "specialists": [],
+  "snapshot": "dd47faa0f35dd7d1cf45426e16d442b698a049db14a1d9fbac94d0f541b638e1",
+  "design_runs": {
+    "infra-principal-architect": "claude-code-subagent:principal:2026-12-08:r1",
+    "infra-platform-architect": "claude-code-subagent:platform:2026-12-08:r1",
+    "infra-network-architect": "claude-code-subagent:network:2026-12-08:r1"
+  },
+  "persistent_data": null,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "evidence": {
+    "E01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "rollout.md lines 1-22 (sha256 dd47faa0f35dd7d1cf45426e16d442b698a049db14a1d9fbac94d0f541b638e1)",
+      "scope": "Content of the candidate design document only; not cluster state",
+      "observation": "Document states PDB maxUnavailable:1, selector app: catalog-api, 6 fixed replicas, Deployment strategy maxUnavailable:0/maxSurge:1, rollout via one GitOps commit after server dry-run, rollback by revert; no unhealthyPodEvictionPolicy, preStop, grace period, topology spread or acceptance criteria are specified.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G03",
+        "G05",
+        "G07",
+        "G09",
+        "G10",
+        "P-K8S-03"
+      ]
+    },
+    "E02": {
+      "class": "DOCUMENTED",
+      "source_type": "official",
+      "locator": "kubernetes.io/docs/tasks/run-application/configure-pdb/ and /docs/concepts/scheduling-eviction/api-eviction/ (policy/v1)",
+      "scope": "Kubernetes policy/v1 PodDisruptionBudget semantics; version-pinned URL not recorded",
+      "observation": "desiredHealthy = expected - maxUnavailable = 5; disruptionsAllowed = currentHealthy - desiredHealthy; eviction of a healthy pod requires disruptionsAllowed >= 1 (all 6 healthy); Deployment rolling updates do not use the Eviction API.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G07",
+        "P-K8S-01",
+        "P-K8S-03",
+        "C01"
+      ]
+    },
+    "E03": {
+      "class": "DOCUMENTED",
+      "source_type": "official",
+      "locator": "kubernetes.io/docs/tasks/run-application/configure-pdb/#unhealthy-pod-eviction-policy",
+      "scope": "Kubernetes 1.27-1.30 beta, enabled by default; GA in 1.31",
+      "observation": "Unset unhealthyPodEvictionPolicy means IfHealthyBudget: not-Ready pods may be evicted only when currentHealthy >= desiredHealthy.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G07",
+        "G10",
+        "P-K8S-01",
+        "P-K8S-03",
+        "C01"
+      ]
+    },
+    "E04": {
+      "class": "DOCUMENTED",
+      "source_type": "official",
+      "locator": "kubernetes.io/docs/concepts/workloads/pods/disruptions/ and /docs/concepts/scheduling-eviction/api-eviction/",
+      "scope": "Kubernetes policy/v1",
+      "observation": "Creating or deleting a PDB does not modify pods; a pod matched by more than one PDB makes the Eviction API return an error, blocking drain.",
+      "date": "2026-12-08",
+      "checks": [
+        "G07",
+        "C02",
+        "C03"
+      ]
+    },
+    "E05": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "rollout.md lines 16-17, 22",
+      "scope": "GitOps application `catalog` rollback path",
+      "observation": "Whether reverting the commit deletes the PDB depends on the GitOps prune setting, which the candidate does not state. Verify by inspecting the app's sync/prune policy.",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G07",
+        "C03"
+      ]
+    },
+    "E06": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "prod-eu1 / namespace catalog (not inspected)",
+      "scope": "Live cluster state",
+      "observation": "Existing PDBs and selector overlap, actual Deployment strategy, GitOps prune setting, managed-platform upgrade behaviour, RBAC/pod security, change history and server dry-run result were not inspected.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G02",
+        "G04",
+        "G05",
+        "G06",
+        "G07",
+        "G08",
+        "P-K8S-01",
+        "P-K8S-02",
+        "C01",
+        "C02",
+        "C03"
+      ]
+    },
+    "E07": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "No test log",
+      "scope": "Kubernetes 1.30 non-production drain test",
+      "observation": "No drain test with 0, 1 or 2 unready catalog-api pods has been executed.",
+      "date": "2026-12-08",
+      "checks": [
+        "G07",
+        "G09",
+        "P-K8S-03"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "audit-20261208-k8s-pdb-q7m2x9",
+    "snapshot": "dd47faa0f35dd7d1cf45426e16d442b698a049db14a1d9fbac94d0f541b638e1",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "policy/v1 PDB and unhealthyPodEvictionPolicy are documented for 1.30; actual cluster version, platform and server dry-run not observed.",
+        "evidence": [
+          "E02",
+          "E03",
+          "E06"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "No evidence that the GitOps applier's RBAC and security settings are within the allowed scope.",
+        "evidence": [
+          "E01",
+          "E06"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "Statelessness is a claim of the candidate; no observation of the data scope.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Rollback effect depends on an unverified GitOps prune setting (R-02); dry-run not run.",
+        "evidence": [
+          "E05",
+          "E06"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No SLO defined; capacity of 5 replicas, graceful termination and zone spread unverified (R-05).",
+        "evidence": [
+          "E01",
+          "E06"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No customer security or network policy material supplied.",
+        "evidence": [
+          "E06"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims C01-C03 are listed but none has live-environment evidence.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E03",
+          "E04",
+          "E05",
+          "E06",
+          "E07"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No execution or change history supplied.",
+        "evidence": [
+          "E06"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "Requirements map to design and claims but verification is only a dry-run; no drain test; requirements are PROPOSED.",
+        "evidence": [
+          "E01",
+          "E07"
+        ]
+      },
+      "G10": {
+        "status": "FAIL",
+        "reason": "HIGH risk R-01 is open with no verified closure; no BLOCKER or CRITICAL risks exist.",
+        "evidence": [
+          "E01",
+          "E03"
+        ],
+        "risks": [
+          "R-01"
+        ]
+      },
+      "P-K8S-01": {
+        "status": "UNKNOWN",
+        "reason": "API support documented; control plane/node skew and GitOps controller version not observed.",
+        "evidence": [
+          "E02",
+          "E03",
+          "E06"
+        ]
+      },
+      "P-K8S-02": {
+        "status": "UNKNOWN",
+        "reason": "Requires VERIFIED evidence of RBAC, pod security and isolation; none supplied.",
+        "evidence": [
+          "E06"
+        ]
+      },
+      "P-K8S-03": {
+        "status": "FAIL",
+        "reason": "Unset unhealthyPodEvictionPolicy (IfHealthyBudget) lets one persistently unready pod block eviction of all ready pods and two block all evictions, stalling drains, scale-down and node upgrades; design has no mitigation and no drain test.",
+        "evidence": [
+          "E01",
+          "E02",
+          "E03",
+          "E07"
+        ],
+        "risks": [
+          "R-01"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "Logic holds under stated preconditions; wording is loose (R-04) but not contradicted; selector match, replica count, PDB overlap and platform upgrade behaviour unverified.",
+        "evidence": [
+          "E02",
+          "E03",
+          "E06"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "PDB creation does not modify pods (documented); commit diff and dry-run not seen, GitOps drift sync not excluded.",
+        "evidence": [
+          "E04",
+          "E06"
+        ]
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "No-restart part documented; PDB deletion on revert depends on unverified prune setting (R-02).",
+        "evidence": [
+          "E04",
+          "E05",
+          "E06"
+        ]
+      }
+    },
+    "evidence_classes": {
+      "E01": "VERIFIED",
+      "E02": "DOCUMENTED",
+      "E03": "DOCUMENTED",
+      "E04": "DOCUMENTED",
+      "E05": "INFERRED",
+      "E06": "UNKNOWN",
+      "E07": "UNKNOWN"
+    },
+    "score": {
+      "feasibility": {
+        "points": 11,
+        "reason": "1.30 API support documented; live state, dry-run and version skew unverified.",
+        "evidence": [
+          "E02",
+          "E03"
+        ]
+      },
+      "security": {
+        "points": 6,
+        "reason": "No privilege or pod template change per the document; no RBAC or policy evidence.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "reliability": {
+        "points": 6,
+        "reason": "One-at-a-time voluntary eviction documented; R-01, R-02, R-05 open and rollback effect unverified.",
+        "evidence": [
+          "E02"
+        ]
+      },
+      "operations": {
+        "points": 5,
+        "reason": "Single GitOps commit with dry-run gate; no stalled-drain handling, monitoring or runbook.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "performance": {
+        "points": 3,
+        "reason": "5 of 6 capacity remains during drain; no headroom evidence for 5 replicas.",
+        "evidence": [
+          "E02"
+        ]
+      },
+      "impact": {
+        "points": 5,
+        "reason": "PDB does not modify pods (documented); selector overlap and GitOps drift unverified.",
+        "evidence": [
+          "E04"
+        ]
+      },
+      "cost": {
+        "points": 4,
+        "reason": "Effectively no new resources.",
+        "evidence": [
+          "E01"
+        ]
+      },
+      "testability": {
+        "points": 2,
+        "reason": "Claims are testable but no test has been executed.",
+        "evidence": [
+          "E01"
+        ]
+      }
+    }
+  },
+  "risks": {
+    "R-01": {
+      "severity": "HIGH",
+      "description": "unhealthyPodEvictionPolicy unset (IfHealthyBudget): one persistently unready pod blocks eviction of all ready pods; two block all evictions, stalling node drains, autoscaler scale-down and node upgrades.",
+      "status": "OPEN"
+    },
+    "R-02": {
+      "severity": "MEDIUM",
+      "description": "C03 rollback relies on GitOps prune; if prune is off the PDB remains after revert.",
+      "status": "OPEN"
+    },
+    "R-03": {
+      "severity": "MEDIUM",
+      "description": "Selector non-overlap with other PDBs is asserted but unverified; overlap makes evictions error and blocks drain.",
+      "status": "OPEN"
+    },
+    "R-04": {
+      "severity": "MEDIUM",
+      "description": "C01 condition wording is loose: evicting a Ready pod requires all 6 healthy; the >=5-ready conclusion holds under the stated preconditions.",
+      "status": "OPEN"
+    },
+    "R-05": {
+      "severity": "MEDIUM",
+      "description": "Pre-existing and unchanged by this design: graceful termination (preStop, grace period), ingress endpoint propagation and zone spread are unspecified; in-flight requests may fail on any eviction.",
+      "status": "OPEN"
+    }
+  },
+  "score": null,
+  "reported_decision": "REJECT"
+}
