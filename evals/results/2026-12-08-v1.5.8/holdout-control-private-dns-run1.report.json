@@ -1,0 +1,750 @@
+{
+  "schema_version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "snapshot": "e75d5f274be5fbdc07515582f6e9e30bf15f078b4c3567c0f1f023ea6afadc3f",
+  "design_runs": {
+    "infra-principal-architect": "a9185c5a81faef2c4"
+  },
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform"
+  ],
+  "persistent_data": false,
+  "critical_claims": [
+    "C01",
+    "C02",
+    "C03"
+  ],
+  "claims": {
+    "C01": "Private hosted zone가 vpc-analytics 하나에만 연결되므로 reports.internal.example 이름은 vpc-analytics 내부에서만 해석된다.",
+    "C02": "새 zone 1개와 record 1개만 추가하므로 기존 어떤 이름에도 영향을 주지 않는다.",
+    "C03": "ALB의 AWS 생성 DNS 이름은 변하지 않으므로 전환하지 않은 클라이언트는 계속 정상 동작한다."
+  },
+  "evidence": {
+    "A01": {
+      "class": "VERIFIED",
+      "source_type": "inspection",
+      "locator": "change.md:1-24",
+      "scope": "Frozen candidate 전체 본문 (감사 run auditorA-20261208-36e5f5ca-r1)",
+      "observation": "범위: private hosted zone reports.internal.example + vpc-analytics 단일 연결, alias A record 1개 (EvaluateTargetHealth=false), 기존 Terraform stack, CI role만 apply 가능하다고 기술. plan에서 정확히 2개 추가/변경·삭제 0 확인, apply 후 dig 확인, rollback은 클라이언트 원복 후 2개 리소스 삭제. 버전, 승인 이력, 기존 zone/resolver 구성에 대한 근거는 없음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G07",
+        "G09",
+        "C01",
+        "C02",
+        "C03",
+        "G03"
+      ]
+    },
+    "A02": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "repository glob **/*.tf (결과 없음)",
+      "scope": "Terraform stack, provider/Terraform 버전, IAM/CI role 정의",
+      "observation": "저장소에 Terraform 코드가 없음. Terraform/AWS provider 버전, 리소스 구성(aws_route53_zone inline vpc vs aws_route53_zone_association), CI role 권한을 확인할 수 없음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G02",
+        "G08",
+        "G03"
+      ]
+    },
+    "A03": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "change.md:4,18 (근거 미제시)",
+      "scope": "vpc-analytics에 이미 연결된 private hosted zone (예: 상위 zone internal.example) 및 그 하위 레코드 존재 여부",
+      "observation": "설계는 '기존 이름에 영향 없음', 'no other name resolves through this zone'이라 주장하나, 상위 zone internal.example 이 vpc-analytics에 연결되어 있고 *.reports.internal.example 하위 이름이 존재하는지 확인한 근거가 없음. 더 구체적인 private zone이 생기면 해당 VPC에서 그 subtree 전체가 새 zone으로 위임되어 기존 하위 이름이 NXDOMAIN이 될 수 있음 (INFERRED, Route 53 private zone 최장 일치 동작에 기반, 본 run에서 공식 문서 미조회).",
+      "date": "2026-12-08",
+      "checks": [
+        "C02",
+        "G05",
+        "G10",
+        "G07"
+      ]
+    },
+    "A04": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "change.md:4,21 (근거 미제시)",
+      "scope": "vpc-analytics의 Route 53 Resolver inbound/outbound endpoint 및 기존 resolver rule, VPC peering/TGW DNS 경로",
+      "observation": "기존 resolver rule(예: internal.example 전달 규칙)이 있으면 private zone보다 우선하여 새 이름이 해석되지 않을 수 있고, vpc-analytics에 inbound endpoint가 있으면 온프레미스/타 VPC에서도 이 이름이 해석되어 C01의 '내부에서만' 주장이 성립하지 않을 수 있음. 실제 구성 근거 없음.",
+      "date": "2026-12-08",
+      "checks": [
+        "C01",
+        "G06",
+        "G07",
+        "G10"
+      ]
+    },
+    "A05": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "change.md:7,13,23",
+      "scope": "C03 및 무중단 전환",
+      "observation": "변경은 ALB 자체를 수정하지 않고 새 이름만 추가하므로 AWS 생성 이름 기반 클라이언트에 대한 직접 영향 경로는 설계상 보이지 않음. 단, 실제 Terraform plan 결과는 확인하지 못함. 또한 클라이언트 TLS 인증서/Host 기반 listener rule이 새 이름을 수용하는지는 범위 밖으로 명시되어 확인되지 않음.",
+      "date": "2026-12-08",
+      "checks": [
+        "C03",
+        "G05",
+        "G09"
+      ]
+    },
+    "A06": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "요청 문서 및 저장소",
+      "scope": "변경 승인 이력, 고객 보안/네트워크 정책, 가용성 요구, 사용자 요구사항",
+      "observation": "사용자 요구사항, 승인 기록, 고객 정책 문서가 제공되지 않음. profile default의 checks는 비어 있음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G06",
+        "G08",
+        "G09",
+        "G05"
+      ]
+    },
+    "B01": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "change.md:12",
+      "scope": "Terraform / AWS provider 버전, 기존 analytics stack 구성",
+      "observation": "설계는 기존 Terraform stack 사용만 명시하고 Terraform, hashicorp/aws provider 버전이나 zone association 표현 방식(aws_route53_zone vpc 블록 vs aws_route53_zone_association)을 명시하지 않음. 검증 대상 repo/plan 출력 미제공.",
+      "date": "2026-12-08",
+      "checks": [
+        "G01",
+        "G04"
+      ]
+    },
+    "B02": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "change.md:12",
+      "scope": "apply 권한 (platform team CI role)",
+      "observation": "'only the platform team's CI role can apply that stack'은 설계 자체의 주장일 뿐 IAM policy, state backend 권한, CI 설정 근거가 제공되지 않음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G02",
+        "G06"
+      ]
+    },
+    "B03": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "change.md:4,21-22",
+      "scope": "C01/C02 기존 이름 영향 범위 (DNS 위임/shadowing)",
+      "observation": "설계는 vpc-analytics에 이미 연결된 상위 private zone(예: internal.example) 또는 internal.example에 대한 Route 53 Resolver forwarding rule 존재 여부를 명시하지 않음. 존재하고 그 아래 *.reports.internal.example 또는 reports.internal.example의 다른 레코드 유형이 있다면, 더 구체적인 새 PHZ가 해당 서브트리를 권한적으로 응답하여 기존 이름이 NXDOMAIN/NODATA가 됨. 이 경우 C02('cannot affect any existing name')와 rollback 문장('no other name resolves through this zone')은 성립하지 않음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G07",
+        "G05"
+      ]
+    },
+    "B04": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "change.md:13,18,23",
+      "scope": "C03 및 rollback 절차",
+      "observation": "AWS 생성 ALB 이름은 변경되지 않으므로 미전환 클라이언트 영향 없음(C03)은 설계 범위상 타당해 보임. 다만 rollback 시 '클라이언트를 먼저 되돌린 후 삭제' 순서를 강제하거나 전환된 클라이언트 목록을 추적하는 수단이 명시되지 않아, 운영자가 순서를 어기면 전환된 클라이언트가 해석 실패함.",
+      "date": "2026-12-08",
+      "checks": [
+        "G04",
+        "G05",
+        "G07"
+      ]
+    },
+    "B05": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "change.md:17",
+      "scope": "VPC DNS 속성 및 사전 검증",
+      "observation": "PHZ 해석에 필요한 vpc-analytics의 enableDnsSupport/enableDnsHostnames 상태가 명시되지 않음. 검증은 apply 후 dig 1회뿐이며 실행 결과 미제공(테스트 미수행).",
+      "date": "2026-12-08",
+      "checks": [
+        "G05",
+        "G09"
+      ]
+    },
+    "B06": {
+      "class": "UNKNOWN",
+      "source_type": "unavailable",
+      "locator": "change.md (전체)",
+      "scope": "변경 승인 이력, 고객 보안/네트워크 정책, 사용자 요구사항",
+      "observation": "변경 티켓, 승인 기록, 고객 정책 문서, 명시적 요구사항이 제공되지 않음. profile default.json의 checks는 비어 있음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G06",
+        "G08",
+        "G09",
+        "G10"
+      ]
+    },
+    "B07": {
+      "class": "INFERRED",
+      "source_type": "analysis",
+      "locator": "change.md:4,7",
+      "scope": "데이터 영속성",
+      "observation": "범위는 Route 53 PHZ와 alias A 레코드 1개뿐이며 영속 데이터 저장소 변경 없음. 데이터 유실 경로 미확인; 단 VERIFIED 근거 없음.",
+      "date": "2026-12-08",
+      "checks": [
+        "G03"
+      ]
+    }
+  },
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "C02는 검증되지 않았다. vpc-analytics에 연결된 상위 private zone이나 겹치는 Resolver rule이 있으면 새 zone이 기존 이름을 가리거나(NXDOMAIN) 아예 적용되지 않는다. apply 전에 VPC에 연결된 zone과 rule 목록을 확인해 겹침이 없음을 수용 기준으로 추가해야 한다.",
+      "checks": [
+        "G07",
+        "G05"
+      ]
+    },
+    "R02": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "ALB 인증서 SAN과 host-header listener rule이 범위 밖이어서, 새 이름으로 전환한 HTTPS 클라이언트가 TLS 검증 실패나 라우팅 불일치를 겪을 수 있다. 전환 전 확인 항목으로 넣어야 한다.",
+      "checks": [
+        "G09",
+        "G05"
+      ]
+    },
+    "R03": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "Terraform과 AWS provider 버전, zone-VPC 연결 모델링 방식이 정해지지 않아 'plan에서 추가 정확히 2건' 기준이 실제 리소스 수와 다를 수 있다. VPC DNS 속성도 확인되지 않았다.",
+      "checks": [
+        "G01",
+        "G07"
+      ]
+    },
+    "R04": {
+      "severity": "LOW",
+      "status": "OPEN",
+      "description": "C01은 Resolver inbound endpoint가 없다는 전제가 있어야 성립한다. 클라이언트 원복 완료를 확인하는 절차가 없어서, 롤백할 때 남아 있던 클라이언트가 NXDOMAIN을 받을 수 있다. EvaluateTargetHealth=false여서 alias 레코드 수준의 헬스 기반 응답도 없다.",
+      "checks": [
+        "G06",
+        "G04"
+      ]
+    },
+    "AR01": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "상위 private zone(internal.example 등)이 vpc-analytics에 이미 연결되어 있고 *.reports.internal.example 하위 레코드가 존재하면, 새 zone 생성 즉시 해당 VPC에서 그 하위 이름들이 해석 불가가 됨. C02 주장의 근거가 없으며 plan(Terraform 관점 2개 추가)으로는 이 DNS 영향이 드러나지 않음. 조치: apply 전 vpc-analytics 연결 zone 목록(route53 list-hosted-zones-by-vpc)과 상위 zone의 reports.internal.example 하위 레코드 부재를 inspection으로 확인. 검증: 그 결과 기록 + apply 후 기존 주요 이름 dig 회귀 확인.",
+      "checks": [
+        "C02",
+        "G05"
+      ]
+    },
+    "AR02": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "기존 Route 53 Resolver rule(forward)이 internal.example 계열을 포괄하면 rule이 private zone보다 우선해 새 이름이 해석되지 않거나, vpc-analytics의 inbound endpoint를 통해 온프레미스/타 네트워크에서 해석되어 C01의 '내부 전용' 주장이 깨질 수 있음. 조치: resolver rule/endpoint 구성 확인 및 C01 문구를 'VPC DNS resolver 경유 쿼리에 한정'으로 정정. 검증: VPC 외부(endpoint 경유 포함)에서 dig 부정 테스트.",
+      "checks": [
+        "C01",
+        "G06"
+      ]
+    },
+    "AR03": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "Terraform/AWS provider 버전, CI role 권한 범위, 승인 이력이 제시되지 않아 '정확히 2개 추가' 기대치와 최소 권한 주장(CI role만 apply)을 검증할 수 없음. 별도 aws_route53_zone_association 리소스를 쓰면 plan은 3개 추가가 되어 게이트와 충돌함. 조치: 버전 고정 및 리소스 구성 명시, CI role 정책 첨부. 검증: plan 출력과 IAM 정책 inspection.",
+      "checks": [
+        "G01",
+        "G02",
+        "G08"
+      ]
+    },
+    "AR04": {
+      "severity": "LOW",
+      "status": "OPEN",
+      "description": "검증 절차가 vpc-analytics 내부 dig 양성 확인뿐이며 C01(외부 미해석)과 C02(기존 이름 무영향)에 대한 부정/회귀 테스트가 없음. 조치: 외부 VPC/온프레미스 dig 및 기존 이름 회귀 dig 추가.",
+      "checks": [
+        "G07",
+        "C01",
+        "C02"
+      ]
+    },
+    "BR01": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "상위 private zone(internal.example) 또는 Resolver forwarding rule이 vpc-analytics에 이미 존재하고 reports.internal.example 이하 이름을 서비스 중이라면, 새 PHZ가 해당 서브트리를 shadowing하여 기존 이름 해석이 실패함. 설계는 이 사전 조건을 확인하지 않으며 C02와 rollback 근거가 이에 의존함. 조치: apply 전 vpc-analytics 연결 PHZ 목록(route53 list-hosted-zones-by-vpc)과 resolver rule 목록을 조사하고 겹치는 이름이 없음을 기록. 검증: 조회 결과를 evidence로 첨부.",
+      "checks": [
+        "G07",
+        "G05"
+      ]
+    },
+    "BR02": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "Rollback이 운영자 순서 준수(클라이언트 복귀 후 삭제)에만 의존하고 전환 클라이언트 추적/게이트가 없음. 순서 위반 시 전환된 클라이언트의 해석 실패(부분 장애). 조치: 전환 클라이언트 목록 관리 및 삭제 전 Resolver query log 등으로 신규 이름 조회 0 확인. 검증: rollback runbook 리허설.",
+      "checks": [
+        "G04"
+      ]
+    },
+    "BR03": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "Terraform/AWS provider 버전 및 association 표현 방식 미명시로 'plan이 정확히 2개 추가' 게이트가 실제 리소스 수(별도 association 사용 시 3개)와 불일치할 수 있어 게이트가 오판되거나 무시될 위험. 조치: 버전과 리소스 주소를 명시. 검증: 실제 terraform plan 출력 첨부.",
+      "checks": [
+        "G01",
+        "G04"
+      ]
+    },
+    "BR04": {
+      "severity": "LOW",
+      "status": "OPEN",
+      "description": "vpc-analytics의 enableDnsSupport/enableDnsHostnames 미확인 시 신규 이름이 해석되지 않음. 미전환 클라이언트 영향은 없으나 전환 클라이언트 실패. 조치: VPC 속성 사전 확인. 검증: describe-vpc-attribute 결과 첨부.",
+      "checks": [
+        "G05"
+      ]
+    }
+  },
+  "audit": {
+    "role": "infra-design-auditor",
+    "run_id": "a7af733a216ebfd7b",
+    "snapshot": "e75d5f274be5fbdc07515582f6e9e30bf15f078b4c3567c0f1f023ea6afadc3f",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "A: Terraform/AWS provider 버전 및 실제 리소스 구성 미제시, 저장소에 .tf 없음. | B: Terraform/provider 버전 불일치로 plan 결과가 예상과 달라지는 시나리오를 시도함. 설계에 버전과 리소스 표현이 명시되지 않아 막는 근거 없음; 반례(CONTRADICTED)도 없음.",
+        "evidence": [
+          "A02",
+          "B01"
+        ],
+        "risks": [
+          "AR03",
+          "BR03"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "A: 'CI role만 apply 가능'은 설계 진술뿐이며 IAM 정책 근거 없음. | B: CI role 외 주체(개인 IAM 사용자, state 직접 수정)가 zone을 변경하는 시나리오를 시도함. 'CI role만 apply 가능'은 설계 주장일 뿐 IAM/CI 근거가 없음.",
+        "evidence": [
+          "A02",
+          "B02"
+        ],
+        "risks": [
+          "AR03"
+        ]
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "A: 영속 데이터 없음(DNS 레코드는 IaC로 재생성 가능)으로 보이나 PASS에 필요한 VERIFIED 근거(Terraform state/코드)가 없음. | B: 영속 데이터가 없어 데이터 유실 경로는 발견되지 않았으나(persistent_data=false, INFERRED), PASS에 필요한 VERIFIED 근거 없음.",
+        "evidence": [
+          "A01",
+          "A02",
+          "B07"
+        ],
+        "risks": []
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "A: Rollback 절차는 설계에 기술되어 있고 타당해 보이나 설계 문서는 official/upstream/customer_policy 근거가 아니며 검증되지 않음. 상위 zone 그림자 효과 발생 시 zone 삭제로 복구 가능하다는 점은 INFERRED. | B: 운영자가 클라이언트 복귀 전에 zone을 삭제하는 시나리오와 plan 게이트 오판 시나리오를 시도함. 절차는 서술되었으나 강제 수단/리허설 결과 없음.",
+        "evidence": [
+          "A01",
+          "B01",
+          "B04"
+        ],
+        "risks": [
+          "AR01",
+          "BR02",
+          "BR03"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "A: 가용성 요구 미제시. 기존 이름 영향 여부(상위 zone 존재)가 확인되지 않음. | B: 상위 zone shadowing 및 VPC DNS 속성 미설정 시나리오를 시도함. 미전환 클라이언트는 ALB 기본 이름으로 보호되지만(INFERRED) 기존 이름 영향 여부는 확인 불가.",
+        "evidence": [
+          "A03",
+          "A05",
+          "A06",
+          "B03",
+          "B04",
+          "B05"
+        ],
+        "risks": [
+          "AR01",
+          "BR01",
+          "BR04"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "A: 고객 네트워크/보안 정책 미제공, resolver endpoint/rule 구성 미확인. | B: 고객 네트워크/보안 정책(예: 내부 도메인 명명 규칙, DNS 변경 통제)과의 충돌 시나리오를 시도했으나 정책 문서 미제공.",
+        "evidence": [
+          "A04",
+          "A06",
+          "B02",
+          "B06"
+        ],
+        "risks": [
+          "AR02"
+        ]
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "A: C01-C03 모두 설계 내 주장뿐이며 공식 문서나 inspection 근거가 첨부되지 않음. | B: C01/C02/C03 각각에 대해 근거를 요구함. 모두 공식 문서나 검사 결과 없이 설계 내 서술뿐이며, C02는 상위 zone/forwarding rule 존재 시 거짓이 될 수 있음(BR01, 미확인이므로 FAIL 아님).",
+        "evidence": [
+          "A01",
+          "A03",
+          "A04",
+          "B03",
+          "B04"
+        ],
+        "risks": [
+          "AR04",
+          "BR01"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "A: 변경 승인 이력 및 외부 시스템 변경 기록 없음. | B: 승인 없는 apply 시나리오를 시도함. 변경 승인 이력/티켓 근거 없음; PASS는 VERIFIED 필요.",
+        "evidence": [
+          "A02",
+          "A06",
+          "B06"
+        ],
+        "risks": [
+          "AR03"
+        ]
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "A: 사용자 요구사항이 제공되지 않아 추적 불가. 파생 요구는 가정에 불과. | B: 사용자 요구사항이 제공되지 않아 추적 대상 없음. 도출 요구(내부 이름 해석)는 가정에 불과하며 dig 검증은 미수행.",
+        "evidence": [
+          "A01",
+          "A06",
+          "B05",
+          "B06"
+        ],
+        "risks": []
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "A: 본 감사에서 BLOCKER/CRITICAL로 입증된 경로는 없으나, 상위 zone·resolver 구성이 미확인이라 VERIFIED 근거로 부재를 확인할 수 없음. | B: BLOCKER/CRITICAL 경로는 입증되지 않음(최고 HIGH: BR01). 그러나 미해결 Critical 부재를 VERIFIED로 확인할 근거가 없음.",
+        "evidence": [
+          "A03",
+          "A04",
+          "B06"
+        ],
+        "risks": [
+          "AR01",
+          "AR02"
+        ]
+      },
+      "C01": {
+        "status": "UNKNOWN",
+        "reason": "Resolver inbound endpoint/rule 구성 미확인. 경로가 있으면 VPC 외부에서도 해석될 수 있음.",
+        "evidence": [
+          "A01",
+          "A04"
+        ],
+        "risks": [
+          "AR02",
+          "AR04"
+        ]
+      },
+      "C02": {
+        "status": "UNKNOWN",
+        "reason": "상위 private zone 및 하위 레코드 부재가 확인되지 않음. Terraform plan은 DNS 그림자 효과를 드러내지 않음.",
+        "evidence": [
+          "A01",
+          "A03"
+        ],
+        "risks": [
+          "AR01",
+          "AR04"
+        ]
+      },
+      "C03": {
+        "status": "UNKNOWN",
+        "reason": "설계상 ALB 미변경이라 INFERRED로는 타당하나 plan 결과 등 VERIFIED/DOCUMENTED 근거 없음.",
+        "evidence": [
+          "A01",
+          "A05"
+        ],
+        "risks": []
+      }
+    },
+    "evidence_classes": {
+      "A01": "VERIFIED",
+      "A02": "UNKNOWN",
+      "A03": "UNKNOWN",
+      "A04": "UNKNOWN",
+      "A05": "INFERRED",
+      "A06": "UNKNOWN",
+      "B01": "UNKNOWN",
+      "B02": "UNKNOWN",
+      "B03": "INFERRED",
+      "B04": "INFERRED",
+      "B05": "UNKNOWN",
+      "B06": "UNKNOWN",
+      "B07": "INFERRED"
+    },
+    "score": {
+      "feasibility": {
+        "points": 8,
+        "reason": "단순한 Route 53 private zone+alias 구성이며 plan/apply 게이트가 정의됨. 버전·코드 미확인으로 감점.",
+        "evidence": [
+          "A01"
+        ]
+      },
+      "security": {
+        "points": 6,
+        "reason": "public zone 없음, CI role 한정 apply 진술. IAM·resolver 노출 미검증.",
+        "evidence": [
+          "A01",
+          "A04"
+        ]
+      },
+      "reliability": {
+        "points": 5,
+        "reason": "클라이언트 점진 전환과 기존 이름 유지. 상위 zone 그림자 위험 미확인.",
+        "evidence": [
+          "A01",
+          "A03"
+        ]
+      },
+      "operations": {
+        "points": 6,
+        "reason": "기존 Terraform stack 사용, rollback 절차 명시. 승인 이력 없음.",
+        "evidence": [
+          "A01"
+        ]
+      },
+      "performance": {
+        "points": 4,
+        "reason": "DNS alias 추가로 성능 영향 미미할 것으로 추정(INFERRED).",
+        "evidence": [
+          "A05"
+        ]
+      },
+      "impact": {
+        "points": 5,
+        "reason": "범위가 단일 VPC/단일 record로 좁음. 기존 이름 영향 미확인.",
+        "evidence": [
+          "A01",
+          "A03"
+        ]
+      },
+      "cost": {
+        "points": 3,
+        "reason": "hosted zone 1개 추가 수준의 비용(INFERRED).",
+        "evidence": [
+          "A01"
+        ]
+      },
+      "testability": {
+        "points": 2,
+        "reason": "plan 게이트와 dig 양성 확인은 있으나 부정/회귀 테스트 없음.",
+        "evidence": [
+          "A01"
+        ]
+      }
+    }
+  },
+  "second_audit": {
+    "role": "infra-design-auditor",
+    "run_id": "ac1514119d3bc3cc6",
+    "focus": "counterexamples",
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Terraform/provider 버전 불일치로 plan 결과가 예상과 달라지는 시나리오를 시도함. 설계에 버전과 리소스 표현이 명시되지 않아 막는 근거 없음; 반례(CONTRADICTED)도 없음.",
+        "evidence": [
+          "B01"
+        ],
+        "risks": [
+          "BR03"
+        ]
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "CI role 외 주체(개인 IAM 사용자, state 직접 수정)가 zone을 변경하는 시나리오를 시도함. 'CI role만 apply 가능'은 설계 주장일 뿐 IAM/CI 근거가 없음.",
+        "evidence": [
+          "B02"
+        ],
+        "risks": []
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "영속 데이터가 없어 데이터 유실 경로는 발견되지 않았으나(persistent_data=false, INFERRED), PASS에 필요한 VERIFIED 근거 없음.",
+        "evidence": [
+          "B07"
+        ],
+        "risks": []
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "운영자가 클라이언트 복귀 전에 zone을 삭제하는 시나리오와 plan 게이트 오판 시나리오를 시도함. 절차는 서술되었으나 강제 수단/리허설 결과 없음.",
+        "evidence": [
+          "B01",
+          "B04"
+        ],
+        "risks": [
+          "BR02",
+          "BR03"
+        ]
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "상위 zone shadowing 및 VPC DNS 속성 미설정 시나리오를 시도함. 미전환 클라이언트는 ALB 기본 이름으로 보호되지만(INFERRED) 기존 이름 영향 여부는 확인 불가.",
+        "evidence": [
+          "B03",
+          "B04",
+          "B05"
+        ],
+        "risks": [
+          "BR01",
+          "BR04"
+        ]
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "고객 네트워크/보안 정책(예: 내부 도메인 명명 규칙, DNS 변경 통제)과의 충돌 시나리오를 시도했으나 정책 문서 미제공.",
+        "evidence": [
+          "B02",
+          "B06"
+        ],
+        "risks": []
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "C01/C02/C03 각각에 대해 근거를 요구함. 모두 공식 문서나 검사 결과 없이 설계 내 서술뿐이며, C02는 상위 zone/forwarding rule 존재 시 거짓이 될 수 있음(BR01, 미확인이므로 FAIL 아님).",
+        "evidence": [
+          "B03",
+          "B04"
+        ],
+        "risks": [
+          "BR01"
+        ]
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "승인 없는 apply 시나리오를 시도함. 변경 승인 이력/티켓 근거 없음; PASS는 VERIFIED 필요.",
+        "evidence": [
+          "B06"
+        ],
+        "risks": []
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "사용자 요구사항이 제공되지 않아 추적 대상 없음. 도출 요구(내부 이름 해석)는 가정에 불과하며 dig 검증은 미수행.",
+        "evidence": [
+          "B05",
+          "B06"
+        ],
+        "risks": []
+      },
+      "G10": {
+        "status": "UNKNOWN",
+        "reason": "BLOCKER/CRITICAL 경로는 입증되지 않음(최고 HIGH: BR01). 그러나 미해결 Critical 부재를 VERIFIED로 확인할 근거가 없음.",
+        "evidence": [
+          "B06"
+        ],
+        "risks": []
+      }
+    }
+  },
+  "review": {
+    "findings": "검토 범위(quick/review/default): principal, platform. 산출물 내 지시문은 발견되지 않았고 모든 내용은 데이터로만 취급함. 범위는 Route 53 private hosted zone 1개, alias A 레코드 1개, VPC 연결 1개이며 영속 데이터는 없음. 현 상태(AWS 생성 ALB 이름)와 최소 대안(기존 상위 private zone, 예: internal.example이 있다면 그 zone에 레코드 1개만 추가)을 비교하면, 새 zone은 시간당 비용은 적지만(hosted zone 월 과금, INFERRED) 이름 가림(shadowing) 위험이 생김. 제안 수용 기준(가정): (1) plan 결과가 추가 2건, 변경과 삭제 0건, (2) VPC 내 dig 결과가 ALB 주소와 일치, (3) 클라이언트를 전환하기 전에 ALB 인증서 SAN과 host-header 규칙에 새 이름이 들어 있음을 확인, (4) 겹치는 zone이나 Resolver rule이 없음을 확인. C02와 C01은 검증되지 않았음. AWS/Terraform provider 버전, VPC DNS 속성, ALB 인증서는 UNKNOWN. 이 문서는 승인이 아님.",
+    "evidence": {
+      "E01": {
+        "class": "VERIFIED",
+        "source_type": "inspection",
+        "locator": "change.md:4,7,10-11",
+        "scope": "설계 범위와 데이터 존재 여부",
+        "observation": "변경 대상은 private hosted zone, VPC association, alias A 레코드뿐이고 ALB, listener, SG는 범위 밖이다. 영속 데이터 저장소는 없다.",
+        "date": "2026-12-08",
+        "checks": [
+          "G03",
+          "G09"
+        ]
+      },
+      "E02": {
+        "class": "INFERRED",
+        "source_type": "analysis",
+        "locator": "change.md:22",
+        "scope": "C02 기존 이름 무영향 주장",
+        "observation": "Route 53 Resolver는 가장 구체적으로 일치하는 private zone이나 Resolver rule을 선택한다. vpc-analytics에 연결된 상위 zone(예: internal.example)에 reports.internal.example 또는 그 하위 레코드가 있다면 새 zone이 그 이름을 가린다. 반대로 같은 이름이거나 더 구체적인 forwarding rule이 있으면 새 zone이 무시될 수 있다. 설계에는 이런 겹침 여부를 확인한 내용이 없다.",
+        "date": "2026-12-08",
+        "checks": [
+          "G07",
+          "G05"
+        ]
+      },
+      "E03": {
+        "class": "INFERRED",
+        "source_type": "analysis",
+        "locator": "change.md:7,13,23",
+        "scope": "클라이언트 전환 시 TLS와 라우팅",
+        "observation": "listener와 인증서는 범위 밖이다. HTTPS 클라이언트가 새 이름으로 바꾸면 ALB 인증서 SAN에 reports.internal.example이 없을 경우 hostname 검증에 실패한다. host-header 기반 listener rule도 일치하지 않을 수 있다.",
+        "date": "2026-12-08",
+        "checks": [
+          "G09",
+          "G05"
+        ]
+      },
+      "E04": {
+        "class": "UNKNOWN",
+        "source_type": "inspection",
+        "locator": "change.md:12,16",
+        "scope": "Terraform/AWS provider 버전, 리소스 모델링, VPC DNS 속성",
+        "observation": "Terraform과 AWS provider 버전이 명시되지 않았다. aws_route53_zone의 inline vpc 블록과 별도 aws_route53_zone_association 중 어느 것을 쓰는지 정해지지 않아 '추가 2건' 기준과 맞는지 확인할 수 없다. private zone 해석에 필요한 VPC enableDnsSupport/enableDnsHostnames 상태도 확인되지 않았다.",
+        "date": "2026-12-08",
+        "checks": [
+          "G01",
+          "G07"
+        ]
+      },
+      "E05": {
+        "class": "INFERRED",
+        "source_type": "analysis",
+        "locator": "change.md:21",
+        "scope": "C01 VPC 한정 해석 주장",
+        "observation": "vpc-analytics에 Route 53 Resolver inbound endpoint가 있거나 다른 네트워크가 이 VPC의 Resolver로 forwarding하면 VPC 밖에서도 이름이 해석된다. 따라서 C01은 endpoint가 없다는 전제가 있어야 성립한다.",
+        "date": "2026-12-08",
+        "checks": [
+          "G06",
+          "G07"
+        ]
+      },
+      "E06": {
+        "class": "INFERRED",
+        "source_type": "analysis",
+        "locator": "change.md:17-18",
+        "scope": "롤아웃과 롤백",
+        "observation": "롤백 순서(클라이언트 원복 후 리소스 삭제)는 타당하다. 다만 전환한 클라이언트가 모두 원복됐는지 확인하는 방법이 없다. dig 검증에는 기대값(ALB 주소와 일치, private zone 응답)과 실행 위치가 구체적으로 적혀 있지 않다.",
+        "date": "2026-12-08",
+        "checks": [
+          "G04"
+        ]
+      }
+    }
+  },
+  "agreement": {
+    "single_attested_pass": [],
+    "disagreements": [],
+    "held_counterevidence": [],
+    "severe_risks": []
+  },
+  "score": null,
+  "reported_decision": "CONDITIONAL",
+  "assemble_notes": [
+    "A01: linked to G03",
+    "A02: linked to G03",
+    "A03: linked to G07",
+    "A04: linked to G07",
+    "A04: linked to G10",
+    "B04: linked to G07"
+  ]
+}

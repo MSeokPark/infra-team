@@ -25,7 +25,7 @@ FAIL needs a counterexample: CONTRADICTED evidence for the check, or an open HIG
 
 An omission is a gap, not a counterexample: record "the design does not specify X" as UNKNOWN evidence and rule the check UNKNOWN, also for a draft written for this review; FAIL needs an observed property that causes the failure, such as backups kept on the same disk as the data.
 
-A second auditor rules on the same checks separately; a PASS or a risk-only FAIL counts only when both of you reach it, so rule on what you can show, not on what the other might find.
+A second auditor rules on the same checks separately; a PASS, a risk-only FAIL or CONTRADICTED evidence counts only when another agent reaches the same check, so rule on what you can show, not on what the other might find.
 
 Evidence class and source_type pairs: VERIFIED test or inspection, DOCUMENTED official, upstream or customer_policy, INFERRED analysis, UNKNOWN unavailable, and CONTRADICTED any observed source.
 
@@ -35,7 +35,7 @@ An evidence record's `checks` lists only the check IDs above or the profile file
 
 BLOCKER or CRITICAL is only for a shown path to data loss, breach or outage in this design; an unspecified or unverified part is an UNKNOWN check or a HIGH risk at most.
 
-List in each risk's `checks` the check IDs it defeats: a Critical or Blocker risk counts only when another agent reaches the same check.
+List in each risk's `checks` the specific check IDs it defeats, not G10 alone: a Critical or Blocker risk counts only when another agent reaches the same specific check.
 
 List no critical claims and no score.
 

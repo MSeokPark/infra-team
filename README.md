@@ -4,7 +4,7 @@
 
 A Claude Code plugin and Codex skill that runs a **read-only infrastructure architecture team** on your goal or design.
 
-A principal reviewer covering every routed lens and two independent design auditors review in parallel, a gate counts only where both auditors agree, and a bundled policy checker returns **APPROVE, CONDITIONAL or REJECT** with a prioritized fix list; `--depth deep` runs one agent per domain role.
+A principal reviewer covering every routed lens and two independent design auditors review in parallel, a PASS or FAIL counts only where a second agent reaches the same check, and a bundled policy checker returns **APPROVE, CONDITIONAL or REJECT** with a prioritized fix list; `--depth deep` runs one agent per domain role.
 
 > **Trust boundary:** in Claude Code the same session writes and labels the report, so the result is self-attested and capped at **CONDITIONAL**.
 >
@@ -67,7 +67,7 @@ As a plugin, the agents are registered with the plugin prefix, for example `infr
 1. **Design review**: one principal reviewer covers every lens the mode, depth and profile route, from a design file, pasted text or a goal.
 2. **Synthesis**: the current system, the simplest feasible alternative and the proposal are compared, and the candidate is frozen by SHA-256.
 3. **Lenses or roles**: `quick` and `standard` keep this to one reviewer; `--depth deep` runs every routed role as its own agent in parallel.
-4. **Two independent audits**: two fresh design auditors read the same design without seeing the reviewer's or each other's work; auditor A gathers evidence for every gate and auditor B tries to break each gate with a concrete failure scenario, a PASS or a risk-only FAIL counts only when both reach it, and with a design file all three agents run in parallel.
+4. **Two independent audits**: two fresh design auditors read the same design without seeing the reviewer's or each other's work; auditor A gathers evidence for every gate and auditor B tries to break each gate with a concrete failure scenario, a PASS or a risk-only FAIL counts only when both reach it, and a Critical risk or CONTRADICTED evidence counts only when another agent reaches the same specific check; with a design file all three agents run in parallel.
 5. **Decision**: the policy checker applies gates G01–G10, profile checks, evidence classes and the score, and computes the verdict.
 6. **Deliver**: you get the decision, the recommended direction, and a fix list with owners, acceptance checks and rollback conditions.
 
@@ -75,7 +75,7 @@ A FAIL needs a counterexample: CONTRADICTED evidence, or an open risk of HIGH or
 
 Missing or unverified evidence is UNKNOWN, never FAIL.
 
-The checker enforces this rule, and in the 1.5.2 evals no sound control design was rejected, but a plan draft can still be rejected on gaps in itself ([VERIFICATION.md](VERIFICATION.md)).
+The checker enforces this rule, and in the evals since 1.5.6 no sound control design or plan draft was rejected ([VERIFICATION.md](VERIFICATION.md)).
 
 A quick or standard review runs three agents that save their own result files, and in the 1.5.6 evals took about 0.34 to 0.37 million input tokens, mostly cache reads, and 4 coordinating turns for a design file, or 0.53 million and 6 turns when the reviewer first writes a draft; `--depth deep` costs several times more.
 

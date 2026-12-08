@@ -4,6 +4,20 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 1.5.8 (2026-12-08)
+
+- CONTRADICTED evidence fails a check only when another agent reaches the same check; otherwise the record is held in the report as UNKNOWN under `<id>-held`, keeping the auditor's class, and the output lists the held checks, so one auditor can no longer reject a design alone.
+
+- A Critical or Blocker risk needs a specific known check that another agent reaches: unknown check IDs are dropped from risks, G10 alone is not a specific check, a severe risk naming no specific check counts as HIGH, and loose matching is removed.
+
+- The reviewer's own evidence and rulings no longer corroborate anything, since they never enter the report.
+
+- A `risks`, `evidence` or `checks` field that is not an object is noted when it is ignored.
+
+- The eval grader fails an answer that does not name every check the auditors left open by disagreeing or held as UNKNOWN.
+
+- The README no longer says a gate counts only where both auditors agree or that a plan draft can be rejected on its own gaps.
+
 ## 1.5.7 (2026-12-08)
 
 - A Critical or Blocker risk counts only when another agent reaches the same check: a severe risk on it, a FAIL ruling or CONTRADICTED evidence for it; risks now list the checks they defeat, and a severe risk that names no check is matched loosely and listed in the report.

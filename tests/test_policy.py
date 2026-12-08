@@ -458,25 +458,32 @@ class LeanFlowTests(unittest.TestCase):
                          ["UNKNOWN", "UNKNOWN", "UNKNOWN", "PASS"])
         self.assertTrue(any(n.startswith("G01: auditors disagree") for n in result["normalized"]))
 
-    def test_a_risk_only_fail_needs_both_auditors_but_counterevidence_needs_one(self):
+    def test_a_risk_only_fail_or_counterevidence_needs_a_second_witness(self):
         review, audit, challenge = self.files(passing_report())
         audit["risks"]["AR01"] = {"severity": "HIGH", "status": "OPEN", "description": "Shown failure path."}
         audit["checks"]["G05"].update(status="FAIL", risks=["AR01"])
         with tempfile.TemporaryDirectory() as directory:
             candidate = self.candidate(directory)
-            one, _, _ = self.run_assemble(directory, *json.loads(json.dumps([review, audit, challenge])),
-                                          candidate=candidate)
+            run = lambda *files: policy.assemble(*json.loads(json.dumps(files)), "review", "quick", "default", [],
+                                                 ("r", "a", "b"), None, candidate=candidate)
+            one, _, _ = run(review, audit, challenge)
             challenge["risks"]["BR01"] = {"severity": "HIGH", "status": "OPEN", "description": "Same path."}
             challenge["checks"]["G05"].update(status="FAIL", risks=["BR01"])
-            both, _, _ = self.run_assemble(directory, *json.loads(json.dumps([review, audit, challenge])),
-                                           candidate=candidate)
+            both, _, _ = run(review, audit, challenge)
             review, audit, challenge = self.files(passing_report())
             challenge["evidence"]["BE05"]["class"] = "CONTRADICTED"
             challenge["checks"]["G05"]["status"] = "FAIL"
-            contradicted, _, _ = self.run_assemble(directory, review, audit, challenge, candidate=candidate)
+            single, report, _ = run(review, audit, challenge)
+            review["risks"]["R90"] = {"severity": "CRITICAL", "status": "OPEN", "description": "x", "checks": ["G05"]}
+            witnessed, _, _ = run(review, audit, challenge)
         self.assertEqual(one["checks"]["G05"], "UNKNOWN")
         self.assertEqual(both["checks"]["G05"], "FAIL")
-        self.assertEqual(contradicted["checks"]["G05"], "FAIL")
+        self.assertEqual(single["checks"]["G05"], "UNKNOWN")
+        held = report["evidence"]["BE05-held"]
+        self.assertEqual((held["class"], held["auditor_class"], held["checks"]), ("UNKNOWN", "CONTRADICTED", ["G05"]))
+        self.assertNotIn("BE05", report["evidence"])
+        self.assertEqual(policy.decision(report, "default", DIGEST)["checks"]["G05"], "UNKNOWN")
+        self.assertEqual(witnessed["checks"]["G05"], "FAIL")
 
     def test_a_critical_risk_needs_another_agent_on_the_same_check(self):
         severe = {"severity": "CRITICAL", "status": "OPEN", "description": "Shown data loss.", "checks": ["G03"]}
@@ -501,23 +508,45 @@ class LeanFlowTests(unittest.TestCase):
             failed, report, _ = policy.assemble(review, audit, challenge, "review", "quick", "default", [],
                                                 ("r", "a", "b"), None, candidate=candidate)
         self.assertNotEqual(results["alone"]["checks"]["G10"], "FAIL")
-        self.assertIn("R90: no other agent reached the CRITICAL risk of the reviewer, counted as HIGH",
+        self.assertIn("R90: the CRITICAL risk of the reviewer was reached by no other agent, counted as HIGH",
                       results["alone"]["normalized"])
         self.assertEqual(results["same check"]["checks"]["G10"], "FAIL")
         self.assertNotEqual(results["other check"]["checks"]["G10"], "FAIL")
         self.assertEqual(failed["checks"]["G10"], "FAIL")
         self.assertEqual(report["agreement"]["severe_risks"], ["R90"])
 
-    def test_a_severe_risk_without_checks_is_matched_loosely(self):
+    def test_a_severe_risk_needs_a_specific_known_check(self):
         severe = {"severity": "CRITICAL", "status": "OPEN", "description": "Shown outage."}
-        review, audit, challenge = self.files(passing_report())
-        review["risks"]["R90"] = dict(severe)
-        challenge["risks"]["BR01"] = dict(severe)
         with tempfile.TemporaryDirectory() as directory:
-            result, report, _ = policy.assemble(review, audit, challenge, "review", "quick", "default", [],
-                                                ("r", "a", "b"), None, candidate=self.candidate(directory))
-        self.assertEqual(result["checks"]["G10"], "FAIL")
-        self.assertEqual(report["agreement"]["severe_matched_loosely"], ["BR01", "R90"])
+            candidate = self.candidate(directory)
+            for checks in ([], ["G10"], ["bogus"], [["G03"]]):
+                with self.subTest(checks=checks):
+                    review, audit, challenge = self.files(passing_report())
+                    review["risks"]["R90"] = dict(severe, checks=checks)
+                    challenge["risks"]["BR01"] = dict(severe, checks=checks)
+                    result, report, _ = policy.assemble(review, audit, challenge, "review", "quick", "default", [],
+                                                        ("r", "a", "b"), None, candidate=candidate)
+                    self.assertNotEqual(result["checks"]["G10"], "FAIL")
+                    self.assertEqual(report["agreement"]["severe_risks"], [])
+
+    def test_the_reviewers_own_evidence_and_rulings_never_corroborate(self):
+        review, audit, challenge = self.files(passing_report())
+        review["evidence"] = {"X": {"class": "CONTRADICTED", "checks": ["G03"]}}
+        review["checks"] = {"G03": {"status": "FAIL"}}
+        challenge["risks"]["BR09"] = {"severity": "CRITICAL", "status": "OPEN", "description": "x", "checks": ["G03"]}
+        with tempfile.TemporaryDirectory() as directory:
+            result, _, _ = policy.assemble(review, audit, challenge, "review", "quick", "default", [],
+                                           ("r", "a", "b"), None, candidate=self.candidate(directory))
+        self.assertNotEqual(result["checks"]["G10"], "FAIL")
+
+    def test_containers_that_are_not_objects_are_noted(self):
+        review, audit, challenge = self.files(passing_report())
+        audit["evidence"], challenge["risks"] = [1], [1]
+        with tempfile.TemporaryDirectory() as directory:
+            result, _, _ = policy.assemble(review, audit, challenge, "review", "quick", "default", [],
+                                           ("r", "a", "b"), None, candidate=self.candidate(directory))
+        self.assertIn("auditor A: evidence is not an object, ignored", result["normalized"])
+        self.assertIn("auditor B: risks is not an object, ignored", result["normalized"])
 
     def test_renamed_ids_never_overwrite_another_record(self):
         review, audit, challenge = self.files(passing_report())
@@ -549,7 +578,7 @@ class LeanFlowTests(unittest.TestCase):
                                            ("r", "a", "b"), None, candidate=self.candidate(directory))
         self.assertEqual(json.dumps([review, audit, challenge], sort_keys=True), before)
         self.assertEqual(report["agreement"]["disagreements"], ["G01"])
-        self.assertEqual(report["agreement"]["single_counterevidence"], ["G05"])
+        self.assertEqual(report["agreement"]["held_counterevidence"], ["G05"])
         self.assertIsNone(report["persistent_data"])
 
     def test_run_ids_must_differ(self):
