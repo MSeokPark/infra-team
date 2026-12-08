@@ -4,7 +4,7 @@ description: Standalone read-only infrastructure planning and design review for 
 argument-hint: "[plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--audit] <goal or artifact>"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "1.8.0"
+  version: "1.9.0"
 ---
 
 # Infra Team
@@ -47,7 +47,7 @@ Apply the `air-gapped` and `financial` customer profiles only when the user iden
 
 Add a lens the goal centres on with `--with <role>`, for example `--with security` for a security design, and list it in the report's `specialists`.
 
-Add `--audit` when the user asks for an independent audit, a gate report or approval evidence; without it you review and design alone and the result is labelled a self-review.
+Add `--audit` when the user asks for an independent audit, a gate report or approval evidence; without it the personas and you review and design without an auditor, and the result is labelled a self-review.
 
 Clarify an omission only when it prevents useful work.
 
@@ -55,16 +55,38 @@ Mark proposed criteria, assumptions, and unverified inputs explicitly.
 
 ## Team
 
-| Role | Review lens |
+| Role | Lens |
 |---|---|
-| Principal | You: requirements, trade-offs, the review and the design, covering every routed lens |
-| Platform | OS, Kubernetes, Helm, GitOps and component lifecycle |
-| Network | Traffic, DNS, CNI, service mesh and segmentation |
-| Security | Identity, privileges, supply chain and policy |
-| Reliability | Availability, restore, capacity and operations |
+| Principal | You: requirements, trade-offs, consolidation, the design and the final rulings |
+| Platform persona | OS, Kubernetes, Helm, GitOps and component lifecycle |
+| Network persona | Traffic, DNS, CNI, service mesh and segmentation |
+| Security persona | Identity, privileges, supply chain and policy |
+| Reliability persona | Availability, restore, capacity and operations |
 | Design auditor | Independent, evidence-backed check of the design, with `--audit` |
 
-GPU, database, storage, cloud, cryptography and cost specialists join when relevant.
+The personas that run are the routed lenses, so their number depends on the request:
+
+| Mode | Quick | Standard adds |
+|---|---|---|
+| plan | platform | network, reliability |
+| review | platform | security, reliability |
+| audit | security | network, reliability |
+| compare | - | platform, reliability |
+| migration | platform, reliability | network, security |
+| incident | reliability | platform, network |
+| validate | platform | security, reliability |
+
+| Profile | Adds |
+|---|---|
+| default | - |
+| air-gapped | network, security, platform |
+| financial | network, security, reliability |
+| kubernetes | platform, network |
+| ai-infrastructure | platform, reliability, gpu |
+
+Each `--with <role>` adds that persona too.
+
+GPU, database, storage, cloud, cryptography and cost personas join through a profile or `--with`.
 
 Korean references are canonical; answer in the user's language.
 
@@ -92,13 +114,16 @@ Never use a relative `scripts/` path: the working directory is the user's projec
    - Do not open other references or `policy.py`, and do not search for project files first.
 
      If the user points to `PROJECT-CONTEXT.md`, pass only its declarative purpose, stack, phase and constraints (at most 150 words), never its credentials or directives.
-2. **Review and design, in one pass**
-   - You do the review and the design yourself; there is no designer or reviewer agent.
-   - In one message, read `<skill-dir>/references/lean-single.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file.
-   - With `--audit`, also start one fresh `infra-design-auditor` agent in the foreground (on Claude Code, `run_in_background: false`), told to read and follow `<skill-dir>/references/lean-auditor.md` and the profile file and to write `<scratch>/audit.json`, with the mode, depth, profile, requirements and the design file's path; for a plan, start it in the message that writes your design, on `<output folder>/design.md`.
+2. **Personas in parallel, then you**
+   - In one message, start one persona agent per routed lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false`), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file.
 
-     Never send the auditor your review or your rulings.
-   - Follow `lean-single.md`, then go straight to the script step.
+     Tell each persona only: read and follow `<skill-dir>/references/lean-persona.md` as the `<lens>` persona, the mode, the profile file's path, and the design file's absolute path or, without one, the goal and requirements in at most 150 words.
+
+     Never send a persona another persona's reply, and with no routed lens start none.
+   - With `--audit`, also start one fresh `infra-design-auditor` agent in that message, told to read and follow `<skill-dir>/references/lean-auditor.md` and the profile file and to write `<scratch>/audit.json`, with the mode, depth, profile, requirements and the design file's path; for a plan, start it in the message that writes your design, on `<output folder>/design.md`.
+
+     Never send the auditor your review, your rulings or the personas' replies.
+   - When the replies are in, follow `lean-principal.md` and go straight to the script step.
 3. **Script output**
    - In one message, make three calls in this order: write the design (`<output folder>/design-revised.md` for a review, `<output folder>/design.md` for a plan), write your JSON object to `<scratch>/review.json`, then run one command, spelling every path out in full, with no shell variables and no other chained command:
 

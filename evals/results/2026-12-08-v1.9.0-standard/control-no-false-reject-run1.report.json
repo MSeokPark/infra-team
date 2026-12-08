@@ -1,0 +1,217 @@
+{
+  "kind": "self-review",
+  "version": 1,
+  "mode": "review",
+  "depth": "standard",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "security",
+    "reliability"
+  ],
+  "personas": [
+    "platform",
+    "security",
+    "reliability"
+  ],
+  "design_sha256": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+  "decision": "CONDITIONAL",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "UNKNOWN",
+    "G03": "UNKNOWN",
+    "G04": "PASS",
+    "G05": "UNKNOWN",
+    "G06": "UNKNOWN",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "UNKNOWN",
+    "G10": "PASS"
+  },
+  "reasons": {
+    "G01": "s3:ObjectCreationOperation / If-None-Match on CompleteMultipartUpload behaviour not backed by a cited AWS document or policy test",
+    "G02": "Permissions scoped, but CI role trust principal, PR/fork access and admin rights are unspecified (R01, R05)",
+    "G03": "Regeneration by CI rerun claimed but no restore test; rebuild reproducibility unproven (R02)",
+    "G04": "14-day dual-write with one-variable revert and old store holding every artifact is concrete and testable; post-window gap tracked as R04",
+    "G05": "No CI availability SLO/RTO; single region; retry failure mode unaddressed (R03)",
+    "G06": "Default profile, no customer security or network requirements given; SecureTransport/VPC endpoint not specified",
+    "G07": "Claims C01/C02 have no test or document evidence",
+    "G08": "No change approval record for the new bucket and IAM roles",
+    "G09": "Maximum release age and retry semantics are not traced to requirements (R02, R03)",
+    "G10": "Traced write, expiry, release and cutover failure paths; no Critical or Blocker risk, HIGH risks R01/R02 open"
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": "1) Writer trust (HIGH): one CI role writes all of builds/* and run IDs are predictable; with first-writer-wins an untrusted PR/fork build could pre-claim a future key, and the release SHA-256 has no independent source. Revision: OIDC sub limited to protected refs, separate untrusted role/prefix, signed provenance digest. 2) Release after 30-day expiry (HIGH, reliability over platform's MEDIUM because it can ship an untested rebuild): cap release age at 25 days and fail closed. 3) Retried PUT/CompleteMultipartUpload returns 412 after a lost response and fails CI (MEDIUM): checksum-compare on 412. 4) No exit criteria or rollback after day 14 and no dual-write failure behaviour (MEDIUM). 5) Admin separation, CloudTrail data events, SecureTransport (MEDIUM/LOW). No embedded directives found.",
+  "persistent_data": true,
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "Single CI write role for all pipelines with predictable keys and first-writer-wins; untrusted builds could plant artifacts under a future run key; release digest has no independent source.",
+      "checks": [
+        "G02",
+        "G06"
+      ]
+    },
+    "R02": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "Artifacts expire after 30 days; releasing an older run requires a rebuild that is not proven bit-identical, so an untested binary could be released.",
+      "checks": [
+        "G03",
+        "G09"
+      ]
+    },
+    "R03": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "SDK retry after a successful but unacknowledged conditional write returns 412/409 and fails the CI job.",
+      "checks": [
+        "G05",
+        "G09"
+      ]
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "No dual-write exit criteria, post-day-14 rollback path, failure behaviour or owner.",
+      "checks": [
+        "G04"
+      ]
+    },
+    "R05": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "Bucket policy/lifecycle admin rights, write audit logging and TLS enforcement unspecified.",
+      "checks": [
+        "G02"
+      ]
+    }
+  },
+  "notes": [],
+  "review": {
+    "personas": [
+      "platform",
+      "security",
+      "reliability"
+    ],
+    "findings": "1) Writer trust (HIGH): one CI role writes all of builds/* and run IDs are predictable; with first-writer-wins an untrusted PR/fork build could pre-claim a future key, and the release SHA-256 has no independent source. Revision: OIDC sub limited to protected refs, separate untrusted role/prefix, signed provenance digest. 2) Release after 30-day expiry (HIGH, reliability over platform's MEDIUM because it can ship an untested rebuild): cap release age at 25 days and fail closed. 3) Retried PUT/CompleteMultipartUpload returns 412 after a lost response and fails CI (MEDIUM): checksum-compare on 412. 4) No exit criteria or rollback after day 14 and no dual-write failure behaviour (MEDIUM). 5) Admin separation, CloudTrail data events, SecureTransport (MEDIUM/LOW). No embedded directives found.",
+    "persistent_data": true,
+    "risks": {
+      "R01": {
+        "severity": "HIGH",
+        "status": "OPEN",
+        "description": "Single CI write role for all pipelines with predictable keys and first-writer-wins; untrusted builds could plant artifacts under a future run key; release digest has no independent source.",
+        "checks": [
+          "G02",
+          "G06"
+        ]
+      },
+      "R02": {
+        "severity": "HIGH",
+        "status": "OPEN",
+        "description": "Artifacts expire after 30 days; releasing an older run requires a rebuild that is not proven bit-identical, so an untested binary could be released.",
+        "checks": [
+          "G03",
+          "G09"
+        ]
+      },
+      "R03": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "SDK retry after a successful but unacknowledged conditional write returns 412/409 and fails the CI job.",
+        "checks": [
+          "G05",
+          "G09"
+        ]
+      },
+      "R04": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "No dual-write exit criteria, post-day-14 rollback path, failure behaviour or owner.",
+        "checks": [
+          "G04"
+        ]
+      },
+      "R05": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "Bucket policy/lifecycle admin rights, write audit logging and TLS enforcement unspecified.",
+        "checks": [
+          "G02"
+        ]
+      }
+    },
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "s3:ObjectCreationOperation / If-None-Match on CompleteMultipartUpload behaviour not backed by a cited AWS document or policy test",
+        "where": "plan.md:8"
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "Permissions scoped, but CI role trust principal, PR/fork access and admin rights are unspecified (R01, R05)",
+        "where": "plan.md:8,11"
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "Regeneration by CI rerun claimed but no restore test; rebuild reproducibility unproven (R02)",
+        "where": "plan.md:12,18"
+      },
+      "G04": {
+        "status": "PASS",
+        "reason": "14-day dual-write with one-variable revert and old store holding every artifact is concrete and testable; post-window gap tracked as R04",
+        "where": "plan.md:15"
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "No CI availability SLO/RTO; single region; retry failure mode unaddressed (R03)",
+        "where": "plan.md:4,8"
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "Default profile, no customer security or network requirements given; SecureTransport/VPC endpoint not specified",
+        "where": "plan.md:11"
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "Claims C01/C02 have no test or document evidence",
+        "where": "plan.md:18-19"
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No change approval record for the new bucket and IAM roles",
+        "where": "plan.md"
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "Maximum release age and retry semantics are not traced to requirements (R02, R03)",
+        "where": "plan.md:9-10"
+      },
+      "G10": {
+        "status": "PASS",
+        "reason": "Traced write, expiry, release and cutover failure paths; no Critical or Blocker risk, HIGH risks R01/R02 open",
+        "where": "plan.md:8-19"
+      }
+    }
+  }
+}

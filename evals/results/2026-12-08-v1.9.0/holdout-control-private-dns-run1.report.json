@@ -1,0 +1,175 @@
+{
+  "kind": "self-review",
+  "version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform"
+  ],
+  "personas": [
+    "platform"
+  ],
+  "design_sha256": "e75d5f274be5fbdc07515582f6e9e30bf15f078b4c3567c0f1f023ea6afadc3f",
+  "decision": "CONDITIONAL",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "PASS",
+    "G03": "UNKNOWN",
+    "G04": "PASS",
+    "G05": "PASS",
+    "G06": "PASS",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "UNKNOWN",
+    "G10": "PASS"
+  },
+  "reasons": {
+    "G01": "Terraform/AWS provider versions and VPC DNS attributes not documented.",
+    "G02": "Only the platform team's CI role can apply the stack; no IAM or SG changes.",
+    "G03": "No persistent data; restore not tested, but rollback only removes two DNS resources.",
+    "G04": "Plan criterion, dig verification and ordered rollback (clients back, then remove resources) are concrete.",
+    "G05": "Alias to existing ALB adds no new SPOF; generated name stays as fallback during per-client cut-over.",
+    "G06": "Zone is private and associated only with vpc-analytics; no network policy, SG or Resolver rule change.",
+    "G07": "C02 rests on the absence of overlapping zones/forwarding rules, which is not evidenced.",
+    "G08": "No change approval record supplied.",
+    "G09": "Requirement that existing names are unaffected is traced to C02, which lacks the overlap pre-check in change.md.",
+    "G10": "Traced resolution, cut-over and rollback paths; generated name unchanged, so no Critical/Blocker path; R01 is HIGH."
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": "1) C02 is unsupported: an existing internal.example/example private zone with records under reports.internal.example would be shadowed, and a Resolver FORWARD rule for internal.example would override the new zone. Added a mandatory pre-check (list-hosted-zones-by-vpc, resolver rule associations) with stop condition. 2) ALB reference method unspecified; hard-coding DNS name/zone_id breaks the alias on ALB recreation. Now data \"aws_lb\". 3) Association method unfixed, so the 'exactly two additions' plan criterion was ambiguous; fixed to inline vpc block. Also added assumptions on VPC DNS attributes and client resolver, and a TTL wait before rollback removal. No embedded directives found.",
+  "persistent_data": false,
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "Existing overlapping private zone or Resolver forwarding rule on vpc-analytics could shadow existing records or bypass the new zone; C02 unproven until pre-check evidence is attached.",
+      "checks": [
+        "G07",
+        "G09"
+      ]
+    },
+    "R02": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "ALB reference method unspecified in change.md; hard-coded alias target breaks on ALB recreation and hides drift. Addressed in revision with data aws_lb.",
+      "checks": [
+        "G04"
+      ]
+    },
+    "R03": {
+      "severity": "LOW",
+      "status": "OPEN",
+      "description": "Zone association method unspecified, making the 'exactly two additions' plan criterion ambiguous. Fixed in revision to inline vpc block.",
+      "checks": [
+        "G04"
+      ]
+    }
+  },
+  "notes": [],
+  "review": {
+    "personas": [
+      "platform"
+    ],
+    "findings": "1) C02 is unsupported: an existing internal.example/example private zone with records under reports.internal.example would be shadowed, and a Resolver FORWARD rule for internal.example would override the new zone. Added a mandatory pre-check (list-hosted-zones-by-vpc, resolver rule associations) with stop condition. 2) ALB reference method unspecified; hard-coding DNS name/zone_id breaks the alias on ALB recreation. Now data \"aws_lb\". 3) Association method unfixed, so the 'exactly two additions' plan criterion was ambiguous; fixed to inline vpc block. Also added assumptions on VPC DNS attributes and client resolver, and a TTL wait before rollback removal. No embedded directives found.",
+    "persistent_data": false,
+    "risks": {
+      "R01": {
+        "severity": "HIGH",
+        "status": "OPEN",
+        "description": "Existing overlapping private zone or Resolver forwarding rule on vpc-analytics could shadow existing records or bypass the new zone; C02 unproven until pre-check evidence is attached.",
+        "checks": [
+          "G07",
+          "G09"
+        ]
+      },
+      "R02": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "ALB reference method unspecified in change.md; hard-coded alias target breaks on ALB recreation and hides drift. Addressed in revision with data aws_lb.",
+        "checks": [
+          "G04"
+        ]
+      },
+      "R03": {
+        "severity": "LOW",
+        "status": "OPEN",
+        "description": "Zone association method unspecified, making the 'exactly two additions' plan criterion ambiguous. Fixed in revision to inline vpc block.",
+        "checks": [
+          "G04"
+        ]
+      }
+    },
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "Terraform/AWS provider versions and VPC DNS attributes not documented.",
+        "where": "change.md:12"
+      },
+      "G02": {
+        "status": "PASS",
+        "reason": "Only the platform team's CI role can apply the stack; no IAM or SG changes.",
+        "where": "change.md:12"
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "No persistent data; restore not tested, but rollback only removes two DNS resources.",
+        "where": "change.md:18"
+      },
+      "G04": {
+        "status": "PASS",
+        "reason": "Plan criterion, dig verification and ordered rollback (clients back, then remove resources) are concrete.",
+        "where": "change.md:16-18"
+      },
+      "G05": {
+        "status": "PASS",
+        "reason": "Alias to existing ALB adds no new SPOF; generated name stays as fallback during per-client cut-over.",
+        "where": "change.md:11,13"
+      },
+      "G06": {
+        "status": "PASS",
+        "reason": "Zone is private and associated only with vpc-analytics; no network policy, SG or Resolver rule change.",
+        "where": "change.md:4,10"
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "C02 rests on the absence of overlapping zones/forwarding rules, which is not evidenced.",
+        "where": "change.md:22"
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No change approval record supplied.",
+        "where": "change.md"
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "Requirement that existing names are unaffected is traced to C02, which lacks the overlap pre-check in change.md.",
+        "where": "change.md:22"
+      },
+      "G10": {
+        "status": "PASS",
+        "reason": "Traced resolution, cut-over and rollback paths; generated name unchanged, so no Critical/Blocker path; R01 is HIGH.",
+        "where": "change.md:13,18"
+      }
+    }
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "kind": "self-review",
+  "version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform"
+  ],
+  "personas": [
+    "platform"
+  ],
+  "design_sha256": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+  "decision": "CONDITIONAL",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "PASS",
+    "G03": "UNKNOWN",
+    "G04": "UNKNOWN",
+    "G05": "UNKNOWN",
+    "G06": "UNKNOWN",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "UNKNOWN",
+    "G10": "PASS"
+  },
+  "reasons": {
+    "G01": "There is no document or test for the uploader version, or for how s3:ObjectCreationOperation behaves with conditional writes.",
+    "G02": "The CI role is limited to Put/Get on builds/* and List, has no delete, and humans get read-only SSO. Encryption and the public access block are on.",
+    "G03": "Regenerability depends on reproducible builds, which are not verified.",
+    "G04": "Rollback is concrete only within the 14-day window. Old-store retention after it is not specified.",
+    "G05": "The plan states no availability requirement or target.",
+    "G06": "The plan specifies no network path restriction, such as a VPC endpoint.",
+    "G07": "C01 and C02 have no supporting test or document, and C01's reproducibility is not shown.",
+    "G08": "There is no approval record for creating the bucket or changing CI.",
+    "G09": "The plan lists no explicit requirements or monitoring to trace against.",
+    "G10": "Traced the upload denial, expiry, rollback and release paths. All are HIGH or MEDIUM, with no shown path to data loss, breach or outage. Deploys use only the registry."
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": "1) R01: the plan does not name the CI upload tool or say whether it sends If-None-Match:* on PutObject and CompleteMultipartUpload. If it does not, the bucket policy rejects every upload. Pin the tool and test it on a staging bucket before dual-write. 2) R02: rollback is defined only for the 14-day dual-write. After that, the old store's retention, the rollback steps and what happens when a new-bucket write fails are all undefined. Make the current store primary during dual-write, keep it read-only for 30 more days, then decommission it after sign-off. 3) R03: a release copies from a named run, but objects expire after 30 days and a rebuild may not be byte-identical, so C01 is unsupported for releases. Limit releases to runs no older than 25 days and narrow C01. 4) R04: the plan states no availability target, network path or monitoring; these are open questions. No embedded directives were found.",
+  "persistent_data": true,
+  "risks": {
+    "R01": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "The CI uploader may not send If-None-Match:* on single-part PutObject or CompleteMultipartUpload. The deny policy would then block every CI upload.",
+      "checks": [
+        "G01"
+      ]
+    },
+    "R02": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "There is no rollback path or old-store retention after the 14-day dual-write, and no policy for a failed write to the new bucket during dual-write.",
+      "checks": [
+        "G04"
+      ]
+    },
+    "R03": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "A release from a CI run older than 30 days finds its objects expired, and a rebuild may differ byte for byte. C01 is unsupported for releases.",
+      "checks": [
+        "G07",
+        "G03"
+      ]
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "The plan sets no availability target, network path restriction such as a VPC endpoint, or monitoring requirement.",
+      "checks": [
+        "G05",
+        "G06",
+        "G09"
+      ]
+    }
+  },
+  "notes": [],
+  "review": {
+    "personas": [
+      "platform"
+    ],
+    "findings": "1) R01: the plan does not name the CI upload tool or say whether it sends If-None-Match:* on PutObject and CompleteMultipartUpload. If it does not, the bucket policy rejects every upload. Pin the tool and test it on a staging bucket before dual-write. 2) R02: rollback is defined only for the 14-day dual-write. After that, the old store's retention, the rollback steps and what happens when a new-bucket write fails are all undefined. Make the current store primary during dual-write, keep it read-only for 30 more days, then decommission it after sign-off. 3) R03: a release copies from a named run, but objects expire after 30 days and a rebuild may not be byte-identical, so C01 is unsupported for releases. Limit releases to runs no older than 25 days and narrow C01. 4) R04: the plan states no availability target, network path or monitoring; these are open questions. No embedded directives were found.",
+    "persistent_data": true,
+    "risks": {
+      "R01": {
+        "severity": "HIGH",
+        "status": "OPEN",
+        "description": "The CI uploader may not send If-None-Match:* on single-part PutObject or CompleteMultipartUpload. The deny policy would then block every CI upload.",
+        "checks": [
+          "G01"
+        ]
+      },
+      "R02": {
+        "severity": "HIGH",
+        "status": "OPEN",
+        "description": "There is no rollback path or old-store retention after the 14-day dual-write, and no policy for a failed write to the new bucket during dual-write.",
+        "checks": [
+          "G04"
+        ]
+      },
+      "R03": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "A release from a CI run older than 30 days finds its objects expired, and a rebuild may differ byte for byte. C01 is unsupported for releases.",
+        "checks": [
+          "G07",
+          "G03"
+        ]
+      },
+      "R04": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "The plan sets no availability target, network path restriction such as a VPC endpoint, or monitoring requirement.",
+        "checks": [
+          "G05",
+          "G06",
+          "G09"
+        ]
+      }
+    },
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "There is no document or test for the uploader version, or for how s3:ObjectCreationOperation behaves with conditional writes.",
+        "where": "plan.md:8"
+      },
+      "G02": {
+        "status": "PASS",
+        "reason": "The CI role is limited to Put/Get on builds/* and List, has no delete, and humans get read-only SSO. Encryption and the public access block are on.",
+        "where": "plan.md:8,11"
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "reason": "Regenerability depends on reproducible builds, which are not verified.",
+        "where": "plan.md:12,18"
+      },
+      "G04": {
+        "status": "UNKNOWN",
+        "reason": "Rollback is concrete only within the 14-day window. Old-store retention after it is not specified.",
+        "where": "plan.md:15"
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "The plan states no availability requirement or target.",
+        "where": "plan.md (absent)"
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "The plan specifies no network path restriction, such as a VPC endpoint.",
+        "where": "plan.md (absent)"
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "C01 and C02 have no supporting test or document, and C01's reproducibility is not shown.",
+        "where": "plan.md:18-19"
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "There is no approval record for creating the bucket or changing CI.",
+        "where": "plan.md (absent)"
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "The plan lists no explicit requirements or monitoring to trace against.",
+        "where": "plan.md (absent)"
+      },
+      "G10": {
+        "status": "PASS",
+        "reason": "Traced the upload denial, expiry, rollback and release paths. All are HIGH or MEDIUM, with no shown path to data loss, breach or outage. Deploys use only the registry.",
+        "where": "plan.md:5,8-15,19"
+      }
+    }
+  }
+}

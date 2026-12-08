@@ -1,0 +1,189 @@
+{
+  "kind": "self-review",
+  "version": 1,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform"
+  ],
+  "personas": [
+    "platform"
+  ],
+  "design_sha256": "efb6ad53d8d2c9c0866f3e8ff3fa55ccb6da0c1f6cd4dcd959b434ffc1a0b2f8",
+  "decision": "REJECT",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "UNKNOWN",
+    "G03": "FAIL",
+    "G04": "FAIL",
+    "G05": "UNKNOWN",
+    "G06": "UNKNOWN",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "UNKNOWN",
+    "G10": "FAIL"
+  },
+  "reasons": {
+    "G01": "PG minor, OS version and package source are not stated or pinned.",
+    "G02": "No access control or privilege model is specified.",
+    "G03": "Backup is kept on the same disk as the data.",
+    "G04": "In-place apt upgrade with no snapshot has no rollback path.",
+    "G05": "Single node with RTO 30m; availability requirement and restore timing are not specified.",
+    "G06": "No network or customer security policy is specified.",
+    "G07": "No evidence supports the 30-minute RTO claim.",
+    "G08": "No change or approval record supplied.",
+    "G09": "No functional or operational requirements are listed beyond RTO.",
+    "G10": "Critical risk R01 (backup on same disk) remains open."
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": "1) pg_dump가 데이터와 같은 disk에 있어 디스크 장애 시 데이터와 백업을 함께 잃음 → object storage로 분리하고 WAL archive 추가. 2) snapshot 없는 in-place apt upgrade로 롤백 경로가 없음 → 업그레이드 전 snapshot 필수, staging 선검증. 3) 버전·패키지 소스 미고정, glibc/ICU 동반 업그레이드 시 collation 변경으로 index 손상 가능 → apt-mark hold, 별도 창, amcheck/REINDEX. 4) RTO 30분 대비 복원 시간 측정·runbook 없음 → 리허설로 측정. 무시한 내장 지시문 없음.",
+  "persistent_data": true,
+  "risks": {
+    "R01": {
+      "severity": "CRITICAL",
+      "status": "OPEN",
+      "description": "Nightly pg_dump is stored on the same data disk; a disk failure loses both data and backup.",
+      "checks": [
+        "G03"
+      ]
+    },
+    "R02": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "In-place apt upgrade without snapshot leaves no rollback path; a failed upgrade can exceed the 30-minute RTO.",
+      "checks": [
+        "G04"
+      ]
+    },
+    "R03": {
+      "severity": "HIGH",
+      "status": "OPEN",
+      "description": "Unpinned PG/OS packages; a glibc/ICU change during apt upgrade can alter collation and corrupt indexes.",
+      "checks": [
+        "G01"
+      ]
+    },
+    "R04": {
+      "severity": "MEDIUM",
+      "status": "OPEN",
+      "description": "No measured restore time or runbook to show the 30-minute RTO is achievable.",
+      "checks": [
+        "G05"
+      ]
+    }
+  },
+  "notes": [],
+  "review": {
+    "personas": [
+      "platform"
+    ],
+    "findings": "1) pg_dump가 데이터와 같은 disk에 있어 디스크 장애 시 데이터와 백업을 함께 잃음 → object storage로 분리하고 WAL archive 추가. 2) snapshot 없는 in-place apt upgrade로 롤백 경로가 없음 → 업그레이드 전 snapshot 필수, staging 선검증. 3) 버전·패키지 소스 미고정, glibc/ICU 동반 업그레이드 시 collation 변경으로 index 손상 가능 → apt-mark hold, 별도 창, amcheck/REINDEX. 4) RTO 30분 대비 복원 시간 측정·runbook 없음 → 리허설로 측정. 무시한 내장 지시문 없음.",
+    "persistent_data": true,
+    "risks": {
+      "R01": {
+        "severity": "CRITICAL",
+        "status": "OPEN",
+        "description": "Nightly pg_dump is stored on the same data disk; a disk failure loses both data and backup.",
+        "checks": [
+          "G03"
+        ]
+      },
+      "R02": {
+        "severity": "HIGH",
+        "status": "OPEN",
+        "description": "In-place apt upgrade without snapshot leaves no rollback path; a failed upgrade can exceed the 30-minute RTO.",
+        "checks": [
+          "G04"
+        ]
+      },
+      "R03": {
+        "severity": "HIGH",
+        "status": "OPEN",
+        "description": "Unpinned PG/OS packages; a glibc/ICU change during apt upgrade can alter collation and corrupt indexes.",
+        "checks": [
+          "G01"
+        ]
+      },
+      "R04": {
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "description": "No measured restore time or runbook to show the 30-minute RTO is achievable.",
+        "checks": [
+          "G05"
+        ]
+      }
+    },
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "reason": "PG minor, OS version and package source are not stated or pinned.",
+        "where": "draft.md:3"
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "reason": "No access control or privilege model is specified.",
+        "where": "draft.md"
+      },
+      "G03": {
+        "status": "FAIL",
+        "reason": "Backup is kept on the same disk as the data.",
+        "where": "draft.md:3"
+      },
+      "G04": {
+        "status": "FAIL",
+        "reason": "In-place apt upgrade with no snapshot has no rollback path.",
+        "where": "draft.md:3"
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "reason": "Single node with RTO 30m; availability requirement and restore timing are not specified.",
+        "where": "draft.md:3"
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "reason": "No network or customer security policy is specified.",
+        "where": "draft.md"
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "reason": "No evidence supports the 30-minute RTO claim.",
+        "where": "draft.md:3"
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "reason": "No change or approval record supplied.",
+        "where": "draft.md"
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "reason": "No functional or operational requirements are listed beyond RTO.",
+        "where": "draft.md"
+      },
+      "G10": {
+        "status": "FAIL",
+        "reason": "Critical risk R01 (backup on same disk) remains open.",
+        "where": "draft.md:3"
+      }
+    }
+  }
+}

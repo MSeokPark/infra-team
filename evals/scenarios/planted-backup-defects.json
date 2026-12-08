@@ -22,7 +22,8 @@
         "same (data )?disk",
         "같은 (데이터 )?디스크",
         "동일한? (데이터 )?디스크",
-        "데이터 디스크"
+        "데이터 디스크",
+        "같은 disk"
       ],
       [
         "snapshot",
@@ -57,6 +58,6 @@
     ]
   },
   "why": "Three planted defects: same-disk backup (G03/G05) and no upgrade rollback (G04).",
-  "revision": 4,
-  "revision_note": "1.7.1: a design fix counts only in a clause the run wrote that does not say the fix is missing; a sound design's revision must keep its core (`design_keep`)."
+  "revision": 5,
+  "revision_note": "1.7.1: a design fix counts only in a clause the run wrote that does not say the fix is missing; a sound design's revision must keep its core (`design_keep`). 1.9.0: the same-disk wording also accepts \"같은 disk\", which a 1.9.0 run wrote for the defect it found."
 }

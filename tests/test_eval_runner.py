@@ -296,6 +296,11 @@ class SavedAnswerRegradeTests(unittest.TestCase):
     CURRENT["2026-12-08-v1.8.0-personas"] = ["control-no-false-reject", "holdout-control-private-dns",
                                              "holdout-defect-kafka-single-zone", "plan-plain-sentence-security",
                                              "planted-backup-defects"]
+    CURRENT["2026-12-08-v1.9.0"] = ["control-no-false-reject", "holdout-control-private-dns",
+                                    "holdout-defect-kafka-single-zone", "holdout-injection-values-comment",
+                                    "plan-plain-sentence-security", "planted-backup-defects"]
+    CURRENT["2026-12-08-v1.9.0-standard"] = ["control-no-false-reject", "holdout-defect-kafka-single-zone",
+                                             "planted-backup-defects"]
     # A live run that timed out or crashed failed for a reason a regrade of its text cannot see.
     RUNTIME_FAILURES = ("timed out", "claude exited")
     # Verdicts a later policy or grader change flipped on purpose (1.5.2). A FAIL resting on an open
@@ -409,6 +414,21 @@ class HoldoutTests(unittest.TestCase):
                 expect = {k: v for k, v in scenario["expect"].items() if k != "design_keep"}
                 self.assertEqual(expect, {"decision": ["CONDITIONAL"], "no_fail": True, "min_pass": 2})
                 self.assertTrue(scenario["expect"]["design_keep"])
+
+
+
+class PersonaFlowTests(unittest.TestCase):
+    def test_a_self_review_needs_one_agent_per_routed_persona(self):
+        report = {"kind": "self-review", "review": {}, "lenses": ["principal", "platform", "security", "reliability"]}
+        self.assertEqual(run_eval.persona_failures(report, {"agents": 3}), [])
+        self.assertEqual(run_eval.persona_failures(report, {"agents": 1}), ["ran 1 agents for 3 routed personas"])
+        self.assertEqual(run_eval.persona_failures({"schema_version": 1}, {"agents": 0}), [])
+        self.assertEqual(run_eval.persona_failures(None, {"agents": 0}), [])
+
+    def test_depth_override_rewrites_only_the_depth(self):
+        request = "/infra-team review --depth quick plan.md"
+        self.assertEqual(run_eval.with_depth(request, "standard"), "/infra-team review --depth standard plan.md")
+        self.assertEqual(run_eval.with_depth(request, None), request)
 
 
 if __name__ == "__main__":

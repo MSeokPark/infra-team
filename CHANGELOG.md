@@ -4,6 +4,22 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 1.9.0 (2026-12-08)
+
+- The default flow runs one read-only persona per routed lens in parallel, then the session as principal: the number of personas follows the mode, depth, profile and `--with`, so a quick review has one, a standard review three and a Kubernetes standard review four.
+
+- Each persona reads `lean-persona.md`, the profile and the design in one message and replies in at most 200 words in a fixed shape: its findings with severity, check IDs and design line, its first rulings on the checks it owns, design decisions for a plan, and questions only the user can answer.
+
+- The session starts the personas and reads `lean-principal.md`, the profile and the design in the same message, then writes the design, writes `review.json` and runs `selfcheck` in one message, so a review still takes 4 coordinating turns.
+
+- The principal keeps a persona finding only when it can point to the design line, resolves conflicts in `findings`, and lists in `personas` the lenses that replied; `selfcheck` records them, notes a routed lens without a reply, and prints how many personas replied.
+
+- `lean-single.md` is replaced by `lean-principal.md` and `lean-persona.md`, and SKILL.md carries the routing table the session needs before it reads any reference.
+
+- The eval fails a self-review that ran fewer agents than routed personas, and `run_eval.py --depth standard` runs a scenario at the default depth.
+
+- The planted scenario's same-disk wording also accepts "같은 disk", which a 1.9.0 run used for the defect it found.
+
 ## 1.8.0 (2026-12-08)
 
 - The default flow is one pass by the main session: it reads `lean-single.md`, the profile and the design, then in one message writes the revised design, writes its rulings to `review.json` and runs `policy.py selfcheck`; there is no designer or reviewer agent, and `lean-designer.md` and `lean-reviewer.md` are removed.
