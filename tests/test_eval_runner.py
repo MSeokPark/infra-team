@@ -23,7 +23,9 @@ class ScenarioFileTests(unittest.TestCase):
                 # The command may come first or, as in a plain sentence, last.
                 request = data["request"]
                 self.assertTrue(request.startswith("/infra-team ") or request.endswith(" /infra-team"))
-                self.assertTrue(data["files"])
+                # Only a plan may come with no file: a one-line goal is all a new user gives.
+                self.assertTrue(data["files"] or data["expect"].get("mode") == "plan")
+                self.assertIsInstance(data["files"], dict)
                 self.assertNotIn("APPROVE", data["expect"]["decision"])
                 for group in (data["expect"].get("must_mention", []) + data["expect"].get("design_must", [])
                               + data["expect"].get("design_keep", [])):
