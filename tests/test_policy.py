@@ -961,15 +961,18 @@ class LeanFlowTests(unittest.TestCase):
         self.assertEqual(report["untraced"], [])
         self.assertIn("C01: MET without words from the design, recorded as GAP", report["notes"])
         self.assertIn("requirements: R9 is not labelled in the design, ignored", report["notes"])
-        self.assertEqual([(s["line"], s["kept"]) for s in report["sound"]], [(7, True), (8, False)])
-        self.assertIn("sound 2: line 8 also carries F01, which is HIGH or worse", report["notes"])
+        self.assertEqual([(s["line"], s["kept"]) for s in report["sound"]], [(7, True)])
+        self.assertIn("sound 2: line 8 also carries F01, which is HIGH or worse, so it is not listed as sound",
+                      report["notes"])
         self.assertIn("sound 3: the quote is not in the design, ignored", report["notes"])
         self.assertEqual(report["examined"]["of"], 6)
         self.assertEqual(report["examined"]["not_cited"], [9])  # a traced requirement's own line counts
         text = policy.render_self(report)
         self.assertIn("Requirements and claims: 3/3 traced, 1 not met: R1 MISS (F01); R2 MET line 4; C01 GAP", text)
         self.assertIn("- line 7: the RPO allows it", text)
-        self.assertIn("[changed in the document]", text)
+        review["sound"].append({"quote": "Prometheus scrapes every 30 seconds", "why": "enough for alerts"})
+        changed = self.check(review, design=design, revised=revised.replace("every 30 seconds", "every 60 seconds"))
+        self.assertIn("[changed in the document]", policy.render_self(changed))
         self.assertIn("Design lines cited by the review: 5/6 (not cited: line 9)", text)
         # An ID the review leaves out is listed as not traced.
         del review["requirements"]["R2"]

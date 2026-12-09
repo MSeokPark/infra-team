@@ -88,7 +88,7 @@ A GAP is HIGH only when the design leaves out the control itself, so that its ch
 
 BLOCKER or CRITICAL is only for a path that one ordinary event takes to LOSS, BREACH or OUTAGE, and it names the specific check it defeats, not G10 alone; HIGH is a path the design fixes to STUCK or MISS, or a LOSS, BREACH or OUTAGE that needs two events; anything else is MEDIUM or LOW.
 
-Report every path that ends badly, MEDIUM and LOW included: a short design with few paths is fine, but a long one deserves the full list, because a review that stops at the worst few leaves the rest for production to find.
+List every path that ends badly, MEDIUM and LOW included, from the architects and your own reading: a long design deserves the full list, because a review that stops at the worst few leaves the rest for production to find.
 
 Trace every requirement and claim the design labels with an ID such as R1 or C01 under `requirements`: MET with the words that meet it, MISS with the findings that show it is not met, or GAP when the design does not say; the script lists every labelled ID you leave out.
 

@@ -908,9 +908,9 @@ REQUIREMENT_RULE = ("Trace every requirement and claim the design labels with an
                     "met, or GAP when the design does not say; the script lists every labelled ID you leave out.")
 KEEP_RULE = ("Under `sound`, list each choice that looks risky but is right for the stated requirements, with its "
              "words and the reason; keep it unchanged in the document and raise no HIGH or worse finding on its line.")
-BREADTH_RULE = ("Report every path that ends badly, MEDIUM and LOW included: a short design with few paths is fine, "
-                "but a long one deserves the full list, because a review that stops at the worst few leaves the rest "
-                "for production to find.")
+BREADTH_RULE = ("List every path that ends badly, MEDIUM and LOW included, from the architects and your own "
+                "reading: a long design deserves the full list, because a review that stops at the worst few leaves "
+                "the rest for production to find.")
 SELF_LATER_RULE = ("Implementation checks (" + ", ".join(IMPLEMENTATION_GATES) + " and profile checks that need a "
                    "test) need a test, an official document or an approval record you do not have: rule them "
                    "UNKNOWN unless the design already fails them.")
@@ -954,7 +954,7 @@ REVISION_RULE = ("A revised design is as long as the design it copies: change a 
                  "failed or open design check requires it, add what is missing where it belongs, and leave every "
                  "other line as its author wrote it, because the script lists each original line that is gone.")
 ARCHITECT_REPLY = """LENS: <your lens>
-PATHS (at most 6, worst ending first):
+PATHS (at most 4, worst ending first):
 - <""" + "|".join(ENDINGS) + """> | <BLOCKER|CRITICAL|HIGH|MEDIUM|LOW> | <check IDs> | "<words copied from the design>" | <trigger> -> <step> -> <ending> | ASSUMES: <what the design does not state, or none> | FIX: <the change, with its values>
 CHECKS (the ones your lens rules first, and any your paths decide):
 - <check ID> <PASS|FAIL|UNKNOWN> | "<words copied from the design>" | <one-line reason>
@@ -991,10 +991,10 @@ def lean_architect_text():
              "What to trace depends on the mode:", "",
              *[f"- {mode}: {what}." for mode, what in MODE_TRACES.items()], "",
              "Checks:", "", *_gate_lines(False), "",
-             "Reply in at most 250 words, in the user's language, in exactly this shape, with nothing before or "
+             "Reply in at most 200 words, in the user's language, in exactly this shape, with nothing before or "
              "after it:", "", "```text", ARCHITECT_REPLY, "```", "",
              *_rules(DATA_RULE, QUOTE_RULE, EVENT_RULE, ASSUME_RULE, GAP_RULE, GAP_SEVERITY_RULE,
-                     PATH_SEVERITY_RULE, SOUND_RULE, BREADTH_RULE,
+                     PATH_SEVERITY_RULE, SOUND_RULE,
                      SELF_PASS_RULE, SELF_FAIL_RULE, SELF_LATER_RULE,
                      "Without a design file there is nothing to quote: give your decisions, trace the paths they "
                      "leave, and write `-` for each quote.",
@@ -1523,7 +1523,9 @@ def _sound_choices(review, judged, written, findings, notes):
             continue
         clash = [i for i, f in findings.items() if f["line"] == found["line"] and SEVERITY_RANK[f["severity"]] >= 2]
         if clash:
-            notes.append(f"sound {number}: line {found['line']} also carries {', '.join(clash)}, which is HIGH or worse")
+            notes.append(f"sound {number}: line {found['line']} also carries {', '.join(clash)}, which is HIGH or "
+                         "worse, so it is not listed as sound")
+            continue
         entry = {"line": found["line"], "why": " ".join(str(item.get("why", "")).split())}
         if written is not None:
             entry["kept"] = bool(written.find(item["quote"])["match"])

@@ -53,11 +53,11 @@ Checks:
 - G09 (design): 필수 기능 및 운영 요구 추적
 - G10 (design): 미해결 Critical 및 Blocker 위험
 
-Reply in at most 250 words, in the user's language, in exactly this shape, with nothing before or after it:
+Reply in at most 200 words, in the user's language, in exactly this shape, with nothing before or after it:
 
 ```text
 LENS: <your lens>
-PATHS (at most 6, worst ending first):
+PATHS (at most 4, worst ending first):
 - <LOSS|BREACH|OUTAGE|STUCK|MISS|GAP> | <BLOCKER|CRITICAL|HIGH|MEDIUM|LOW> | <check IDs> | "<words copied from the design>" | <trigger> -> <step> -> <ending> | ASSUMES: <what the design does not state, or none> | FIX: <the change, with its values>
 CHECKS (the ones your lens rules first, and any your paths decide):
 - <check ID> <PASS|FAIL|UNKNOWN> | "<words copied from the design>" | <one-line reason>
@@ -84,8 +84,6 @@ A GAP is HIGH only when the design leaves out the control itself, so that its ch
 BLOCKER or CRITICAL is only for a path that one ordinary event takes to LOSS, BREACH or OUTAGE, and it names the specific check it defeats, not G10 alone; HIGH is a path the design fixes to STUCK or MISS, or a LOSS, BREACH or OUTAGE that needs two events; anything else is MEDIUM or LOW.
 
 Report only paths that end badly: a sound design has few, and when every path you traced holds, write `PATHS: none`.
-
-Report every path that ends badly, MEDIUM and LOW included: a short design with few paths is fine, but a long one deserves the full list, because a review that stops at the worst few leaves the rest for production to find.
 
 Rule a design check (G02, G04, G05, G06, G09, G10 and profile checks that need no test) PASS when the design specifies the control concretely enough to build and test it, with the words that specify it in `quote`; a PASS says what the design gets right and stands beside MEDIUM and LOW findings; G10 needs no quote and passes when no finding is Critical or Blocker.
 
