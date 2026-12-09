@@ -42,6 +42,10 @@ A patch release that fits the design to what the user has and what it is for: a 
 
 - The README describes actual use: what to ask, what you get, with a real answer, how to answer the questions, move to the next stage or review an existing design, the modes and options, install and update; the comparison with Claude Code without the skill and the measurements are in [VERIFICATION.md](VERIFICATION.md).
 
+### CI
+
+- The macOS jobs run on the Intel image, because jobs on the arm64 `macos-latest` runners waited for a runner until GitHub cancelled them, which marked the main-branch runs after 3.0.0 and 3.0.1 as failed; every job also stops after 30 minutes.
+
 ### Evals
 
 - Three new held-out one-sentence plan requests, written by a session that had read neither the skill nor any run output: a wiki to try first, Nexus on only two VMs, and a production VPN for 300 staff; each checks the platform fit, the stages and the security path.
