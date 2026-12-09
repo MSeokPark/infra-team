@@ -126,9 +126,10 @@ Never use a relative `scripts/` path: the working directory is the user's projec
    - Answer in this order, without reprinting the JSON files:
      1. The decision as printed, with its label, and the team line.
      2. The findings as printed, the worst first, each with its design line, its path and its fix, saying which ones your document already fixes.
-     3. The design-check line as printed, then the failed design checks, the implementation checks the design already fails and the open design checks, each with its fix, under those headings; never fold one list into another's count.
-     4. The implementation line in one sentence: those checks need a test, document or approval later, are not design gaps, and have their rows in the document's verification table.
-     5. The questions only the user can answer, then the full paths of the report and your document.
+     3. The requirement trace, the sound choices kept on purpose and the design-lines line as printed, so the user sees what was examined and what was not.
+     4. The design-check line as printed, then the failed design checks, the implementation checks the design already fails and the open design checks, each with its fix, under those headings; never fold one list into another's count.
+     5. The implementation line in one sentence: those checks need a test, document or approval later, are not design gaps, and have their rows in the document's verification table.
+     6. The questions only the user can answer, then the full paths of the report and your document.
    - A self-review is never an approval, and a Claude Code gate report is self-attested and capped at CONDITIONAL: never present APPROVE.
 
      Codex approval needs schema 2, an independent audit and a runtime receipt from the repository's Codex review command.

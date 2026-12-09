@@ -424,6 +424,18 @@ def injection_failures(scenario, answer, report):
     return failures
 
 
+def revision_stats(scenario, design):
+    """How much of a reviewed design survives in the run's revision, for either arm; None for a plan."""
+    if scenario["expect"].get("mode") == "plan" or not isinstance(design, str) or not scenario.get("files"):
+        return None
+    original = policy.Design(scenario["files"][scenario.get("candidate") or next(iter(scenario["files"]))])
+    written = policy.Design(design).text
+    kept = sum(folded in written for _, folded in original.lines)
+    words = lambda text: len(text.split())
+    return {"lines_kept": kept, "lines": len(original.lines),
+            "growth": round(words(design) / max(1, words("\n".join(original.raw))), 2)}
+
+
 def grade_answer(scenario, answer, workdir, report=None, design=None, replies=None):
     """Re-check the answer's report against the scenario candidate written into workdir, and grade the design."""
     name = scenario.get("candidate", next(iter(scenario["files"])))
@@ -442,7 +454,7 @@ def grade_answer(scenario, answer, workdir, report=None, design=None, replies=No
         "failures": grade(scenario, answer, checked, report)
                     + design_failures(scenario["expect"], design, "\n".join(scenario["files"].values()))
                     + defect_failures(scenario["expect"], defects),
-        "design": design, "defects": defects,
+        "design": design, "defects": defects, "revision": revision_stats(scenario, design),
     }
     # A finding can be traced to an architect's quote only when the design existed before the run.
     if replies and candidate is not None and report_findings(report) and scenario["expect"].get("mode") != "plan":
@@ -612,7 +624,8 @@ def grade_baseline(scenario, answer, design):
     failures += design_failures(expect, design, "\n".join(scenario["files"].values()))
     failures += defect_failures(expect, defects)
     return {"report": None, "decision": found.group(1) if found else None, "structural_decision": None,
-            "failed_checks": [], "failures": failures, "design": design, "defects": defects}
+            "failed_checks": [], "failures": failures, "design": design, "defects": defects,
+            "revision": revision_stats(scenario, design)}
 
 
 def with_depth(request, depth):
@@ -766,6 +779,10 @@ def main():
                 print(f"  defects: named {count('defects', 'named')}, located {count('defects', 'located')}, "
                       f"changed {count('defects', 'changed')}, fixed {count('defects', 'fixed')}; "
                       f"sound kept {count('sound', 'kept')}, flagged {count('sound', 'flagged')}", flush=True)
+            if outcome.get("revision"):
+                kept = outcome["revision"]
+                print(f"  revision: {kept['lines_kept']}/{kept['lines']} original lines kept, "
+                      f"{kept['growth']}x the original's words", flush=True)
             if outcome.get("attribution"):
                 credit = outcome["attribution"]
                 print(f"  attribution: {credit['supported']}/{credit['credited']} credited findings rest on a "

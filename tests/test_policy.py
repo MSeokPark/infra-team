@@ -936,6 +936,45 @@ class LeanFlowTests(unittest.TestCase):
         self.assertEqual((plan["verification"]["missing"], plan["revision"]), ([], None))
         self.assertIn("Verification table: all 4 implementation checks have a row", policy.render_self(plan))
 
+    def test_labelled_requirements_are_traced_and_sound_choices_kept(self):
+        design = ("# Cache\n\n- R1: writes survive the loss of one zone.\n- R2: only the app may connect.\n"
+                  "- C01: failover finishes within 30 seconds.\n\n"
+                  "Persistence is RDB snapshots every 10 minutes, with appendonly no.\n"
+                  "Replicas: one in each of three zones, min-replicas-to-write 2.\n"
+                  "Monitoring: Prometheus scrapes every 30 seconds.\n")
+        review = self.self_review(
+            F01=self.finding(ends="OUTAGE", severity="CRITICAL", checks=["G05"],
+                             quote="min-replicas-to-write 2", path="one replica is lost -> writes stop"))
+        review["requirements"] = {"R1": {"status": "MISS", "findings": ["F01"]},
+                                  "R2": {"status": "MET", "quote": "only the app may connect"},
+                                  "C01": {"status": "MET", "quote": "failover is instant"},
+                                  "R9": {"status": "MET", "quote": "only the app may connect"}}
+        review["sound"] = [{"quote": "RDB snapshots every 10 minutes, with appendonly no", "why": "the RPO allows it"},
+                           {"quote": "min-replicas-to-write 2", "why": "wrong"},
+                           {"quote": "not in the design at all", "why": "x"}]
+        revised = design.replace("min-replicas-to-write 2", "min-replicas-to-write 1")
+        report = self.check(review, design=design, revised=revised)
+        self.assertEqual(report["requirements"]["R1"], {"status": "MISS", "line": None, "findings": ["F01"],
+                                                     "defined": 3})
+        self.assertEqual(report["requirements"]["R2"]["line"], 4)
+        self.assertEqual(report["requirements"]["C01"]["status"], "GAP")
+        self.assertEqual(report["untraced"], [])
+        self.assertIn("C01: MET without words from the design, recorded as GAP", report["notes"])
+        self.assertIn("requirements: R9 is not labelled in the design, ignored", report["notes"])
+        self.assertEqual([(s["line"], s["kept"]) for s in report["sound"]], [(7, True), (8, False)])
+        self.assertIn("sound 2: line 8 also carries F01, which is HIGH or worse", report["notes"])
+        self.assertIn("sound 3: the quote is not in the design, ignored", report["notes"])
+        self.assertEqual(report["examined"]["of"], 6)
+        self.assertEqual(report["examined"]["not_cited"], [9])  # a traced requirement's own line counts
+        text = policy.render_self(report)
+        self.assertIn("Requirements and claims: 3/3 traced, 1 not met: R1 MISS (F01); R2 MET line 4; C01 GAP", text)
+        self.assertIn("- line 7: the RPO allows it", text)
+        self.assertIn("[changed in the document]", text)
+        self.assertIn("Design lines cited by the review: 5/6 (not cited: line 9)", text)
+        # An ID the review leaves out is listed as not traced.
+        del review["requirements"]["R2"]
+        self.assertEqual(self.check(review, design=design)["untraced"], ["R2"])
+
     def run_cli(self, *arguments, data=None):
         script = ROOT / "skills" / "infra-team" / "scripts" / "policy.py"
         return subprocess.run([sys.executable, "-B", str(script), *arguments], input=data, capture_output=True,
