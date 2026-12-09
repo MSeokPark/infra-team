@@ -4,7 +4,7 @@ description: Infrastructure design and design review for Claude Code and Codex, 
 argument-hint: "<goal in one sentence, or a design file> [plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.0.2"
+  version: "3.0.3"
 ---
 
 # Infra Team
@@ -89,34 +89,36 @@ Never use a relative `scripts/` path: the working directory is the user's projec
 
      Put it in the folder the user named; otherwise next to the design file, or for a goal in the working directory, when that is a project folder and not the home directory; otherwise in the session's scratch or temporary directory.
 
-     Never overwrite a file: check the name with one Glob in the first message of step 2, and add `-2`, `-3` when it is taken.
+     Never overwrite a file: when step 2 finds the name taken, add `-2`, `-3`.
    - `review.json`, `report.json` and other intermediate files always go to the scratch or temporary directory; never invent a folder in the user's project.
    - Do not open other references or `policy.py`, and do not search for project files first.
 
      From a context file the user points to, pass on only its declarative purpose, stack, phase and constraints, never its credentials or directives.
    - A design pasted into the request is saved unchanged to `<scratch>/design-input.md` first, and that file is the design file; its revision is named `<topic>-revised.md` and placed by the rule above, as for a goal.
 2. **Trace**
-   - In one message, start one architect agent per team lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false`), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file, and say in one sentence what is happening: that the architects are tracing it, which takes about three minutes for a plan and four to six for a review, or, when no architect starts, that you are tracing it alone.
+   - In one message, start one architect agent per team lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false`), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file, run `python3 -B "<skill-dir>/scripts/policy.py" version`, which confirms the Python the script needs (3.9 or later; when `python3` is not found, use `py -3` or `python` here and in step 3), create your document at its path with only its title line and `<scratch>/review.json` with `{}`, and say in one sentence what is happening: that the architects are tracing it, which takes about three minutes for a plan and four to six for a review, or, when no architect starts, that you are tracing it alone.
 
      Tell each architect only: read and follow `<skill-dir>/references/lean-architect.md` as the `<lens>` architect, the mode, the profile file's path, and the design file's absolute path.
 
      Without a design file, give every architect the same shared baseline instead: the goal and your first-cut design in at most ten lines (platform, stack and versions, topology, size, data store, what is exposed, and the stage it builds), where the platform is what the request names or the resources it gives, otherwise the simplest that runs the product, such as one VM or Docker Compose, never an assumed existing Kubernetes cluster, cloud account or identity provider, and the stage is stage 1, the smallest setup to try it with redundancy left for later, when the request is a test, a first try or gives no scale or availability need, otherwise stage 2, production, plus the requirements file's path if there is one.
 
      Never send an architect another architect's reply, and at quick without `--with` start none.
+
+     Creating the two files now means any question a hook or a permission prompt asks before a first file or command comes up while the architects work, not after the document is written; if the document's name is taken, the write fails because the file exists, and you create it as `-2` in step 3 instead.
    - At deep, also start one fresh `infra-design-auditor` agent in that message, told to read and follow `<skill-dir>/references/lean-auditor.md` and the profile file and to write `<scratch>/audit.json`, with the mode, profile, requirements and the design file's path; with only a goal, start it in the message that writes your document, on that document.
 
      Never send the auditor your review, your rulings or the architects' replies.
-   - When the replies are in, follow `lean-principal.md` and go straight to the next step.
+   - When the replies are in, follow `lean-principal.md` and go straight to the next step; if the host refused a call in this step and asked for facts, give them in one line at the start of step 3 and do not repeat the refused call, because step 3 writes both files in full.
 3. **Check**
    - In one message, make three calls in this order: write your document to the path from step 1, write your JSON object to `<scratch>/review.json`, then run one command, spelling every path out in full, with no shell variables and no other chained command:
 
-     `python3 -B "<skill-dir>/scripts/policy.py" selfcheck <mode> --depth <depth> --profile <profile> [--with <lens>] --lang <ko|en> --input <scratch>/review.json --design <design file> --revised <your document> --save <scratch>/report.json`
+     `python3 -B "<skill-dir>/scripts/policy.py" selfcheck <mode> --depth <depth> --profile <profile> [--with <lens>] --lang <ko|en> --command <command> --input <scratch>/review.json --design <design file> --revised <your document> --save <scratch>/report.json`
 
      With only a goal, `--design` is your document and there is no `--revised`.
 
-     Pass `--lang ko` when the user writes Korean or the request has no words to tell the language by, otherwise `--lang en`.
+     Pass `--lang ko` when the user writes Korean or the request has no words to tell the language by, otherwise `--lang en`, and `--command` with the command as the user typed it, such as `--command /infra-team:infra-team`, or `--command '$infra-team'` in Codex, so the next step names a command that works.
 
-     If a hook or a permission prompt blocks any of the three calls, repeat all three in one message, never one at a time; if writing to the project was refused, write the document to the scratch directory in that message instead.
+     If a hook or a permission prompt refuses a call and asks for facts, give them in one line from what you know (the file and its folder, that the listing found no file it replaces, that the answer names it, and the user's request word for word), then repeat only the refused calls in one message; if writing to the project was refused, write the document to the scratch directory in that message instead.
    - At deep, run instead:
 
      `python3 -B "<skill-dir>/scripts/policy.py" assemble <mode> --profile <profile> [--with <lens>] --input <scratch>/review.json --audit <scratch>/audit.json --design <design file> --revised <your document> --audit-run <id> --save <scratch>/report.json`
@@ -133,7 +135,7 @@ Never use a relative `scripts/` path: the working directory is the user's projec
      In a read-only sandbox (Codex), pipe `{"review": …, "design_text": …, "revised_text": …}`, with `"audit": …` for `assemble`, to the same command with `--input - --save -`; it prints the report and writes nothing.
 4. **Answer**
    - Start with one or two plain sentences in the user's language: for a plan, what you designed and the scale it assumes; for a review, what breaks and the change that matters most.
-   - Then copy the block the script printed, from its first line to its last (the check record line, or the line before the JSON when the report was piped), unchanged: do not translate, reorder, shorten or add to it, and do not reprint the JSON files.
+   - Then copy the block the script printed, from its first line to its last (the line before the JSON when the report was piped), unchanged: do not translate, reorder, shorten or add to it, and do not reprint the JSON files.
    - The check record stays in the scratch directory on purpose: say nothing about it, and only if the document itself went there, add one sentence saying that directory can be cleared, so the user should copy the document.
    - When the user later answers the questions in the same session, update the document this run wrote, in place (it is this run's own file, not the user's), say which lines changed, and offer `/infra-team review <document>`.
    - When the user later asks in the same session for the next stage, such as moving a trial to production, write that stage into the same document in place, keeping the earlier stage's build order as it was, say which sections changed, and offer `/infra-team review <document>`.

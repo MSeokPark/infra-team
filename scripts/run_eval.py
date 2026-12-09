@@ -65,6 +65,9 @@ def isolation(settings=Path.home() / ".claude" / "settings.json"):
 
 
 ISOLATION = isolation()
+# --host-hooks: this machine's hooks and other plugins stay on, as a user's own setup would have them;
+# only a user-scope infra-team plugin is turned off, so the checkout under test is the one that runs.
+HOST_SETTINGS = json.dumps({"enabledPlugins": {"infra-team@infra-team": False}}, sort_keys=True)
 
 def is_report(data):
     """A gate report from assemble, or a self-review report from selfcheck."""
@@ -868,8 +871,13 @@ def main():
                         help="Load infra-team by project-scope script install or as a plugin (--plugin-dir)")
     parser.add_argument("--arm", choices=("skill", "baseline"), default="skill",
                         help="skill: run /infra-team; baseline: ask plain Claude Code the same task in one sentence")
+    parser.add_argument("--host-hooks", action="store_true",
+                        help="Keep this machine's hooks and plugins on, to measure a run in a user's own setup")
     parser.add_argument("--regrade", type=Path, help="Re-grade saved answers in this directory without calling Claude")
     args = parser.parse_args()
+    if args.host_hooks:
+        global ISOLATION
+        ISOLATION = HOST_SETTINGS
     if not 0 <= args.pass_bar < 1:
         parser.error("--pass-bar must be in [0, 1): a scenario passes when more than this fraction of runs pass")
     scenarios = [json.loads(path.read_text(encoding="utf-8")) for path in sorted(SCENARIOS.glob("*.json"))]
@@ -990,6 +998,7 @@ def main():
                    for r in results]
         method = "regrade" if args.regrade else (args.install if args.arm == "skill" else args.arm)
         metadata = {**run_metadata(claude, method, scenarios),
+                    "host_hooks": bool(getattr(args, "host_hooks", False)),
                     "runs_per_scenario": {s["id"]: sum(r["scenario"] == s["id"] for r in results) for s in scenarios},
                     "pass_rate": {s["id"]: {"passed": sum(r["passed"] for r in results if r["scenario"] == s["id"]),
                                             "wilson_lower_95": wilson_lower(

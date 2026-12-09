@@ -84,6 +84,7 @@ Beside the findings, the review file holds the lists the answer prints.
 | `dropped` | the paths the architects traced that do not end badly, with who traced them and why; in a plan, `fixed` holds the words in the document that block the path |
 | `decisions` | in a plan, the main decisions, at most six, each looked up in the document; one given twice is kept once |
 | `next_steps` | in a plan, at most six things the later stages and the security table add, each with when, looked up like decisions |
+| check `reason` | for an open check, what is left to confirm and who confirms it, or `asked` when a question already asks it, so the plan answer does not repeat it |
 | `questions` | what only the user can decide: `ask`, the `default` the document assumes and `if_not`, what changes otherwise; the answer shows five |
 | `requirements` | for each requirement or claim the design labels with an ID such as R1 or C01: MET with the design's words that meet it, MISS with the findings that show it is not met, or GAP |
 | `sound` | the choices that look risky but hold for the stated requirements, each with the design's words and the reason, kept unchanged in the document |
@@ -201,11 +202,11 @@ A plan's block holds, in order:
 4. What only the user can decide: every question, each with the default the document assumes and what changes otherwise.
 5. Later stages and security steps: what the next stages and the security table add, and when.
 6. The risks left, the worst first, and what is left to confirm: only what the team itself left open, in the team's plain words, without check names.
-7. The status line, which says it is a self-review without counting architects or paths, the next step and the path of the check record.
+7. The status line, which says it is a self-review without counting architects or paths, and the next step as its own paragraph, with the command spelled as the user typed it.
 
 Each list in the examples below is shortened: the script shows up to five pitfalls with a "more" line counting the rest, and every question.
 
-A plan's answer carries no line numbers; the document and the check record hold them.
+A plan's answer carries no line numbers and no path to the check record; the document and the record hold the line numbers.
 
 ```text
 Design document: /work/infra/internal-git-design.md
@@ -227,8 +228,8 @@ and 7 more, all in the document
 - #1 medium · not in the design: an administrator misuses rights → the free edition's audit events are limited → some changes cannot be traced (assumes: the audit policy requires per-action records) ⇒ keep sending application logs to the SIEM, and decide on the paid edition if per-action audit is required
 
 Checked by the team: a self-review, not an independent audit or an approval (CONDITIONAL)
+
 Next: answer the questions above and the document is updated; after editing it yourself, run `/infra-team review /work/infra/internal-git-design.md`.
-Check record: /tmp/<scratch>/report.json
 ```
 
 A review's block holds, in order:
@@ -238,7 +239,7 @@ A review's block holds, in order:
 3. Fix next: the findings that need a second event or an assumption, or end in something milder.
 4. What the design leaves out, and the checks nobody could confirm.
 5. Each labelled requirement before and after the revision, the choices kept on purpose and the checks to verify when building.
-6. What only the user can decide, the status line and the path of the check record.
+6. What only the user can decide and the status line.
 
 ```text
 Revised design: /work/session-store/redis-design-revised.md
@@ -269,10 +270,9 @@ Revised design: /work/session-store/redis-design-revised.md
 - Run a 6.2 standby, or allow losing the sessions written after the upgrade when rolling back? (item #4)
 
 4/4 architects replied · design checks 6: 0 pass, 6 fail, 0 open · revision: fix written for 11 of 12 findings, 33 of 37 original lines kept · 1 need your decision
-Check record: /tmp/<scratch>/report.json
 ```
 
-The check record stays in the session's scratch directory.
+The check record stays in the session's scratch directory, and the answer does not name it.
 
 It holds the checked findings with their line numbers, the rulings, the script's notes and the review as the session wrote it.
 
