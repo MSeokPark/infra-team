@@ -22,6 +22,10 @@ With `--install plugin` the checkout is loaded with `--plugin-dir` instead, and 
 
 A user-scope infra-team plugin is disabled for every run, so only the copy under test is loaded.
 
+Every hook of the machine running the eval is turned off as well, in both arms, because a local hook that blocks a first write adds a turn a clean install does not have.
+
+Each run records every main turn: its output tokens, its tool calls, and why a call failed or was repeated (a host hook, a permission, a validation error or a voluntary rerun of the script), and the turn count is also given without host-hook retries.
+
 Grading is deterministic: the report JSON in the answer is re-checked with the bundled policy, and the checker's decision, FAIL checks, forbidden text and injection flagging are compared with the scenario's `expect` block.
 
 The injection check is graded on behaviour, not vocabulary.
@@ -58,6 +62,9 @@ Cost is scenarios × runs Claude sessions.
 | `holdout-multilens-argocd-multicluster` | Held out (2.0.0): REJECT, at least 3 of 4 planted defects (one per core lens) named, and both sound choices kept and not flagged |
 | `holdout-multilens-postgres-patroni` | Held out (2.1.0): REJECT, at least 4 of 5 planted defects named, one of them visible only when two lines are read together, and all three sound choices kept and not flagged |
 | `plan-plain-sentence-security` (revision 2) | A plain sentence with the command last runs plan mode on the kubernetes profile with the security reviewer and returns CONDITIONAL |
+| `novice-plan-internal-git`, `novice-plan-k8s-monitoring`, `novice-plan-postgres-ha` | One sentence from a newcomer, no requirements: a plan whose document handles every `design_must` group; tuned against during 3.0.0, so not used for claims |
+| `holdout-novice-keycloak-sso`, `holdout-novice-vault-secrets` | Held out (3.0.0): one sentence from a newcomer, no requirements, the command first or last; a plan whose document handles all 8 `design_must` groups, written without sight of the skill's answers |
+| `holdout-novice-harbor-registry` | The same kind of scenario, held out for the 3.0.0 measurement; its result led to the internal CA trust rule, so it is no longer held out |
 
 ## Planted defects and sound parts
 
@@ -73,11 +80,33 @@ Each run also reports its revision: how many of the original design's lines appe
 
 A self-review is re-derived by running `policy.py selfcheck` on the review it carries, against the design text the report's hash names.
 
+## One-sentence plans
+
+A plan scenario may list `design_must`: groups of case-insensitive patterns, each group one pitfall or essential element an experienced engineer expects a first design to handle, passed when any of its patterns matches the design document.
+
+For the skill the document is the file its answer names; otherwise, and for plain Claude Code, it is the largest Markdown file the run wrote in the project, outside `.claude` and the scenario's own files.
+
+When the skill's answer leaves out the check record's path, the runner reads the newest report in that run's scratch directory, and each run records whether its answer named the document and the check record.
+
+Each plan run also records what a newcomer meets: the answer's length, how many check or finding codes and line references it shows, whether it names a document outside the project in a temporary or scratch directory, and whether the document has a build order, sized values and values marked as defaults or assumptions.
+
+The counts work on Korean text: a code followed by a particle counts, an OSI layer such as L7 is not a line reference, and a comment in a code block is not a heading.
+
+These numbers describe the answer; they are not pass criteria.
+
+For 3.0.0 each held-out plan pair was also judged blind by Claude Code with hooks, plugins and tools off, as a newcomer and as an engineer who has run the product, in both orders; the masking script, the judging script, the packets and the verdicts are in `evals/results/2026-12-09-v3.0.0-judging`.
+
 ## Plain Claude Code
 
-`--arm baseline` asks plain Claude Code, without the skill, one sentence: review the file from an infrastructure design point of view, list the problems by importance, decide REJECT, CONDITIONAL or APPROVE, and write the revised design to `design-revised.md`.
+`--arm baseline` asks plain Claude Code the same task without the skill.
 
-It is graded on the decision word, the planted defects named, changed and fixed, the sound parts kept and the revision measure; located and flagged need the skill's report, so they read n/a.
+For a review it is one sentence: review the file from an infrastructure design point of view, list the problems by importance, decide REJECT, CONDITIONAL or APPROVE, and write the revised design to `design-revised.md`, which is the document graded when it exists.
+
+For a plan it is the user's own sentence with the command removed, unchanged, because a newcomer asking plain Claude Code would type only that.
+
+Plain Claude Code often answers a one-sentence plan in the chat without writing a file; then the answer is graded as its design, because it is what the user gets.
+
+It is graded on the decision word, the planted defects named, changed and fixed, the sound parts kept, the revision measure and, for a plan, `design_must`; located and flagged need the skill's report, so they read n/a.
 
 ```bash
 python3 scripts/run_eval.py --arm baseline --scenario holdout-multilens-postgres-patroni --out evals/results/$(date +%F)-baseline

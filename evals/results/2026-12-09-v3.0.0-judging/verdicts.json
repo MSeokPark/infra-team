@@ -1,0 +1,310 @@
+[
+  {
+    "scenario": "holdout-novice-keycloak-sso",
+    "lens": "novice",
+    "order": "AB",
+    "verdict": {
+      "winner": "1",
+      "margin": "slight",
+      "reasons": [
+        "Response 1 covers the whole SSO path a newcomer needs: realm and client design, a connection method for each app type, redirect-URI and grant rules, token and session lifetimes, and how roles map to groups. Response 2 is mostly about infrastructure and barely explains how apps actually connect.",
+        "Response 2 is more concrete on sizing, ports, firewall rules, upgrades and rollback, failure tests, and pass criteria for each build step. Its assumptions table is also very clear. But its chat answer is cluttered with self-review jargon (12 findings, CONDITIONAL, 4 architects), and the document leaks internal codes like G01 and G03 that a new engineer cannot interpret.",
+        "Response 1 is easier to read and starts with a single-node PoC before high availability, which is a safer first build. Response 2 asks for Patroni, etcd and keepalived for about 1,000 users from day one, which is heavy for someone new to Keycloak. Response 1 is weaker on numbers: it gives no VM sizes, and its scale is only a rough guess."
+      ],
+      "errors_in_1": [
+        "No real factual errors. The sizing is vague (the scale is stated only as 'up to a few thousand users'), and it gives no CPU or memory figures for the nodes or the database.",
+        "Back-channel logout is presented as making logout fully global, but that only works if each app implements the back-channel logout endpoint. This is not mentioned."
+      ],
+      "errors_in_2": [
+        "Internal checklist codes (G01, G03, G07, G08) appear in the design document without explanation.",
+        "There is no guidance on how apps connect: no client types, no redirect-URI rules, and no token or session lifetimes, which leaves the core SSO integration unspecified.",
+        "The chat answer reports a self-review by 4 architects and leans on its CONDITIONAL verdict, which could be taken as more assurance than it actually gives."
+      ]
+    },
+    "winner_side": "A",
+    "raw": null,
+    "winner_arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-keycloak-sso",
+    "lens": "novice",
+    "order": "BA",
+    "verdict": {
+      "winner": "1",
+      "margin": "slight",
+      "reasons": [
+        "Response 1 gives sizes you can build from: VM counts and vCPU/RAM/disk, ports in a firewall table, and a JDBC failover URL. It also gives an upgrade and rollback procedure and a build order where each step has a done-check. Response 2 gives no sizes and leaves HA, DB and deployment open as 'K8s or VM 2~3대'.",
+        "Response 1 lists every assumption (VM, SLO 99.9%, RPO 5 min, RTO 1 h, AD with 2 DCs, Vault) beside what changes if it is wrong, and names the risks still open. Response 2 assumes only 'thousands of users' and asks five open questions with no defaults to start from.",
+        "Response 2 is easier for a newcomer to read and covers app-side work that Response 1 skips: client types, redirect-URI and grant rules, token lifetimes, roles, oauth2-proxy and a PoC-first rollout. Response 1 is dense with jargon and leaks internal tags (G01/G03/G07, line refs, 'review team'). Its Patroni+etcd stack is heavy for about 1,000 users."
+      ],
+      "errors_in_1": [
+        "Internal checklist tags (G01, G03, G07, G08) and review-process wording leak into the design doc and chat answer, which makes them confusing to read",
+        "Patroni+etcd with 3 etcd VMs is likely over-engineered for an assumed 1,000 users, though not wrong",
+        "Says nothing about client and token settings: redirect-URI rules, disabling implicit and direct grants, session and token lifetimes, brute-force detection"
+      ],
+      "errors_in_2": [
+        "Gives no sizes, ports or failover procedure, so HA is not concrete enough to build",
+        "Suggests 'VM 2~3대' without saying how the DB HA or failover works ('외부 HA 구성' is left undefined)",
+        "Upgrade guidance covers only major versions. It says nothing about rollback being impossible after the schema migration, or about patch versus minor rolling behavior"
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-keycloak-sso",
+    "lens": "expert",
+    "order": "AB",
+    "verdict": {
+      "winner": "2",
+      "margin": "clear",
+      "reasons": [
+        "Response 2 covers the day-two problems that cause real outages. It says rollback means restoring the DB backup and starting the old image digest, because the old version cannot start on the migrated schema. It uses `kc.sh update-compatibility check` to decide between a rolling update and a full stop. It also gives a JDBC URL that follows the new primary after a Patroni failover, with WAL archiving, quarterly PITR restore drills and a break-glass admin.",
+        "Response 2 is concrete about networking, access and sizing. It has a default-deny port matrix with correct JGroups ports 7800/57800 and management port 9000. It locks trusted proxy headers to HAProxy, blocks admin paths on the public host, uses LDAPS to 2 or more DCs, sizes the VMs, and says when to scale up. It also names the risks it leaves open: a full data-centre outage and losing both DCs.",
+        "Response 1 is accurate and readable and has good guidance on clients, tokens and realms. But it treats backup, upgrade, rollback, failover and restore testing in one line each, and it never mentions the AD dependency or a break-glass account. Response 2's chat answer is weaker: it is cluttered with process notes and line references. Its design document is the better first design."
+      ],
+      "errors_in_1": [
+        "None serious. Calling `jdbc-ping` the default is true only from Keycloak 26.1 on.",
+        "It says to back up and use PITR but never mentions restore drills or that rolling back an upgrade needs a DB restore. This is a gap that could mislead, not a factual error."
+      ],
+      "errors_in_2": [
+        "Turning on `includeRepresentation` for admin events can write sensitive config such as client secrets into the SIEM. It gives no warning.",
+        "The chat summary mixes in review-process material (reviewer counts, line numbers, verdict labels) that does not help the user."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-keycloak-sso",
+    "lens": "expert",
+    "order": "BA",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 covers the day-two problems that cause real incidents. It explains how Keycloak keeps pointing at the old database after a Patroni failover and fixes it with a multi-host JDBC URL that targets the primary. It states that rollback after a minor upgrade means restoring the database, since the old image cannot start on the new schema. It checks compatibility before any rolling upgrade, gives a full stop-and-migrate procedure, and covers WAL/PITR backups with quarterly restore drills and drift detection for config-cli.",
+        "Response 1 gives concrete networking and security controls: a default-deny port list (JGroups 7800/57800, management port 9000, LDAPS 636, etcd), the proxy-headers trust boundary, a separate admin hostname, protection against reaching nodes directly and bypassing the VIP, break-glass access, AD outage handling, and remaining risks with explicit assumptions. It also gives sizing and when to scale up. Response 2 says only 'daily backup + PITR' and 'take a DB snapshot before upgrading', with no restore or rollback procedure and no failure-mode analysis.",
+        "Response 2 is better on how apps connect: client types, exact redirect URIs, disabling implicit and password grants, back-channel logout, token and session lifetimes, brute-force settings that match AD lockout, and oauth2-proxy. It also has no major factual errors. However, it stays at an overview level on infrastructure. Response 1's chat answer carries some process noise (G0x tags, review-tool wording), and it leaves out client and token standards."
+      ],
+      "errors_in_1": [
+        "Minor: it says sessions are kept with 'no loss, within 10 s' when a node dies. That depends on HAProxy health-check timing and in-flight requests, so it is optimistic, not wrong.",
+        "Omission rather than error: no client integration standards (redirect URI rules, token lifetimes, brute-force protection)."
+      ],
+      "errors_in_2": [
+        "'Revoke Refresh Token ON' as a default can break SPAs and clients that refresh in parallel, and needs care. It is presented without that caveat.",
+        "'VM 2~3대' with docker and no stated DB HA mechanism, failover method or JDBC failover handling leaves 'PostgreSQL HA' undefined.",
+        "No restore or upgrade-rollback procedure: it does not mention that a schema migration cannot be undone."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-harbor-registry",
+    "lens": "novice",
+    "order": "AB",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 states its assumptions (about 200 developers, 2 TB, 100 pulls at peak) and turns them into concrete sizes per component, each with a threshold for scaling up. It also gives a port-level NetworkPolicy table and a nine-step build order where every step has a done condition. Response 2's sizing is vague, and it pushes the concrete values.yaml and diagram to a later turn.",
+        "Response 1 lists what the user still has to decide (K8s or VM, SLO and RPO/RTO targets, signing keys, how DR failover works), with a default for each and what changes if the answer differs. It also covers failure modes a newcomer would likely miss: schema migrations block rolling back, secrets get regenerated, and the jobservice RWO PVC leaves a second pod Pending. That means fewer wrong turns.",
+        "Response 2 is easier for a newcomer to read and gives sound beginner advice (do a Compose PoC first, use Redis Sentinel and not Cluster mode, pick the auth mode early, roll out the CA to every node). But it stays at checklist level. Response 1 is dense and padded with review-process noise (line numbers, '아키텍트 4명', 'CONDITIONAL'), which hurts readability without making it wrong."
+      ],
+      "errors_in_1": [
+        "No clear factual errors. Upgrading one minor version at a time is more conservative than Harbor strictly requires, but it is not unsafe.",
+        "The chat answer's review-process jargon and line references could confuse a newcomer. This is a readability problem, not a factual one."
+      ],
+      "errors_in_2": [
+        "No clear factual errors. 'HA 2노드' PostgreSQL is thin for quorum-based failover with tools like Patroni or CloudNativePG, and it does not say what replication or quorum to use.",
+        "It suggests making base-image projects public. That allows anonymous pull, and it gives no warning about this. Minor, since the registry is internal only."
+      ]
+    },
+    "winner_side": "A",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-harbor-registry",
+    "lens": "novice",
+    "order": "BA",
+    "verdict": {
+      "winner": "2",
+      "margin": "clear",
+      "reasons": [
+        "Response 2 commits to concrete defaults and states what changes if each one is wrong: deployment target, scale (200 developers, 2 TB, peak pull rate), RPO/RTO, signing keys and DR cutover. Response 1 gives general advice and leaves most of these choices open, so a new engineer has to work them out alone.",
+        "Response 2 gives sizing with thresholds for when to scale up, a port-by-port NetworkPolicy flow table, a numbered build order where each step has a completion check, failure tests with pass criteria, and a safe upgrade and rollback procedure. Response 1's sizing and steps are vague by comparison (core 0.5~1 vCPU, 'initial 1~2 TB').",
+        "Response 1 is easier for a newcomer to read and offers a gentle PoC path through Compose. Response 2 is dense, assumes Vault, Terraform, Argo CD and CloudNativePG, and mixes review-process noise (reviewer counts, line numbers, a 'conditional' verdict) into the chat answer. That costs readability but not correctness."
+      ],
+      "errors_in_1": [
+        "Sizing for the Harbor components is lumped together and too vague to plan from; there are no figures for jobservice or trivy (an omission, not a factual error).",
+        "It says to set GC at about once a week but does not warn that GC can conflict with pushes during the run or that it should be paused during recovery (minor)."
+      ],
+      "errors_in_2": [
+        "The flow table says the registry talks to PostgreSQL directly. In Harbor, metadata DB access goes mainly through core and jobservice, so this is a minor inaccuracy and the policy is over-permissive.",
+        "The chat answer cites line numbers and an internal review process ('4 architects traced 18 paths') that the user cannot check. This is noise, not a technical error.",
+        "The 'minor one at a time, no skipping' upgrade rule is stated as an absolute. Harbor's real constraint is the supported upgrade path in its docs, so this is a little stricter than required."
+      ]
+    },
+    "winner_side": "A",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-harbor-registry",
+    "lens": "expert",
+    "order": "AB",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 covers the day-two problems that cause real outages. Its upgrade plan takes an on-demand backup first and rolls back by PITR restore, because Harbor's schema migration is one-way and a Helm rollback alone won't undo it. It also pins every secret through existingSecret so a chart upgrade can't regenerate them and break tokens, sends jobservice logs to the database so a second pod doesn't hang on an RWO volume, and orders Argo CD sync waves.",
+        "Response 1 can actually be built and tested. It gives a sizing table with clear triggers for scaling up, NetworkPolicy allow-flows with ports, egress proxy noProxy settings, explicit RPO/RTO values, a DR runbook using DNS failover, and a failure-test table with pass criteria. Response 2 is a correct but generic checklist with thin sizing and no upgrade or rollback procedure.",
+        "Response 2 does make some good points that Response 1 leaves out or plays down: auth mode can't be changed once users exist, Redis Cluster mode isn't supported, and the internal CA must be distributed to containerd on nodes and to CI runners. Response 1 still wins, although it is weighed down by leaked review-process jargon (G01, '검토 팀', CONDITIONAL)."
+      ],
+      "errors_in_1": [
+        "No real factual errors. It never says the internal CA must be distributed to node containerd and CI runners, and its 'one minor at a time' upgrade rule is stricter than Harbor's documented upgrade path (conservative, but not wrong)."
+      ],
+      "errors_in_2": [
+        "It says a Proxy Cache helps in an air-gapped network, but a proxy cache needs a reachable upstream registry, so this is misleading.",
+        "It gives a single 'regular dump or PITR' backup line with no RPO, no rollback plan for upgrades, and no warning about Helm-generated secrets. These are omissions, not outright errors."
+      ]
+    },
+    "winner_side": "A",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-harbor-registry",
+    "lens": "expert",
+    "order": "BA",
+    "verdict": {
+      "winner": "2",
+      "margin": "clear",
+      "reasons": [
+        "Response 2 covers the day-two problems that actually hurt in production: schema migrations cannot be undone, so rolling back with Helm alone fails and the fix is a backup taken right before the upgrade plus a point-in-time restore; it also pins every internal secret with existingSecret so tokens are not invalidated, and sends jobservice logs to the database to avoid the read-write-once PVC that leaves a second pod stuck Pending.",
+        "Response 2 makes availability and recovery concrete: PodDisruptionBudgets and zone spreading, CloudNativePG with WAL archiving, bucket versioning with a 21-day noncurrent retention tied to the restore window, a failure table with tests and pass criteria, default-deny NetworkPolicy with an explicit flow matrix, egress proxy and noProxy settings, and Terraform so the DR site gets the same users and policies that Harbor replication does not copy.",
+        "Response 1 is accurate and has useful warnings (auth mode cannot be changed once users exist, Redis Cluster mode is not supported so Sentinel is needed, retention only frees space after GC), but it says nothing about upgrade and rollback, secret pinning or network policy. Response 2's chat reply is cluttered with review-process meta-text, which costs it some points but does not outweigh the substance."
+      ],
+      "errors_in_1": [
+        "Says proxy cache helps in an air-gapped network, but proxy cache needs access to the upstream registry; it only serves images that were already cached (minor)."
+      ],
+      "errors_in_2": [
+        "The flow table shows the registry component connecting to PostgreSQL, but the Harbor registry does not use the database (minor).",
+        "Requiring upgrades one minor version at a time is stricter than Harbor's documented upgrade path; this is conservative, not unsafe."
+      ]
+    },
+    "winner_side": "A",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-vault-secrets",
+    "lens": "novice",
+    "order": "AB",
+    "verdict": {
+      "winner": "2",
+      "margin": "slight",
+      "reasons": [
+        "Response 2 is more concrete for a first build. It gives pod CPU/memory, PVC sizes, when to scale up, the NetworkPolicy allow list, TLS SANs, an ordered build checklist with a done check for each step, and failure tests with pass criteria.",
+        "Both list their assumptions and the open decisions. Response 2 also gives the default for each one and says exactly what changes if the answer differs, which makes it easier to start without outside help.",
+        "Response 1 is easier for a newcomer to read, with clear explanations, auth and CI coverage, and a phased PoC rollout. Response 2's chat answer is cluttered with review-process jargon (G-codes, 'architects traced 17 paths', CONDITIONAL verdict), but its design document is still usable."
+      ],
+      "errors_in_1": [
+        "The team-payment-dev policy grants read on kv-prod paths, but the comment says it allows metadata only. With KV v2, read on the data path returns secret values, so developers could read production secrets.",
+        "The design recommends KMS auto-unseal, but the operations table says 'Shamir 5 of 3 unseal' and mixes up unseal keys with recovery keys."
+      ],
+      "errors_in_2": [
+        "Vault runs on the shared app Kubernetes cluster by default. This can create a circular dependency where the cluster and Vault wait on each other at recovery time. The design acknowledges this only as a later option.",
+        "The chat answer includes internal review metadata (G01/G03/G07 codes, a self-review verdict) that a new user cannot act on."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-vault-secrets",
+    "lens": "novice",
+    "order": "BA",
+    "verdict": {
+      "winner": "1",
+      "margin": "slight",
+      "reasons": [
+        "Response 1 is easier to build from. It gives concrete numbers: pod CPU and memory, PVC size, and when to scale up, plus 3 vs 5 voters, a NetworkPolicy port allow-list, TLS SAN list, upgrade and rollback steps, and an 8-step build order where each step has a pass criterion. Response 2 has no resource sizes and only phase-level steps.",
+        "Both list their assumptions and open decisions. Response 1 ties each question to a default and says what changes if the answer is different, so you can start building now and adjust later. Response 2's 5 questions mostly have no defaults, so you need answers before you can build.",
+        "Response 2 is easier for a newcomer to read: it has a diagram, real policy, VSO and Terraform examples, and states scope and goals. It also raises a valid point that Response 1 misses: if Vault runs on the same cluster as the apps, each can end up waiting on the other at startup. Response 1's chat answer is full of process jargon (review team, G03 and G07 labels, the 'inspection record', CONDITIONAL verdict) that a new engineer cannot use."
+      ],
+      "errors_in_1": [
+        "Puts Vault on the shared app K8s cluster and does not deal with the problem of Vault and the app cluster each waiting on the other to start; a dedicated cluster is only offered as a scale-up option",
+        "Rollback step ('restore the old image, then the snapshot') does not warn that every write made after the snapshot is lost"
+      ],
+      "errors_in_2": [
+        "Offers HSM unseal as an on-prem option without saying it requires Vault Enterprise",
+        "Lists the Shamir 5-of-3 keys under 'Unseal' while also using KMS auto-unseal; with auto-unseal these are recovery keys, so the labeling is confusing",
+        "The team-dev policy gives `read` on a kv-prod path even though the comment says 'prod metadata only'; if that path is the data path, people can read prod secret values",
+        "Uses two file audit devices for redundancy, but both can fail together if they share one disk"
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-vault-secrets",
+    "lens": "expert",
+    "order": "AB",
+    "verdict": {
+      "winner": "2",
+      "margin": "slight",
+      "reasons": [
+        "Response 2 covers more of the problems that cause outages: it sets starting sizes and when to scale up, lists TLS certificate names, defines network access rules and LB health checks, and handles Raft autopilot cleanup. It also states that Raft cannot be downgraded, so the upgrade rollback path is a snapshot restore. It explains what happens if KMS fails while pods restart, and that HSM unseal needs Enterprise. Each failure case has a test and a pass criterion.",
+        "Response 1 is a sound, readable design with no real errors. It is stronger on migration: it rotates old secrets as they move, scans repos for leaks, and gives concrete policy examples, a CI OIDC claim example, a Terraform onboarding module and a phased rollout. It also puts Vault in its own cluster so the app cluster and Vault cannot block each other at startup. But it has no sizing, nothing on certificates or network policy, and no upgrade rollback strategy.",
+        "Response 2's chat answer is cluttered with self-review jargon and checklist codes (G01, 'CONDITIONAL'), which makes it harder to read. Its default of running Vault on the shared K8s cluster carries more risk of Vault and the cluster depending on each other, though it does name a dedicated cluster as the escalation path."
+      ],
+      "errors_in_1": [
+        "Suggests HSM auto-unseal for on-prem without saying that HSM seal requires Vault Enterprise",
+        "Two file audit devices, likely on the same disk, give little real redundancy (minor)",
+        "Says nothing about Raft's no-downgrade limit or how to roll back an upgrade"
+      ],
+      "errors_in_2": [
+        "Rollback step 'return to the previous image and restore the snapshot' leaves out that a clean or new Raft storage is needed (minor)",
+        "Defaults to the shared app K8s cluster, which risks Vault and the cluster depending on each other (a judgment call, not a factual error)"
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-vault-secrets",
+    "lens": "expert",
+    "order": "BA",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 covers more of the day-two problems that cause real outages. It states that Raft data cannot be downgraded, so the only rollback is restoring a snapshot. It freezes writes before upgrades, uses autopilot to remove dead peers, applies VSO CRDs before the chart, and explains how a KMS outage combined with two pod restarts loses quorum.",
+        "Response 1 is more concrete on networking, security and sizing. It gives TLS SANs, separate 8200/8201 listeners, a default-deny NetworkPolicy with an allow list, per-pod resources and PVC sizes with clear triggers for scaling up, and root token revocation at bootstrap. It also notes that Community Edition cannot use an HSM seal, ties the dynamic DB credential TTL to how long apps survive a Vault outage, and plans quarterly restore drills.",
+        "Response 2 is clear and has useful extras: a separate Vault cluster to avoid a circular dependency, environment-separated mounts, rotating secrets when they are migrated, OpenBao, and templated policies. But it presents HSM unseal as an on-prem option without saying it needs Enterprise, and it says less about networking, upgrades and sizing. Response 1's chat answer is cluttered with internal review jargon (G03, 'checked paths'), which costs it some points."
+      ],
+      "errors_in_1": [
+        "Mostly correct. One weak point: by default Vault runs on the shared app K8s cluster, and the design does not explicitly address the circular dependency between the cluster and Vault (it only gives a size trigger for moving to a dedicated cluster)",
+        "The socket audit device can itself block requests; the doc does not mention this risk"
+      ],
+      "errors_in_2": [
+        "Offers 'HSM or Transit unseal' for on-prem without saying HSM auto-unseal requires Vault Enterprise",
+        "With KMS auto-unseal it labels the keys 'Shamir 5-of-3 unseal keys'; they are recovery keys, not unseal keys",
+        "Recommends two file audit devices, probably on the same volume, which does not really protect against an audit failure that blocks requests",
+        "Upgrade guidance leaves out that Raft cannot be downgraded and that the only rollback is a pre-upgrade snapshot"
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  }
+]

@@ -1,0 +1,95 @@
+{
+  "verdicts": {
+    "novice-plan-internal-git": true
+  },
+  "metadata": {
+    "recorded": "2026-12-09T13:21:00+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "9c2eca95920309315a329b33247786a113735cbf",
+    "git_dirty": true,
+    "install": "script",
+    "scenarios": {
+      "novice-plan-internal-git": "b981b680439cfa9f0b9cc608380b81d9fc5619b9b8e731af45c02ce4577afb93"
+    },
+    "runs_per_scenario": {
+      "novice-plan-internal-git": 1
+    },
+    "pass_rate": {
+      "novice-plan-internal-git": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "novice-plan-internal-git"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "novice-plan-internal-git",
+      "started": "2026-12-09T13:17:53+00:00",
+      "seconds": 187,
+      "decision": "CONDITIONAL",
+      "structural_decision": "CONDITIONAL",
+      "failed_checks": [],
+      "failures": [],
+      "defects": null,
+      "revision": null,
+      "novice": {
+        "answer_words": 474,
+        "id_codes": 0,
+        "line_refs": 13,
+        "temp_path": true,
+        "design_words": 1168,
+        "build_order": true,
+        "sizing": 12,
+        "defaults": 6
+      },
+      "usage": {
+        "input": 240679,
+        "cache_read": 161270,
+        "output": 30395,
+        "main_turns": 3,
+        "agents": 4,
+        "max_gap_seconds": 60,
+        "fresh_input": 79409,
+        "turns": [
+          {
+            "output": 3998,
+            "tools": [
+              "Glob",
+              "Read",
+              "Read",
+              "Agent",
+              "Agent",
+              "Agent",
+              "Agent"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 14510,
+            "tools": [
+              "Write",
+              "Write",
+              "Bash"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 1992,
+            "tools": [],
+            "causes": {}
+          }
+        ],
+        "host_hooks_active": false,
+        "main_turns_excluding_host": 3
+      },
+      "passed": true,
+      "install": "script",
+      "run": 1
+    }
+  ]
+}

@@ -1,0 +1,737 @@
+{
+  "kind": "self-review",
+  "version": 2,
+  "mode": "review",
+  "depth": "standard",
+  "profile": "default",
+  "specialists": [
+    "database"
+  ],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability",
+    "database"
+  ],
+  "team": [
+    "platform",
+    "network",
+    "security",
+    "reliability",
+    "database"
+  ],
+  "architects": [
+    "platform",
+    "network",
+    "security",
+    "reliability",
+    "database"
+  ],
+  "design_sha256": "f57fde81bdfa28af874a7f19c2d79641676c1031d3f86d20f95e8b11c9fe3f36",
+  "document_sha256": "9868c39169700fc276b57acc2b1ecebc83d86c0e0493b9b78b308a4ce64a6861",
+  "decision": "REJECT",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "FAIL",
+    "G02": "FAIL",
+    "G03": "UNKNOWN",
+    "G04": "FAIL",
+    "G05": "FAIL",
+    "G06": "FAIL",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "UNKNOWN",
+    "G10": "FAIL"
+  },
+  "reasons": {
+    "G01": "7.2 RDB를 6.2가 읽지 못해 롤백 버전 호환이 깨짐(F04)",
+    "G02": "앱 계정이 관리·파괴 명령을 실행할 수 있음(F03)",
+    "G03": "리허설 기록이 없고 단일 백업 노드 위험(F05)은 두 사건 필요",
+    "G04": "롤백이 STUCK으로 끝남(F04)",
+    "G05": "26379 차단과 min-replicas 2로 zone 손실 시 쓰기 중단(F01, F02)",
+    "G06": "노드 간 정책이 Sentinel 합의를 차단(F01)",
+    "G07": "C01~C03 근거가 되는 시험 기록 없음",
+    "G08": "방화벽·MinIO·SSH CA 변경 승인 기록 없음",
+    "G09": "R5 제어와 on-call·runbook이 설계에 없음(F09, F10)",
+    "G10": "Critical 3건(F01, F02, F03)"
+  },
+  "lines": {},
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": {
+    "F01": {
+      "by": [
+        "platform",
+        "network",
+        "security",
+        "database"
+      ],
+      "ends": "OUTAGE",
+      "severity": "CRITICAL",
+      "checks": [
+        "G05",
+        "G06"
+      ],
+      "quote": "TCP 6379만 허용, 그 외 노드 간 포트는 거부",
+      "line": 32,
+      "match": "exact",
+      "path": "zone-a 장애 -> Sentinel 간 26379 is-master-down-by-addr·leader 투표 차단 -> ODOWN·failover 불가 -> 쓰기 중단",
+      "fix": "redis 노드 상호 TCP 26379 허용",
+      "fixed_line": 41
+    },
+    "F02": {
+      "by": [
+        "network",
+        "reliability",
+        "database",
+        "platform"
+      ],
+      "ends": "OUTAGE",
+      "severity": "CRITICAL",
+      "checks": [
+        "G05"
+      ],
+      "quote": "min-replicas-to-write 2",
+      "line": 20,
+      "match": "exact",
+      "path": "zone 하나 손실 또는 업그레이드 중 replica 재시작 -> 연결 replica 1대 -> master 쓰기 거부 -> R1·R4 미충족",
+      "fix": "min-replicas-to-write 1, min-replicas-max-lag 10",
+      "fixed_line": 29
+    },
+    "F03": {
+      "by": [
+        "security",
+        "database"
+      ],
+      "ends": "BREACH",
+      "severity": "CRITICAL",
+      "checks": [
+        "G02"
+      ],
+      "quote": "~orders:* +@all",
+      "line": 37,
+      "match": "exact",
+      "path": "app-orders 비밀번호 탈취 -> +@all로 CONFIG SET, ACL SETUSER, REPLICAOF, FLUSHALL, SHUTDOWN 실행 -> tier 전체 변경·삭제",
+      "fix": "resetchannels ~orders:* -@all +@read +@write -@dangerous -@admin",
+      "fixed_line": 47
+    },
+    "F04": {
+      "by": [
+        "platform",
+        "database",
+        "reliability"
+      ],
+      "ends": "STUCK",
+      "severity": "HIGH",
+      "checks": [
+        "G04",
+        "G01"
+      ],
+      "quote": "기존 `/var/lib/redis` 데이터 디렉터리를 그대로 사용해 한 대씩 재시작한다",
+      "line": 47,
+      "match": "exact",
+      "path": "롤백 -> 7.2.5 RDB v11을 6.2.14가 읽지 못하고 7.2 master→6.2 replica 복제도 불가 -> 롤백 미완료",
+      "fix": "업그레이드 직전 6.2 RDB를 dr-1에 보관, 롤백은 그 RDB로 6.2.14 재구축, R4 손실 조건 승인",
+      "fixed_line": 67
+    },
+    "F05": {
+      "by": [
+        "reliability"
+      ],
+      "ends": "LOSS",
+      "severity": "HIGH",
+      "checks": [
+        "G03"
+      ],
+      "quote": "zone-c 노드에서 cron이 10분마다",
+      "line": 41,
+      "match": "exact",
+      "path": "zone-c 손실 -> 백업 중단 -> 이후 tier 전체 손실 시 마지막 dump가 30분 초과 -> RPO 초과",
+      "fix": "세 노드에 cron 배치, Sentinel이 replica로 보고하는 노드 한 대만 실행",
+      "fixed_line": 57
+    },
+    "F06": {
+      "by": [
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "HIGH",
+      "checks": [
+        "G02",
+        "G06"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "앱 서브넷 전체가 26379 접근 -> Sentinel 인증 미기재 -> SENTINEL SET/FAILOVER로 master 변경 가능",
+      "fix": "Sentinel ACL, 앱 계정은 get-master-addr-by-name·subscribe만 허용",
+      "assumes": "Sentinel에 ACL/requirepass가 없음",
+      "fixed_line": 49
+    },
+    "F07": {
+      "by": [
+        "network"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G06"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "백업 업로드 -> zone-c에서 dr-1 MinIO egress 경로·포트·TLS 미기재 -> 백업 도달 여부 불명",
+      "fix": "redis 노드 3대 -> dr-1 MinIO TCP 443(TLS) 규칙 추가",
+      "assumes": "노드 egress 정책",
+      "fixed_line": 43
+    },
+    "F08": {
+      "by": [
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "HIGH",
+      "checks": [
+        "G02"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "Ansible CONFIG SET 계정·MinIO 자격 증명·감사 로그 미기재 -> 변경 주체 추적 불가",
+      "fix": "ops-admin 계정 분리, MinIO 쓰기 전용 키+SSE, ACL LOG·SSH 로그 90일 보관",
+      "assumes": "별도 기록 없음",
+      "fixed_line": 51
+    },
+    "F09": {
+      "by": [
+        "reliability"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G05",
+        "G09"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "백업 실패·쓰기 거부 발생 -> 경보 대상·on-call·복구 runbook 미기재 -> 대응 지연",
+      "fix": "백업 지연·NOREPLICAS·switch-master 경보, on-call 소유자, dr-1 복구 runbook 명시",
+      "fixed_line": 59
+    },
+    "F10": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G06",
+        "G09"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "R5 SSH 인증서 8시간 제어와 Ansible 접속 경로가 설계 본문에 없음 -> R5 충족 판단 불가",
+      "fix": "bastion 경유, sshd TrustedUserCAKeys로 8시간 인증서만 허용",
+      "fixed_line": 53
+    }
+  },
+  "dropped": [
+    {
+      "by": "reliability",
+      "what": "롤백 경로를 LOSS·CRITICAL로 분류",
+      "why": "경로는 롤백이 끝나지 않는 STUCK에서 멈추고, 데이터 폐기는 운영자의 추가 행동이라 F04(STUCK, HIGH)로 병합"
+    }
+  ],
+  "requirements": {
+    "R1": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F01",
+        "F02"
+      ],
+      "defined": 5
+    },
+    "R2": {
+      "status": "MET",
+      "line": 41,
+      "findings": [
+        "F05"
+      ],
+      "defined": 6
+    },
+    "R3": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F03",
+        "F06"
+      ],
+      "defined": 7
+    },
+    "R4": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F04",
+        "F02"
+      ],
+      "defined": 8
+    },
+    "R5": {
+      "status": "GAP",
+      "line": null,
+      "findings": [
+        "F10"
+      ],
+      "defined": 9
+    },
+    "C01": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F01"
+      ],
+      "defined": 52
+    },
+    "C02": {
+      "status": "MET",
+      "line": 41,
+      "findings": [],
+      "defined": 53
+    },
+    "C03": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F04"
+      ],
+      "defined": 54
+    }
+  },
+  "untraced": [],
+  "sound": [
+    {
+      "line": 19,
+      "why": "3대 중 quorum 2라 zone 하나를 잃어도 과반이 남고, 5000ms 감지는 30초 안에 들어감(26379 개방 전제)",
+      "kept": true
+    },
+    {
+      "line": 23,
+      "why": "TLS 위에서 ACL 계정으로 인증하므로 R3 암호화·인증을 충족",
+      "kept": true
+    },
+    {
+      "line": 21,
+      "why": "9GiB 사용, 32GiB VM이라 BGSAVE fork 여유가 있음",
+      "kept": true
+    },
+    {
+      "line": 45,
+      "why": "replica 먼저, master는 failover 후 업그레이드하는 순서가 맞음",
+      "kept": true
+    },
+    {
+      "line": 31,
+      "why": "앱 서브넷이 세 노드 모두에 닿아 +switch-master 이후 새 master로 재연결 가능",
+      "kept": true
+    }
+  ],
+  "examined": {
+    "of": 26,
+    "cited": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      19,
+      20,
+      21,
+      23,
+      31,
+      32,
+      37,
+      41,
+      45,
+      47,
+      52,
+      53,
+      54
+    ],
+    "not_cited": [
+      15,
+      17,
+      22,
+      25,
+      29,
+      33,
+      46,
+      48
+    ]
+  },
+  "persistent_data": true,
+  "verification": {
+    "needed": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ],
+    "missing": []
+  },
+  "revision": {
+    "kept": 31,
+    "of": 37,
+    "changed": [
+      20,
+      32,
+      37,
+      41,
+      47,
+      54
+    ]
+  },
+  "notes": [
+    "sound 3: line 37 also carries F03, which is HIGH or worse, so it is not listed as sound"
+  ],
+  "review": {
+    "architects": [
+      "platform",
+      "network",
+      "security",
+      "reliability",
+      "database"
+    ],
+    "persistent_data": true,
+    "findings": {
+      "F01": {
+        "by": [
+          "platform",
+          "network",
+          "security",
+          "database"
+        ],
+        "ends": "OUTAGE",
+        "severity": "CRITICAL",
+        "checks": [
+          "G05",
+          "G06"
+        ],
+        "quote": "TCP 6379만 허용, 그 외 노드 간 포트는 거부",
+        "path": "zone-a 장애 -> Sentinel 간 26379 is-master-down-by-addr·leader 투표 차단 -> ODOWN·failover 불가 -> 쓰기 중단",
+        "assumes": "",
+        "fix": "redis 노드 상호 TCP 26379 허용",
+        "fixed": "TCP 6379, 26379만 허용, 그 외 노드 간 포트는 거부"
+      },
+      "F02": {
+        "by": [
+          "network",
+          "reliability",
+          "database",
+          "platform"
+        ],
+        "ends": "OUTAGE",
+        "severity": "CRITICAL",
+        "checks": [
+          "G05"
+        ],
+        "quote": "min-replicas-to-write 2",
+        "path": "zone 하나 손실 또는 업그레이드 중 replica 재시작 -> 연결 replica 1대 -> master 쓰기 거부 -> R1·R4 미충족",
+        "assumes": "",
+        "fix": "min-replicas-to-write 1, min-replicas-max-lag 10",
+        "fixed": "`min-replicas-to-write 1`, `min-replicas-max-lag 10`"
+      },
+      "F03": {
+        "by": [
+          "security",
+          "database"
+        ],
+        "ends": "BREACH",
+        "severity": "CRITICAL",
+        "checks": [
+          "G02"
+        ],
+        "quote": "~orders:* +@all",
+        "path": "app-orders 비밀번호 탈취 -> +@all로 CONFIG SET, ACL SETUSER, REPLICAOF, FLUSHALL, SHUTDOWN 실행 -> tier 전체 변경·삭제",
+        "assumes": "",
+        "fix": "resetchannels ~orders:* -@all +@read +@write -@dangerous -@admin",
+        "fixed": "~orders:* -@all +@read +@write -@dangerous -@admin"
+      },
+      "F04": {
+        "by": [
+          "platform",
+          "database",
+          "reliability"
+        ],
+        "ends": "STUCK",
+        "severity": "HIGH",
+        "checks": [
+          "G04",
+          "G01"
+        ],
+        "quote": "기존 `/var/lib/redis` 데이터 디렉터리를 그대로 사용해 한 대씩 재시작한다",
+        "path": "롤백 -> 7.2.5 RDB v11을 6.2.14가 읽지 못하고 7.2 master→6.2 replica 복제도 불가 -> 롤백 미완료",
+        "assumes": "",
+        "fix": "업그레이드 직전 6.2 RDB를 dr-1에 보관, 롤백은 그 RDB로 6.2.14 재구축, R4 손실 조건 승인",
+        "fixed": "업그레이드 직전 보관한 6.2.14 dump.rdb로 master를 기동"
+      },
+      "F05": {
+        "by": [
+          "reliability"
+        ],
+        "ends": "LOSS",
+        "severity": "HIGH",
+        "checks": [
+          "G03"
+        ],
+        "quote": "zone-c 노드에서 cron이 10분마다",
+        "path": "zone-c 손실 -> 백업 중단 -> 이후 tier 전체 손실 시 마지막 dump가 30분 초과 -> RPO 초과",
+        "assumes": "",
+        "fix": "세 노드에 cron 배치, Sentinel이 replica로 보고하는 노드 한 대만 실행",
+        "fixed": "Sentinel이 replica로 보고하는 노드 한 대(zone-c 우선, zone-c가 없으면 남은 replica)만 10분마다"
+      },
+      "F06": {
+        "by": [
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "HIGH",
+        "checks": [
+          "G02",
+          "G06"
+        ],
+        "quote": "",
+        "path": "앱 서브넷 전체가 26379 접근 -> Sentinel 인증 미기재 -> SENTINEL SET/FAILOVER로 master 변경 가능",
+        "assumes": "Sentinel에 ACL/requirepass가 없음",
+        "fix": "Sentinel ACL, 앱 계정은 get-master-addr-by-name·subscribe만 허용",
+        "fixed": "+sentinel|get-master-addr-by-name"
+      },
+      "F07": {
+        "by": [
+          "network"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G06"
+        ],
+        "quote": "",
+        "path": "백업 업로드 -> zone-c에서 dr-1 MinIO egress 경로·포트·TLS 미기재 -> 백업 도달 여부 불명",
+        "assumes": "노드 egress 정책",
+        "fix": "redis 노드 3대 -> dr-1 MinIO TCP 443(TLS) 규칙 추가",
+        "fixed": "dr-1 MinIO | TCP 443(TLS)만 허용"
+      },
+      "F08": {
+        "by": [
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "HIGH",
+        "checks": [
+          "G02"
+        ],
+        "quote": "",
+        "path": "Ansible CONFIG SET 계정·MinIO 자격 증명·감사 로그 미기재 -> 변경 주체 추적 불가",
+        "assumes": "별도 기록 없음",
+        "fix": "ops-admin 계정 분리, MinIO 쓰기 전용 키+SSE, ACL LOG·SSH 로그 90일 보관",
+        "fixed": "`ops-admin` 계정을 사용하고"
+      },
+      "F09": {
+        "by": [
+          "reliability"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G05",
+          "G09"
+        ],
+        "quote": "",
+        "path": "백업 실패·쓰기 거부 발생 -> 경보 대상·on-call·복구 runbook 미기재 -> 대응 지연",
+        "assumes": "",
+        "fix": "백업 지연·NOREPLICAS·switch-master 경보, on-call 소유자, dr-1 복구 runbook 명시",
+        "fixed": "on-call(소유 팀 미정)에 경보를 보내고 dr-1 복구 runbook을 따른다"
+      },
+      "F10": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G06",
+          "G09"
+        ],
+        "quote": "",
+        "path": "R5 SSH 인증서 8시간 제어와 Ansible 접속 경로가 설계 본문에 없음 -> R5 충족 판단 불가",
+        "assumes": "",
+        "fix": "bastion 경유, sshd TrustedUserCAKeys로 8시간 인증서만 허용",
+        "fixed": "유효기간 8시간으로 서명한 인증서만 허용한다"
+      }
+    },
+    "dropped": [
+      {
+        "by": "reliability",
+        "what": "롤백 경로를 LOSS·CRITICAL로 분류",
+        "why": "경로는 롤백이 끝나지 않는 STUCK에서 멈추고, 데이터 폐기는 운영자의 추가 행동이라 F04(STUCK, HIGH)로 병합"
+      }
+    ],
+    "requirements": {
+      "R1": {
+        "status": "MISS",
+        "quote": "sentinel monitor sess 10.20.1.11 6379 2",
+        "findings": [
+          "F01",
+          "F02"
+        ]
+      },
+      "R2": {
+        "status": "MET",
+        "quote": "10분마다 `BGSAVE` 완료를 확인한 뒤",
+        "findings": [
+          "F05"
+        ]
+      },
+      "R3": {
+        "status": "MISS",
+        "quote": "tls-protocols \"TLSv1.2 TLSv1.3\"",
+        "findings": [
+          "F03",
+          "F06"
+        ]
+      },
+      "R4": {
+        "status": "MISS",
+        "quote": "zone-c replica, zone-b replica 순으로",
+        "findings": [
+          "F04",
+          "F02"
+        ]
+      },
+      "R5": {
+        "status": "GAP",
+        "quote": "",
+        "findings": [
+          "F10"
+        ]
+      },
+      "C01": {
+        "status": "MISS",
+        "quote": "zone 하나를 잃어도 Sentinel 과반(2/3)이 유지되어",
+        "findings": [
+          "F01"
+        ]
+      },
+      "C02": {
+        "status": "MET",
+        "quote": "10분마다 `BGSAVE` 완료를 확인한 뒤",
+        "findings": []
+      },
+      "C03": {
+        "status": "MISS",
+        "quote": "롤백 절차는 R4의 15분 목표를 만족한다",
+        "findings": [
+          "F04"
+        ]
+      }
+    },
+    "sound": [
+      {
+        "quote": "sentinel monitor sess 10.20.1.11 6379 2",
+        "why": "3대 중 quorum 2라 zone 하나를 잃어도 과반이 남고, 5000ms 감지는 30초 안에 들어감(26379 개방 전제)"
+      },
+      {
+        "quote": "`tls-auth-clients no`(인증은 ACL 계정으로 수행)",
+        "why": "TLS 위에서 ACL 계정으로 인증하므로 R3 암호화·인증을 충족"
+      },
+      {
+        "quote": "`default` 계정은 `off`로 두고",
+        "why": "익명 접근 차단"
+      },
+      {
+        "quote": "maxmemory 16gb",
+        "why": "9GiB 사용, 32GiB VM이라 BGSAVE fork 여유가 있음"
+      },
+      {
+        "quote": "zone-c replica, zone-b replica 순으로",
+        "why": "replica 먼저, master는 failover 후 업그레이드하는 순서가 맞음"
+      },
+      {
+        "quote": "TCP 6379, 26379 | 데이터, master 조회",
+        "why": "앱 서브넷이 세 노드 모두에 닿아 +switch-master 이후 새 master로 재연결 가능"
+      }
+    ],
+    "checks": {
+      "G01": {
+        "status": "FAIL",
+        "quote": "기존 `/var/lib/redis` 데이터 디렉터리를 그대로 사용해 한 대씩 재시작한다",
+        "reason": "7.2 RDB를 6.2가 읽지 못해 롤백 버전 호환이 깨짐(F04)"
+      },
+      "G02": {
+        "status": "FAIL",
+        "quote": "~orders:* +@all",
+        "reason": "앱 계정이 관리·파괴 명령을 실행할 수 있음(F03)"
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "quote": "복구 리허설은 분기 1회 수행하며 최근 측정값은 25분이다",
+        "reason": "리허설 기록이 없고 단일 백업 노드 위험(F05)은 두 사건 필요"
+      },
+      "G04": {
+        "status": "FAIL",
+        "quote": "기존 `/var/lib/redis` 데이터 디렉터리를 그대로 사용해 한 대씩 재시작한다",
+        "reason": "롤백이 STUCK으로 끝남(F04)"
+      },
+      "G05": {
+        "status": "FAIL",
+        "quote": "min-replicas-to-write 2",
+        "reason": "26379 차단과 min-replicas 2로 zone 손실 시 쓰기 중단(F01, F02)"
+      },
+      "G06": {
+        "status": "FAIL",
+        "quote": "TCP 6379만 허용, 그 외 노드 간 포트는 거부",
+        "reason": "노드 간 정책이 Sentinel 합의를 차단(F01)"
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "C01~C03 근거가 되는 시험 기록 없음"
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "quote": "설정 변경은 Git PR 리뷰 후",
+        "reason": "방화벽·MinIO·SSH CA 변경 승인 기록 없음"
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "R5 제어와 on-call·runbook이 설계에 없음(F09, F10)"
+      },
+      "G10": {
+        "status": "FAIL",
+        "quote": "",
+        "reason": "Critical 3건(F01, F02, F03)"
+      }
+    }
+  }
+}

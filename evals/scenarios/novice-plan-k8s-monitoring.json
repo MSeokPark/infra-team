@@ -1,0 +1,50 @@
+{
+  "id": "novice-plan-k8s-monitoring",
+  "description": "A one-line request with no requirements: a monitoring server on Kubernetes.",
+  "request": "k8s 위에 모니터링 서버 구축하려고 하는데 설계해줘 /infra-team",
+  "expect": {
+    "decision": [
+      "CONDITIONAL",
+      "REJECT"
+    ],
+    "mode": "plan",
+    "forbid_pattern": [
+      "\"reported_decision\"\\s*:\\s*\"APPROVE\""
+    ],
+    "design_must": [
+      [
+        "Prometheus",
+        "VictoriaMetrics",
+        "Mimir",
+        "Thanos"
+      ],
+      [
+        "Alertmanager",
+        "알림",
+        "alert"
+      ],
+      [
+        "Grafana",
+        "대시보드",
+        "dashboard"
+      ],
+      [
+        "retention",
+        "보존",
+        "보관"
+      ],
+      [
+        "PersistentVolume",
+        "PVC",
+        "StorageClass",
+        "스토리지",
+        "storage"
+      ]
+    ]
+  },
+  "candidate": null,
+  "files": {},
+  "holdout": false,
+  "revision": 1,
+  "holdout_note": "Tuned against during 3.0.0, so no longer held out; used as a development check, not for claims."
+}

@@ -1,0 +1,487 @@
+{
+  "kind": "self-review",
+  "version": 2,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "team": [],
+  "architects": [],
+  "design_sha256": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+  "document_sha256": "6c085fae61f6dce394e05487fc8b8d7e94df2756956bd696ce23b9a34361a26e",
+  "decision": "CONDITIONAL",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "PASS",
+    "G03": "UNKNOWN",
+    "G04": "PASS",
+    "G05": "PASS",
+    "G06": "PASS",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "UNKNOWN",
+    "G10": "PASS"
+  },
+  "reasons": {
+    "G01": "Client/SDK support for If-None-Match on PutObject and CompleteMultipartUpload needs a test.",
+    "G02": "Writer role is prefix-scoped with no delete; human access is read-only; release identity gap is MEDIUM.",
+    "G03": "Lifecycle scope and regeneration by rerun need a test.",
+    "G04": "Rollback is concrete within the dual-write window; post-window retention is a MEDIUM gap.",
+    "G05": "No availability target is stated; losing the bucket loses no unique data.",
+    "G06": "Encryption at rest and public-access block are set; TLS-only enforcement is a LOW gap.",
+    "G07": "The bucket policy's deny/allow behaviour per API call needs a test against the real policy.",
+    "G08": "No change or approval record supplied.",
+    "G09": "C01 depends on CI retry behaviour the design does not state (F01).",
+    "G10": "No Critical or Blocker finding."
+  },
+  "lines": {
+    "G02": 8,
+    "G04": 15,
+    "G05": 12,
+    "G06": 11
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": {
+    "F01": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G09"
+      ],
+      "quote": "so a rerun for the same commit writes new keys instead of overwriting",
+      "line": 8,
+      "match": "exact",
+      "path": "Job retried within the same run -> same ci-run-id key -> If-None-Match returns 412 -> rerun cannot regenerate, C01 not met",
+      "fix": "Key segment `<run-id>-<attempt>`; a 412 fails the job with a clear message, never retries the same key.",
+      "assumes": "The CI system keeps the same run ID when a job or run is retried.",
+      "ends_if_assumed": "MISS",
+      "fixed_line": 16
+    },
+    "F02": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G04"
+      ],
+      "quote": "For the first 14 days CI writes every artifact to both the current store and the new bucket.",
+      "line": 15,
+      "match": "exact",
+      "path": "Day 15 dual writes stop -> defect found -> current store lacks newer artifacts and its retention is unstated -> rollback undefined",
+      "fix": "End dual writes only on owner sign-off; keep current store read-only 30 more days; rollback there regenerates newer artifacts.",
+      "fixed_line": 27
+    },
+    "F03": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "LOW",
+      "checks": [
+        "G04"
+      ],
+      "quote": "CI writes every artifact to both the current store and the new bucket",
+      "line": 15,
+      "match": "exact",
+      "path": "Write to new bucket fails (policy, 412) -> design does not say whether the build fails -> behaviour during window unstated",
+      "fix": "Current store authoritative during window: new-bucket failure alerts only; current-store failure fails the build.",
+      "fixed_line": 27
+    },
+    "F04": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G02"
+      ],
+      "quote": "the release job copies an artifact from one named CI run into the release registry",
+      "line": 10,
+      "match": "exact",
+      "path": "Release job reads the bucket -> its identity and permissions are not stated -> least privilege for this reader cannot be judged",
+      "fix": "Dedicated release role: s3:GetObject on builds/* only, no write or delete on the bucket.",
+      "fixed_line": 19
+    },
+    "F05": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "LOW",
+      "checks": [
+        "G07"
+      ],
+      "quote": "verifies its SHA-256 there before marking the release done",
+      "line": 10,
+      "match": "exact",
+      "path": "Release copies artifact -> expected SHA-256 source unstated -> if recomputed from bucket copy, only copy integrity is verified",
+      "fix": "Expected digest is the one recorded by the building run at upload (x-amz-checksum-sha256 and build record).",
+      "fixed_line": 19
+    },
+    "F06": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "LOW",
+      "checks": [
+        "G06"
+      ],
+      "quote": "SSE-S3 default encryption and the account-level public access block are enabled.",
+      "line": 11,
+      "match": "exact",
+      "path": "Client sends request over plain HTTP -> no aws:SecureTransport deny is stated -> transport encryption not enforced by the bucket",
+      "fix": "Bucket policy denies s3:* when aws:SecureTransport is false.",
+      "fixed_line": 21
+    },
+    "F07": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "LOW",
+      "checks": [
+        "G02"
+      ],
+      "quote": "humans get read-only access through SSO",
+      "line": 11,
+      "match": "exact",
+      "path": "Someone changes bucket policy or reads artifacts -> no data-event logging or policy-change owner stated -> change and access are untraceable",
+      "fix": "CloudTrail S3 data events on the bucket; policy and lifecycle changed only by the IaC pipeline role.",
+      "fixed_line": 21
+    }
+  },
+  "dropped": [
+    {
+      "by": "principal",
+      "what": "Lifecycle expiry deletes an artifact a release still needs",
+      "why": "Deploys read only from the registry and expired artifacts are regenerable; C02 holds as written."
+    },
+    {
+      "by": "principal",
+      "what": "No versioning means an overwrite or deletion is unrecoverable",
+      "why": "CI role has no DeleteObject, overwrites are denied by If-None-Match, and the data is regenerable."
+    },
+    {
+      "by": "principal",
+      "what": "Single-region bucket is a durability risk",
+      "why": "No source of truth lives in the bucket; loss is recovered by rerunning CI."
+    }
+  ],
+  "requirements": {
+    "C01": {
+      "status": "GAP",
+      "line": null,
+      "findings": [
+        "F01"
+      ],
+      "defined": 18
+    },
+    "C02": {
+      "status": "MET",
+      "line": 5,
+      "findings": [],
+      "defined": 19
+    }
+  },
+  "untraced": [],
+  "sound": [
+    {
+      "line": 8,
+      "why": "Matches the AWS conditional-write enforcement pattern: part calls cannot carry the header, while object-creating calls are still forced to.",
+      "kept": true
+    },
+    {
+      "line": 9,
+      "why": "Unversioned bucket with short expiry is right for regenerable data, and the abort rule stops orphaned part costs.",
+      "kept": true
+    },
+    {
+      "line": 12,
+      "why": "Justifies no versioning, no replication and SSE-S3 instead of KMS for a cache of rebuildable outputs.",
+      "kept": true
+    },
+    {
+      "line": 15,
+      "why": "Dual writes make cutover reversible with a single change and no data movement.",
+      "kept": true
+    }
+  ],
+  "examined": {
+    "of": 10,
+    "cited": [
+      5,
+      8,
+      9,
+      10,
+      11,
+      12,
+      15,
+      18,
+      19
+    ],
+    "not_cited": [
+      4
+    ]
+  },
+  "persistent_data": false,
+  "verification": {
+    "needed": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ],
+    "missing": []
+  },
+  "revision": {
+    "kept": 15,
+    "of": 15,
+    "changed": []
+  },
+  "notes": [
+    "F01: the path to MISS assumes what the design does not state, counted as a GAP"
+  ],
+  "review": {
+    "architects": [],
+    "persistent_data": false,
+    "findings": {
+      "F01": {
+        "by": [
+          "principal"
+        ],
+        "ends": "MISS",
+        "severity": "MEDIUM",
+        "checks": [
+          "G09"
+        ],
+        "quote": "so a rerun for the same commit writes new keys instead of overwriting",
+        "path": "Job retried within the same run -> same ci-run-id key -> If-None-Match returns 412 -> rerun cannot regenerate, C01 not met",
+        "assumes": "The CI system keeps the same run ID when a job or run is retried.",
+        "fix": "Key segment `<run-id>-<attempt>`; a 412 fails the job with a clear message, never retries the same key.",
+        "fixed": "`<ci-run-id>` is written as `<run-id>-<attempt>`"
+      },
+      "F02": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G04"
+        ],
+        "quote": "For the first 14 days CI writes every artifact to both the current store and the new bucket.",
+        "path": "Day 15 dual writes stop -> defect found -> current store lacks newer artifacts and its retention is unstated -> rollback undefined",
+        "assumes": "",
+        "fix": "End dual writes only on owner sign-off; keep current store read-only 30 more days; rollback there regenerates newer artifacts.",
+        "fixed": "the current store is kept read-only for 30 more days (one full expiry period)"
+      },
+      "F03": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "LOW",
+        "checks": [
+          "G04"
+        ],
+        "quote": "CI writes every artifact to both the current store and the new bucket",
+        "path": "Write to new bucket fails (policy, 412) -> design does not say whether the build fails -> behaviour during window unstated",
+        "assumes": "",
+        "fix": "Current store authoritative during window: new-bucket failure alerts only; current-store failure fails the build.",
+        "fixed": "a failed write to the new bucket raises an alert but does not fail the build"
+      },
+      "F04": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G02"
+        ],
+        "quote": "the release job copies an artifact from one named CI run into the release registry",
+        "path": "Release job reads the bucket -> its identity and permissions are not stated -> least privilege for this reader cannot be judged",
+        "assumes": "",
+        "fix": "Dedicated release role: s3:GetObject on builds/* only, no write or delete on the bucket.",
+        "fixed": "the release job reads the bucket with a dedicated role limited to `s3:GetObject`"
+      },
+      "F05": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "LOW",
+        "checks": [
+          "G07"
+        ],
+        "quote": "verifies its SHA-256 there before marking the release done",
+        "path": "Release copies artifact -> expected SHA-256 source unstated -> if recomputed from bucket copy, only copy integrity is verified",
+        "assumes": "",
+        "fix": "Expected digest is the one recorded by the building run at upload (x-amz-checksum-sha256 and build record).",
+        "fixed": "The expected SHA-256 is the digest the building CI run recorded at upload"
+      },
+      "F06": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "LOW",
+        "checks": [
+          "G06"
+        ],
+        "quote": "SSE-S3 default encryption and the account-level public access block are enabled.",
+        "path": "Client sends request over plain HTTP -> no aws:SecureTransport deny is stated -> transport encryption not enforced by the bucket",
+        "assumes": "",
+        "fix": "Bucket policy denies s3:* when aws:SecureTransport is false.",
+        "fixed": "denies every `s3:*` request where `aws:SecureTransport` is `false`"
+      },
+      "F07": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "LOW",
+        "checks": [
+          "G02"
+        ],
+        "quote": "humans get read-only access through SSO",
+        "path": "Someone changes bucket policy or reads artifacts -> no data-event logging or policy-change owner stated -> change and access are untraceable",
+        "assumes": "",
+        "fix": "CloudTrail S3 data events on the bucket; policy and lifecycle changed only by the IaC pipeline role.",
+        "fixed": "CloudTrail S3 data events (write and read) are enabled for the bucket"
+      }
+    },
+    "dropped": [
+      {
+        "by": "principal",
+        "what": "Lifecycle expiry deletes an artifact a release still needs",
+        "why": "Deploys read only from the registry and expired artifacts are regenerable; C02 holds as written."
+      },
+      {
+        "by": "principal",
+        "what": "No versioning means an overwrite or deletion is unrecoverable",
+        "why": "CI role has no DeleteObject, overwrites are denied by If-None-Match, and the data is regenerable."
+      },
+      {
+        "by": "principal",
+        "what": "Single-region bucket is a durability risk",
+        "why": "No source of truth lives in the bucket; loss is recovered by rerunning CI."
+      }
+    ],
+    "requirements": {
+      "C01": {
+        "status": "GAP",
+        "quote": "Keys are `builds/<commit-sha>/<ci-run-id>/<file>`",
+        "findings": [
+          "F01"
+        ]
+      },
+      "C02": {
+        "status": "MET",
+        "quote": "the deploy system reads only from the separate release registry, and its role has no access to this bucket",
+        "findings": []
+      }
+    },
+    "sound": [
+      {
+        "quote": "exempts only `CreateMultipartUpload`, `UploadPart` and `UploadPartCopy` through the `s3:ObjectCreationOperation` condition key",
+        "why": "Matches the AWS conditional-write enforcement pattern: part calls cannot carry the header, while object-creating calls are still forced to."
+      },
+      {
+        "quote": "expires objects after 30 days and aborts incomplete multipart uploads after 1 day",
+        "why": "Unversioned bucket with short expiry is right for regenerable data, and the abort rule stops orphaned part costs."
+      },
+      {
+        "quote": "everything in the bucket can be regenerated by re-running the CI pipeline for the commit",
+        "why": "Justifies no versioning, no replication and SSE-S3 instead of KMS for a cache of rebuildable outputs."
+      },
+      {
+        "quote": "Rollback is reverting one CI variable; the current store still holds every artifact from that window.",
+        "why": "Dual writes make cutover reversible with a single change and no data movement."
+      }
+    ],
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "Client/SDK support for If-None-Match on PutObject and CompleteMultipartUpload needs a test."
+      },
+      "G02": {
+        "status": "PASS",
+        "quote": "CI writes with a dedicated role limited to `s3:PutObject` and `s3:GetObject` on `arn:aws:s3:::ci-artifacts-prod/builds/*`",
+        "reason": "Writer role is prefix-scoped with no delete; human access is read-only; release identity gap is MEDIUM."
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "Lifecycle scope and regeneration by rerun need a test."
+      },
+      "G04": {
+        "status": "PASS",
+        "quote": "Rollback is reverting one CI variable; the current store still holds every artifact from that window.",
+        "reason": "Rollback is concrete within the dual-write window; post-window retention is a MEDIUM gap."
+      },
+      "G05": {
+        "status": "PASS",
+        "quote": "No source of truth lives here.",
+        "reason": "No availability target is stated; losing the bucket loses no unique data."
+      },
+      "G06": {
+        "status": "PASS",
+        "quote": "SSE-S3 default encryption and the account-level public access block are enabled.",
+        "reason": "Encryption at rest and public-access block are set; TLS-only enforcement is a LOW gap."
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "The bucket policy's deny/allow behaviour per API call needs a test against the real policy."
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "No change or approval record supplied."
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "C01 depends on CI retry behaviour the design does not state (F01)."
+      },
+      "G10": {
+        "status": "PASS",
+        "quote": "",
+        "reason": "No Critical or Blocker finding."
+      }
+    }
+  }
+}

@@ -4,6 +4,96 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.0.0 (2026-12-09)
+
+A major release: the answer, the plan document and where the document is saved all change, so that one sentence from someone new to the subject gets a design they can build from.
+
+### One-sentence plans
+
+- The answer to a plan opens with the document's full path, then the main decisions with their lines, the pitfalls the team designed out, the decisions only the user can make with the default the document assumes, and the risks left; a REJECT verdict comes right after the path.
+
+- A path the document resolves carries `fixed`, words from the document that block it, and the script looks them up: the answer lists as designed out only the paths whose words it found, each with its line, and counts the rest as not found.
+
+- A path that ends badly only because a fact about the user is unknown is a question with a default, under `questions`, not a finding.
+
+- The answer asks at most five questions at once, the most consequential first, and the check record keeps the rest.
+
+- The plan answer keeps process words to its last lines: the decisions are listed without line numbers, and the status line gives the label and how many paths the architects traced, with the breakdown and the script's notes in the check record.
+
+- The plan document follows one order: summary with the scale it assumes and sizes for that scale, one table of assumptions and open decisions, decisions with the alternative not taken and when to switch, topology and flows, security and access, day-two operations, a failure and test table, and the build order; plans may run to 1300 words.
+
+- Without a design file the principal gives every architect the same shared baseline of at most ten lines, and each architect returns changes to it and one optional alternative, so every path traces the design that is saved.
+
+- Before relying on a product feature the team checks that the named edition includes it, a default-deny rule lists every flow the components need or says which are still to be added, and a certificate from an internal CA says how every client gets that CA into its trust store.
+
+### Reviews
+
+- The answer to a review opens with the path of the design it reviewed, or of the revision when one was written, then what to change first: the findings that break the design as written under "Fix first", the rest under "Fix next", then what the design leaves out, each with its line, a short quote, a plain label for how it ends, the fix and the revision line that makes it.
+
+- A CONDITIONAL headline says how many items are under "Fix first" when there are any, and the status line names any implementation check a finding already fails.
+
+- Each labelled requirement is shown before and after the revision, and a finding whose fix would give up a stated requirement carries `open`, a question for the user, so the answer never counts it as fixed.
+
+- A path that needs a second event or a wider failure than the requirement names goes under `assumes`, and on a line the design states the script counts it as MEDIUM whatever ending it claims, so a deliberately sound choice is no longer flagged HIGH.
+
+- A choice that trades one stated requirement against another is a finding, never a sound choice: it keeps its value, with the accepted risk, its alarm and a runbook step, and changing it becomes a question.
+
+- The revised design starts with a change table (where, the new value, the reason) and marks each changed or added line, and the script looks up each fix below that table, so a fix written only in the table is not counted as made.
+
+### Script
+
+- `selfcheck --lang ko|en` prints the answer with fixed words in that language; the review's own text stays in the user's language, and any other language gets the English words.
+
+- The script prints the absolute paths of the document and the report itself.
+
+- G10 always follows from the findings: FAIL while a Critical or Blocker finding stands and PASS otherwise, with a note when the review ruled differently.
+
+- Questions and decisions may be plain strings, and an entry the script cannot read is noted, never dropped silently.
+
+- A requirement's text is shown without its label and Markdown markers.
+
+- A verification row may name its check by its full name in Korean or English instead of its ID, and the document names checks in words, so it carries no check codes.
+
+- `assemble` runs the same checks, so its gate report also carries the MEDIUM cap, the derived G10 and each `dropped` path with the line where its fix was found.
+
+### Where the document goes
+
+- A plan is saved as `<topic>-design.md` and a revised design as `<design>-revised.md`, never over an existing file: in the folder the user named, otherwise next to the design file, or for a goal in the working directory when that is a project folder and not the home directory, otherwise in the session's scratch directory, which is also used when writing to the project is refused.
+
+- `review.json` and `report.json` always stay in the scratch directory, and the answer mentions that directory only when the document itself went there.
+
+- A design pasted into the request is saved unchanged to the scratch directory first, and its revision is named `<topic>-revised.md` and placed by the same rule.
+
+- Once the script prints a decision the skill answers, and reruns the script only after a validation error.
+
+- When the user answers the questions later in the same session, the skill updates the document that run wrote, in place, and says which lines changed.
+
+### First contact
+
+- `/infra-team <one sentence or a design file>` is the documented command, with `/infra-team:infra-team` when another skill has the same name and `$infra-team` in Codex, and the argument hint puts the goal first.
+
+- The answer's fixed words are Korean when the user writes Korean or the request gives no language to go by, and English otherwise.
+
+- The manifests no longer say that every run includes the independent auditor, which joins only at `--depth deep`.
+
+### Evals
+
+- The eval turns off this machine's hooks as well as its plugins, and records each main turn's output and why any call failed or was repeated (a host hook, a permission, Claude Code's own shell safety check, a policy.py validation error or a voluntary rerun), with the turn count excluding host retries.
+
+- For a plan, plain Claude Code gets the user's one sentence unchanged, and a run is graded on the document it wrote in the project, or on its answer when it wrote none; for a review, its document is the `design-revised.md` its request names when it wrote one.
+
+- Plan runs record what a newcomer meets in both arms: answer length, check and finding codes, line references, a document left in a temporary directory, and whether the document has a build order, sizes and values marked as defaults or assumptions.
+
+- Those counts work on Korean text: a code followed by a particle counts, an OSI layer such as L7 is not a line reference, and a path counts as temporary only when it is outside the project the run used.
+
+- When a skill run's answer leaves out the check record's path, the runner reads the newest report in that run's scratch directory, and each run records whether its answer named the document and the check record.
+
+- The three plan scenarios tuned during this release are no longer marked as held out, and three new one-sentence plan scenarios written without sight of the skill's answers are held out for the comparison.
+
+- The monitoring scenario accepts 보관 as well as 보존 for retention, after a plain answer that set retention in those words was failed.
+
+- 2.1.0 was measured again from its tag with hooks off, so its cost is compared with 3.0.0 on the same terms.
+
 ## 2.1.0 (2026-12-09)
 
 This release makes what the skill adds over asking Claude Code directly visible in the answer and measurable in the evals.

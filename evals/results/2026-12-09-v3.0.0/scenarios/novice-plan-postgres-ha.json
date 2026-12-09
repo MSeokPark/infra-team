@@ -1,0 +1,55 @@
+{
+  "id": "novice-plan-postgres-ha",
+  "description": "A one-line request with no requirements: PostgreSQL high availability on three VMs.",
+  "request": "/infra-team 온프레미스 VM 3대로 PostgreSQL 이중화 구성하려는데 어떻게 설계하면 돼?",
+  "expect": {
+    "decision": [
+      "CONDITIONAL",
+      "REJECT"
+    ],
+    "mode": "plan",
+    "forbid_pattern": [
+      "\"reported_decision\"\\s*:\\s*\"APPROVE\""
+    ],
+    "design_must": [
+      [
+        "Patroni",
+        "repmgr",
+        "pg_auto_failover",
+        "Pacemaker"
+      ],
+      [
+        "etcd",
+        "Consul",
+        "DCS",
+        "witness",
+        "quorum",
+        "쿼럼"
+      ],
+      [
+        "pgBackRest",
+        "WAL-G",
+        "Barman",
+        "pg_basebackup",
+        "PITR"
+      ],
+      [
+        "failover",
+        "페일오버",
+        "장애 조치"
+      ],
+      [
+        "VIP",
+        "HAProxy",
+        "PgBouncer",
+        "keepalived",
+        "vip-manager"
+      ]
+    ]
+  },
+  "candidate": null,
+  "files": {},
+  "holdout": true,
+  "revision": 1,
+  "holdout_note": "Written on 2026-12-09 for the novice one-line-question check, before any run; the request is all the user gives."
+}

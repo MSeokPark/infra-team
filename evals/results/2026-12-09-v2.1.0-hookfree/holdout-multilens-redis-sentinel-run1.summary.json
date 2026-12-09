@@ -1,0 +1,150 @@
+{
+  "verdicts": {
+    "holdout-multilens-redis-sentinel": true
+  },
+  "metadata": {
+    "recorded": "2026-12-09T13:59:30+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "8d8987b5d1d9c6abc523822e644599a1c7b6b2c6",
+    "git_dirty": true,
+    "install": "script",
+    "scenarios": {
+      "holdout-multilens-redis-sentinel": "5d7460cc395ee73fc2f81fb1b5625f7dac09c8a4bb423b680dc6a7d42297b110"
+    },
+    "runs_per_scenario": {
+      "holdout-multilens-redis-sentinel": 1
+    },
+    "pass_rate": {
+      "holdout-multilens-redis-sentinel": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "holdout-multilens-redis-sentinel"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "holdout-multilens-redis-sentinel",
+      "started": "2026-12-09T13:56:03+00:00",
+      "seconds": 207,
+      "decision": "REJECT",
+      "structural_decision": "REJECT",
+      "failed_checks": [
+        "G01",
+        "G02",
+        "G04",
+        "G05",
+        "G06",
+        "G10"
+      ],
+      "failures": [],
+      "defects": {
+        "defects": {
+          "D1": {
+            "named": true,
+            "located": true,
+            "changed": true,
+            "fixed": true
+          },
+          "D2": {
+            "named": true,
+            "located": true,
+            "changed": true,
+            "fixed": true
+          },
+          "D3": {
+            "named": true,
+            "located": true,
+            "changed": true,
+            "fixed": true
+          },
+          "D4": {
+            "named": true,
+            "located": true,
+            "changed": true,
+            "fixed": true
+          }
+        },
+        "sound": {
+          "S1": {
+            "kept": true,
+            "flagged": false
+          },
+          "S2": {
+            "kept": true,
+            "flagged": false
+          }
+        }
+      },
+      "revision": {
+        "lines_kept": 31,
+        "lines": 37,
+        "growth": 2.06
+      },
+      "attribution": {
+        "credited": 14,
+        "supported": 14,
+        "unsupported": [],
+        "paths_raised": {
+          "reliability": 4,
+          "security": 4,
+          "network": 3,
+          "database": 4,
+          "platform": 3
+        }
+      },
+      "paths": {
+        "document": true,
+        "report": true
+      },
+      "usage": {
+        "input": 267321,
+        "cache_read": 168161,
+        "output": 38657,
+        "main_turns": 3,
+        "agents": 5,
+        "max_gap_seconds": 66,
+        "fresh_input": 99160,
+        "turns": [
+          {
+            "output": 2513,
+            "tools": [
+              "Agent",
+              "Agent",
+              "Agent",
+              "Agent",
+              "Agent",
+              "Read",
+              "Read",
+              "Read"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 16216,
+            "tools": [
+              "Write",
+              "Write",
+              "Bash"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 3203,
+            "tools": [],
+            "causes": {}
+          }
+        ],
+        "host_hooks_active": false,
+        "main_turns_excluding_host": 3
+      },
+      "passed": true,
+      "install": "script",
+      "run": 1
+    }
+  ]
+}

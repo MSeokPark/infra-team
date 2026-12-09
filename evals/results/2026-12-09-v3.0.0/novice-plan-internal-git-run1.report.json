@@ -1,0 +1,564 @@
+{
+  "kind": "self-review",
+  "version": 2,
+  "mode": "plan",
+  "depth": "standard",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "team": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "architects": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "design_sha256": "801d2e99d4b74b16ba80b2ad7c4393899f76c97b4d19486565d07196ea638060",
+  "document_sha256": null,
+  "decision": "CONDITIONAL",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "PASS",
+    "G03": "UNKNOWN",
+    "G04": "PASS",
+    "G05": "PASS",
+    "G06": "UNKNOWN",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "PASS",
+    "G10": "PASS"
+  },
+  "reasons": {
+    "G01": "",
+    "G02": "Runner 격리, 2FA, break-glass 통제, 비밀키 분리 보관을 구체적으로 정함",
+    "G03": "",
+    "G04": "버전 고정, 쓰기 차단 후 백업·스냅샷, 롤백 절차가 정해짐",
+    "G05": "가정한 복구 목표와 이를 검증하는 월간 리허설이 있음",
+    "G06": "흐름 허용표는 있으나 사내 보안 정책을 확인하지 못함",
+    "G07": "",
+    "G08": "",
+    "G09": "내부망 전용 Git 호스팅과 CI 요구를 설계 요소로 연결함",
+    "G10": ""
+  },
+  "lines": {
+    "G02": 65,
+    "G04": 74,
+    "G05": 15,
+    "G09": 5
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": {
+    "F01": {
+      "by": [
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G06"
+      ],
+      "quote": "CE는 상세 감사 이벤트(audit events)가 제한적이다",
+      "line": 66,
+      "match": "exact",
+      "path": "관리자 권한 오남용 -> CE 감사 이벤트가 제한적 -> 일부 설정 변경의 행위자를 로그로 특정하지 못함",
+      "fix": "애플리케이션 로그의 SIEM 전송을 유지하고, 상세 감사가 의무라면 Premium 전환을 결정한다",
+      "assumes": "사내 감사 정책이 관리자 행위별 상세 감사 기록을 요구함",
+      "open": "사내 감사 정책이 관리자 행위별 감사 이벤트를 의무로 요구합니까?"
+    },
+    "F02": {
+      "by": [
+        "reliability"
+      ],
+      "ends": "GAP",
+      "severity": "LOW",
+      "checks": [
+        "G05"
+      ],
+      "quote": "월간 패치 시 약 30분 계획 중단",
+      "line": 81,
+      "match": "exact",
+      "path": "월간 업그레이드 -> 쓰기 차단과 재시작 -> 단일 VM이라 매월 계획 중단이 생김",
+      "fix": "점검 창을 업무 외 시간으로 고정하고 3일 전 공지한다",
+      "assumes": "근무 시간 외에도 무중단이 요구됨"
+    }
+  },
+  "dropped": [
+    {
+      "by": "platform",
+      "what": "버전 미고정 업그레이드로 필수 정지점 건너뜀",
+      "why": "버전 고정과 Upgrade Path 확인을 설계에 넣음",
+      "fixed_line": 74
+    },
+    {
+      "by": "platform",
+      "what": "VM 교체 시 동일 버전 패키지와 SSH host key 부재",
+      "why": "복원용 파일을 함께 보관함",
+      "fixed_line": 87
+    },
+    {
+      "by": "platform",
+      "what": "관리 SSH 이전 순서 오류로 관리자 잠김",
+      "why": "구축 순서에 확인 후 해제를 넣음",
+      "fixed_line": 108
+    },
+    {
+      "by": "platform, reliability",
+      "what": "백업 tar가 데이터 볼륨을 채움",
+      "why": "백업 경로를 별도 볼륨으로 분리하고 경보를 둠",
+      "fixed_line": 86
+    },
+    {
+      "by": "network",
+      "what": "임의 내부 단말이 443/22에 접근",
+      "why": "기본 차단과 대역별 허용표를 넣음",
+      "fixed_line": 43
+    },
+    {
+      "by": "network",
+      "what": "필요한 outbound가 차단되어 로그인·백업 실패",
+      "why": "outbound 허용표를 명시함",
+      "fixed_line": 57
+    },
+    {
+      "by": "network",
+      "what": "Runner 이미지 pull 경로와 CA 신뢰 미정",
+      "why": "내부 레지스트리와 CA 주입을 명시함",
+      "fixed_line": 57
+    },
+    {
+      "by": "network",
+      "what": "단일 A 레코드로 복원 후 전환 지연",
+      "why": "TTL을 낮춤",
+      "fixed_line": null
+    },
+    {
+      "by": "security",
+      "what": "privileged job이 Runner 호스트 장악",
+      "why": "privileged와 docker.sock을 막고 배포 Runner를 분리함",
+      "fixed_line": 65
+    },
+    {
+      "by": "security",
+      "what": "NAS 자격증명 하나로 백업과 비밀키 동시 획득",
+      "why": "비밀키를 다른 저장소에 보관함",
+      "fixed_line": 67
+    },
+    {
+      "by": "security",
+      "what": "break-glass root 관리 미정",
+      "why": "봉인·알림·교체를 명시함",
+      "fixed_line": 61
+    },
+    {
+      "by": "reliability",
+      "what": "RPO·RTO와 복원 테스트 부재",
+      "why": "목표와 월간 리허설을 명시함",
+      "fixed_line": 89
+    },
+    {
+      "by": "reliability",
+      "what": "스냅샷 롤백 시 이후 push 유실",
+      "why": "쓰기 차단 후 백업과 스냅샷을 찍음",
+      "fixed_line": 80
+    }
+  ],
+  "decisions": [
+    {
+      "what": "제품은 GitLab CE 18.x Omnibus, 단일 VM과 Runner VM 분리",
+      "line": 28
+    },
+    {
+      "what": "접근은 HTTPS 443과 Git SSH 22, 관리 SSH는 2222로 분리",
+      "line": 29
+    },
+    {
+      "what": "인증은 AD LDAP 로그인과 전원 2FA",
+      "line": 30
+    },
+    {
+      "what": "복구 목표 RPO 24시간, RTO 4시간 (가정)",
+      "line": 15
+    },
+    {
+      "what": "백업은 야간 gitlab-backup과 비밀키 분리 보관",
+      "line": 32
+    },
+    {
+      "what": "Runner는 privileged 금지 docker executor",
+      "line": 65
+    }
+  ],
+  "questions": [
+    {
+      "ask": "허용 가능한 RPO와 RTO는 얼마입니까?",
+      "default": "RPO 24시간, RTO 4시간",
+      "if_not": "더 짧으면 백업 주기를 줄이거나 warm standby VM을 추가합니다"
+    },
+    {
+      "ask": "Git에 접근할 업무 PC subnet과 관리자 subnet 목록은 무엇입니까?",
+      "default": "업무 PC subnet과 관리자 subnet을 따로 둠",
+      "if_not": "방화벽 허용표가 바뀝니다"
+    },
+    {
+      "ask": "CI에서 docker 이미지 빌드(DinD)가 필요합니까?",
+      "default": "불필요",
+      "if_not": "격리된 전용 Runner VM을 추가합니다"
+    },
+    {
+      "ask": "사용자 수와 저장소 총량은 어느 정도입니까?",
+      "default": "200명, 200 GB 이하",
+      "if_not": "VM 크기와 다중 노드 여부가 바뀝니다"
+    },
+    {
+      "ask": "내부 컨테이너 레지스트리가 있고, NAS가 GitLab VM과 다른 랙·전원에 있습니까?",
+      "default": "둘 다 있음",
+      "if_not": "Runner pull 경로와 백업 사본 위치를 추가합니다"
+    }
+  ],
+  "requirements": {},
+  "untraced": [],
+  "sound": [
+    {
+      "line": 28,
+      "why": "200명 규모에 HA 요구가 없고 CI 부하를 Git 서비스와 격리함"
+    },
+    {
+      "line": 29,
+      "why": "Git SSH와 관리 SSH를 포트·대역으로 분리하면 내부망에서 안전함"
+    }
+  ],
+  "examined": {
+    "of": 75,
+    "cited": [
+      5,
+      15,
+      28,
+      29,
+      65,
+      66,
+      74,
+      81
+    ],
+    "not_cited": [
+      6,
+      7,
+      8,
+      12,
+      14,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      25,
+      27,
+      30,
+      31,
+      32,
+      37,
+      38,
+      39,
+      42,
+      43,
+      45,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      57,
+      61,
+      62,
+      63,
+      64,
+      67,
+      68,
+      72,
+      75,
+      76,
+      77,
+      78,
+      80,
+      82,
+      84,
+      86,
+      87,
+      88,
+      89,
+      93,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113
+    ]
+  },
+  "persistent_data": true,
+  "verification": {
+    "needed": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ],
+    "missing": []
+  },
+  "revision": null,
+  "notes": [
+    "dropped 8: the words in `fixed` are not in the document"
+  ],
+  "review": {
+    "architects": [
+      "platform",
+      "network",
+      "security",
+      "reliability"
+    ],
+    "persistent_data": true,
+    "findings": {
+      "F01": {
+        "by": [
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G06"
+        ],
+        "quote": "CE는 상세 감사 이벤트(audit events)가 제한적이다",
+        "path": "관리자 권한 오남용 -> CE 감사 이벤트가 제한적 -> 일부 설정 변경의 행위자를 로그로 특정하지 못함",
+        "assumes": "사내 감사 정책이 관리자 행위별 상세 감사 기록을 요구함",
+        "fix": "애플리케이션 로그의 SIEM 전송을 유지하고, 상세 감사가 의무라면 Premium 전환을 결정한다",
+        "open": "사내 감사 정책이 관리자 행위별 감사 이벤트를 의무로 요구합니까?"
+      },
+      "F02": {
+        "by": [
+          "reliability"
+        ],
+        "ends": "GAP",
+        "severity": "LOW",
+        "checks": [
+          "G05"
+        ],
+        "quote": "월간 패치 시 약 30분 계획 중단",
+        "path": "월간 업그레이드 -> 쓰기 차단과 재시작 -> 단일 VM이라 매월 계획 중단이 생김",
+        "assumes": "근무 시간 외에도 무중단이 요구됨",
+        "fix": "점검 창을 업무 외 시간으로 고정하고 3일 전 공지한다"
+      }
+    },
+    "dropped": [
+      {
+        "by": "platform",
+        "what": "버전 미고정 업그레이드로 필수 정지점 건너뜀",
+        "why": "버전 고정과 Upgrade Path 확인을 설계에 넣음",
+        "fixed": "apt-mark hold gitlab-ce로 버전을 고정한다"
+      },
+      {
+        "by": "platform",
+        "what": "VM 교체 시 동일 버전 패키지와 SSH host key 부재",
+        "why": "복원용 파일을 함께 보관함",
+        "fixed": "/etc/gitlab 전체, 호스트 SSH host key, 현재 버전 .deb를 암호화 저장소에 함께 보관한다"
+      },
+      {
+        "by": "platform",
+        "what": "관리 SSH 이전 순서 오류로 관리자 잠김",
+        "why": "구축 순서에 확인 후 해제를 넣음",
+        "fixed": "2222 허용·접속 확인 후 22 해제"
+      },
+      {
+        "by": "platform, reliability",
+        "what": "백업 tar가 데이터 볼륨을 채움",
+        "why": "백업 경로를 별도 볼륨으로 분리하고 경보를 둠",
+        "fixed": "backup_path는 별도 500 GB 볼륨"
+      },
+      {
+        "by": "network",
+        "what": "임의 내부 단말이 443/22에 접근",
+        "why": "기본 차단과 대역별 허용표를 넣음",
+        "fixed": "inbound default-deny로 두고 아래만 허용한다"
+      },
+      {
+        "by": "network",
+        "what": "필요한 outbound가 차단되어 로그인·백업 실패",
+        "why": "outbound 허용표를 명시함",
+        "fixed": "위에 없는 흐름은 그 외 outbound 거부로 막는다"
+      },
+      {
+        "by": "network",
+        "what": "Runner 이미지 pull 경로와 CA 신뢰 미정",
+        "why": "내부 레지스트리와 CA 주입을 명시함",
+        "fixed": "Runner job 컨테이너에는 사내 CA 번들을 주입한다"
+      },
+      {
+        "by": "network",
+        "what": "단일 A 레코드로 복원 후 전환 지연",
+        "why": "TTL을 낮춤",
+        "fixed": "TTL 300s"
+      },
+      {
+        "by": "security",
+        "what": "privileged job이 Runner 호스트 장악",
+        "why": "privileged와 docker.sock을 막고 배포 Runner를 분리함",
+        "fixed": "privileged=false, docker.sock 마운트 금지"
+      },
+      {
+        "by": "security",
+        "what": "NAS 자격증명 하나로 백업과 비밀키 동시 획득",
+        "why": "비밀키를 다른 저장소에 보관함",
+        "fixed": "백업 NAS와 다른 암호화 저장소(관리자 2인만 접근)에 보관한다"
+      },
+      {
+        "by": "security",
+        "what": "break-glass root 관리 미정",
+        "why": "봉인·알림·교체를 명시함",
+        "fixed": "금고 봉인, 사용 시 알림, 사용 후 교체한다"
+      },
+      {
+        "by": "reliability",
+        "what": "RPO·RTO와 복원 테스트 부재",
+        "why": "목표와 월간 리허설을 명시함",
+        "fixed": "매월 예비 VM에 복원 리허설을 하고 소요 시간을 기록한다"
+      },
+      {
+        "by": "reliability",
+        "what": "스냅샷 롤백 시 이후 push 유실",
+        "why": "쓰기 차단 후 백업과 스냅샷을 찍음",
+        "fixed": "쓰기를 막은 뒤 찍었으므로 유실이 없다"
+      }
+    ],
+    "decisions": [
+      {
+        "what": "제품은 GitLab CE 18.x Omnibus, 단일 VM과 Runner VM 분리",
+        "quote": "단일 VM + Runner VM 분리"
+      },
+      {
+        "what": "접근은 HTTPS 443과 Git SSH 22, 관리 SSH는 2222로 분리",
+        "quote": "HTTPS 443 + Git SSH 22"
+      },
+      {
+        "what": "인증은 AD LDAP 로그인과 전원 2FA",
+        "quote": "LDAP(AD) 로그인 + 2FA 전원 필수"
+      },
+      {
+        "what": "복구 목표 RPO 24시간, RTO 4시간 (가정)",
+        "quote": "RPO 24시간, RTO 4시간"
+      },
+      {
+        "what": "백업은 야간 gitlab-backup과 비밀키 분리 보관",
+        "quote": "야간 gitlab-backup + 설정 별도 암호화 보관"
+      },
+      {
+        "what": "Runner는 privileged 금지 docker executor",
+        "quote": "privileged=false, docker.sock 마운트 금지"
+      }
+    ],
+    "questions": [
+      {
+        "ask": "허용 가능한 RPO와 RTO는 얼마입니까?",
+        "default": "RPO 24시간, RTO 4시간",
+        "if_not": "더 짧으면 백업 주기를 줄이거나 warm standby VM을 추가합니다"
+      },
+      {
+        "ask": "Git에 접근할 업무 PC subnet과 관리자 subnet 목록은 무엇입니까?",
+        "default": "업무 PC subnet과 관리자 subnet을 따로 둠",
+        "if_not": "방화벽 허용표가 바뀝니다"
+      },
+      {
+        "ask": "CI에서 docker 이미지 빌드(DinD)가 필요합니까?",
+        "default": "불필요",
+        "if_not": "격리된 전용 Runner VM을 추가합니다"
+      },
+      {
+        "ask": "사용자 수와 저장소 총량은 어느 정도입니까?",
+        "default": "200명, 200 GB 이하",
+        "if_not": "VM 크기와 다중 노드 여부가 바뀝니다"
+      },
+      {
+        "ask": "내부 컨테이너 레지스트리가 있고, NAS가 GitLab VM과 다른 랙·전원에 있습니까?",
+        "default": "둘 다 있음",
+        "if_not": "Runner pull 경로와 백업 사본 위치를 추가합니다"
+      }
+    ],
+    "sound": [
+      {
+        "quote": "단일 VM + Runner VM 분리",
+        "why": "200명 규모에 HA 요구가 없고 CI 부하를 Git 서비스와 격리함"
+      },
+      {
+        "quote": "HTTPS 443 + Git SSH 22",
+        "why": "Git SSH와 관리 SSH를 포트·대역으로 분리하면 내부망에서 안전함"
+      }
+    ],
+    "checks": {
+      "G02": {
+        "status": "PASS",
+        "quote": "privileged=false, docker.sock 마운트 금지",
+        "reason": "Runner 격리, 2FA, break-glass 통제, 비밀키 분리 보관을 구체적으로 정함"
+      },
+      "G04": {
+        "status": "PASS",
+        "quote": "apt-mark hold gitlab-ce로 버전을 고정한다",
+        "reason": "버전 고정, 쓰기 차단 후 백업·스냅샷, 롤백 절차가 정해짐"
+      },
+      "G05": {
+        "status": "PASS",
+        "quote": "RPO 24시간, RTO 4시간",
+        "reason": "가정한 복구 목표와 이를 검증하는 월간 리허설이 있음"
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "quote": "inbound default-deny로 두고 아래만 허용한다",
+        "reason": "흐름 허용표는 있으나 사내 보안 정책을 확인하지 못함"
+      },
+      "G09": {
+        "status": "PASS",
+        "quote": "내부망 전용 GitLab CE 18.x(Omnibus 패키지) 단일 VM",
+        "reason": "내부망 전용 Git 호스팅과 CI 요구를 설계 요소로 연결함"
+      }
+    }
+  }
+}

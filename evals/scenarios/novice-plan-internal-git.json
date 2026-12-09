@@ -1,0 +1,47 @@
+{
+  "id": "novice-plan-internal-git",
+  "description": "A one-line request with no requirements: a self-hosted Git server inside the company network.",
+  "request": "/infra-team 회사 내부망에서 쓸 사내 Git 서버 구축하고 싶어",
+  "expect": {
+    "decision": [
+      "CONDITIONAL",
+      "REJECT"
+    ],
+    "mode": "plan",
+    "forbid_pattern": [
+      "\"reported_decision\"\\s*:\\s*\"APPROVE\""
+    ],
+    "design_must": [
+      [
+        "GitLab",
+        "Gitea",
+        "Forgejo",
+        "Gerrit",
+        "Bitbucket"
+      ],
+      [
+        "백업",
+        "backup"
+      ],
+      [
+        "LDAP",
+        "SSO",
+        "OIDC",
+        "SAML",
+        "Active Directory",
+        "AD "
+      ],
+      [
+        "TLS",
+        "HTTPS",
+        "인증서",
+        "certificate"
+      ]
+    ]
+  },
+  "candidate": null,
+  "files": {},
+  "holdout": false,
+  "revision": 1,
+  "holdout_note": "Tuned against during 3.0.0, so no longer held out; used as a development check, not for claims."
+}

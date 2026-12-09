@@ -58,8 +58,8 @@ platform, network, security, reliability가 기본 팀이다.
 | 심각도 | 조건 |
 |---|---|
 | BLOCKER, CRITICAL | 평범한 사건 하나로 경로가 LOSS, BREACH, OUTAGE에 이르고, 그 경로가 무너뜨리는 구체적인 check를 지목한다 |
-| HIGH | 설계상 경로가 STUCK이나 MISS로 정해져 있거나, LOSS·BREACH·OUTAGE에 사건 두 개가 필요하거나, 설계가 통제 자체를 빠뜨렸다 |
-| MEDIUM, LOW | 그 밖의 경우로, 설계가 명시한 통제의 세부가 빠진 경우를 포함한다 |
+| HIGH | 설계상 경로가 STUCK이나 MISS로 정해져 있거나, 설계가 통제 자체를 빠뜨렸다 |
+| MEDIUM, LOW | 설계가 명시한 줄에서 두 번째 사건이나 가정(`assumes`)이 있어야 하는 경로와 그 밖의 경우로, 설계가 명시한 통제의 세부가 빠진 경우를 포함한다 |
 
 ### 발견 사항
 
@@ -75,11 +75,15 @@ platform, network, security, reliability가 기본 팀이다.
 | `assumes` | 경로에 필요하지만 설계에 없는 것 |
 | `fix` | 값을 포함한 수정 내용 |
 | `fixed` | 작성한 문서에서 그 수정을 담은 단어 |
+| `open` | 수정이 명시된 요구사항을 포기하게 될 때 사용자에게 묻는 질문이며, 답변은 그 발견 사항을 고쳤다고 세지 않는다 |
 
-검토 파일에는 발견 사항 말고도 답변에 출력되는 목록 두 개가 있다.
+검토 파일에는 발견 사항 말고도 답변에 출력되는 목록이 있다.
 
 | 필드 | 내용 |
 |---|---|
+| `dropped` | 아키텍트가 추적했지만 나쁘게 끝나지 않는 경로와 추적한 관점, 이유이며, 계획에서는 `fixed`에 그 경로를 막는 문서 문구를 담는다 |
+| `decisions` | 계획의 주요 결정 최대 6개이며, 각각 문서에서 줄을 찾는다 |
+| `questions` | 사용자만 정할 수 있는 것: `ask`, 문서가 가정한 `default`, 다르면 바뀌는 `if_not`이며, 답변에는 5개까지 보인다 |
 | `requirements` | 설계가 R1, C01 같은 ID를 붙인 요구사항과 주장마다 충족하는 설계 문구와 함께 MET, 충족하지 못함을 보이는 발견 사항과 함께 MISS, 또는 GAP |
 | `sound` | 위험해 보이지만 명시된 요구사항에 맞는 선택과 그 설계 문구, 이유이며, 문서에서 바꾸지 않는다 |
 
@@ -91,19 +95,21 @@ platform, network, security, reliability가 기본 팀이다.
 |---|---|
 | 발견 사항이 설계를 인용함 | 인용문을 설계에서 찾아 줄 번호를 기록한다 |
 | 인용문이 설계에 없음 | 가장 가까운 줄을 보여 주는 검증 오류로 멈추므로, 인용문을 그대로 복사하거나 경로를 GAP으로 끝내야 한다 |
-| `assumes`가 있음 | 경로를 GAP으로 세고, 원래 주장한 끝은 `ends_if_assumed`에 남긴다 |
+| `assumes`가 있음 | 경로를 GAP으로 세고, 원래 주장한 끝은 `ends_if_assumed`에 남기며, 설계가 명시한 줄이면 많아야 MEDIUM으로 센다 |
 | CRITICAL 또는 BLOCKER | LOSS·BREACH·OUTAGE 끝과 G10이 아닌 check가 있어야 하며, 없으면 HIGH로 센다 |
 | check가 FAIL | 그 check를 지목하고 무너뜨리는 발견 사항(Critical·Blocker, 또는 STUCK·MISS로 끝나는 HIGH)이 있어야 하며, 없으면 UNKNOWN이다 |
 | 설계 check가 PASS | 설계에서 찾은 인용문이 있고 그 check를 지목한 HIGH 이상 발견 사항이 없어야 하며, 아니면 UNKNOWN이다 |
 | 구현 check가 PASS | 설계 검토에는 시험, 공식 문서, 승인 기록이 없으므로 UNKNOWN으로 기록한다 |
-| G10 | Critical 또는 Blocker 발견 사항이 있을 때만 FAIL이다 |
-| 판정이 없는 check | UNKNOWN으로 기록한다 |
-| `fixed`가 있음 | 작성한 문서에서 그 단어를 찾아 줄 번호를, 없으면 수정이 없다는 것을 보고한다 |
+| G10 | 검토의 판정과 관계없이 Critical 또는 Blocker 발견 사항이 있으면 FAIL, 없으면 PASS로 기록하고, 판정과 다르면 메모를 남긴다 |
+| 판정이 없는 그 밖의 check | UNKNOWN으로 기록한다 |
+| `fixed`가 있음 | 작성한 문서의 변경 표 아래에서 그 단어를 찾아 줄 번호를, 없으면 수정이 없다는 것을 보고한다 |
+| 뺀 경로에 `fixed`가 있음 | 문서에서 그 단어를 찾으며, 답변은 찾은 경로만 문서에 반영한 것으로 보여 준다 |
+| 질문이나 결정이 문자열 하나임 | 그 문자열을 질문이나 결정으로 읽고, 읽을 수 없는 항목은 메모로 남긴다 |
 | 개정 설계를 씀 | 남은 원본 줄을 세고 사라진 줄 번호를 나열한다 |
 | 설계에 ID가 붙은 요구사항이나 주장이 있음 | 각각 추적을 요구한다: MET에는 설계에서 찾은 문구가, MISS에는 검토의 발견 사항이 있어야 하고, 그 밖은 GAP으로 기록하며, 검토가 빠뜨린 ID는 추적되지 않았다고 출력한다 |
 | 선택을 건전하다고 적음 | 그 문구를 설계에서 찾고, 같은 줄에 HIGH 이상 발견 사항이 있으면 목록에서 빼며, 작성한 문서가 그 줄을 바꿨으면 표시한다 |
 | 모든 검토 | 발견 사항, PASS, 요구사항 추적, 건전한 선택이 인용한 설계 본문 줄을 세고, 아무도 인용하지 않은 줄을 나열한다 |
-| 문서 끝의 검증 표 | 행이 없는 구현 check를 보고한다 |
+| 문서 어디에도 구현 check ID가 없음 | 그 check에 검증 표 행이 없다고 보고한다 |
 
 인용문은 그 단어들이 설계에 온전한 단어의 연속으로 나올 때 일치한다.
 
@@ -139,19 +145,21 @@ deep에서는 새 감사자가 검토, 판정, 아키텍트의 답을 보지 않
 
 | 모드 | 요청 | 문서 | 내용 |
 |---|---|---|---|
-| `plan` | 설계하거나 구축할 목표 | `design.md` | 요구사항, 값을 포함한 결정, 토폴로지와 데이터 흐름, 장애 영역, 운영 |
-| `review`(기본) | 검토할 설계나 변경 | `design-revised.md` | 발견 사항이 요구하는 줄만 고친 원래 설계와 맨 위의 짧은 변경 목록 |
-| `validate` | 구축 직전의 설계 | `design-revised.md` | review와 같다 |
-| `audit` | 설계의 보안 | `threat-model.md` | 자산과 신뢰 경계, 허용 흐름과 강제 위치, 위협별 통제 |
-| `compare` | 선택할 대안 | `adr.md` | 같은 요구사항에 대한 대안 표, 선택, 결정을 뒤집을 조건 |
-| `migration` | 시스템 이전 | `migration-plan.md` | 단계별 확인과 중단·롤백 조건, 되돌릴 수 없는 지점 |
-| `incident` | 분석할 장애 | `incident.md` | 시간대를 밝힌 타임라인, 가설과 구분한 확인 사실, 중단 조건이 있는 복구 방안 |
+| `plan` | 설계하거나 구축할 목표 | `<topic>-design.md` | 가정한 규모와 그 규모의 크기, 기본값이 있는 가정과 미정 결정, 택하지 않은 대안과 전환 조건이 있는 결정, 토폴로지와 흐름, 보안과 접근, 운영, 장애와 시험 표, 구축 순서 |
+| `review`(기본) | 검토할 설계나 변경 | `<design>-revised.md` | 발견 사항이 요구하는 줄만 고친 원래 설계, 맨 위의 변경 표, 바뀌거나 더해진 줄의 표시 |
+| `validate` | 구축 직전의 설계 | `<design>-revised.md` | review와 같다 |
+| `audit` | 설계의 보안 | `<topic>-threat-model.md` | 자산과 신뢰 경계, 허용 흐름과 강제 위치, 위협별 통제 |
+| `compare` | 선택할 대안 | `<topic>-adr.md` | 같은 요구사항에 대한 대안 표, 선택, 결정을 뒤집을 조건 |
+| `migration` | 시스템 이전 | `<topic>-migration-plan.md` | 단계별 확인과 중단·롤백 조건, 되돌릴 수 없는 지점 |
+| `incident` | 분석할 장애 | `<topic>-incident.md` | 시간대를 밝힌 타임라인, 가설과 구분한 확인 사실, 중단 조건이 있는 복구 방안 |
 
-모든 문서는 검증 표로 끝난다: 구현 check마다 시험하거나 수집할 것과 통과 기준을 한 행으로 적는다.
+설계는 작업 디렉터리에, 개정 설계는 원래 설계 옆에 저장하며 기존 파일을 덮어쓰지 않는다; 프로젝트에 쓰기가 거부될 때만 임시 디렉터리에 문서를 둔다.
+
+구현 check마다 시험하거나 수집할 것과 통과 기준을 한 행으로 적는다: 검증 표, 또는 설계의 장애와 시험 표나 구축 순서에 둔다.
 
 개정 설계는 발견 사항이 건드리지 않은 줄을 모두 그대로 두며, 스크립트가 사라진 원본 줄을 나열한다.
 
-목표만 주어지면 아키텍트가 자기 관점의 결정을 제안하고, 총괄이 그것으로 설계를 쓰며, 발견 사항은 그 설계를 인용한다.
+목표만 주어지면 총괄이 열 줄 이하의 같은 기준 설계를 모든 아키텍트에게 보내고, 아키텍트는 그것을 추적해 자기 관점의 변경을 제안하며, 총괄이 설계를 쓰고 발견 사항은 그 설계를 인용한다.
 
 ### check와 프로필
 
@@ -182,42 +190,88 @@ financial은 처방형 통제를 담은 고객 정책 예시이므로 고객과 
 
 ## 답변 읽기
 
-답변은 스크립트 출력을 정해진 순서로 따른다.
+답변은 쉬운 문장 한두 개로 시작하고, 그다음 스크립트가 출력한 블록을 그대로 붙인다.
 
-1. 라벨이 붙은 판정과 팀 줄: 답한 아키텍트 수, 남기거나 뺀 경로 수
-2. 심각한 순서의 발견 사항: 설계 줄, 경로, 수정, 그 수정이 들어간 문서 줄
-3. 요구사항 추적, 일부러 유지한 건전한 선택, 검토가 인용한 설계 줄과 인용하지 않은 줄
-4. 설계 check 줄, 그다음 실패한 설계 check, 설계가 이미 어기는 구현 check, 열린 설계 check
-5. 구현 check: 나중에 시험, 문서, 승인이 필요하며 검증 표에 행이 있다.
-6. 사용자만 답할 수 있는 질문, 그다음 보고서와 문서의 경로
+계획의 블록은 다음 순서다.
 
-스크립트가 그 답변의 골격을 출력하며, 아래는 줄인 예시다.
+1. 문서의 전체 경로
+2. 구성 요약: 주요 결정
+3. 검토 팀이 미리 잡아 문서에 반영한 것: 아키텍트가 추적한 경로 중 문서가 이미 막는 것과, 스크립트가 대책 문구를 찾은 줄
+4. 정해 주셔야 할 것: 질문 최대 다섯 개와 문서가 가정한 기본값, 다르면 바뀌는 것
+5. 심각한 순서의 남은 위험과 아직 확인되지 않은 것
+6. 상태 줄, 다음 단계, 검사 기록의 경로
+
+아래 예시는 목록마다 일부 줄을 뺐으며, 스크립트는 반영한 것과 질문을 다섯 개씩 보이고 나머지 수를 "외 N건" 줄에 적는다.
 
 ```text
-**REJECT** (self-review; not independently audited, not an approval)
+설계 문서: /work/infra/internal-git-design.md
 
-Team: 4/4 architects replied (platform, network, security, reliability); 5 of their paths kept, 2 dropped
+### 구성 요약
+- 제품은 GitLab CE 18.x Omnibus, 단일 VM과 Runner VM 분리
+- 복구 목표 RPO 24시간, RTO 4시간 (가정)
 
-Findings (5; quotes checked against the design):
-- F01 CRITICAL LOSS [G03] line 12 (reliability): the data disk fails → the dump on the same disk is lost with it ⇒ ship dumps to a bucket in another account [fixed: line 14]
-- F02 HIGH STUCK [G04] line 18 (platform): the upgrade fails half way → no snapshot to return to ⇒ take a volume snapshot before the upgrade [fixed: line 21]
+### 검토 팀이 미리 잡아 문서에 반영한 것 (12)
+- 버전 미고정 업그레이드로 필수 정지점 건너뜀 ⇒ 버전 고정과 Upgrade Path 확인을 설계에 넣음 (74행)
+- 백업 tar가 데이터 볼륨을 채움 ⇒ 백업 경로를 별도 볼륨으로 분리하고 경보를 둠 (86행)
+외 7건은 검사 기록에 있음
 
-Requirements and claims: 4/4 traced, 2 not met: R1 MISS (F01); R2 MET line 6; R3 MISS (F02); C01 GAP
+### 정해 주셔야 할 것 (6)
+- 사용자 수와 저장소 총량은 어느 정도입니까? — 기본값: 200명, 200 GB 이하 — 다르면: VM 크기와 다중 노드 여부가 바뀝니다
+외 1건은 검사 기록에 있음
 
-Sound choices (1, kept on purpose, 1 unchanged in the document):
-- line 16: one nightly dump meets the 24-hour recovery point R1 states
+### 남은 위험 (2)
+- #1 중간 · 설계에 없음: 관리자 권한 오남용 → CE 감사 이벤트가 제한적 → 일부 설정 변경의 행위자를 로그로 특정하지 못함 (가정: 사내 감사 정책이 관리자 행위별 상세 감사 기록을 요구함) ⇒ 애플리케이션 로그의 SIEM 전송을 유지하고, 상세 감사가 의무라면 Premium 전환을 결정한다 (66행)
 
-Design lines cited by the review: 15/18 (not cited: line 7, 11, 19)
-
-Design checks: 2/6 PASS, 2 FAIL, 2 open (PASS: G02 line 9, G09 line 4)
-Verify at implementation (not design gaps): G01, G07, G08
-Verification table: all 4 implementation checks have a row
-Revised design: 5/5 findings fixed in it, 19/22 original lines kept (changed or removed: line 12, 18, 20)
+자체 검토 결과: CONDITIONAL (자체 검토, 독립 감사 아님, 승인 아님) · 아키텍트 4명이 경로 15개 추적
+다음 단계: 위 질문에 답하면 문서를 고친다. 직접 고친 뒤에는 `/infra-team review /work/infra/internal-git-design.md`로 다시 검토한다.
+검사 기록: /tmp/<scratch>/report.json
 ```
 
-보고서는 문서 옆에 `report.json`으로 저장되며, 위치는 요청이 지정한 폴더 또는 세션의 임시 디렉터리다.
+검토의 블록은 다음 순서다.
 
-보고서에는 줄 번호가 붙은 확인된 발견 사항, 판정, 스크립트의 notes, 세션이 쓴 검토 원문이 들어 있다.
+1. 검토한 설계의 경로(개정본을 썼으면 개정본의 경로)와 판정
+2. 먼저 고칠 것: 지금 설계대로면 깨지는 발견 사항과 그 줄, 짧은 인용, 끝나는 방식, 수정, 그 수정을 담은 개정본 줄
+3. 그다음 고칠 것: 두 번째 사건이나 가정이 있어야 하거나 더 가볍게 끝나는 발견 사항
+4. 설계에 빠진 것과 아무도 확인하지 못한 check
+5. ID가 붙은 요구사항의 원안과 개정본, 일부러 그대로 둔 선택, 구축할 때 확인할 check
+6. 정해 주셔야 할 것, 상태 줄, 검사 기록의 경로
+
+```text
+개정본: /work/session-store/redis-design-revised.md
+
+**REJECT: 이대로 구축하면 깨지는 문제 4건** (자체 검토, 독립 감사 아님, 승인 아님)
+
+### 먼저 고칠 것 (4)
+| # | 원문 | 무엇이 깨지나 | 고칠 내용 | 개정본 |
+|---|---|---|---|---|
+| 1 | 32행 `TCP 6379만 허용, 그 외 노드 간 포트는 거부` | 치명 · 서비스 중단: zone-a 장애 → Sentinel 간 26379 투표가 방화벽에 막힘 → 장애 합의와 leader 선출 불가 → 자동 failover가 일어나지 않음 | redis 노드 상호 허용 규칙에 TCP 26379를 추가한다. | 51행 |
+| 4 | 47행 `기존 '/var/lib/redis' 데이터 디렉터리를 그대로 사용해` | 높음 · 변경·롤백 불가: 업그레이드 뒤 7.2.5가 새 형식 RDB를 기록 → 6.2.14가 읽지 못함 → 무손실 15분 롤백 불가 | 업그레이드 전 6.2 RDB를 보관하고, 24시간 동안 6.2.14 대기 노드를 롤백 원본으로 쓴다. | 사용자 결정 필요 |
+
+### 그다음 고칠 것 (4)
+| # | 원문 | 무엇이 깨지나 | 고칠 내용 | 개정본 |
+|---|---|---|---|---|
+| 7 | 41행 `zone-c 노드에서 cron이 10분마다` | 중간 · 설계에 없음: zone-c 장애로 백업이 멈춤 → 이어서 tier 전체를 잃으면 손실 범위 초과 (가정: zone-c 장애 뒤 두 번째 장애가 일어난다) | 현재 replica 중 하나에서만 백업을 실행하고, 20분 넘게 업로드가 없으면 알린다. | 70행 |
+
+### 요구사항: 원안과 개정본
+| 요구사항 | 원안 | 개정본 |
+|---|---|---|
+| R1 (가용성): 단일 zone 장애 시 30초 이내에 자동… | 미충족 (#1, #2) | 수정 문구 있음, 51, 7행 |
+| R4 (변경): 버전 업그레이드는 쓰기 중단 30초 이내의 rolling… | 미충족 (#4, #2) | 사용자 결정 필요 |
+
+### 일부러 그대로 둔 것 (4)
+- 22행: 재생성 가능한 세션 데이터이고 손실 허용 30분이라 RDB 5분 주기와 10분 업로드로 충분합니다.
+
+### 정해 주셔야 할 것 (6)
+- #4: 대기 노드 1대와 동기화 도구 운영을 감수할지, 아니면 롤백 때 업그레이드 이후 세션 손실을 허용하도록 롤백 요구를 완화할지 정해 주세요.
+외 1건은 검사 기록에 있음
+
+아키텍트 4/4명 응답 · 설계 점검 6개: 통과 0, 실패 6, 미정 0 · 개정본: 지적 12건 중 11건 수정 문구 있음, 원문 37줄 중 33줄 유지 · 1건은 사용자 결정 필요
+검사 기록: /tmp/<scratch>/report.json
+```
+
+검사 기록은 세션의 scratch 디렉터리에 남는다.
+
+검사 기록에는 줄 번호가 붙은 발견 사항, 판정, 스크립트 메모, 세션이 쓴 검토 원문이 들어 있다.
 
 ## 설치
 
@@ -240,7 +294,7 @@ Claude Code 안에서 다음 명령을 실행한다:
 
 Claude Code 2.1.275 이상에서는 `/plugin install infra-team --marketplace MSeokPark/infra-team` 한 줄로도 설치된다.
 
-플러그인으로 설치하면 `/infra-team:infra-team <인자>`로 호출한다.
+`/infra-team <인자>`로 호출하며, 같은 이름의 다른 스킬이 있으면 `/infra-team:infra-team <인자>`로 호출한다.
 
 에이전트는 `agents/`에서 자동으로 찾으며, `infra-team:infra-security-architect`, `infra-team:infra-design-auditor`처럼 플러그인 접두어가 붙는다.
 
@@ -348,7 +402,7 @@ Debian, Fedora, Red Hat UBI 8·9·10, Azure Linux 3, Amazon Linux 2023, Alpine �
 claude --permission-mode plan --strict-mcp-config --allowedTools "Read,Grep,Glob,Agent,Write,Bash(python3 -B *)"
 ```
 
-그다음 `/infra-team:infra-team review docs/upgrade.md`를, 오프라인 스크립트 설치 뒤에는 `/infra-team review …`를 입력한다.
+그다음 `/infra-team review docs/upgrade.md`를 입력한다.
 
 아키텍트는 `tools` 필드로 Read, Grep, Glob만 받는다.
 

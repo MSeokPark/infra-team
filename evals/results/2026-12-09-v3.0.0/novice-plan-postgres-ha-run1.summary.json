@@ -1,0 +1,96 @@
+{
+  "verdicts": {
+    "novice-plan-postgres-ha": true
+  },
+  "metadata": {
+    "recorded": "2026-12-09T13:21:24+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "9c2eca95920309315a329b33247786a113735cbf",
+    "git_dirty": true,
+    "install": "script",
+    "scenarios": {
+      "novice-plan-postgres-ha": "45c13e9f48728c556ecd8375931e60ec688881bafd33ef57653f1270bef998f9"
+    },
+    "runs_per_scenario": {
+      "novice-plan-postgres-ha": 1
+    },
+    "pass_rate": {
+      "novice-plan-postgres-ha": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "novice-plan-postgres-ha"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "novice-plan-postgres-ha",
+      "started": "2026-12-09T13:17:53+00:00",
+      "seconds": 211,
+      "decision": "CONDITIONAL",
+      "structural_decision": "CONDITIONAL",
+      "failed_checks": [],
+      "failures": [],
+      "defects": null,
+      "revision": null,
+      "novice": {
+        "answer_words": 606,
+        "id_codes": 0,
+        "line_refs": 16,
+        "temp_path": true,
+        "design_words": 1225,
+        "build_order": true,
+        "sizing": 24,
+        "defaults": 3
+      },
+      "usage": {
+        "input": 258537,
+        "cache_read": 167535,
+        "output": 34724,
+        "main_turns": 3,
+        "agents": 5,
+        "max_gap_seconds": 54,
+        "fresh_input": 91002,
+        "turns": [
+          {
+            "output": 4368,
+            "tools": [
+              "Glob",
+              "Read",
+              "Read",
+              "Agent",
+              "Agent",
+              "Agent",
+              "Agent",
+              "Agent"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 15418,
+            "tools": [
+              "Write",
+              "Write",
+              "Bash"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 2494,
+            "tools": [],
+            "causes": {}
+          }
+        ],
+        "host_hooks_active": false,
+        "main_turns_excluding_host": 3
+      },
+      "passed": true,
+      "install": "script",
+      "run": 1
+    }
+  ]
+}
