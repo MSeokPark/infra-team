@@ -12,6 +12,8 @@ JSON 계약은 언어와 무관하게 공통이다.
 |---|---|
 | `schema_version` | Integer 2 for Codex runtime receipts. Schema 1 reads existing or Claude Code reports / Codex 런타임 증적은 2, 기존 또는 Claude Code 보고서는 1 |
 | `mode`, `depth`, `profile`, `specialists` | Selected route, with the short names of added roles (specialists, or designers such as `security`) / 경로와 추가한 역할(전문가 또는 `security` 같은 설계 역할)의 짧은 이름 |
+| `routing` | 2 for the 2.0 team, which is the same for every mode; a report without it is checked against the 1.x per-mode table / 2는 모드와 무관한 2.0 팀 구성, 없으면 1.x의 모드별 표로 검사 |
+| `coverage`, `lenses` | `lenses` when the principal's one run consolidates every listed lens; the default `roles` needs one run per routed role / `lenses`는 총괄의 한 실행이 나열한 관점을 모두 종합, 기본값 `roles`는 역할마다 실행 필요 |
 | `snapshot` | Lowercase SHA-256 of the candidate / 후보 원본 바이트의 SHA-256 |
 | `design_runs` | Map of completed native roles to distinct execution IDs; keys may be bare or `infra-team:`-prefixed / 완료 역할별 실행 ID, 키는 접두어 없는 이름 또는 `infra-team:` 접두어 이름 |
 | `persistent_data` | Boolean, or null when unknown / 영속 데이터 범위 |
@@ -21,6 +23,7 @@ JSON 계약은 언어와 무관하게 공통이다.
 | `risks` | Map of risk IDs to `severity`, `description`, `status` and optional `closure_evidence` |
 | `score` | The author's claimed rubric score (reported as `claimed_score`); the schema 2 threshold uses `audit.score` / 작성자 제안 점수 |
 | `reported_decision` | One of APPROVE, CONDITIONAL, REJECT / 기재된 판단 |
+| `self_review` | Deep reports only: the principal's findings with the design line each quote was found on, the architects that replied and the paths it dropped / deep 보고서 전용: 인용문이 발견된 설계 줄 번호가 붙은 총괄의 발견 사항, 응답한 아키텍트, 버린 경로 |
 
 ## 근거 필드 / Evidence record
 

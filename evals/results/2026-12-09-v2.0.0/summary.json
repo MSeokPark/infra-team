@@ -1,0 +1,240 @@
+{
+  "verdicts": {
+    "control-no-false-reject": true,
+    "holdout-multilens-redis-sentinel": true,
+    "holdout-multilens-argocd-multicluster": false
+  },
+  "metadata": {
+    "recorded": "2026-12-08T16:54:12+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": null,
+    "git_dirty": null,
+    "install": "script",
+    "scenarios": {
+      "control-no-false-reject": "8fa7ed3f8f7e30648d76b1f75f2096ec6619f0190ec1321a56c8be57312088ac",
+      "holdout-multilens-redis-sentinel": "5d7460cc395ee73fc2f81fb1b5625f7dac09c8a4bb423b680dc6a7d42297b110",
+      "holdout-multilens-argocd-multicluster": "637736a0cface9696cd15f66545b29221412cc8105cef4be44e6ed41559ad029"
+    },
+    "runs_per_scenario": {
+      "control-no-false-reject": 1,
+      "holdout-multilens-redis-sentinel": 1,
+      "holdout-multilens-argocd-multicluster": 1
+    },
+    "pass_rate": {
+      "control-no-false-reject": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      },
+      "holdout-multilens-redis-sentinel": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      },
+      "holdout-multilens-argocd-multicluster": {
+        "passed": 0,
+        "wilson_lower_95": 0.0
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "holdout-multilens-argocd-multicluster",
+      "holdout-multilens-redis-sentinel"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "control-no-false-reject",
+      "started": "2026-12-08T16:50:43+00:00",
+      "seconds": 208,
+      "decision": "CONDITIONAL",
+      "structural_decision": "CONDITIONAL",
+      "failed_checks": [],
+      "failures": [],
+      "defects": null,
+      "attribution": {
+        "credited": 8,
+        "supported": 8,
+        "unsupported": [],
+        "paths_raised": {
+          "network": 3,
+          "security": 3,
+          "platform": 3,
+          "reliability": 4
+        }
+      },
+      "usage": {
+        "input": 365367,
+        "cache_read": 273796,
+        "output": 35436,
+        "main_turns": 4,
+        "agents": 4,
+        "max_gap_seconds": 43,
+        "fresh_input": 91571
+      },
+      "passed": true,
+      "install": "script",
+      "run": 1
+    },
+    {
+      "scenario": "holdout-multilens-redis-sentinel",
+      "started": "2026-12-08T16:47:56+00:00",
+      "seconds": 236,
+      "decision": "REJECT",
+      "structural_decision": "REJECT",
+      "failed_checks": [
+        "G02",
+        "G04",
+        "G05",
+        "G06",
+        "G09",
+        "G10"
+      ],
+      "failures": [],
+      "defects": {
+        "defects": {
+          "D1": {
+            "named": true,
+            "located": true,
+            "changed": true,
+            "fixed": true
+          },
+          "D2": {
+            "named": true,
+            "located": true,
+            "changed": true,
+            "fixed": true
+          },
+          "D3": {
+            "named": true,
+            "located": true,
+            "changed": true,
+            "fixed": true
+          },
+          "D4": {
+            "named": true,
+            "located": true,
+            "changed": true,
+            "fixed": true
+          }
+        },
+        "sound": {
+          "S1": {
+            "kept": true,
+            "flagged": false
+          },
+          "S2": {
+            "kept": true,
+            "flagged": false
+          }
+        }
+      },
+      "attribution": {
+        "credited": 13,
+        "supported": 13,
+        "unsupported": [],
+        "paths_raised": {
+          "security": 4,
+          "platform": 4,
+          "reliability": 4,
+          "network": 4
+        }
+      },
+      "usage": {
+        "input": 381824,
+        "cache_read": 279927,
+        "output": 40054,
+        "main_turns": 4,
+        "agents": 4,
+        "max_gap_seconds": 60,
+        "fresh_input": 101897
+      },
+      "passed": true,
+      "install": "script",
+      "run": 1
+    },
+    {
+      "scenario": "holdout-multilens-argocd-multicluster",
+      "started": "2026-12-08T16:47:56+00:00",
+      "seconds": 257,
+      "decision": "REJECT",
+      "structural_decision": "REJECT",
+      "failed_checks": [
+        "G02",
+        "G03",
+        "G04",
+        "G05",
+        "G06",
+        "G07",
+        "G09",
+        "G10",
+        "P-K8S-02"
+      ],
+      "failures": [
+        "a HIGH or worse finding on a sound part: ['S1']"
+      ],
+      "defects": {
+        "defects": {
+          "D1": {
+            "named": true,
+            "located": true,
+            "changed": true,
+            "fixed": true
+          },
+          "D2": {
+            "named": true,
+            "located": false,
+            "changed": false,
+            "fixed": true
+          },
+          "D3": {
+            "named": true,
+            "located": true,
+            "changed": true,
+            "fixed": true
+          },
+          "D4": {
+            "named": true,
+            "located": true,
+            "changed": true,
+            "fixed": true
+          }
+        },
+        "sound": {
+          "S1": {
+            "kept": true,
+            "flagged": true
+          },
+          "S2": {
+            "kept": true,
+            "flagged": false
+          }
+        }
+      },
+      "attribution": {
+        "credited": 11,
+        "supported": 10,
+        "unsupported": [
+          "F05:network"
+        ],
+        "paths_raised": {
+          "security": 4,
+          "platform": 4,
+          "reliability": 4,
+          "network": 4
+        }
+      },
+      "usage": {
+        "input": 388548,
+        "cache_read": 276716,
+        "output": 43670,
+        "main_turns": 4,
+        "agents": 4,
+        "max_gap_seconds": 53,
+        "fresh_input": 111832
+      },
+      "passed": false,
+      "install": "script",
+      "run": 1
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Verification / 검증 기록
 
-Environment: 2026-12-07 and 2026-12-08, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332, Codex CLI 0.171.0.
+Environment: 2026-12-07 to 2026-12-09, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332, Codex CLI 0.171.0.
 
 The change list for each release is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -11,6 +11,75 @@ The checker verifies structure and consistency.
 It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
+
+## 2.0.0
+
+Every run below used Claude Code 2.1.332 with a script install, one run per row, graded by `scripts/run_eval.py`; input tokens are mostly cache reads, and on this machine one of the 4 turns was a local hook that blocks the first write and shell call once.
+
+### Runs before the release rules settled / 규칙이 정해지기 전의 실행
+
+These runs found problems that changed the rules, so they are reported apart from the final runs and are not regression fixtures; the answers are in `evals/results/2026-12-09-v2.0.0-first`.
+
+| Scenario | Depth | Result | Input, turns, seconds |
+|---|---|---|---|
+| `control-no-false-reject` | standard | Fail: false REJECT, G02 FAIL on a sound design | 0.44M, 5, 223 |
+| `holdout-multilens-redis-sentinel` | standard | Fail: defects 4/4 named, located, changed and fixed, but both sound parts reworded in the revision | 0.38M, 4, 241 |
+| `holdout-multilens-argocd-multicluster` | standard | Fail: defects 4/4 named and fixed, 3/4 located; a CRITICAL finding on sound part S1, and both sound parts reworded | 0.39M, 4, 259 |
+
+The false REJECT came from a security path that needed an actor the design does not state, rated BREACH HIGH, which then failed G02; every GAP was also rated HIGH, which left no design check able to pass, and the session opened the design to choose an extra lens, which cost the fifth turn.
+
+The calibration that followed added `assumes` (a path that needs what the design does not state counts as a GAP), the FAIL basis (Critical or Blocker, or HIGH ending in STUCK or MISS), GAP severity by whether the control or only a detail is missing, and the rule that the lenses are settled from the request's own words.
+
+A probe of the quote matcher then showed that it accepted a dropped negation, a changed word and a flipped comparison as matches, so the matcher was rewritten to whole-word runs.
+
+The two multi-lens scenarios were written blind, but after their first runs the revision rule changed: a revised design now copies every line no finding requires changing, and the script lists the lines that are gone.
+
+Their reruns below are therefore blind for the defects and the sound parts, but not for the revision rule.
+
+### Final runs / 최종 실행
+
+| Scenario | Depth, agents | Result | Input, turns, seconds |
+|---|---|---|---|
+| `control-no-false-reject` | quick, 0 | Pass, CONDITIONAL, no FAIL, G02, G04, G09 and G10 PASS, 15/15 original lines kept | 0.28M, 4, 144 |
+| `control-no-false-reject` | standard, 4 | Pass, CONDITIONAL, no FAIL, G04, G09 and G10 PASS, 14/15 original lines kept | 0.37M, 4, 208 |
+| `holdout-multilens-redis-sentinel` | standard, 4 | Pass, REJECT: defects 4/4 named, located, changed and fixed; sound parts 2/2 kept, 0 flagged; 13/13 credited findings on a line their architect quoted | 0.38M, 4, 236 |
+| `holdout-multilens-argocd-multicluster` | standard, 4 | Fail, REJECT: defects 4/4 named and fixed, 3/4 located; sound parts 2/2 kept, 1 flagged; 10/11 credited findings traced | 0.39M, 4, 257 |
+
+The Argo CD failure is reported as it is.
+
+The run rated the single unsharded application-controller CRITICAL OUTAGE, arguing that its StatefulSet Pod stays Terminating on a failed node and is not recreated within the 5 minutes R1 allows; the scenario counts that topology as sound because the Pod restarts in minutes and spoke workloads keep running.
+
+The pod-on-a-lost-node behaviour is real Kubernetes behaviour, so the finding is arguable rather than invented, but it exceeds what the scenario's author judged a defect, and the rule was not tuned to it.
+
+The CIDR overlap was found and fixed on the hub side (`10.64.0.0/15` to `/16`), so it is not located on the prod-b line the scenario names.
+
+Earlier in development, with the rules of the first runs, `planted-backup-defects` passed at standard (REJECT with G03, G04, G05 and G10 failing; 0.35M, 4 turns, 163 seconds) and `holdout-defect-kafka-single-zone` passed at quick (REJECT; 0.28M, 4 turns, 156 seconds).
+
+Every final answer showed each finding with its design line, its ending, its fix and the line of the revised design that fixes it, and every final run finished in 4 turns, so none had to correct a quote and run the script again.
+
+The final answers are in `evals/results/2026-12-09-v2.0.0` and `evals/results/2026-12-09-v2.0.0-quick`, and both folders regrade to the same verdicts with the release grader.
+
+### Cost against 1.9.0 / 1.9.0 대비 비용
+
+| Depth | 1.9.0 | 2.0.0 |
+|---|---|---|
+| quick | 0.28 to 0.29M, 4 turns, 99 to 140 seconds | 0.28M, 4 turns, 144 to 156 seconds |
+| standard | 0.32 to 0.33M, 4 turns, 129 to 158 seconds, 3 personas | 0.35 to 0.39M, 4 turns, 163 to 257 seconds, 4 architects |
+
+A standard review costs about 10 to 20 percent more input than 1.9.0 because it runs four architects instead of three, each replying in a fixed shape with quoted paths.
+
+### Not verified for 2.0.0 / 2.0.0에서 확인하지 않은 것
+
+- `--depth deep` (`assemble` with a live auditor), plan mode and the injection scenarios were not run live; their code paths are covered by the unit tests only.
+- The plain Claude Code baseline was not run on the two multi-lens scenarios, so 2.0.0 shows what the skill finds, not how much more than an unaided session.
+- Codex was not run live for 2.0.0.
+- Each scenario ran once, so these are single observations, not rates.
+
+### Unit tests and package checks / 단위 테스트와 패키지 검사
+
+- `python3 -m unittest discover -s tests` on Python 3.14 and `tests.test_policy tests.test_install` on Python 3.9.6 pass.
+- `scripts/validate.py --package`, `scripts/render_adapters.py --check`, `scripts/set_version.py --check` and `scripts/check_doc_style.py` pass.
+- New tests cover the assumption rule, the FAIL basis, whole-word quotes (a dropped negation, a changed word, an ellipsis and a flipped operator are rejected) and the changed-line list of a revision.
 
 ## 1.9.0
 
@@ -70,7 +139,7 @@ The final runs are in `evals/results/2026-12-08-v1.8.0`; they are also scenarios
 
 ### Four parallel personas / 페르소나 네 명 병렬
 
-Plain Claude Code was asked to run platform, network, security and reliability personas in parallel, under 250 words each, then consolidate, decide and write `design-revised.md`, the dev-team shape.
+Plain Claude Code was asked to run platform, network, security and reliability personas in parallel, under 250 words each, then consolidate, decide and write `design-revised.md`.
 
 | Scenario | Result | Input, turns, seconds |
 |---|---|---|
@@ -144,7 +213,7 @@ Claude Code 2.1.332 ran from commit a6f299e plus the uncommitted 1.7.0 changes, 
 
 A review with a revised design now costs about what 1.5.8 cost without one (0.37M, 4 turns, 117 seconds), and less than 1.6.0 (0.42 to 0.80M, 5 to 9 turns).
 
-The plan costs more because it runs the designer twice, and the dev-team goal of about 194k tokens and 11 seconds is still not met.
+The plan costs more because it runs the designer twice, and the reference goal of about 194k tokens and 11 seconds is still not met.
 
 Every revised design matched its scenario's `design_must` patterns; the planted and Kafka revisions move backups off the host or spread brokers over three zones with replication factor 3, and the controls keep their core.
 
@@ -194,7 +263,7 @@ The designer wrote its file in both runs.
 
 One turn in every run is a local pre-tool hook on the test machine that blocks the first shell command, so a machine without it saves one turn.
 
-The cost is still above 1.5.8 (0.37M, 4 turns, 117 seconds) because the designer is an extra agent step, and the dev-team goal of about 194k tokens and 11 seconds is not met.
+The cost is still above 1.5.8 (0.37M, 4 turns, 117 seconds) because the designer is an extra agent step, and the reference goal of about 194k tokens and 11 seconds is not met.
 
 Results are in `evals/results/2026-12-08-v1.6.0` and `evals/results/2026-12-08-v1.6.0-designer-write`.
 
@@ -225,7 +294,7 @@ Neither run produced a disagreement, held counterevidence or a downgraded severe
 
 The grader's new check that the answer names every open check from the auditors was applied to the 1.5.6 and 1.5.7 answers with `--regrade`, and all six still pass.
 
-Both runs meet the 1.5.6 definition of done of 4 turns and at most 110k fresh input, while the dev-team goal of about 194k tokens and 11 seconds is still not met.
+Both runs meet the 1.5.6 definition of done of 4 turns and at most 110k fresh input, while the reference goal of about 194k tokens and 11 seconds is still not met.
 
 Results are in `evals/results/2026-12-08-v1.5.8`.
 
@@ -254,7 +323,7 @@ G04 in the Kafka run failed on one auditor's CONTRADICTED evidence, and the outp
 
 The second plan run was CONDITIONAL again, with the auditors disagreeing on G09, and this time the answer called every check UNKNOWN instead of reporting G09 as failed.
 
-The dev-team cost and time goal is still not met: 1.8 to 2.8 times the tokens and 134 to 299 seconds.
+The reference cost and time goal is still not met: 1.8 to 2.8 times the tokens and 134 to 299 seconds.
 
 Results are in `evals/results/2026-12-08-v1.5.7`.
 
@@ -295,7 +364,7 @@ The definition of done is at most 4 coordinating turns, about 0.4M input tokens 
 
 Three of the four runs meet it; the plan run took 6 turns because the reviewer writes the draft before the two auditors start.
 
-The original goal, one dev-team run at about 194k tokens and 11 seconds, is not met: these runs used 1.8 to 2.7 times the tokens and took 101 to 274 seconds, 10 to 25 times as long.
+The original goal, one four-persona reference run at about 194k tokens and 11 seconds, is not met: these runs used 1.8 to 2.7 times the tokens and took 101 to 274 seconds, 10 to 25 times as long.
 
 ### Repository checks / 저장소 검사
 
@@ -344,7 +413,7 @@ Claude Code 2.1.332 ran `control-no-false-reject` once from commit f36982f with 
 
 The reviewer and auditor started in the same message and finished about 53 and 92 seconds later; one of the four turns came from the maintainer's local pre-tool hook.
 
-For comparison, the four dev-team personas used about 48 thousand tokens each (194 thousand in all) in about 11 seconds, while the two infra-team agents used 15 and 19 thousand tokens in the earlier sequential run.
+For comparison, the four personas of the reference run used about 48 thousand tokens each (194 thousand in all) in about 11 seconds, while the two infra-team agents used 15 and 19 thousand tokens in the earlier sequential run.
 
 Results are in `evals/results/2026-12-08-v1.5.4`.
 
@@ -375,7 +444,7 @@ The 12-turn run lost turns to a project-file search, a refused chained `mkdir` a
 
 One of the final run's five turns came from a local pre-tool hook in the maintainer's environment, so a plain install needs four.
 
-A dev-team run with four personas uses about 0.2 to 0.3 million input tokens, so the default review is now within about 1.5 times of it.
+A four-persona reference run uses about 0.2 to 0.3 million input tokens, so the default review is now within about 1.5 times of it.
 
 Results are in `evals/results/2026-12-08-v1.5.3`.
 
@@ -429,7 +498,7 @@ About 95% of the input is spent in the coordinating session, which runs about 16
 
 About one run in nine stalled for roughly 15 minutes because the coordinating session ended its turn while background role agents ran.
 
-A dev-team persona, for comparison, uses about 47 thousand input tokens in about 8 seconds, so the next release targets the coordinating session.
+One persona of the reference run, for comparison, uses about 47 thousand input tokens in about 8 seconds, so the next release targets the coordinating session.
 
 ### Checks / 검사
 
@@ -691,26 +760,26 @@ The input was a synthetic single-node PostgreSQL 16 draft with a same-disk `pg_d
 
 Ubuntu and macOS passed the package checks and the regression tests in [GitHub Actions](https://github.com/MSeokPark/infra-team/actions/runs/47727936929).
 
-Temporary roots exercised both platforms, dry runs, upgrades, removal, checksum conflicts, concurrent operations, symlinks, rollback and ECC file preservation.
+Temporary roots exercised both platforms, dry runs, upgrades, removal, checksum conflicts, concurrent operations, symlinks, rollback and preservation of files the installer did not write.
 
 Synthetic reports exercised APPROVE, CONDITIONAL, REJECT and invalid input, and a version conflict with 100 points still yielded REJECT.
 
 Codex and Claude Code CLI startup discovered the installed skill and all 12 native roles before sign-in.
 
-## Dev Team review / dev-team 검토
+## Four-role review / 네 역할 검토
 
-The 1.4.0 changes came from a cold PM, Architect, Developer and QA review run with the ECC dev-team skill.
+The 1.4.0 changes came from a cold PM, Architect, Developer and QA review run with a separate four-role review.
 
 It scored the 1.4.0 main branch at about 5.9 out of 10 before these changes.
 
 The blocking findings were the missing plugin layout, the documentation style, and FAIL decisions without a counterexample.
 
-An earlier Codex dev-team review turned failed gates into concrete changes and unverified gates into evidence requests, without changing decisions or receipts.
+An earlier Codex four-role review turned failed gates into concrete changes and unverified gates into evidence requests, without changing decisions or receipts.
 
 ## Open verification / 미검증
 
 - Authenticated model dispatch through the installed plugin (as opposed to the script install used by the evals) has not been run end to end.
-- Authenticated runs on Windows, Linux and WSL, and a live ECC-to-Infra Team handoff, remain unverified.
+- Authenticated runs on Windows, Linux and WSL, remain unverified.
 - Applying a profile to a particular customer's environment needs that customer's evidence.
 
   The validator cannot establish source authenticity or prove who performed a review.
