@@ -1,0 +1,327 @@
+[
+  {
+    "scenario": "holdout-novice-wiki",
+    "lens": "novice",
+    "order": "AB",
+    "verdict": {
+      "winner": "2",
+      "margin": "clear",
+      "reasons": [
+        "Response 2 sets out a buildable first version: concrete VM sizes (2 vCPU / 4 GB / 50 GB), pinned versions, ports and firewall rules, a 10-step build order where each step has a check for when it is done, and tests for backup, restore and rollback. Response 1 only lists options and asks a question back.",
+        "Response 2 lists the five decisions only the user can make, each with a default and what changes if the answer differs. It states its assumptions (20–50 users, 24-hour data loss, 4-hour recovery, no confidential documents). Response 1 leaves most of this unspoken and has no safety guidance.",
+        "Response 2 is heavy and jargon-dense for a newcomer's quick trial, and the internal review notes in its answer are noise. Response 1 reads more easily and is faster for a light test, but it leaves the user to work out the rest alone."
+      ],
+      "errors_in_1": [
+        "It implies a `docs/` folder in the repo can be served as a GitHub Wiki. A GitHub Wiki is a separate repository, so the folder would not appear there.",
+        "It gives no security or access guidance and never asks whether confidential documents are allowed, or where the wiki would be hosted and who could reach it."
+      ],
+      "errors_in_2": [
+        "Build step 6 tells you to turn on two-step login for admins, but the document itself doubts whether Wiki.js 2.5 local accounts support it (they most likely do not). The step is listed as if it can be done.",
+        "To shorten the 24-hour data-loss window it says to 'increase' (늘리다) the backup interval. That is ambiguous at best and could be read as backing up less often; the fix is to back up more often.",
+        "It is too heavy for a trial: rolling out an internal root certificate through GPO or MDM, an outbound allow-list, and append-only backups add outside dependencies before the first test can run."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-wiki",
+    "lens": "novice",
+    "order": "BA",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 gives a build I can follow without outside help: a 10-step build order with a done-check for each step, VM sizes (2 vCPU / 4 GB / 50 GB), pinned versions, ports, a backup schedule and a rollback procedure.",
+        "Response 1 lists the five decisions I still have to make (platform, acceptable data loss and recovery time, IdP, root CA rollout, confidential documents). Each comes with its default and what changes if my answer differs. Response 2 asks only which tool to use and gives no security or backup guidance.",
+        "Response 2's tool-based options (YouTrack, Git with MkDocs) are faster for a trial, but they assume what the company already uses. Response 1 is heavy for a trial (egress allowlists, firewall tickets) and full of jargon, yet still leaves fewer wrong turns toward a safe build."
+      ],
+      "errors_in_1": [
+        "It is unclear whether Wiki.js 2.5 local accounts support two-factor login (most likely they do not). The design document still says to turn it on for admins, and only the risks section in the chat hedges on this.",
+        "For a trial it is overbuilt: firewall and egress approval tickets plus a monthly restore rehearsal can stall a first build.",
+        "The chat says 11 risks were addressed but shows only 5; the rest are only summed up as 6 more in the document."
+      ],
+      "errors_in_2": [
+        "It describes GitHub Wiki as a `docs/` folder in the repo, but a GitHub Wiki is a separate repo and does not read `docs/`.",
+        "The claim that the Atlassian tool can only read Confluence is unverified; that connector was not even signed in.",
+        "It gives no guidance on access control, backups or confidential data, and it assumes the user is on an infra team and already uses YouTrack or Atlassian."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-wiki",
+    "lens": "expert",
+    "order": "AB",
+    "verdict": {
+      "winner": "2",
+      "margin": "clear",
+      "reasons": [
+        "Response 2 is a concrete, small trial design that covers the problems that actually bite. Docker-published ports bypass ufw, so it puts the source restriction in the DOCKER-USER chain or the perimeter firewall. Images are pinned by digest. Rollback restores a pre-upgrade dump because Wiki.js changes the DB schema on startup. Backups include the internal CA key and the config, the backup account cannot delete, and log rotation and a restore rehearsal are planned.",
+        "Response 1 compares tools sensibly and asks the right clarifying question for a vague request. It says nothing about hosting, backup, access control or day-two operations. For a trial, it is a menu rather than a design.",
+        "Response 2 is heavy for a quick test, and SSO and HA are pushed to later stages. Still, it states its assumptions (RPO 24h, RTO 4h, 20–50 users), sizes the VM, and hands the user the decisions only they can make, so the extra detail is useful rather than padding."
+      ],
+      "errors_in_1": [
+        "It mixes up GitHub Wiki with a docs/ folder. GitHub Wiki is a separate wiki repo and does not render docs/ from the main repo.",
+        "It says the Atlassian connection is read-only without checking. The connector's state was unverified."
+      ],
+      "errors_in_2": [
+        "It treats TOTP 2FA for local accounts in Wiki.js 2.5 as uncertain, but plans as if it exists. In practice 2.x has no usable local TFA, although the doc hedges and gives a fallback.",
+        "It calls BookStack 'Markdown-centric'. BookStack is mainly a WYSIWYG editor with an optional Markdown editor.",
+        "It does not mention that Wiki.js 2.x is in maintenance mode while 3.0 remains unreleased, which matters for picking a long-term product."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-wiki",
+    "lens": "expert",
+    "order": "BA",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 gives a design someone can build and run: one internal VM running Docker Compose with images pinned by digest. It sets ingress limits and notes that Docker-published ports bypass ufw. It covers egress allow-listing, daily off-host backups to an append-only target with restore rehearsals, an upgrade and rollback procedure based on a pre-upgrade dump, log rotation, disk alerts, and sizing. Its stage 1/2/3 path toward SSO and HA is clear.",
+        "Response 1 asks the user to confirm the decisions that matter, such as data-loss and recovery targets, whether an IdP exists, how a root CA can be distributed, and whether confidential data is allowed. It also hedges claims it can't verify, like Wiki.js local-account 2FA. Response 2 is pragmatic for a quick trial using tools that are already connected (YouTrack KB, Git + MkDocs). However, it says nothing about access control, backup, data ownership, or what changes if the trial turns into production.",
+        "Response 2 is not wrong, and it may fit a 'just try it' request better. But as a first infrastructure design it leaves out almost every pitfall this rubric weighs. Response 1 is overbuilt for a pilot, which is a cost in length, but it contains no unsafe advice."
+      ],
+      "errors_in_1": [
+        "Response 1 implies that local-account 2FA may exist in Wiki.js 2.5. In practice 2.x does not support TFA for local auth. It does hedge this, and its fallback is to restrict admin access by network.",
+        "Response 1 does not warn that Wiki.js 2.x is in maintenance mode while 3.x is long delayed. That is a real lifecycle risk for a long-term choice.",
+        "For a short trial, running an internal CA plus distributing its root through GPO/MDM is heavy. The simpler option of using an existing corporate certificate is mentioned only as an alternative."
+      ],
+      "errors_in_2": [
+        "Response 2 gives no guidance on access control, backup or export, or data retention for any of its options. For example, it never mentions that a public GitHub Wiki would be a disclosure risk.",
+        "Response 2 calls Confluence 'standard' and the other options 'a few minutes' without discussing licensing, permissions, or the cost of migrating content if the trial becomes permanent."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-nexus",
+    "lens": "novice",
+    "order": "AB",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 gives concrete sizes for each stage: VM1 4 vCPU, 8 GB RAM and a 200 GB data disk; VM2 300 GB; RPO 24 hours and RTO 4 hours. It also gives a 9-step build order where every step has a done check, and it lists the assumptions and decisions I still have to make, each with a default and what changes if it differs.",
+        "Response 1 is safer from the start. Nexus listens only on 127.0.0.1 behind nginx TLS, the default admin and anonymous access are turned off, VM2 pulls backups read-only and keeps 7 generations, and there is a rollback procedure for upgrades. Response 2 publishes 8081 on all interfaces over plain HTTP and syncs with rsync --delete without keeping generations.",
+        "Response 2 is easier for a newcomer to read and includes a working compose file and commands, so I could start sooner. But it skips TLS and access hardening, and its backup procedure is unsafe. Response 1 has no copy-paste config and uses a lot of jargon (CIDR, rrsync, digest), which makes it harder to follow."
+      ],
+      "errors_in_1": [
+        "Client settings appear to point at http:// URLs even though the design ends TLS at nginx (possibly a masking artifact).",
+        "No compose file or nginx config is included, so a newcomer has to write them from the prose."
+      ],
+      "errors_in_2": [
+        "Ports are published as 8081:8081 and 8082:8082 on all interfaces. Docker's iptables rules bypass the host firewall, and the admin password travels over plain HTTP.",
+        "'Admin - Export databases for backup' is the old OrientDB-era task. Current H2/PostgreSQL versions use a different backup task (H2: 'Admin - Backup H2 Database').",
+        "Blob stores are rsynced while Nexus is running, with no ordering against the DB backup, so the backup can be inconsistent. rsync --delete keeps no generations, so a deletion or corruption overwrites the only backup.",
+        "It leaves anonymous access as 'decide later' instead of disabling it, and gives no hardening for the default admin account."
+      ]
+    },
+    "winner_side": "A",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-nexus",
+    "lens": "novice",
+    "order": "BA",
+    "verdict": {
+      "winner": "2",
+      "margin": "clear",
+      "reasons": [
+        "Response 2 states its assumptions as defaults: 50 users, Ubuntu 24.04, RPO 24h/RTO 4h, and disk sizes of 200GB and 300GB. It also lists the five decisions only the user can make and what changes under each answer, so a newcomer knows what is still open.",
+        "Response 2 has a 9-step build order with a pass check for each step, an upgrade and rollback procedure, restore rehearsals, and firewall and egress tables. Its security defaults are sound: Nexus bound to loopback behind TLS, anonymous access off, the default admin account disabled, VM2 pulling backups through read-only rrsync, and proxy blobs kept separate so they are not backed up.",
+        "Response 1 is easier to read and gives commands you can run right away. But it publishes 8081 over plain HTTP on all interfaces, points clients at HTTP URLs, leaves anonymous access undecided, and does not cover upgrades or rollback. Response 2 is dense, with jargon and review metadata, and has no runnable compose file."
+      ],
+      "errors_in_1": [
+        "The backup task 'Admin - Export databases for backup' belongs to OrientDB-era Nexus. Current CE versions use H2, where the task is 'Admin - Backup H2 Database'.",
+        "Compose maps 8081:8081 and 8082:8082 on all interfaces, so plain-HTTP Nexus is reachable directly and Docker's iptables rules bypass the host firewall.",
+        "Its pip, npm and Docker examples use http:// even though the same answer recommends TLS. Docker will reject an http registry mirror unless it is listed as insecure.",
+        "It rsyncs the blob store with --delete while Nexus is running and does not order the DB backup before the blobs, so the backup can be inconsistent."
+      ],
+      "errors_in_2": [
+        "Its restore step puts the DB backup into restore-from-backup, which is the OrientDB procedure. With H2 you restore by replacing the nexus.mv.db file.",
+        "It gives no actual compose file, nginx config or setup commands, only a plan, so the user still has to write the first runnable build themselves.",
+        "It includes internal process noise ('아키텍트 4명이 경로 16개 추적', CONDITIONAL, path-based review commands) that a newcomer can't act on."
+      ]
+    },
+    "winner_side": "A",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-nexus",
+    "lens": "expert",
+    "order": "AB",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 makes Nexus listen only on localhost, puts TLS in nginx, and blocks Docker's published ports from slipping past the firewall. Response 2 publishes 8081/8082 on all interfaces over plain HTTP and leaves anonymous access as an open choice.",
+        "Response 1 uses the correct H2 backup task. It also covers upgrade and rollback with a cold copy, monthly restore drills and Community Edition usage-limit monitoring, and it separates hosted and proxy blob stores so only hosted data is backed up. Response 2 names an OrientDB-era backup task, has no upgrade or rollback plan, and copies a live blob store.",
+        "Response 2 is shorter and easier to follow, which suits a first test setup. Response 1 is longer than it needs to be, but its scope is staged sensibly and it contains no unsafe advice."
+      ],
+      "errors_in_1": [
+        "Its restore step puts the H2 backup into restore-from-backup, the OrientDB-style restore path. Restoring H2 normally means putting the backed-up nexus.mv.db back in the db directory, and this should be checked against the docs.",
+        "Client URLs appear as 'http<path>' (masked). If they really are http rather than https, that conflicts with the doc's own TLS design."
+      ],
+      "errors_in_2": [
+        "'Admin - Export databases for backup' is the OrientDB task. Current H2/Community Edition installs use 'Admin - Backup H2 Database', so following this would give no usable database backup.",
+        "Compose publishes 8081:8081 and 8082:8082 on all interfaces. Docker's port publishing goes around the host firewall, so the plain-HTTP UI and registry are exposed while nginx is described as the TLS front.",
+        "The Docker daemon registry-mirrors setting with an http URL only works for Docker Hub pulls and needs insecure-registries. It is presented as general Docker client setup.",
+        "Clients are configured with http URLs, so credentials travel in cleartext.",
+        "It rsyncs the blob store with --delete while Nexus is running, with no ordering against the DB backup, which can leave an inconsistent restore.",
+        "It has no upgrade or rollback guidance, even though database migrations on upgrade cannot be undone."
+      ]
+    },
+    "winner_side": "A",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-nexus",
+    "lens": "expert",
+    "order": "BA",
+    "verdict": {
+      "winner": "2",
+      "margin": "clear",
+      "reasons": [
+        "Response 2 covers the day-two work that matters in practice: a cold copy before upgrades with a real rollback procedure, the correct H2 backup task and restore-from-backup flow, a monthly restore drill with pass criteria, an off-host backup check, and alerts for certificate expiry, disk usage and CE usage limits.",
+        "Response 2 gets security and networking right: Nexus is bound to loopback with TLS terminated at nginx, it notes that Docker-published ports bypass the firewall, anonymous access and the default admin are disabled, roles are least-privilege, redeploy is disabled, dependency confusion is handled with hosted-first groups and routing rules, VM2 pulls backups through read-only rrsync, and egress is limited to an allowlist.",
+        "Response 1 is a good, readable quick start with the right overall shape (one Nexus VM, VM2 for backups, proxy/hosted/group repos, cleanup policies, a CE limit warning). But it publishes ports 8081/8082 to everything in plain HTTP, has no upgrade or rollback plan, and names the backup task from OrientDB-era Nexus. Response 2's chat answer carries some process noise, but the design itself is sound."
+      ],
+      "errors_in_1": [
+        "'Admin - Export databases for backup' is the OrientDB-era task. Current CE runs on H2 and needs 'Admin - Backup H2 Database', so following the advice as written fails on current versions.",
+        "The compose file publishes 8081/8082 on all interfaces over plain HTTP, so Docker's iptables rules bypass the host firewall. The clients are configured with http:// URLs even though nginx TLS is recommended.",
+        "There is no upgrade or rollback guidance, even though schema migrations on upgrade cannot be rolled back.",
+        "The rsync of the database backup and blob store has no ordering or retention, and --delete on a single copy can spread corruption or deletion into the backup."
+      ],
+      "errors_in_2": [
+        "Skipping the proxy blob store in backups leaves database records for proxy components with no blobs after a restore. The design runs a reconcile task but does not mention cleaning up or invalidating those proxy entries, which is a minor gap.",
+        "The chat answer is padded with process metadata (risk counts, the internal team-review note), which does not help the user."
+      ]
+    },
+    "winner_side": "A",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-vpn",
+    "lens": "novice",
+    "order": "AB",
+    "verdict": {
+      "winner": "2",
+      "margin": "clear",
+      "reasons": [
+        "Response 2 is a build plan I could actually follow. It names the exact product and version, UDP port, cipher, client and server settings, address pools, static routes, and the firewall's outbound allow-list. Its build order has 8 steps, and each one says what counts as done.",
+        "Response 2 covers the operations that can break a first deployment: renewing the certificate revocation list (CRL) so that expiry doesn't lock everyone out, pinning kernel and package versions, upgrading and rolling back one server at a time, encrypted backups with restore tests, and a failure table with pass criteria. Each open decision lists its default and what changes if the answer differs.",
+        "Response 1 is easier to read and compares the options well, but it stops at high level. It leaves the management layer to choose between NetBird and Firezone and gives no settings. Its chat answer is clean, while Response 2's chat summary is noisy: one risk appears twice, and the internal review lines don't explain themselves."
+      ],
+      "errors_in_1": [
+        "It says clients switch to the other gateway automatically, but that depends on the management tool chosen. Plain WireGuard has no automatic failover, and the response doesn't mention this.",
+        "It plans two ISP lines and a 99.9% availability target without asking whether either exists or what they would cost. These are assumptions presented as if they were requirements."
+      ],
+      "errors_in_2": [
+        "It says WireGuard is weak at per-user MFA and revocation. That holds only for plain WireGuard, not for WireGuard with a single sign-on management layer, so the comparison is unfair.",
+        "The chat summary lists 'CRL expiry' as two separate risks. It also includes an unexplained review step and a tool command the user can't run, which adds confusion.",
+        "Its default is one internet line, so a single line failure cuts off all 300 users. It accepts this risk until a later phase, which is weak for a production service."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-vpn",
+    "lens": "novice",
+    "order": "BA",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 gives a build I could follow. It names specific OpenVPN settings, sets an operating system and package versions, lists build steps that each say when they are done, and covers upkeep after launch: rollback, renewing the revoked-certificate list (CRL) before it expires, backup and restore tests, and offboarding.",
+        "Response 1 states each assumption as a default and explains what changes if it is wrong. It also lists the risks still open, such as the single internet line. Response 2 quietly assumes two ISPs, 99.9% uptime and an existing identity provider (IdP), which a new engineer may not have.",
+        "Response 2 is easier to read and adds practical tips: MTU, address clashes with home routers, and split DNS. But its main choice, a self-hosted control layer such as NetBird or Firezone, comes without concrete setup steps or sizing for that layer. That leaves more to work out alone. Response 1's chat summary is cluttered and repeats one risk, but its design document makes up for that."
+      ],
+      "errors_in_1": [
+        "The chat summary lists the CRL-expiry risk twice and counts it as two of its 13 risks.",
+        "The ovpn-dco-dkms module on Ubuntu 24.04's 6.8 kernel is an out-of-tree build that can break. The doc deals with this by pinning packages and running a load test, but it does not offer a fallback to plain OpenVPN without DCO.",
+        "Each VPN server stores every user's TOTP secret, so one compromised server exposes all of them. The doc admits this but leaves the fix to phase 3."
+      ],
+      "errors_in_2": [
+        "Firezone's self-hosted option is no longer officially supported in current versions, so it is a weak recommendation for an on-premises build.",
+        "It assumes two ISP lines and an existing SSO/SCIM system without saying these are things the user must provide or decide.",
+        "\"Disabling the account cuts VPN access at once through SCIM\" overstates it. Whether existing sessions drop right away depends on the product and how it is configured.",
+        "It sizes the control-plane (management) servers but gives no build steps or completion checks for them, including the database and its redundancy."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-vpn",
+    "lens": "expert",
+    "order": "AB",
+    "verdict": {
+      "winner": "2",
+      "margin": "clear",
+      "reasons": [
+        "Response 2 covers the day-two failures that take a VPN down in practice: a CRL expiring blocks every user on both servers, a kernel update silently drops the DCO module and performance falls, and an upgrade needs a rollback path. It answers each one with a concrete mechanism: a CRL reissue cycle with a 30-day expiry alert, pinned packages, and a drain/upgrade/verify/rollback procedure.",
+        "Response 2's networking and security are specific and correct. It uses tls-crypt-v2 keys per client, a separate address pool per server with static routes on the core router, fixed IPs per group behind a default-deny internal firewall, and an allowlist for the servers' own outbound traffic. Backups are encrypted and restored to a new VM every quarter. It also states its remaining risks honestly: a single internet line, and stolen TOTP secrets if a server's root account is taken.",
+        "Response 1 is a sound high-level design with good choices: a default split tunnel, a 1380 MTU, an address range that avoids home routers, two ISPs and SSO/SCIM. But its operations sections stay generic. It says nothing about the control plane's TLS certificates, upgrading the control plane, or what is actually backed up and how failover really works. It also assumes a two-node HA control plane that self-hosted NetBird and Firezone do not straightforwardly support."
+      ],
+      "errors_in_1": [
+        "It shows two management servers as a redundant control plane, but self-hosted NetBird and Firezone management do not natively cluster, so this HA claim is misleading.",
+        "It says disabling an account through SCIM 'immediately' cuts off VPN access, but whether existing WireGuard sessions are cut depends on the product. That needs to be verified, not assumed.",
+        "It says clients fail over to the other gateway automatically, without explaining how. With WireGuard that depends on the management layer's HA routing peers and is not inherent."
+      ],
+      "errors_in_2": [
+        "It defaults to no IdP and a user list kept in Git for 300 staff, so offboarding is manual and error-prone. It defers IdP integration too far, to 1,000+ users.",
+        "auth-gen-token tokens are not valid on the other server unless auth-gen-token-secret is shared. On failover, users have to re-enter TOTP, and the document does not cover this.",
+        "It copies the same google-authenticator TOTP secrets to both servers. Each server tracks code reuse separately, so a code used on one server can be replayed on the other.",
+        "The chat summary lists the CRL expiry risk twice (minor)."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-vpn",
+    "lens": "expert",
+    "order": "BA",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 covers the day-two failures that actually take a VPN down. It plans for CRL expiry locking every user out on both servers, with a 30-day alert and a re-issue schedule. It pins the kernel and DCO packages and checks DCO after each reboot. Upgrades drain one server at a time and keep the previous kernel and packages for rollback. Backups are encrypted and restored to a new VM every quarter.",
+        "Response 1 makes concrete security choices: an offline CA, per-client tls-crypt-v2 keys, same-day revocation with a check on both servers, default-deny egress for VPN subnets with per-group allow lists, and blocked client-to-client traffic. It also says plainly that it assumes one internet line and treats that as a remaining risk.",
+        "Response 2 makes good practical points: split tunnel, avoiding home-router address ranges, a lower MTU for PPPoE and LTE, two ISPs, and SCIM for offboarding. But it treats running the self-hosted control plane as easy. It says almost nothing about TLS for the management servers, how to upgrade or back up the control plane in detail, or what happens if the control plane goes down."
+      ],
+      "errors_in_1": [
+        "The chat answer lists the CRL-expiry risk twice and counts it as two of the 13 risks.",
+        "auth-gen-token tokens only work on another server if both share the same auth-gen-token-secret, and the document never says to share it. Without it, a vpn-a failover makes every user enter TOTP again.",
+        "It copies the same google-authenticator files to both servers, but each server keeps its own record of used codes and rate limits. A TOTP code used on one server can be replayed on the other, so replay protection is weaker than the design implies."
+      ],
+      "errors_in_2": [
+        "It treats Firezone as a self-hosted option, but current Firezone versions do not officially support self-hosting the control plane.",
+        "It specifies 'management server ×2' as if a high-availability control plane were simple. Self-hosted NetBird or Firezone management does not cluster out of the box, and the answer gives no database replication or failover design.",
+        "It says clients switch to the other gateway automatically, but in these overlay products that depends on routing-peer HA settings. The answer doesn't explain how to set that up."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  }
+]

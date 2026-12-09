@@ -137,9 +137,9 @@
   },
   "candidate": null,
   "files": {},
-  "holdout": true,
+  "holdout": false,
   "revision": 1,
-  "holdout_note": "Written on 2026-12-09 by a session that had read neither the skill nor any run output, before any run; pitfalls drawn from vendor documentation.",
+  "holdout_note": "Written on 2026-12-09 by a session that had read neither the skill nor any run output, before any run; pitfalls drawn from vendor documentation. Measured for 3.0.1; its result led to the stage rule, after a 288 TB first design for an unsized request in 3.0.2, so it is no longer held out. Its expect is unchanged.",
   "pitfalls": [
     "Data must survive drive and node loss: erasure coding or replica count spread across a stated failure domain (hosts/racks), with the number of tolerated losses stated (https://min.io/docs/minio/linux/operations/concepts/erasure-coding.html ; https://docs.ceph.com/en/latest/rados/operations/pools/).",
     "Backend disks must be locally attached drives (JBOD, XFS / one OSD per drive), not RAID, NFS or SAN volumes, because the object store does its own redundancy and both vendors warn against stacking it on shared or RAID storage (https://min.io/docs/minio/linux/operations/checklists/hardware.html ; https://docs.ceph.com/en/latest/start/hardware-recommendations/).",

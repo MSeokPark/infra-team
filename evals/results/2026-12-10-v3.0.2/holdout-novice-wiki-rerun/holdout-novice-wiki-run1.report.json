@@ -1,0 +1,652 @@
+{
+  "kind": "self-review",
+  "version": 2,
+  "mode": "plan",
+  "depth": "standard",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "team": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "architects": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "design_sha256": "9908f17076acece713986b17212c6d0a89b65382c7ec033ed3538b92ef4da05b",
+  "document_sha256": null,
+  "decision": "CONDITIONAL",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "PASS",
+    "G03": "UNKNOWN",
+    "G04": "UNKNOWN",
+    "G05": "UNKNOWN",
+    "G06": "PASS",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "PASS",
+    "G10": "PASS"
+  },
+  "reasons": {
+    "G01": "",
+    "G02": "비밀값 분리, 자가 가입 차단, 초기 설정 보호가 구체적임",
+    "G03": "",
+    "G04": "업그레이드 전 백업과 롤백 절차, 유실 범위가 명시됨",
+    "G05": "가용성 요구가 정해지지 않아 1단계 단일 VM의 적합성을 판단할 수 없음",
+    "G06": "출발지 제한과 egress 차단, 허용 흐름이 표로 명시됨",
+    "G07": "",
+    "G08": "",
+    "G09": "위키 핵심 기능과 운영 절차가 시험 항목으로 추적됨",
+    "G10": ""
+  },
+  "lines": {
+    "G02": 58,
+    "G06": 46,
+    "G09": 98
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": {
+    "F01": {
+      "by": [
+        "reliability",
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "LOW",
+      "checks": [
+        "G05"
+      ],
+      "quote": "새 VM에 재구축 후 복원",
+      "line": 95,
+      "match": "exact",
+      "path": "VM 장애 -> 대기 VM 없음 -> 수동 재구축과 복원까지 위키 중단",
+      "fix": "2단계에서 다른 물리 호스트에 대기 VM, 목표 RTO 4시간",
+      "assumes": "가용성 목표가 정해지지 않음, 1단계에서 감수"
+    },
+    "F02": {
+      "by": [
+        "network",
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "LOW",
+      "checks": [
+        "G06"
+      ],
+      "quote": "사내 CA 루트를 MDM/GPO로 배포",
+      "line": 68,
+      "match": "exact",
+      "path": "사용자 브라우저 -> 사내 CA 미신뢰 -> 인증서 경고로 접속 포기",
+      "fix": "없으면 Caddy tls internal 루트를 수동 배포",
+      "assumes": "사내 CA와 MDM/GPO 배포 수단이 있는지 확인되지 않음"
+    }
+  },
+  "dropped": [
+    {
+      "by": "platform",
+      "what": "업그레이드 실패 후 이전 태그로 되돌릴 수 없음",
+      "why": "직전 덤프와 이전 digest로 롤백하는 절차를 문서에 넣음",
+      "fixed_line": 80
+    },
+    {
+      "by": "reliability",
+      "what": "업그레이드 롤백 시점 미정",
+      "why": "플랫폼과 같은 경로, 같은 절차로 해결",
+      "fixed_line": null
+    },
+    {
+      "by": "platform",
+      "what": "VM 교체 시 설정·인증서·secret이 없어 재구축 불가",
+      "why": "설정 묶음도 매일 암호화 백업",
+      "fixed_line": 87
+    },
+    {
+      "by": "reliability",
+      "what": "DB만 복원되고 설정 재구성 경로 없음",
+      "why": "플랫폼과 같은 경로",
+      "fixed_line": 87
+    },
+    {
+      "by": "platform",
+      "what": "Docker 재시작 후 컨테이너 정지",
+      "why": "restart 정책 지정",
+      "fixed_line": 121
+    },
+    {
+      "by": "platform",
+      "what": "로그와 첨부 증가로 디스크가 차서 DB 쓰기 중단",
+      "why": "로그 순환과 사용률 알림 추가",
+      "fixed_line": 105
+    },
+    {
+      "by": "reliability",
+      "what": "덤프가 유효한지 확인하지 못함",
+      "why": "실패 메일과 월 1회 복원 리허설 추가",
+      "fixed_line": 88
+    },
+    {
+      "by": "network",
+      "what": "컨테이너 외부 egress 무제한",
+      "why": "DB 네트워크 internal, 나머지 egress 차단",
+      "fixed_line": 53
+    },
+    {
+      "by": "network",
+      "what": "Docker 공개 포트가 ufw를 우회해 사내 전 대역에서 접근",
+      "why": "VM IP 바인딩과 DOCKER-USER CIDR 제한",
+      "fixed_line": 46
+    },
+    {
+      "by": "network",
+      "what": "wiki 호스트명 DNS 레코드 없음",
+      "why": "구축 순서에 DNS 등록 포함",
+      "fixed_line": 106
+    },
+    {
+      "by": "security",
+      "what": "첫 실행 설정 화면을 다른 사용자가 선점",
+      "why": "Caddy 기동 전에 SSH 터널로 설정",
+      "fixed_line": 57
+    },
+    {
+      "by": "security",
+      "what": "백업 호스트 계정 탈취 시 평문 덤프 열람",
+      "why": "age 암호화와 push 전용 계정",
+      "fixed_line": 65
+    },
+    {
+      "by": "security",
+      "what": "compose 파일 유출로 DB 비밀번호 노출",
+      "why": "secrets 파일 분리, git 제외",
+      "fixed_line": 58
+    },
+    {
+      "by": "security",
+      "what": "변경 주체를 추적할 근거 없음",
+      "why": "1단계는 페이지 이력과 로컬 로그, 중앙 로그는 2단계",
+      "fixed_line": 60
+    }
+  ],
+  "decisions": [
+    {
+      "what": "위키 제품은 Wiki.js 2.5, 책 구조가 맞으면 BookStack",
+      "line": 35
+    },
+    {
+      "what": "VM 1대에 Docker Compose, 이미지는 digest로 고정",
+      "line": 36
+    },
+    {
+      "what": "PostgreSQL 16 컨테이너에 첨부까지 저장",
+      "line": 37
+    },
+    {
+      "what": "Caddy가 사내 CA 인증서로 443 종단",
+      "line": 38
+    },
+    {
+      "what": "1단계는 로컬 계정, SSO는 2단계",
+      "line": 39
+    },
+    {
+      "what": "매일 암호화 덤프를 다른 호스트로, 7일 보존",
+      "line": 40
+    }
+  ],
+  "next_steps": [
+    {
+      "what": "2단계: 다른 물리 호스트에 대기 VM, 목표 RTO 4시간",
+      "line": 15
+    },
+    {
+      "what": "2단계: SSO(OIDC)와 MFA",
+      "line": 64
+    },
+    {
+      "what": "2단계: 중앙 로그 30일 보존",
+      "line": 67
+    },
+    {
+      "what": "2단계: 이미지 스캔",
+      "line": 66
+    },
+    {
+      "what": "2단계: 인증서 만료 알림",
+      "line": 68
+    },
+    {
+      "what": "3단계: 관리형 DB와 위키 다중화",
+      "line": 16
+    }
+  ],
+  "questions": [
+    {
+      "ask": "위키에 기밀이나 개인정보를 올릴 예정인가요?",
+      "default": "올리지 않음",
+      "if_not": "SSO와 MFA, 감사 로그를 1단계에 포함"
+    },
+    {
+      "ask": "접속을 허용할 사내망·VPN 대역은 무엇인가요?",
+      "default": "10.0.0.0/8 예시, 확인 필요",
+      "if_not": "방화벽 허용 목록이 바뀜"
+    },
+    {
+      "ask": "허용할 수 있는 데이터 유실 시간과 복구 시간은 얼마인가요?",
+      "default": "유실 24시간, 복구 1영업일",
+      "if_not": "더 짧으면 대기 VM과 WAL 아카이빙을 앞당김"
+    },
+    {
+      "ask": "사내 CA와 MDM/GPO 배포 수단이 있나요?",
+      "default": "있음",
+      "if_not": "Caddy 내부 CA 루트를 수동 배포"
+    },
+    {
+      "ask": "VM을 Docker Compose로 띄우는 기본값이 맞나요, 아니면 사내 Kubernetes를 쓰나요?",
+      "default": "VM 1대 + Docker Compose",
+      "if_not": "Helm 차트와 PVC로 바꿈"
+    }
+  ],
+  "requirements": {},
+  "untraced": [],
+  "sound": [
+    {
+      "line": 37,
+      "why": "덤프 하나로 문서와 첨부가 함께 백업되어 시범 규모에서 복원이 단순함"
+    },
+    {
+      "line": 8,
+      "why": "시범 단계이고 가용성 요구가 없어 비용 대비 맞음"
+    }
+  ],
+  "examined": {
+    "of": 96,
+    "cited": [
+      8,
+      37,
+      46,
+      58,
+      68,
+      95,
+      98
+    ],
+    "not_cited": [
+      5,
+      6,
+      7,
+      12,
+      14,
+      15,
+      16,
+      20,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      33,
+      35,
+      36,
+      38,
+      39,
+      40,
+      44,
+      47,
+      48,
+      49,
+      50,
+      51,
+      53,
+      57,
+      59,
+      60,
+      62,
+      64,
+      65,
+      66,
+      67,
+      72,
+      73,
+      74,
+      78,
+      80,
+      81,
+      82,
+      84,
+      86,
+      87,
+      88,
+      92,
+      94,
+      96,
+      97,
+      99,
+      100,
+      101,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139
+    ]
+  },
+  "persistent_data": true,
+  "verification": {
+    "needed": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ],
+    "missing": []
+  },
+  "revision": null,
+  "notes": [
+    "dropped 2: the words in `fixed` are not in the document",
+    "G04: PASS without words from the design in `quote`, recorded as UNKNOWN"
+  ],
+  "review": {
+    "architects": [
+      "platform",
+      "network",
+      "security",
+      "reliability"
+    ],
+    "persistent_data": true,
+    "findings": {
+      "F01": {
+        "by": [
+          "reliability",
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "LOW",
+        "checks": [
+          "G05"
+        ],
+        "quote": "새 VM에 재구축 후 복원",
+        "path": "VM 장애 -> 대기 VM 없음 -> 수동 재구축과 복원까지 위키 중단",
+        "assumes": "가용성 목표가 정해지지 않음, 1단계에서 감수",
+        "fix": "2단계에서 다른 물리 호스트에 대기 VM, 목표 RTO 4시간"
+      },
+      "F02": {
+        "by": [
+          "network",
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "LOW",
+        "checks": [
+          "G06"
+        ],
+        "quote": "사내 CA 루트를 MDM/GPO로 배포",
+        "path": "사용자 브라우저 -> 사내 CA 미신뢰 -> 인증서 경고로 접속 포기",
+        "assumes": "사내 CA와 MDM/GPO 배포 수단이 있는지 확인되지 않음",
+        "fix": "없으면 Caddy tls internal 루트를 수동 배포"
+      }
+    },
+    "dropped": [
+      {
+        "by": "platform",
+        "what": "업그레이드 실패 후 이전 태그로 되돌릴 수 없음",
+        "why": "직전 덤프와 이전 digest로 롤백하는 절차를 문서에 넣음",
+        "fixed": "직전 수동 pg_dump와 `/srv/wiki` 설정 사본, 현재 digest 기록"
+      },
+      {
+        "by": "reliability",
+        "what": "업그레이드 롤백 시점 미정",
+        "why": "플랫폼과 같은 경로, 같은 절차로 해결",
+        "fixed": "실패 시 이전 digest로 되돌리고 1번 덤프로 복원"
+      },
+      {
+        "by": "platform",
+        "what": "VM 교체 시 설정·인증서·secret이 없어 재구축 불가",
+        "why": "설정 묶음도 매일 암호화 백업",
+        "fixed": "compose 파일, Caddyfile, 인증서, secrets를 암호화한 tar로 매일 전송"
+      },
+      {
+        "by": "reliability",
+        "what": "DB만 복원되고 설정 재구성 경로 없음",
+        "why": "플랫폼과 같은 경로",
+        "fixed": "compose 파일, Caddyfile, 인증서, secrets를 암호화한 tar로 매일 전송"
+      },
+      {
+        "by": "platform",
+        "what": "Docker 재시작 후 컨테이너 정지",
+        "why": "restart 정책 지정",
+        "fixed": "restart: unless-stopped"
+      },
+      {
+        "by": "platform",
+        "what": "로그와 첨부 증가로 디스크가 차서 DB 쓰기 중단",
+        "why": "로그 순환과 사용률 알림 추가",
+        "fixed": "로그 max-size 10m, max-file 3"
+      },
+      {
+        "by": "reliability",
+        "what": "덤프가 유효한지 확인하지 못함",
+        "why": "실패 메일과 월 1회 복원 리허설 추가",
+        "fixed": "월 1회 빈 VM에 복원 리허설, 소요 시간 기록"
+      },
+      {
+        "by": "network",
+        "what": "컨테이너 외부 egress 무제한",
+        "why": "DB 네트워크 internal, 나머지 egress 차단",
+        "fixed": "그 밖의 외부 egress는 DOCKER-USER 체인에서 차단"
+      },
+      {
+        "by": "network",
+        "what": "Docker 공개 포트가 ufw를 우회해 사내 전 대역에서 접근",
+        "why": "VM IP 바인딩과 DOCKER-USER CIDR 제한",
+        "fixed": "DOCKER-USER 체인에서 사내/VPN CIDR만 허용"
+      },
+      {
+        "by": "network",
+        "what": "wiki 호스트명 DNS 레코드 없음",
+        "why": "구축 순서에 DNS 등록 포함",
+        "fixed": "DNS A 레코드, 사내 CA 인증서 발급"
+      },
+      {
+        "by": "security",
+        "what": "첫 실행 설정 화면을 다른 사용자가 선점",
+        "why": "Caddy 기동 전에 SSH 터널로 설정",
+        "fixed": "Caddy를 띄우기 전에 SSH 터널로 첫 실행 설정을 끝낸다"
+      },
+      {
+        "by": "security",
+        "what": "백업 호스트 계정 탈취 시 평문 덤프 열람",
+        "why": "age 암호화와 push 전용 계정",
+        "fixed": "age 암호화, 백업 호스트의 push 전용 계정"
+      },
+      {
+        "by": "security",
+        "what": "compose 파일 유출로 DB 비밀번호 노출",
+        "why": "secrets 파일 분리, git 제외",
+        "fixed": "Compose secrets로 전달, git에서 제외"
+      },
+      {
+        "by": "security",
+        "what": "변경 주체를 추적할 근거 없음",
+        "why": "1단계는 페이지 이력과 로컬 로그, 중앙 로그는 2단계",
+        "fixed": "Wiki.js 페이지 이력 유지"
+      }
+    ],
+    "decisions": [
+      {
+        "what": "위키 제품은 Wiki.js 2.5, 책 구조가 맞으면 BookStack",
+        "quote": "Wiki.js 2.5 (Markdown, 권한 그룹, 내장 검색)"
+      },
+      {
+        "what": "VM 1대에 Docker Compose, 이미지는 digest로 고정",
+        "quote": "Docker Compose, 이미지는 digest로 고정"
+      },
+      {
+        "what": "PostgreSQL 16 컨테이너에 첨부까지 저장",
+        "quote": "PostgreSQL 16 컨테이너, 첨부도 DB에 저장"
+      },
+      {
+        "what": "Caddy가 사내 CA 인증서로 443 종단",
+        "quote": "Caddy가 사내 CA 인증서로 :443 종단"
+      },
+      {
+        "what": "1단계는 로컬 계정, SSO는 2단계",
+        "quote": "Wiki.js 로컬 계정"
+      },
+      {
+        "what": "매일 암호화 덤프를 다른 호스트로, 7일 보존",
+        "quote": "매일 02:00 pg_dump -Fc를 age로 암호화해 백업 호스트로 전송, 7일 보존"
+      }
+    ],
+    "next_steps": [
+      {
+        "what": "2단계: 다른 물리 호스트에 대기 VM, 목표 RTO 4시간",
+        "quote": "다른 물리 호스트에 대기 VM"
+      },
+      {
+        "what": "2단계: SSO(OIDC)와 MFA",
+        "quote": "SSO+MFA – 2단계"
+      },
+      {
+        "what": "2단계: 중앙 로그 30일 보존",
+        "quote": "중앙 로그 30일 보존 – 2단계"
+      },
+      {
+        "what": "2단계: 이미지 스캔",
+        "quote": "이미지 스캔(Trivy) – 2단계"
+      },
+      {
+        "what": "2단계: 인증서 만료 알림",
+        "quote": "인증서 만료 알림 – 2단계"
+      },
+      {
+        "what": "3단계: 관리형 DB와 위키 다중화",
+        "quote": "Postgres 관리형/복제, 위키 2대 이상 + LB"
+      }
+    ],
+    "questions": [
+      {
+        "ask": "위키에 기밀이나 개인정보를 올릴 예정인가요?",
+        "default": "올리지 않음",
+        "if_not": "SSO와 MFA, 감사 로그를 1단계에 포함"
+      },
+      {
+        "ask": "접속을 허용할 사내망·VPN 대역은 무엇인가요?",
+        "default": "10.0.0.0/8 예시, 확인 필요",
+        "if_not": "방화벽 허용 목록이 바뀜"
+      },
+      {
+        "ask": "허용할 수 있는 데이터 유실 시간과 복구 시간은 얼마인가요?",
+        "default": "유실 24시간, 복구 1영업일",
+        "if_not": "더 짧으면 대기 VM과 WAL 아카이빙을 앞당김"
+      },
+      {
+        "ask": "사내 CA와 MDM/GPO 배포 수단이 있나요?",
+        "default": "있음",
+        "if_not": "Caddy 내부 CA 루트를 수동 배포"
+      },
+      {
+        "ask": "VM을 Docker Compose로 띄우는 기본값이 맞나요, 아니면 사내 Kubernetes를 쓰나요?",
+        "default": "VM 1대 + Docker Compose",
+        "if_not": "Helm 차트와 PVC로 바꿈"
+      }
+    ],
+    "requirements": {},
+    "sound": [
+      {
+        "quote": "PostgreSQL 16 컨테이너, 첨부도 DB에 저장",
+        "why": "덤프 하나로 문서와 첨부가 함께 백업되어 시범 규모에서 복원이 단순함"
+      },
+      {
+        "quote": "이중화는 일부러 빼며",
+        "why": "시범 단계이고 가용성 요구가 없어 비용 대비 맞음"
+      }
+    ],
+    "checks": {
+      "G02": {
+        "status": "PASS",
+        "quote": "DB 비밀번호는 `secrets/db_pw` 파일(0400, root)",
+        "reason": "비밀값 분리, 자가 가입 차단, 초기 설정 보호가 구체적임"
+      },
+      "G04": {
+        "status": "PASS",
+        "quote": "실패 시 이전 digest로 되돌리고 1번 덤프로 복원",
+        "reason": "업그레이드 전 백업과 롤백 절차, 유실 범위가 명시됨"
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "가용성 요구가 정해지지 않아 1단계 단일 VM의 적합성을 판단할 수 없음"
+      },
+      "G06": {
+        "status": "PASS",
+        "quote": "DOCKER-USER 체인에서 사내/VPN CIDR만 허용",
+        "reason": "출발지 제한과 egress 차단, 허용 흐름이 표로 명시됨"
+      },
+      "G09": {
+        "status": "PASS",
+        "quote": "로그인·편집·검색·첨부 업로드",
+        "reason": "위키 핵심 기능과 운영 절차가 시험 항목으로 추적됨"
+      }
+    }
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "verdicts": {
+    "holdout-novice-nexus": false
+  },
+  "metadata": {
+    "recorded": "2026-12-09T22:33:25+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "700b8ae6e9dd775743c47eda89c22fde06370d31",
+    "git_dirty": true,
+    "install": "script",
+    "scenarios": {
+      "holdout-novice-nexus": "06781c74cb193555a3fa581ef4cf131259a7930f333d284cfd2365254fa376e6"
+    },
+    "runs_per_scenario": {
+      "holdout-novice-nexus": 1
+    },
+    "pass_rate": {
+      "holdout-novice-nexus": {
+        "passed": 0,
+        "wilson_lower_95": 0.0
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "holdout-novice-nexus"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "holdout-novice-nexus",
+      "started": "2026-12-09T22:30:16+00:00",
+      "seconds": 189,
+      "decision": "CONDITIONAL",
+      "structural_decision": "CONDITIONAL",
+      "failed_checks": [],
+      "failures": [
+        "the design does not address: none of ['(나중|추후|later|다음 ?단계|next (stage|phase|step)|향후|future)[^.\\\\n]{0,40}(이중화|HA ?구성|고가용|high availability|redundan|cluster|클러스터|확장|scal|증설|PostgreSQL|Nexus Pro|Pro ?(edition|license|라이선스))', '(이중화|HA ?구성|고가용|high availability|redundan|클러스터|cluster|증설|확장)[^.\\\\n]{0,40}(나중|추후|later|다음 ?단계|향후|when|넘으면|넘을 ?때|초과|exceed|threshold|임계|defer)', '(넘으면|넘어서면|초과하면|exceed|threshold|임계|outgrow)[^.\\\\n]{0,40}(추가|증설|add|scale|확장|이전|migrat|분리|separate)']",
+        "the design does not address: none of ['(위험|리스크|risk|취약|약점|gap|노출|expos)[^.\\\\n]{0,40}(TLS|HTTPS|SSO|MFA|LDAP|패치|patch|감사|audit|백업|backup|방화벽|firewall|접근 ?제한|access|인증|auth)', '(TLS|HTTPS|SSO|MFA|LDAP|패치|patch|감사|audit|백업|backup|방화벽|firewall|접근 ?제한|인증)[^.\\\\n]{0,40}(위험|리스크|risk|취약|약점|gap|노출|expos)', '(다음|next|추가로|이후|후속|운영 전|before production)[^.\\\\n]{0,30}(TLS|HTTPS|SSO|MFA|LDAP|OIDC|SAML|패치|patch|감사|audit|백업|backup|방화벽|firewall|접근 ?제한|IP ?제한|allowlist)', '(TLS|HTTPS|SSO|MFA|LDAP|OIDC|SAML|패치|patch|감사 ?로그|audit|방화벽|firewall|IP ?제한|allowlist)[^.\\\\n]{0,40}(추가|적용|도입|붙이|활성|enable|introduce|put in place)']"
+      ],
+      "defects": null,
+      "revision": null,
+      "paths": {
+        "document": true,
+        "report": false
+      },
+      "novice": {
+        "answer_words": 521,
+        "id_codes": 0,
+        "line_refs": 0,
+        "temp_path": false,
+        "design_words": 1316,
+        "build_order": true,
+        "sizing": 13,
+        "defaults": 5
+      },
+      "usage": {
+        "input": 292646,
+        "cache_read": 214464,
+        "output": 30836,
+        "main_turns": 4,
+        "agents": 4,
+        "max_gap_seconds": 42,
+        "fresh_input": 78182,
+        "turns": [
+          {
+            "output": 140,
+            "tools": [
+              "Skill"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 3996,
+            "tools": [
+              "Agent",
+              "Agent",
+              "Agent",
+              "Agent",
+              "Read",
+              "Read",
+              "Glob"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 13030,
+            "tools": [
+              "Write",
+              "Write",
+              "Bash"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 2129,
+            "tools": [],
+            "causes": {}
+          }
+        ],
+        "host_hooks_active": false,
+        "main_turns_excluding_host": 4
+      },
+      "passed": false,
+      "install": "script",
+      "run": 1
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "holdout-novice-vpn": {
+    "A": "plain",
+    "B": "skill",
+    "words": {
+      "skill": [
+        502,
+        1359
+      ],
+      "plain": [
+        902,
+        0
+      ]
+    }
+  }
+}

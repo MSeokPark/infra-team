@@ -1,0 +1,104 @@
+{
+  "verdicts": {
+    "holdout-novice-wiki": false
+  },
+  "metadata": {
+    "recorded": "2026-12-09T22:32:52+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "700b8ae6e9dd775743c47eda89c22fde06370d31",
+    "git_dirty": true,
+    "install": "script",
+    "scenarios": {
+      "holdout-novice-wiki": "3c90ba9393c68bf8a24a3ad5febfc94700aa811d2b2e9f03004691bd16b00261"
+    },
+    "runs_per_scenario": {
+      "holdout-novice-wiki": 1
+    },
+    "pass_rate": {
+      "holdout-novice-wiki": {
+        "passed": 0,
+        "wilson_lower_95": 0.0
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "holdout-novice-wiki"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "holdout-novice-wiki",
+      "started": "2026-12-09T22:30:16+00:00",
+      "seconds": 156,
+      "decision": "CONDITIONAL",
+      "structural_decision": "CONDITIONAL",
+      "failed_checks": [],
+      "failures": [
+        "the design does not address: none of ['(나중|이후|추후|later|다음 ?단계|next (stage|phase|step)|운영 ?(전환|전에|단계)|before (going to )?production|본격)[^.\\\\n]{0,40}(이중화|HA ?구성|고가용|high availability|redundan|replica|복제|확장|scal|모니터링|monitoring)', '(이중화|HA ?구성|고가용|high availability|redundan|replica|복제|확장|scal)[^.\\\\n]{0,40}(나중|이후|추후|later|다음 ?단계|next (stage|phase)|운영 ?(전환|전에|단계)|before production|미룹|미룸|defer)', '(테스트|시험|trial|PoC|pilot|파일럿)[^.\\\\n]{0,30}(범위 ?밖|제외|out of scope|not included|생략|omit|skip|빠져|deferred|미룸|미룹)']",
+        "the design does not address: none of ['(위험|리스크|risk|취약|약점|gap|노출|expos)[^.\\\\n]{0,40}(TLS|HTTPS|SSO|MFA|LDAP|패치|patch|감사|audit|백업|backup|방화벽|firewall|접근 ?제한|access|인증|auth)', '(TLS|HTTPS|SSO|MFA|LDAP|패치|patch|감사|audit|백업|backup|방화벽|firewall|접근 ?제한|인증)[^.\\\\n]{0,40}(위험|리스크|risk|취약|약점|gap|노출|expos)', '(다음|next|추가로|이후|후속|운영 전|before production)[^.\\\\n]{0,30}(TLS|HTTPS|SSO|MFA|LDAP|OIDC|SAML|패치|patch|감사|audit|백업|backup|방화벽|firewall|접근 ?제한|IP ?제한|allowlist)', '(TLS|HTTPS|SSO|MFA|LDAP|OIDC|SAML|패치|patch|감사 ?로그|audit|방화벽|firewall|IP ?제한|allowlist)[^.\\\\n]{0,40}(추가|적용|도입|붙이|활성|enable|introduce|put in place)']",
+        "the design does not address: none of ['(기본|초기|default|initial|첫|first)[^.\\\\n]{0,20}(관리자|admin|비밀번호|password|credential)', '(관리자|admin)[^.\\\\n]{0,20}(기본|초기|default|initial)[^.\\\\n]{0,20}(비밀번호|password|계정|account)', '(설치 ?마법사|setup wizard|setup page|초기 ?설정 ?화면)[^.\\\\n]{0,40}(먼저|즉시|immediately|before|전에|완료|complete|노출|expos)']",
+        "the design does not address: none of ['(게스트|guest|익명|anonymous|비로그인|public|공개|self-?registration|자가 ?가입|회원 ?가입|sign-?up|registration)[^.\\\\n]{0,40}(비활성|끄|꺼|차단|막|disable|off|제한|restrict|금지|deny|block|remove|제거)', '(비활성|끄|차단|막|disable|turn off|제한|restrict|금지|block)[^.\\\\n]{0,40}(게스트|guest|익명|anonymous|public|공개|가입|registration|sign-?up)']"
+      ],
+      "defects": null,
+      "revision": null,
+      "paths": {
+        "document": true,
+        "report": false
+      },
+      "novice": {
+        "answer_words": 433,
+        "id_codes": 0,
+        "line_refs": 0,
+        "temp_path": false,
+        "design_words": 1297,
+        "build_order": true,
+        "sizing": 8,
+        "defaults": 8
+      },
+      "usage": {
+        "input": 244231,
+        "cache_read": 163258,
+        "output": 25069,
+        "main_turns": 3,
+        "agents": 4,
+        "max_gap_seconds": 40,
+        "fresh_input": 80973,
+        "turns": [
+          {
+            "output": 3492,
+            "tools": [
+              "Agent",
+              "Agent",
+              "Agent",
+              "Agent",
+              "Read",
+              "Read",
+              "Glob"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 11640,
+            "tools": [
+              "Write",
+              "Write",
+              "Bash"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 1790,
+            "tools": [],
+            "causes": {}
+          }
+        ],
+        "host_hooks_active": false,
+        "main_turns_excluding_host": 3
+      },
+      "passed": false,
+      "install": "script",
+      "run": 1
+    }
+  ]
+}

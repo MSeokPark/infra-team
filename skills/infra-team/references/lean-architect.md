@@ -63,8 +63,8 @@ CHECKS (the ones your lens rules first, and any your paths decide):
 - <check ID> <PASS|FAIL|UNKNOWN> | "<words copied from the design>" | <one-line reason>
 SOUND (choices that look risky but hold for the stated requirements, at most 3):
 - "<words copied from the design>" | <why it holds>
-CHANGES (only without a design file, at most 4 changes to the shared baseline):
-- <the change for your lens, with its values>
+CHANGES (only without a design file, at most 4 changes to the shared baseline, each with the stage it belongs to):
+- <stage 1|2|3> | <the change for your lens, with its values>
 ALTERNATIVE (only without a design file, optional, one line):
 - <a different choice your lens ends better on, and when to prefer it>
 ASK (at most 2):
@@ -93,7 +93,7 @@ Rule FAIL only when a finding that names the check shows the design as written d
 
 Implementation checks (G01, G03, G07, G08 and profile checks that need a test) need a test, an official document or an approval record you do not have: rule them UNKNOWN unless the design already fails them.
 
-Without a design file there is nothing to quote: trace the shared baseline the request gives and your changes to it, and write `-` for each quote.
+Without a design file there is nothing to quote: trace the shared baseline the request gives and your changes to it, and write `-` for each quote; trace the stage the baseline builds, and give a change that only a later stage needs, such as redundancy for a stage-1 trial, with that stage.
 
 A choice that trades one stated requirement against another goes under PATHS like any other path, saying in it which requirement it gives up for which, so the user can be asked; SOUND is only for choices that meet every stated requirement.
 

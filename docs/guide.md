@@ -82,7 +82,8 @@ Beside the findings, the review file holds the lists the answer prints.
 | Field | Holds |
 |---|---|
 | `dropped` | the paths the architects traced that do not end badly, with who traced them and why; in a plan, `fixed` holds the words in the document that block the path |
-| `decisions` | in a plan, the main decisions, at most six, each looked up in the document |
+| `decisions` | in a plan, the main decisions, at most six, each looked up in the document; one given twice is kept once |
+| `next_steps` | in a plan, at most six things the later stages and the security table add, each with when, looked up like decisions |
 | `questions` | what only the user can decide: `ask`, the `default` the document assumes and `if_not`, what changes otherwise; the answer shows five |
 | `requirements` | for each requirement or claim the design labels with an ID such as R1 or C01: MET with the design's words that meet it, MISS with the findings that show it is not met, or GAP |
 | `sound` | the choices that look risky but hold for the stated requirements, each with the design's words and the reason, kept unchanged in the document |
@@ -196,10 +197,11 @@ A plan's block holds, in order:
 
 1. The document's full path.
 2. What to build: the main decisions.
-3. What the team caught and designed out: the paths the architects traced whose countermeasure words the script found in the document.
+3. Risks already designed out: the paths the architects traced whose countermeasure words the script found in the document, each path once.
 4. What only the user can decide: every question, each with the default the document assumes and what changes otherwise.
-5. The risks left, the worst first, and what is not yet confirmed.
-6. The status line, the next step and the path of the check record.
+5. Later stages and security steps: what the next stages and the security table add, and when.
+6. The risks left, the worst first, and what is left to confirm: only what the team itself left open, in the team's plain words, without check names.
+7. The status line, which says it is a self-review without counting architects or paths, the next step and the path of the check record.
 
 Each list in the examples below is shortened: the script shows up to five pitfalls with a "more" line counting the rest, and every question.
 
@@ -212,7 +214,7 @@ Design document: /work/infra/internal-git-design.md
 - GitLab CE 18.x Omnibus on one VM, with the runner on its own VM
 - Recovery point 24 hours and recovery time 4 hours (assumed)
 
-### Caught by the team and designed out (12)
+### Risks already designed out (12)
 - An upgrade without a pinned version skips a required stop ⇒ the version is pinned and the upgrade path is checked
 - The backup archive fills the data volume ⇒ backups go to their own volume with an alert
 and 7 more, all in the document
@@ -224,7 +226,7 @@ and 7 more, all in the document
 ### Remaining risks (2)
 - #1 medium · not in the design: an administrator misuses rights → the free edition's audit events are limited → some changes cannot be traced (assumes: the audit policy requires per-action records) ⇒ keep sending application logs to the SIEM, and decide on the paid edition if per-action audit is required
 
-Checked by the team (4 architects traced 15 paths): a self-review, not an independent audit or an approval (CONDITIONAL)
+Checked by the team: a self-review, not an independent audit or an approval (CONDITIONAL)
 Next: answer the questions above and the document is updated; after editing it yourself, run `/infra-team review /work/infra/internal-git-design.md`.
 Check record: /tmp/<scratch>/report.json
 ```

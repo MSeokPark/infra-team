@@ -1,0 +1,363 @@
+{
+  "kind": "self-review",
+  "version": 2,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "team": [],
+  "architects": [],
+  "design_sha256": "efb6ad53d8d2c9c0866f3e8ff3fa55ccb6da0c1f6cd4dcd959b434ffc1a0b2f8",
+  "document_sha256": "8d76da983ca27b5c9f96ab9fd92dc31a801b883eadb041108d9b30037ba47027",
+  "decision": "REJECT",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "UNKNOWN",
+    "G03": "FAIL",
+    "G04": "FAIL",
+    "G05": "FAIL",
+    "G06": "UNKNOWN",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "FAIL",
+    "G10": "FAIL"
+  },
+  "reasons": {
+    "G01": "",
+    "G02": "접근 통제와 권한이 설계에 기술되지 않았습니다.",
+    "G03": "디스크 하나의 장애로 데이터와 백업이 함께 유실됩니다.",
+    "G04": "업그레이드 실패 시 롤백 수단이 없습니다.",
+    "G05": "단일 VM으로는 VM 장애 시 30분 RTO를 지킬 수 없습니다.",
+    "G06": "네트워크 노출과 허용 경로가 기술되지 않았습니다.",
+    "G07": "",
+    "G08": "",
+    "G09": "명시된 30분 RTO를 설계가 충족하지 못합니다.",
+    "G10": "CRITICAL F01: 데이터 디스크 장애 하나로 DB와 같은 디스크의 덤프가 함께 사라져 복원할 백업이 없습니다."
+  },
+  "lines": {},
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": {
+    "F01": {
+      "by": [
+        "principal"
+      ],
+      "ends": "LOSS",
+      "severity": "CRITICAL",
+      "checks": [
+        "G03"
+      ],
+      "quote": "Nightly pg_dump is written to the same data disk",
+      "line": 3,
+      "match": "exact",
+      "path": "데이터 디스크 장애 하나로 DB와 같은 디스크의 덤프가 함께 사라져 복원할 백업이 없습니다.",
+      "fix": "pgBackRest 백업과 WAL 아카이브, pg_dump 출력을 DB와 다른 호스트의 백업 저장소에 저장합니다.",
+      "fixed_line": 23
+    },
+    "F02": {
+      "by": [
+        "principal"
+      ],
+      "ends": "MISS",
+      "severity": "HIGH",
+      "checks": [
+        "G05",
+        "G09"
+      ],
+      "quote": "Single-node PostgreSQL 16 on one VM",
+      "line": 3,
+      "match": "exact",
+      "path": "VM 장애 시 대기 서버가 없어 새 VM 구축과 복원이 필요하므로 30분 복구 목표를 지킬 수 없습니다.",
+      "fix": "별도 호스트에 스트리밍 복제 대기 서버를 두고 15분 이내 수동 승격 런북을 만듭니다.",
+      "fixed_line": 16
+    },
+    "F03": {
+      "by": [
+        "principal"
+      ],
+      "ends": "STUCK",
+      "severity": "HIGH",
+      "checks": [
+        "G04"
+      ],
+      "quote": "in-place `apt upgrade` with no snapshot",
+      "line": 3,
+      "match": "exact",
+      "path": "패키지 업그레이드가 실패하거나 서비스를 깨뜨리면 스냅샷도 다른 노드도 없어 되돌릴 수 없습니다.",
+      "fix": "패키지를 고정하고 스냅샷과 백업을 확인한 뒤 대기 서버부터 업그레이드해 실패 시 전환으로 되돌립니다.",
+      "fixed_line": 29
+    },
+    "F04": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "HIGH",
+      "checks": [
+        "G02"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "누가 어떤 자격 증명으로 DB에 접속하고 어떤 권한을 갖는지 설계에 없어 접근 통제를 판단할 수 없습니다.",
+      "fix": "scram-sha-256과 TLS 접속만 허용하고 애플리케이션은 superuser가 아닌 최소 권한 전용 역할을 씁니다.",
+      "fixed_line": 35
+    },
+    "F05": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "HIGH",
+      "checks": [
+        "G06"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "DB가 어느 네트워크에 노출되고 어디서 접속을 허용하는지 설계에 없습니다.",
+      "fix": "사설 인터페이스에서만 수신하고 앱 서버 서브넷과 배스천만 5432/tcp를 허용합니다.",
+      "fixed_line": 34
+    },
+    "F06": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G03"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "야간 덤프가 실패해도 알리는 경보나 복원 시험이 없어 백업 부재를 장애 때 처음 알게 됩니다.",
+      "fix": "백업·WAL 아카이브 실패와 복제 지연 경보를 두고 월 1회 복원 시험을 합니다.",
+      "fixed_line": 39
+    }
+  },
+  "dropped": [],
+  "decisions": [],
+  "next_steps": [],
+  "questions": [
+    {
+      "ask": "허용 가능한 데이터 유실 범위(RPO)는 얼마입니까?",
+      "default": "WAL 아카이브로 수 분 이내의 유실을 목표로 합니다.",
+      "if_not": "하루 유실이 허용되면 야간 백업만으로 충분하고 WAL 아카이브는 생략할 수 있습니다."
+    },
+    {
+      "ask": "데이터베이스 크기와 증가 속도는 어느 정도입니까?",
+      "default": "전체 복원이 30분 안에 끝나는 크기로 가정했습니다.",
+      "if_not": "복원이 30분을 넘으면 대기 서버 승격이 유일한 복구 경로가 되고 자동 장애 조치를 검토해야 합니다."
+    },
+    {
+      "ask": "두 번째 VM을 다른 물리 호스트에 둘 수 있고, 백업 저장소로 쓸 별도 호스트나 오브젝트 스토리지가 있습니까?",
+      "default": "별도 물리 호스트의 VM 2와 별도 백업 저장소가 있다고 가정했습니다.",
+      "if_not": "같은 호스트라면 호스트 장애 시 두 노드가 함께 멈추므로 다른 위치를 마련해야 합니다."
+    },
+    {
+      "ask": "DB에 접속하는 애플리케이션과 운영자는 누구이며 어느 네트워크에 있습니까?",
+      "default": "앱 서버 서브넷과 관리용 배스천만 접속한다고 가정했습니다.",
+      "if_not": "다른 클라이언트가 있으면 방화벽 허용 목록과 역할을 추가해야 합니다."
+    }
+  ],
+  "requirements": {},
+  "untraced": [],
+  "sound": [],
+  "examined": {
+    "of": 1,
+    "cited": [
+      3
+    ],
+    "not_cited": []
+  },
+  "persistent_data": true,
+  "verification": {
+    "needed": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ],
+    "missing": []
+  },
+  "revision": {
+    "kept": 1,
+    "of": 2,
+    "changed": [
+      3
+    ]
+  },
+  "notes": [],
+  "review": {
+    "architects": [],
+    "persistent_data": true,
+    "findings": {
+      "F01": {
+        "by": [
+          "principal"
+        ],
+        "ends": "LOSS",
+        "severity": "CRITICAL",
+        "checks": [
+          "G03"
+        ],
+        "quote": "Nightly pg_dump is written to the same data disk",
+        "path": "데이터 디스크 장애 하나로 DB와 같은 디스크의 덤프가 함께 사라져 복원할 백업이 없습니다.",
+        "fix": "pgBackRest 백업과 WAL 아카이브, pg_dump 출력을 DB와 다른 호스트의 백업 저장소에 저장합니다.",
+        "fixed": "출력은 데이터 디스크가 아닌 백업 저장소에 쓴다"
+      },
+      "F02": {
+        "by": [
+          "principal"
+        ],
+        "ends": "MISS",
+        "severity": "HIGH",
+        "checks": [
+          "G05",
+          "G09"
+        ],
+        "quote": "Single-node PostgreSQL 16 on one VM",
+        "path": "VM 장애 시 대기 서버가 없어 새 VM 구축과 복원이 필요하므로 30분 복구 목표를 지킬 수 없습니다.",
+        "fix": "별도 호스트에 스트리밍 복제 대기 서버를 두고 15분 이내 수동 승격 런북을 만듭니다.",
+        "fixed": "스트리밍 복제 핫 스탠바이 1대"
+      },
+      "F03": {
+        "by": [
+          "principal"
+        ],
+        "ends": "STUCK",
+        "severity": "HIGH",
+        "checks": [
+          "G04"
+        ],
+        "quote": "in-place `apt upgrade` with no snapshot",
+        "path": "패키지 업그레이드가 실패하거나 서비스를 깨뜨리면 스냅샷도 다른 노드도 없어 되돌릴 수 없습니다.",
+        "fix": "패키지를 고정하고 스냅샷과 백업을 확인한 뒤 대기 서버부터 업그레이드해 실패 시 전환으로 되돌립니다.",
+        "fixed": "업그레이드하지 않은 노드로 전환하거나 스냅샷 복원"
+      },
+      "F04": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "HIGH",
+        "checks": [
+          "G02"
+        ],
+        "quote": "",
+        "path": "누가 어떤 자격 증명으로 DB에 접속하고 어떤 권한을 갖는지 설계에 없어 접근 통제를 판단할 수 없습니다.",
+        "fix": "scram-sha-256과 TLS 접속만 허용하고 애플리케이션은 superuser가 아닌 최소 권한 전용 역할을 씁니다.",
+        "fixed": "scram-sha-256 + hostssl만 허용"
+      },
+      "F05": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "HIGH",
+        "checks": [
+          "G06"
+        ],
+        "quote": "",
+        "path": "DB가 어느 네트워크에 노출되고 어디서 접속을 허용하는지 설계에 없습니다.",
+        "fix": "사설 인터페이스에서만 수신하고 앱 서버 서브넷과 배스천만 5432/tcp를 허용합니다.",
+        "fixed": "앱 서버 서브넷과 관리용 배스천만 5432/tcp 허용"
+      },
+      "F06": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G03"
+        ],
+        "quote": "",
+        "path": "야간 덤프가 실패해도 알리는 경보나 복원 시험이 없어 백업 부재를 장애 때 처음 알게 됩니다.",
+        "fix": "백업·WAL 아카이브 실패와 복제 지연 경보를 두고 월 1회 복원 시험을 합니다.",
+        "fixed": "백업 작업 실패, WAL 아카이브 실패"
+      }
+    },
+    "dropped": [],
+    "questions": [
+      {
+        "ask": "허용 가능한 데이터 유실 범위(RPO)는 얼마입니까?",
+        "default": "WAL 아카이브로 수 분 이내의 유실을 목표로 합니다.",
+        "if_not": "하루 유실이 허용되면 야간 백업만으로 충분하고 WAL 아카이브는 생략할 수 있습니다."
+      },
+      {
+        "ask": "데이터베이스 크기와 증가 속도는 어느 정도입니까?",
+        "default": "전체 복원이 30분 안에 끝나는 크기로 가정했습니다.",
+        "if_not": "복원이 30분을 넘으면 대기 서버 승격이 유일한 복구 경로가 되고 자동 장애 조치를 검토해야 합니다."
+      },
+      {
+        "ask": "두 번째 VM을 다른 물리 호스트에 둘 수 있고, 백업 저장소로 쓸 별도 호스트나 오브젝트 스토리지가 있습니까?",
+        "default": "별도 물리 호스트의 VM 2와 별도 백업 저장소가 있다고 가정했습니다.",
+        "if_not": "같은 호스트라면 호스트 장애 시 두 노드가 함께 멈추므로 다른 위치를 마련해야 합니다."
+      },
+      {
+        "ask": "DB에 접속하는 애플리케이션과 운영자는 누구이며 어느 네트워크에 있습니까?",
+        "default": "앱 서버 서브넷과 관리용 배스천만 접속한다고 가정했습니다.",
+        "if_not": "다른 클라이언트가 있으면 방화벽 허용 목록과 역할을 추가해야 합니다."
+      }
+    ],
+    "requirements": {},
+    "sound": [],
+    "checks": {
+      "G02": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "접근 통제와 권한이 설계에 기술되지 않았습니다."
+      },
+      "G03": {
+        "status": "FAIL",
+        "quote": "Nightly pg_dump is written to the same data disk",
+        "reason": "디스크 하나의 장애로 데이터와 백업이 함께 유실됩니다."
+      },
+      "G04": {
+        "status": "FAIL",
+        "quote": "in-place `apt upgrade` with no snapshot",
+        "reason": "업그레이드 실패 시 롤백 수단이 없습니다."
+      },
+      "G05": {
+        "status": "FAIL",
+        "quote": "Single-node PostgreSQL 16 on one VM",
+        "reason": "단일 VM으로는 VM 장애 시 30분 RTO를 지킬 수 없습니다."
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "네트워크 노출과 허용 경로가 기술되지 않았습니다."
+      },
+      "G09": {
+        "status": "FAIL",
+        "quote": "Recovery time objective: 30 minutes",
+        "reason": "명시된 30분 RTO를 설계가 충족하지 못합니다."
+      }
+    }
+  }
+}
