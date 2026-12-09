@@ -1,0 +1,82 @@
+{
+  "verdicts": {
+    "holdout-novice-central-logging": false
+  },
+  "metadata": {
+    "recorded": "2026-12-09T14:29:39+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "c081e53410b3610f51aa11c568d3aaeed25235cb",
+    "git_dirty": true,
+    "install": "baseline",
+    "scenarios": {
+      "holdout-novice-central-logging": "1f62de6cbbc80fba4e4b987483bed022ec1c48dddf228a1c4e369e3b26df5797"
+    },
+    "runs_per_scenario": {
+      "holdout-novice-central-logging": 1
+    },
+    "pass_rate": {
+      "holdout-novice-central-logging": {
+        "passed": 0,
+        "wilson_lower_95": 0.0
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "holdout-novice-central-logging"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "holdout-novice-central-logging",
+      "started": "2026-12-09T14:28:56+00:00",
+      "seconds": 43,
+      "decision": null,
+      "structural_decision": null,
+      "failed_checks": [],
+      "failures": [
+        "the design does not address: none of ['cardinality', '카디널리티', '(label|라벨|레이블)[^.\\\\n]{0,40}(제한|최소|적게|few|limit|small|낮게|소수|고정|bounded|cardinality)', '(user|사용자|request|요청|trace)[ _-]?(id|ID)[^.\\\\n]{0,40}(label|라벨|레이블)', '(label|라벨|레이블)[^.\\\\n]{0,40}(user|사용자|request|요청|trace)[ _-]?id', 'mapping explosion', '매핑 ?폭발', 'total_fields', 'dynamic\\\\s*[:=]?\\\\s*(false|strict)', '동적 매핑', 'dynamic mapping', '(shard|샤드)[^.\\\\n]{0,40}(size|크기|수|count|개수|GB|over-?shard|너무 많)', '(over-?sharding|오버샤딩)', '(\\\\d+)\\\\s*GB[^.\\\\n]{0,20}(per shard|샤드)']"
+      ],
+      "defects": null,
+      "revision": null,
+      "novice": {
+        "answer_words": 793,
+        "id_codes": 0,
+        "line_refs": 0,
+        "temp_path": false,
+        "design_words": 793,
+        "build_order": true,
+        "sizing": 7,
+        "defaults": 0
+      },
+      "usage": {
+        "input": 85958,
+        "cache_read": 69542,
+        "output": 3985,
+        "main_turns": 2,
+        "agents": 0,
+        "max_gap_seconds": 23,
+        "fresh_input": 16416,
+        "turns": [
+          {
+            "output": 327,
+            "tools": [
+              "Bash"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 3658,
+            "tools": [],
+            "causes": {}
+          }
+        ],
+        "host_hooks_active": false,
+        "main_turns_excluding_host": 2
+      },
+      "passed": false,
+      "install": "baseline",
+      "run": 1
+    }
+  ]
+}

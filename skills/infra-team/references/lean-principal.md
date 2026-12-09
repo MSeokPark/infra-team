@@ -52,7 +52,7 @@ Checks:
 
 | Mode | Document | It holds |
 |---|---|---|
-| plan | `<topic>-design.md` | the design, in this order: a summary with the scale it assumes, the sizes for that scale and the load at which to move up; one table of assumptions and open decisions (item, default used, what changes otherwise), with any requirement ID you made up marked as assumed; the decisions with their values, each with the alternative not taken and when to switch to it; topology and flows with ports; security and access; day-two operations (upgrade order and rollback, backup and restore); a failure and test table (event, what happens, loss and time, the test and the result that passes); and the build order, each step with when it is done |
+| plan | `<topic>-design.md` | the design, in this order: a summary with the scale it assumes, the sizes for that scale and the load at which to move up; one table of assumptions and open decisions (item, default used, what changes otherwise), with any requirement ID you made up marked as assumed; the decisions with their values, each with the alternative not taken and when to switch to it; topology and flows with ports; security and access; how the people and systems that use it connect, with the settings each needs, such as client types, redirect rules and token lifetimes for an identity provider; day-two operations (upgrade order and rollback, saying which writes a rollback to a backup or snapshot loses, and backup and restore); a failure and test table (event, what happens, loss and time, the test and the result that passes); and the build order, each step with when it is done |
 | review | `<design>-revised.md` | the revised design: the design file itself, every line you do not change copied exactly, a change table at the top (where in the original, the new value, the reason in a few words, never the original text), each changed or added line ending with (changed) or (added) in the user's language, and only the changes your findings and your failed or open design checks require |
 | validate | `<design>-revised.md` | the revised design, as for a review |
 | audit | `<topic>-threat-model.md` | a threat model: assets and trust boundaries, the allowed flows and where each is enforced, and each threat with its control |
@@ -62,7 +62,7 @@ Checks:
 
 With a design file, your findings quote that file and the document is written from it.
 
-With only a goal, write the document from the shared baseline and the architects' changes, fix what your own trace finds before saving, and quote the document you saved.
+With only a goal, write the document from the shared baseline and the architects' changes, as the smallest design that meets the scale it assumes, with high-availability parts only where a stated or default requirement needs them and the load at which to add the rest; fix what your own trace finds before saving, and quote the document you saved.
 
 With only a goal, list each path the document resolves in `dropped` with `fixed`, the words in the document that block it, keep as findings only the paths that still end badly under the document's own defaults, and list the main decisions, at most 6, under `decisions`.
 
@@ -90,7 +90,7 @@ A path uses only what the design states and one ordinary event: a single failure
 
 Whatever else the path cannot do without, such as another actor, a permission or a setting the design does not state, is an assumption: name it under ASSUMES, `assumes` in the review file, and the script then counts the path as a GAP; so is a second failure, and a failure wider than the one a labelled requirement names (a node where it names a Pod, two zones where it names one), written in words as the wider trigger and what the requirement covers, so the user can say whether it should cover more; how a product or a cloud service behaves is knowledge, not an assumption.
 
-When the design says nothing about a step, the path ends in GAP: leave its quote empty and never fail a check on it.
+When the design says nothing about a step, the path ends in GAP: leave its quote empty and never fail a check on it; a design that states one node, one copy or no standby has said it, so when those stated parts cannot meet a stated objective after one ordinary event, the path quotes them and ends in MISS, OUTAGE or LOSS, not GAP.
 
 A GAP is HIGH only when the design leaves out the control itself, so that its check cannot be judged; a missing detail of a control the design specifies is MEDIUM or LOW.
 
@@ -112,7 +112,7 @@ Implementation checks (G01, G03, G07, G08 and profile checks that need a test) n
 
 In `checks`, rule every design check except G10, and add an implementation check only when a finding shows the design already fails it; the script records the rest as open.
 
-Before relying on a product feature, check that the edition and version in the design include it (a free edition lacks the paid tiers' features) and name the edition; a default-deny rule lists every flow the components need, such as controllers to the API server, DNS, the identity provider and alert receivers, or says which flows are still to be added; a certificate from an internal or self-signed CA says how every client, such as nodes, runners and browsers, gets that CA into its trust store.
+Before relying on a product feature, check that the edition and version in the design include it (a free edition lacks the paid tiers' features) and name the edition; a default-deny rule lists every flow the components need, such as controllers to the API server, DNS, the identity provider and alert receivers, or says which flows are still to be added; a certificate from an internal or self-signed CA says how every client, such as nodes, runners and browsers, gets that CA into its trust store; a service other systems need to start or recover, such as secrets, identity, DNS, a registry or a CA, does not need those systems for its own start, or the design says how both start from cold.
 
 Write `path`, `fix`, `open`, `what`, `why`, decisions and questions in the user's language as plain sentences the user reads unchanged: the script prints them as they are, so use no check, finding or requirement IDs in them; list at most 5 questions, the most consequential first, and never ask again under `questions` what a finding's `open` already asks.
 

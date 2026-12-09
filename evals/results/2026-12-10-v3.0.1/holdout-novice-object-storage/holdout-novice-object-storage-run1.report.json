@@ -1,0 +1,599 @@
+{
+  "kind": "self-review",
+  "version": 2,
+  "mode": "plan",
+  "depth": "standard",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "team": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "architects": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "design_sha256": "05d9ea7a8e22feffff24e5345002266e682ed009c0b2f9bfdec423ffcac20da0",
+  "document_sha256": null,
+  "decision": "CONDITIONAL",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "PASS",
+    "G03": "UNKNOWN",
+    "G04": "PASS",
+    "G05": "PASS",
+    "G06": "PASS",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "PASS",
+    "G10": "PASS"
+  },
+  "reasons": {
+    "G01": "",
+    "G02": "서비스 키 권한을 객체 읽기와 쓰기로 제한하고 관리 접근은 bastion과 SSO로 분리한다",
+    "G03": "",
+    "G04": "업그레이드 순서, 중지 방법, forward-fix, 백업 복원 시 유실 범위를 명시했다",
+    "G05": "호스트 1대 손실을 MON, RGW, 데이터 모두 견디고 시험 기준이 있다",
+    "G06": "VLAN별로 허용 포트를 나열하고 인터넷 노출과 egress를 차단한다",
+    "G07": "",
+    "G08": "",
+    "G09": "온보딩, 모니터링, 업그레이드, 백업 절차를 정의했다",
+    "G10": ""
+  },
+  "lines": {
+    "G02": 55,
+    "G04": 75,
+    "G05": 96,
+    "G06": 49,
+    "G09": 85
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": {
+    "F01": {
+      "by": [
+        "reliability"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G05"
+      ],
+      "quote": "osd(호스트 1대씩, noout 설정 후 active+clean 확인 후 다음 호스트)",
+      "line": 74,
+      "match": "exact",
+      "path": "OSD 업그레이드로 호스트 1대가 내려가 있을 때 다른 호스트가 고장 나면 일부 PG가 min_size 2 아래로 떨어져 I/O가 멈춘다.",
+      "fix": "업그레이드는 업무 외 시간에 하고 호스트별 중단은 10분 이내로 제한한다. 두 번째 장애 알림이 오면 즉시 pause하는 절차를 runbook에 넣는다.",
+      "assumes": "업그레이드 중에 두 번째 호스트 장애가 겹침",
+      "ends_if_assumed": "OUTAGE"
+    },
+    "F02": {
+      "by": [
+        "platform",
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G01"
+      ],
+      "quote": "작성 시점 기준으로 20.2 Tentacle이고, 대안은 19.2 Squid다",
+      "line": 5,
+      "match": "exact",
+      "path": "선택한 Ceph 버전의 지원 종료일과 Rocky 9/podman 호환성을 공식 문서로 확인하지 않았다. 지원이 일찍 끝나면 곧바로 major 업그레이드를 해야 한다.",
+      "fix": "구축 전에 Ceph 릴리스 문서로 지원 기간이 18개월 이상 남았는지 확인하고 staging에 설치해 검증한다."
+    }
+  },
+  "dropped": [
+    {
+      "by": "platform",
+      "what": "업그레이드가 실패해도 downgrade할 수 없어 멈춤",
+      "why": "문서가 롤백을 forward-fix로 정의하고 staging 리허설과 단계별 순서를 둠",
+      "fixed_line": 75
+    },
+    {
+      "by": "platform, reliability",
+      "what": "호스트 손실 후 재복제할 때 backfillfull 초과",
+      "why": "12 TB 디스크로 raw 288 TB를 확보하고 55%에서 증설",
+      "fixed_line": 8
+    },
+    {
+      "by": "platform, network",
+      "what": "인터넷이 차단돼 이미지 pull과 업그레이드 불가",
+      "why": "내부 registry 미러와 digest 고정",
+      "fixed_line": 48
+    },
+    {
+      "by": "platform",
+      "what": "서비스 spec 설정 drift",
+      "why": "spec을 git으로 관리하고 주간 diff",
+      "fixed_line": 76
+    },
+    {
+      "by": "network",
+      "what": "서비스망에서 MON/OSD 포트에 직접 도달",
+      "why": "VLAN 분리와 호스트 firewalld 기본 거부",
+      "fixed_line": 49
+    },
+    {
+      "by": "network, security",
+      "what": "내부 CA 신뢰 배포, wildcard SAN, rgw_dns_name 미정",
+      "why": "SAN, rgw_dns_name, Ansible 배포 대상을 명시",
+      "fixed_line": 65
+    },
+    {
+      "by": "network",
+      "what": "링크 1개 장애로 호스트 이탈, 관리 NIC 없음",
+      "why": "LACP bond와 별도 관리 NIC",
+      "fixed_line": 37
+    },
+    {
+      "by": "security",
+      "what": "서비스 키 탈취 후 버저닝을 끄고 버전 영구 삭제",
+      "why": "account가 버킷을 소유하고 서비스 user에게 버전 삭제와 정책 변경을 Deny",
+      "fixed_line": 55
+    },
+    {
+      "by": "security",
+      "what": "키 오남용을 추적할 기록 없음",
+      "why": "ops log와 audit log를 SIEM으로 보내 1년 보관",
+      "fixed_line": 59
+    },
+    {
+      "by": "security",
+      "what": "관리 키링이나 SSH 키 유출 시 클러스터 전체 장악",
+      "why": "관리 호스트에만 보관하고 MFA bastion을 거침",
+      "fixed_line": 58
+    },
+    {
+      "by": "security",
+      "what": "HAProxy와 RGW 사이 평문 구간",
+      "why": "TLS 재암호화",
+      "fixed_line": 46
+    },
+    {
+      "by": "reliability",
+      "what": "데이터센터 손실 시 오프사이트와 RPO/RTO 미정",
+      "why": "독립 백업 클러스터의 pull 복제와 분기 drill. account root를 탈취당해도 백업은 지울 수 없음",
+      "fixed_line": 80
+    },
+    {
+      "by": "reliability",
+      "what": "알림을 받을 on-call 담당 없음",
+      "why": "Alertmanager를 on-call로 라우팅하고 SLO 명시",
+      "fixed_line": 85
+    }
+  ],
+  "decisions": [
+    {
+      "what": "Ceph RGW를 cephadm으로 배포하고 MinIO는 제외",
+      "line": 27
+    },
+    {
+      "what": "호스트 4대에 3중 복제, failure domain은 호스트",
+      "line": 28
+    },
+    {
+      "what": "raw 55%에서 증설",
+      "line": 30
+    },
+    {
+      "what": "버킷은 account가 소유하고 서비스는 제한된 IAM user를 씀",
+      "line": 31
+    },
+    {
+      "what": "2차 사이트의 독립 백업 클러스터가 매시간 pull",
+      "line": 32
+    },
+    {
+      "what": "VLAN 4개와 TLS 재암호화",
+      "line": 46
+    }
+  ],
+  "questions": [
+    {
+      "ask": "40 TB는 지금 저장할 데이터량인가요, 아니면 확보하려는 용량인가요?",
+      "default": "복제 전 저장 데이터 40 TB, 연 30% 성장",
+      "if_not": "raw 용량을 뜻하면 디스크 수를 줄이고 증설 시점을 다시 계산합니다."
+    },
+    {
+      "ask": "백업 클러스터를 둘 2차 사이트와 회선이 있나요?",
+      "default": "2차 사이트가 있고 1 Gbps 이상 회선 확보",
+      "if_not": "데이터센터 전체를 잃으면 복원할 원본이 없으므로 다른 건물이나 클라우드에 백업 대상을 마련해야 합니다."
+    },
+    {
+      "ask": "서비스가 허용하는 가용성과 RPO/RTO는 얼마인가요?",
+      "default": "월 99.9%, 중요 버킷 RPO 1시간, RTO 8시간",
+      "if_not": "더 엄격하면 multisite active-active와 전용 회선이 필요합니다."
+    },
+    {
+      "ask": "사내 OIDC IdP를 서비스 인증에 쓸 수 있나요?",
+      "default": "정적 키를 90일마다 교체",
+      "if_not": "쓸 수 있으면 STS로 단기 자격증명을 발급해 키 유출 위험을 줄입니다."
+    },
+    {
+      "ask": "감사 로그 보관 기간 규정이 있나요?",
+      "default": "1년",
+      "if_not": "규정에 맞춰 SIEM 보관 기간과 용량을 조정합니다."
+    }
+  ],
+  "requirements": {
+    "R1": {
+      "status": "MET",
+      "line": 96,
+      "findings": [
+        "F01"
+      ],
+      "defined": 15,
+      "text": "가용성 (가정) | S3 엔드포인트 월 99.9% | 99.99%면 2개 사이트 active-active multisite 필요"
+    },
+    "R2": {
+      "status": "MET",
+      "line": 80,
+      "findings": [],
+      "defined": 16,
+      "text": "복구 목표 (가정) | 중요 버킷 RPO 1시간, RTO 8시간 | 더 짧으면 multisite 동기 복제와 전용 회선 필요"
+    }
+  },
+  "untraced": [],
+  "sound": [
+    {
+      "line": 36,
+      "why": "호스트가 4대여도 MON 3개면 1대를 잃어도 quorum이 유지되고, 짝수 MON의 split 위험이 없다"
+    },
+    {
+      "line": 28,
+      "why": "호스트 4대면 1대를 잃어도 남은 3대에 3중 복제를 회복할 수 있다"
+    }
+  ],
+  "examined": {
+    "of": 79,
+    "cited": [
+      5,
+      15,
+      16,
+      28,
+      36,
+      49,
+      55,
+      74,
+      75,
+      80,
+      85,
+      96
+    ],
+    "not_cited": [
+      6,
+      7,
+      8,
+      12,
+      14,
+      17,
+      18,
+      19,
+      20,
+      21,
+      25,
+      27,
+      29,
+      30,
+      31,
+      32,
+      37,
+      39,
+      41,
+      42,
+      43,
+      44,
+      46,
+      47,
+      48,
+      53,
+      54,
+      56,
+      57,
+      58,
+      59,
+      60,
+      64,
+      65,
+      66,
+      67,
+      71,
+      72,
+      73,
+      76,
+      78,
+      79,
+      81,
+      82,
+      84,
+      86,
+      88,
+      89,
+      93,
+      95,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116
+    ]
+  },
+  "persistent_data": true,
+  "verification": {
+    "needed": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ],
+    "missing": []
+  },
+  "revision": null,
+  "notes": [
+    "F01: the path to OUTAGE assumes what the design does not state, counted as a GAP"
+  ],
+  "review": {
+    "architects": [
+      "platform",
+      "network",
+      "security",
+      "reliability"
+    ],
+    "persistent_data": true,
+    "findings": {
+      "F01": {
+        "by": [
+          "reliability"
+        ],
+        "ends": "OUTAGE",
+        "severity": "MEDIUM",
+        "checks": [
+          "G05"
+        ],
+        "quote": "osd(호스트 1대씩, noout 설정 후 active+clean 확인 후 다음 호스트)",
+        "path": "OSD 업그레이드로 호스트 1대가 내려가 있을 때 다른 호스트가 고장 나면 일부 PG가 min_size 2 아래로 떨어져 I/O가 멈춘다.",
+        "assumes": "업그레이드 중에 두 번째 호스트 장애가 겹침",
+        "fix": "업그레이드는 업무 외 시간에 하고 호스트별 중단은 10분 이내로 제한한다. 두 번째 장애 알림이 오면 즉시 pause하는 절차를 runbook에 넣는다."
+      },
+      "F02": {
+        "by": [
+          "platform",
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G01"
+        ],
+        "quote": "작성 시점 기준으로 20.2 Tentacle이고, 대안은 19.2 Squid다",
+        "path": "선택한 Ceph 버전의 지원 종료일과 Rocky 9/podman 호환성을 공식 문서로 확인하지 않았다. 지원이 일찍 끝나면 곧바로 major 업그레이드를 해야 한다.",
+        "fix": "구축 전에 Ceph 릴리스 문서로 지원 기간이 18개월 이상 남았는지 확인하고 staging에 설치해 검증한다."
+      }
+    },
+    "dropped": [
+      {
+        "by": "platform",
+        "what": "업그레이드가 실패해도 downgrade할 수 없어 멈춤",
+        "why": "문서가 롤백을 forward-fix로 정의하고 staging 리허설과 단계별 순서를 둠",
+        "fixed": "Ceph는 downgrade를 지원하지 않으므로 롤백은 forward-fix다"
+      },
+      {
+        "by": "platform, reliability",
+        "what": "호스트 손실 후 재복제할 때 backfillfull 초과",
+        "why": "12 TB 디스크로 raw 288 TB를 확보하고 55%에서 증설",
+        "fixed": "raw 사용률 55%에서 5번째 호스트를 추가한다"
+      },
+      {
+        "by": "platform, network",
+        "what": "인터넷이 차단돼 이미지 pull과 업그레이드 불가",
+        "why": "내부 registry 미러와 digest 고정",
+        "fixed": "이미지는 내부 registry 미러에서 digest로 pull한다"
+      },
+      {
+        "by": "platform",
+        "what": "서비스 spec 설정 drift",
+        "why": "spec을 git으로 관리하고 주간 diff",
+        "fixed": "service spec YAML은 git으로 관리하고"
+      },
+      {
+        "by": "network",
+        "what": "서비스망에서 MON/OSD 포트에 직접 도달",
+        "why": "VLAN 분리와 호스트 firewalld 기본 거부",
+        "fixed": "호스트 firewalld는 기본 거부이고 위 목록 외는 차단한다"
+      },
+      {
+        "by": "network, security",
+        "what": "내부 CA 신뢰 배포, wildcard SAN, rgw_dns_name 미정",
+        "why": "SAN, rgw_dns_name, Ansible 배포 대상을 명시",
+        "fixed": "내부 CA는 설정 관리(Ansible)로 노드 trust store, 컨테이너 베이스 이미지, CI runner에 배포한다"
+      },
+      {
+        "by": "network",
+        "what": "링크 1개 장애로 호스트 이탈, 관리 NIC 없음",
+        "why": "LACP bond와 별도 관리 NIC",
+        "fixed": "2x25GbE LACP bond와 VLAN, 1GbE 관리 NIC는 별도로 둔다"
+      },
+      {
+        "by": "security",
+        "what": "서비스 키 탈취 후 버저닝을 끄고 버전 영구 삭제",
+        "why": "account가 버킷을 소유하고 서비스 user에게 버전 삭제와 정책 변경을 Deny",
+        "fixed": "서비스 IAM user Deny: s3:DeleteObjectVersion, s3:PutBucketVersioning"
+      },
+      {
+        "by": "security",
+        "what": "키 오남용을 추적할 기록 없음",
+        "why": "ops log와 audit log를 SIEM으로 보내 1년 보관",
+        "fixed": "ops log, ceph audit log, HAProxy log를 SIEM으로 보내 1년 보관한다"
+      },
+      {
+        "by": "security",
+        "what": "관리 키링이나 SSH 키 유출 시 클러스터 전체 장악",
+        "why": "관리 호스트에만 보관하고 MFA bastion을 거침",
+        "fixed": "MFA bastion을 거쳐서만 접근하고"
+      },
+      {
+        "by": "security",
+        "what": "HAProxy와 RGW 사이 평문 구간",
+        "why": "TLS 재암호화",
+        "fixed": "RGW :8443(TLS 재암호화)"
+      },
+      {
+        "by": "reliability",
+        "what": "데이터센터 손실 시 오프사이트와 RPO/RTO 미정",
+        "why": "독립 백업 클러스터의 pull 복제와 분기 drill. account root를 탈취당해도 백업은 지울 수 없음",
+        "fixed": "운영 쪽 자격증명으로는 백업을 지울 수 없다"
+      },
+      {
+        "by": "reliability",
+        "what": "알림을 받을 on-call 담당 없음",
+        "why": "Alertmanager를 on-call로 라우팅하고 SLO 명시",
+        "fixed": "Alertmanager는 on-call 로테이션으로 라우팅한다"
+      }
+    ],
+    "decisions": [
+      {
+        "what": "Ceph RGW를 cephadm으로 배포하고 MinIO는 제외",
+        "quote": "Ceph RGW, cephadm 배포(podman, Rocky Linux 9)"
+      },
+      {
+        "what": "호스트 4대에 3중 복제, failure domain은 호스트",
+        "quote": "데이터 풀 3중 복제, size 3 min_size 2, failure domain host"
+      },
+      {
+        "what": "raw 55%에서 증설",
+        "quote": "raw 사용률 55%에서 증설 착수 (기본값)"
+      },
+      {
+        "what": "버킷은 account가 소유하고 서비스는 제한된 IAM user를 씀",
+        "quote": "버킷은 RGW account가 소유하고, 서비스는 IAM user 한정 권한을 쓴다"
+      },
+      {
+        "what": "2차 사이트의 독립 백업 클러스터가 매시간 pull",
+        "quote": "2차 사이트의 독립 백업 클러스터가 pull 방식으로 매시간 복제"
+      },
+      {
+        "what": "VLAN 4개와 TLS 재암호화",
+        "quote": "서비스 → s3.corp.internal:443(VIP) → HAProxy(TLS 종료) → RGW :8443(TLS 재암호화)"
+      }
+    ],
+    "questions": [
+      {
+        "ask": "40 TB는 지금 저장할 데이터량인가요, 아니면 확보하려는 용량인가요?",
+        "default": "복제 전 저장 데이터 40 TB, 연 30% 성장",
+        "if_not": "raw 용량을 뜻하면 디스크 수를 줄이고 증설 시점을 다시 계산합니다."
+      },
+      {
+        "ask": "백업 클러스터를 둘 2차 사이트와 회선이 있나요?",
+        "default": "2차 사이트가 있고 1 Gbps 이상 회선 확보",
+        "if_not": "데이터센터 전체를 잃으면 복원할 원본이 없으므로 다른 건물이나 클라우드에 백업 대상을 마련해야 합니다."
+      },
+      {
+        "ask": "서비스가 허용하는 가용성과 RPO/RTO는 얼마인가요?",
+        "default": "월 99.9%, 중요 버킷 RPO 1시간, RTO 8시간",
+        "if_not": "더 엄격하면 multisite active-active와 전용 회선이 필요합니다."
+      },
+      {
+        "ask": "사내 OIDC IdP를 서비스 인증에 쓸 수 있나요?",
+        "default": "정적 키를 90일마다 교체",
+        "if_not": "쓸 수 있으면 STS로 단기 자격증명을 발급해 키 유출 위험을 줄입니다."
+      },
+      {
+        "ask": "감사 로그 보관 기간 규정이 있나요?",
+        "default": "1년",
+        "if_not": "규정에 맞춰 SIEM 보관 기간과 용량을 조정합니다."
+      }
+    ],
+    "requirements": {
+      "R1": {
+        "status": "MET",
+        "quote": "MON quorum 유지, VIP 이동, 재복제",
+        "findings": [
+          "F01"
+        ]
+      },
+      "R2": {
+        "status": "MET",
+        "quote": "중요 버킷을 매시간 rclone sync한다(pull 방식)",
+        "findings": []
+      }
+    },
+    "sound": [
+      {
+        "quote": "MON 3개(stor1~3)",
+        "why": "호스트가 4대여도 MON 3개면 1대를 잃어도 quorum이 유지되고, 짝수 MON의 split 위험이 없다"
+      },
+      {
+        "quote": "데이터 풀 3중 복제, size 3 min_size 2, failure domain host",
+        "why": "호스트 4대면 1대를 잃어도 남은 3대에 3중 복제를 회복할 수 있다"
+      }
+    ],
+    "checks": {
+      "G02": {
+        "status": "PASS",
+        "quote": "서비스 IAM user Deny: s3:DeleteObjectVersion, s3:PutBucketVersioning, s3:PutBucketPolicy",
+        "reason": "서비스 키 권한을 객체 읽기와 쓰기로 제한하고 관리 접근은 bastion과 SSO로 분리한다"
+      },
+      "G04": {
+        "status": "PASS",
+        "quote": "Ceph는 downgrade를 지원하지 않으므로 롤백은 forward-fix다",
+        "reason": "업그레이드 순서, 중지 방법, forward-fix, 백업 복원 시 유실 범위를 명시했다"
+      },
+      "G05": {
+        "status": "PASS",
+        "quote": "MON quorum 유지, VIP 이동, 재복제",
+        "reason": "호스트 1대 손실을 MON, RGW, 데이터 모두 견디고 시험 기준이 있다"
+      },
+      "G06": {
+        "status": "PASS",
+        "quote": "호스트 firewalld는 기본 거부이고 위 목록 외는 차단한다",
+        "reason": "VLAN별로 허용 포트를 나열하고 인터넷 노출과 egress를 차단한다"
+      },
+      "G09": {
+        "status": "PASS",
+        "quote": "Alertmanager는 on-call 로테이션으로 라우팅한다",
+        "reason": "온보딩, 모니터링, 업그레이드, 백업 절차를 정의했다"
+      }
+    }
+  }
+}

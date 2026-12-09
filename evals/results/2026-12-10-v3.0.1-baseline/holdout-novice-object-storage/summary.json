@@ -1,0 +1,82 @@
+{
+  "verdicts": {
+    "holdout-novice-object-storage": false
+  },
+  "metadata": {
+    "recorded": "2026-12-09T14:29:48+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "c081e53410b3610f51aa11c568d3aaeed25235cb",
+    "git_dirty": true,
+    "install": "baseline",
+    "scenarios": {
+      "holdout-novice-object-storage": "716551355da43137293ecb0ef3b180f5cfb94ffdb4b4d67dc4d49cd1418e1521"
+    },
+    "runs_per_scenario": {
+      "holdout-novice-object-storage": 1
+    },
+    "pass_rate": {
+      "holdout-novice-object-storage": {
+        "passed": 0,
+        "wilson_lower_95": 0.0
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "holdout-novice-object-storage"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "holdout-novice-object-storage",
+      "started": "2026-12-09T14:28:56+00:00",
+      "seconds": 52,
+      "decision": null,
+      "structural_decision": null,
+      "failed_checks": [],
+      "failures": [
+        "the design does not address: none of ['JBOD', '\\\\bXFS\\\\b', 'direct[- ]attached', '직접 연결(된)? (디스크|드라이브)', '로컬 (디스크|드라이브|NVMe|SSD)', 'local (NVMe|SSD|drives?|disks?)', '(RAID|NFS|SAN|LVM|공유 스토리지|shared storage|network storage|네트워크 스토리지)[^.\\\\n]{0,50}(사용하지|쓰지|금지|피하|피한다|않|avoid|not |no |without|instead)', '(avoid|not|no|never|without|사용 금지)[^.\\\\n]{0,30}(RAID|NFS|SAN|shared storage|network[- ]attached)', 'bluestore', 'OSD당 (디스크|드라이브) ?(하나|1)', 'one (OSD|drive) per', '(RAID|NFS|SAN)\\\\s*(없이|미사용|배제)']"
+      ],
+      "defects": null,
+      "revision": null,
+      "novice": {
+        "answer_words": 814,
+        "id_codes": 0,
+        "line_refs": 0,
+        "temp_path": false,
+        "design_words": 814,
+        "build_order": false,
+        "sizing": 14,
+        "defaults": 0
+      },
+      "usage": {
+        "input": 86019,
+        "cache_read": 69532,
+        "output": 4877,
+        "main_turns": 2,
+        "agents": 0,
+        "max_gap_seconds": 22,
+        "fresh_input": 16487,
+        "turns": [
+          {
+            "output": 442,
+            "tools": [
+              "Bash"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 4435,
+            "tools": [],
+            "causes": {}
+          }
+        ],
+        "host_hooks_active": false,
+        "main_turns_excluding_host": 2
+      },
+      "passed": false,
+      "install": "baseline",
+      "run": 1
+    }
+  ]
+}

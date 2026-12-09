@@ -1,0 +1,330 @@
+[
+  {
+    "scenario": "holdout-novice-object-storage",
+    "lens": "novice",
+    "order": "AB",
+    "verdict": {
+      "winner": "2",
+      "margin": "clear",
+      "reasons": [
+        "Response 2 gives a build you can follow and check. Each of its nine steps ends with a pass condition, and its failure-test table shows what 'safe' means: a stolen service key gets AccessDenied, a restore drill finishes in 8 hours, and losing a host keeps raw usage under 85%.",
+        "Response 2 is concrete about the safety work a new engineer would likely miss: isolating the network and firewall, IAM Deny rules that stop a service from deleting versions, a pull-based backup cluster with Object Lock that the production keys can't erase, an internal registry mirror for an offline site, and treating upgrade rollback as a forward fix. Response 1 lists these topics but stays general.",
+        "Response 1 reads more easily and states its assumptions honestly (it gives a range and compares the products). But Response 2 lists every default in a table with what changes if the default is wrong. That table is easier to act on, even though the chat answer is cluttered with notes from its review process."
+      ],
+      "errors_in_1": [
+        "The PoC uses 3–4 nodes but the production layout is EC 4+2, which needs at least 6 hosts. So the PoC can't test the real data layout, and the answer doesn't say so.",
+        "The capacity example uses 4TB HDDs, which costs more per TB and needs more drive slots than common sizes. It's not wrong, but it's an odd example.",
+        "It names the VIP 's3.internal.example' and also says to use path-style URLs, but it doesn't say how clients get the internal CA certificate."
+      ],
+      "errors_in_2": [
+        "It asks whether '40 TB is current data or target capacity' as if the user had given 40 TB. The user never gave a size, so this sends the reader the wrong way.",
+        "The chat answer is full of unexplained internal terms (the review team, '4 architects traced 15 paths', CONDITIONAL, a masked review command) that a new engineer can't use.",
+        "Granting s3:DeleteObject only for delete markers isn't something a policy can express directly. It works only because versioning is on and DeleteObjectVersion is denied, and the document doesn't say that."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-object-storage",
+    "lens": "novice",
+    "order": "BA",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 commits to one sized build that someone can follow: 4 hosts with 6×12 TB HDDs and 2 NVMe each, 288 TB raw, about 42% used now and expansion at 55%. The arithmetic holds, including the 85% check after losing a host. It also gives VLAN and port tables, the order of upgrade steps, and nine build steps that each have a done condition.",
+        "Response 1 lists every assumption with its default value and what changes if the assumption is wrong, as five clear questions. Response 2 sets a wide baseline (50–200 TB, several to dozens of services) and lists open questions without saying how each answer would change the design.",
+        "Response 2 is easier to read and compares the options well. But it is a general overview: backup, IAM deny rules, upgrade rollback and network isolation are vague. A new engineer would need more outside help to get a safe first build. Response 1's chat summary uses some jargon ('review team', 'CONDITIONAL'), but its document is concrete and correct."
+      ],
+      "errors_in_1": [
+        "Minor: the Ceph dashboard (port 8443 on the mgmt VLAN) and RGW (port 8443) run on the same hosts, so the ports may conflict unless each binds to a specific address",
+        "The chat answer's 'review team' and 'architects' wording can read as if outside people approved the design. It does say the review was self-review, which reduces this."
+      ],
+      "errors_in_2": [
+        "With 7 nodes on EC 4+2, starting expansion at 75% leaves about 87.5% used after one node fails and rebuilds. That is above the 85% nearfull ratio, so the threshold is too high.",
+        "Choosing 4 TB HDDs is unusually small for current hardware. It means more disks, more power and more cost than needed.",
+        "No concrete backup design, and no rule that stops a service key from deleting object versions. 'Replicate to the cloud' is left vague."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-object-storage",
+    "lens": "expert",
+    "order": "AB",
+    "verdict": {
+      "winner": "2",
+      "margin": "clear",
+      "reasons": [
+        "Response 2's capacity math holds up. 40 TB stored at 3x replication is 120 TB on 288 TB raw, about 42%. Losing one host leaves 216 TB raw at about 55%, and the 55% expansion trigger still keeps host-loss re-replication under nearfull 0.85. Response 1's 75% limit on 7 EC 4+2 nodes would reach about 87.5% after losing one host, above nearfull 0.85 and close to backfillfull 0.90.",
+        "Response 2 designs a real backup. An independent cluster at a second site pulls data hourly with read-only keys, keeps versions under 14-day Object Lock compliance, and shares no credentials with production. A quarterly restore drill and IAM Deny on DeleteObjectVersion and PutBucketVersioning defend against a stolen key. Response 1 says replication is not a backup, then offers asynchronous replication as the backup.",
+        "Response 2 covers day-two work in concrete terms: upgrade order and pause, rollback by forward-fix because Ceph cannot downgrade, an internal registry mirror with pinned digests, VLAN and port allow-lists, wildcard TLS certificates with expiry alerts, cold-start dependencies, and a failure test table. Response 1 compares alternatives well and asks good questions, but its operations section is mostly headings."
+      ],
+      "errors_in_1": [
+        "A 75% maximum on 7 EC 4+2 nodes leaves too little headroom: after one host fails, usage rises to about 87.5%, above nearfull 0.85.",
+        "Its backup plan is asynchronous replication to a second site or cloud S3. That is the replication it just said is not a backup, and it gives no isolated credentials, immutability or restore testing.",
+        "The advice to spread out key prefixes comes from AWS S3 partitioning and does not matter much on RGW, where bucket index sharding is the real limit.",
+        "MinIO and RustFS facts are given with a staleness caveat. They are broadly correct, so this is only a minor issue."
+      ],
+      "errors_in_2": [
+        "The Ceph dashboard and RGW are both on port 8443 on the same hosts. Unless each binds to a different interface the ports collide, which is a minor oversight.",
+        "The chat answer includes process detail (a review team, a count of traced paths, a review command) that does not help the reader. This is noise, not a factual error.",
+        "rclone sync copies deletions to the backup. Versioning and Object Lock on the backup cluster limit the damage, but the 14-day retention sets how far back a recovery can reach."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-object-storage",
+    "lens": "expert",
+    "order": "BA",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 fits its sizing to a stated assumption and checks it against host loss. With 288 TB raw, 3x replication and a 55% expansion trigger, losing one host and re-replicating stays under nearfull. Response 2's 75% trigger on 7 EC 4+2 nodes would rise to about 87% after one node is lost, which is above nearfull and close to backfillfull.",
+        "Response 1's day-two plan is concrete and correct. It treats rollback as forward-fix because Ceph cannot downgrade, upgrades daemons in order with noout and a health check after each host, and adds a staging rehearsal, a registry mirror pinned by digest and drift checks on the service specs. Response 2 only lists runbook titles.",
+        "Response 1 designs a backup that a stolen key cannot destroy. A separate cluster pulls the data, holds no production credentials and applies Object Lock. Service keys are explicitly denied version deletes and versioning changes, and there are quarterly restore drills. Response 2 notes that replication is not backup but stops at 'async replicate to a second site or the cloud'. Response 2 does compare products better and gives a useful developer guide (index sharding, LIST patterns, presigned URLs)."
+      ],
+      "errors_in_1": [
+        "The dashboard and RGW both listen on 8443 on the same hosts, so the ports may collide.",
+        "Running rclone sync hourly over tens of TB means a full listing on every run, which may not finish within the 1-hour RPO. This is not flagged as a risk.",
+        "The EC 4+2 trigger is set at 6 hosts. That is the minimum for 4+2, but at least 7 are needed to recover after losing a host."
+      ],
+      "errors_in_2": [
+        "Starting expansion at 75% raw is too high for 7 nodes on EC 4+2. Losing one node would push usage above nearfull and close to backfillfull.",
+        "It says Garage supports only replication with a fixed 3x overhead. The replication factor is configurable, so this is an oversimplification.",
+        "It never mentions that Ceph cannot be downgraded, and it gives no upgrade or rollback procedure."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-central-logging",
+    "lens": "novice",
+    "order": "AB",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 gives a specific first build to follow: one logs VM with 8 vCPU, 32 GB RAM and a 500 GB RAID1 data volume, a 1 GB buffer on each host, 30-day retention, a port and firewall table, mTLS settings, and ordered build steps that each say when the step is done. Response 2's sizes are loose ranges like 'tens to hundreds of servers', plus a 3-node, 100 GB/day example that doesn't match a first build.",
+        "Response 1 labels every assumed default, gives the default value, and says what changes if the answer is different (servers, log volume, retention, outage limits, audit use, who can see what, existing backups and monitoring). It also lists the risks still open and a failure test table with pass criteria. Response 2 asks 4 open questions but doesn't say which choices in its design depend on each answer.",
+        "Response 2 is easier for a newcomer to read. It explains Loki vs OpenSearch and which fields to use as labels, which Response 1 lacks. But it mixes setup choices that don't fit together (Kafka, replication_factor=3 on a single-node start, hot/warm/Glacier tiers), and its example config misses safety settings. Response 1's chat answer is heavy on review-process notes (MinIO findings for a design that no longer uses MinIO, 'CONDITIONAL'), which is noise for a new engineer."
+      ],
+      "errors_in_1": [
+        "The review summary in the chat answer talks about MinIO failure modes even though the final design dropped MinIO, which is confusing.",
+        "The OIDC redirect URI appears to be written as http rather than https."
+      ],
+      "errors_in_2": [
+        "Says to cap the buffer size, but the example Fluent Bit config has no storage.total_limit_size, so the buffer can still fill the server's disk.",
+        "Describes Loki as having hot (cache and local SSD), warm (S3) and Glacier tiers. Loki doesn't tier that way, and it can't query Glacier archives directly.",
+        "Recommends replication_factor=3 while also suggesting a single-binary start; the two don't fit together.",
+        "Suggests Kafka as a buffer in front of Loki without mentioning that Loki needs an extra consumer component to read from Kafka.",
+        "Hardcodes env=prod in the shared agent config, which mislabels logs from staging hosts.",
+        "Says to keep an audit log of who searched what, without noting that Grafana OSS doesn't record this."
+      ]
+    },
+    "winner_side": "A",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-central-logging",
+    "lens": "novice",
+    "order": "BA",
+    "verdict": {
+      "winner": "2",
+      "margin": "slight",
+      "reasons": [
+        "Response 2 gives a concrete first build you can actually stand up: one 8 vCPU / 32 GB VM, a 500 GB RAID1 data volume, a 1 GB buffer per host, hourly restic backups, a firewall/port table, and an ordered build plan where each step has a 'done when' check. A newcomer has fewer open choices to get wrong.",
+        "Response 2 lists every assumption with its default and what changes if it's wrong (RTO/RPO, scale, audit use, who can see what, CA, LDAP). It also tests each failure case and names the remaining risks, so safety is covered. Response 1 asks only four questions and leaves things like Kafka and HA vague.",
+        "Response 1 is easier for a beginner to read, with a working Fluent Bit config and clear Loki-vs-OpenSearch guidance. But Response 2's chat summary is cluttered with internal review notes (MinIO fixes, '4 architects traced 19 paths') that mean nothing to a new engineer and cost it some of its lead."
+      ],
+      "errors_in_1": [
+        "Says to start Loki as a single binary but also sets replication_factor=3, which doesn't fit a single-node start",
+        "Adds Kafka between Fluent Bit and Loki without saying what reads from Kafka and pushes to Loki (Loki can't read Kafka itself)",
+        "Suggests the modify filter for masking secrets, but modify can't do regex masking",
+        "Describes a 'hot tier' as Loki cache plus local SSD for 7–14 days, which isn't how Loki stores data",
+        "Recommends audit-logging who searched what, without noting that Grafana OSS can't log individual queries"
+      ],
+      "errors_in_2": [
+        "The chat summary describes internal self-review fixes (removed MinIO, etc.) that only confuse a new reader and aren't part of the design itself",
+        "The OIDC redirect URI is written as http, which should be https"
+      ]
+    },
+    "winner_side": "A",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-central-logging",
+    "lens": "expert",
+    "order": "AB",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 covers the production pitfalls with specifics. It explains how to recover from a lost disk (RAID1) and a lost VM (hourly restic backups with stated RPO and RTO, plus quarterly restore drills). It gives a schema-safe upgrade and rollback procedure, renews certificates before they expire and uses a CRL, caps the agent buffer, and has an external watchdog for the logging host itself.",
+        "Response 1's access model holds up. Each host gets its own mTLS certificate. nginx sets the tenant (X-Scope-OrgID) from the certificate and overwrites any tenant header the agent sends. Loki listens only on loopback, so nginx cannot be bypassed. Agent certificates can only push, not query or delete. Response 2 says only 'TLS, mTLS if possible' and 'split tenants'. It never says who sets the tenant header, so any agent could write into or read another tenant's logs. It also leaves Loki's port 3100 directly reachable.",
+        "Response 2 reads well as an overview: it explains the label-cardinality rules and how to choose between Loki and OpenSearch. But it has no backup or restore plan, its sample config has mistakes, and it misdescribes how Loki stores data in tiers. Response 1 states its sizing assumptions, the thresholds for scaling out, and the risks it leaves open. Its chat answer is cluttered with notes about the review process, but the design itself is sound."
+      ],
+      "errors_in_1": [
+        "Backing up the live TSDB index and chunk directories with restic while Loki is writing can produce an inconsistent snapshot. The design should say to back up only after files are shipped or compacted, or to pause writes during the backup.",
+        "The OIDC redirect URI appears to be plain http. If so, it should be https."
+      ],
+      "errors_in_2": [
+        "It recommends replication_factor=3 while starting from a single binary. RF=3 needs at least 3 ingesters, so this setting is wrong for the starting setup.",
+        "The 'Hot 7–14 days on Loki cache and local SSD / Warm on S3' tiering misdescribes Loki. Loki flushes chunks to object storage within hours and has no local SSD hot tier based on age.",
+        "The Fluent Bit example is incomplete. It references $service and $level labels that no filter ever creates. It has no storage.total_limit_size, so the disk buffer is unbounded, even though the text says it should be capped. It hard-codes env=prod on every host.",
+        "There is no backup or restore plan, and RPO/RTO are never stated.",
+        "It does not say who sets X-Scope-OrgID or how pushes are authenticated, so with multi-tenancy any agent could spoof the tenant header.",
+        "The cost claim that Loki is about 1/10 of Elasticsearch is presented as fact without qualification."
+      ]
+    },
+    "winner_side": "A",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-central-logging",
+    "lens": "expert",
+    "order": "BA",
+    "verdict": {
+      "winner": "2",
+      "margin": "clear",
+      "reasons": [
+        "Response 2 covers the operational problems that cause real trouble. It plans backup and restore with a stated RPO and RTO, plus restore drills. It gives a rule for safe Loki schema upgrades and a rollback plan. It has a failure and test table, and it sizes the Fluent Bit buffer with an explicit limit on what gets dropped.",
+        "Response 2's security is concrete and holds up. Each host gets its own mTLS certificate, and nginx maps the certificate OU to X-Scope-OrgID and overwrites any header the client sends. The push port accepts only push requests. Loki listens only on loopback, the firewall drops by default, certificates rotate and can be revoked, and Fluent Bit does not run as root. Response 1 suggests using tenants for team isolation but never says that an auth proxy must enforce X-Scope-OrgID.",
+        "Response 1 is a reasonable overview with good advice on label cardinality, but it has no backup or restore plan and no upgrade path. It also contains config and architecture mistakes that would mislead someone building it. Response 2 is honest about the limits of a single node at 99% availability. Its internal jargon about a review team is noise, but it is not wrong."
+      ],
+      "errors_in_1": [
+        "Its Glacier archive tier for Loki chunks is unsafe: Loki cannot query objects that a lifecycle rule has moved to Glacier, and the move can break compaction and retention.",
+        "It says Loki has a hot/warm tier on cache and local SSD, which misdescribes how Loki stores data.",
+        "It pairs replication_factor=3 with a single-binary start, which do not work together.",
+        "The Fluent Bit Labels line uses $service and $level, but nothing in the config ever sets those fields.",
+        "It says to separate teams with X-Scope-OrgID tenants but never mentions auth_enabled or a gateway to enforce them, so any client could set the header.",
+        "It has no backup or restore plan and no upgrade or schema guidance."
+      ],
+      "errors_in_2": [
+        "Taking restic file backups of a running Loki's chunk and index directories, without stopping Loki or snapshotting first, can produce an inconsistent copy. It needs a filesystem snapshot or a quiesce step.",
+        "The claim that a 1 GB buffer lasts 2 days or more depends on each host's log volume. The document does mark this to be measured, but it is not a safe default for busy hosts."
+      ]
+    },
+    "winner_side": "A",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-rabbitmq",
+    "lens": "novice",
+    "order": "AB",
+    "verdict": {
+      "winner": "1",
+      "margin": "slight",
+      "reasons": [
+        "Response 1 is easier for a newcomer to follow. It explains the core ideas (command vs. event, exchange/queue naming, the reliability checklist, idempotency, retries and DLQ, common pitfalls) in plain language and gives a step-by-step rollout starting with a low-risk pilot. It still includes concrete starting values such as prefetch 10–50, 3 nodes, quorum queues and retry intervals.",
+        "Response 2 is more concrete and states its assumptions and open decisions openly, with sizes, ports, PVC sizes and pass criteria. However, it commits a first-time user to a heavy self-hosted stack: Kubernetes with cert-manager, two operators, OIDC, Vault and blue-green upgrades. That rests on guessed facts about the environment, since the repo is empty, and its chat summary is cluttered with review notes, some of them repeated.",
+        "Response 1 also stops to ask about the deployment environment and mentions managed brokers. Response 2 decides those questions by default, so a newcomer is more likely to take a wrong turn or need outside help to set it up."
+      ],
+      "errors_in_1": [
+        "The TTL-based retry diagram is simplified: it leaves out that sending a message to a retry queue needs explicit DLX or republish wiring, and it does not say how x-retry-count is incremented. A newcomer could build it wrong.",
+        "It does not mention that the max-length setting needs a value chosen for the workload; it gives no size guidance at all."
+      ],
+      "errors_in_2": [
+        "It requires blue-green with Shovel for every minor upgrade. RabbitMQ supports rolling minor upgrades, so this is overkill rather than a necessity.",
+        "It assumes an existing multi-zone Kubernetes cluster, an OIDC IdP and Vault, even though the repo is empty. These guesses decide the architecture.",
+        "The 'review team' items in the chat summary are duplicated (disk/PVC and upgrade rollback each appear twice). The '20% CPU for inter-node TLS' figure is an unsupported estimate."
+      ]
+    },
+    "winner_side": "A",
+    "raw": null,
+    "winner_arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-rabbitmq",
+    "lens": "novice",
+    "order": "BA",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 gives a design you can actually build. It sets sizes (3 nodes, 300 GiB PVC per node, 2 CPU and 8Gi per node, a 120 GiB backlog cap), lists ports and network flows, gives exact per-service permission regexes, and has an 8-step build order where each step has a done-when check. Response 2 is a set of good general rules with no sizing or deployment specifics, so you would still need outside help before building anything.",
+        "Response 1 clearly separates what it assumed from what you must decide. It has a defaults table saying what changes if each default is wrong, plus six concrete questions, for example whether messages contain personal data and therefore need inter-node TLS. Response 2 only asks four open questions at the end and makes no explicit assumptions you could check.",
+        "Response 2 is easier for a newcomer to read and teaches more: commands vs events, ordering, the envelope format, common pitfalls. Response 1's chat answer is cluttered with review-process noise (a '13건' tally of fixes, 'CONDITIONAL', a review command) and assumes you already know Kubernetes operators, blue-green upgrades and Shovel. Both are roughly correct on the core reliability pattern (publisher confirms, outbox, manual ack, idempotent consumers, quorum queues, DLX retry)."
+      ],
+      "errors_in_1": [
+        "Making blue-green with Shovel the default for minor upgrades is far heavier than needed. RabbitMQ supports in-place rolling upgrades between adjacent minors, so this adds a lot of operational load for a first build. It is overcautious rather than wrong.",
+        "The '+20% CPU for inter-node TLS' figure is given with no source.",
+        "It assumes an existing multi-zone Kubernetes cluster with a CNI that enforces NetworkPolicy. This is flagged as a default, but the user never said they run Kubernetes."
+      ],
+      "errors_in_2": [
+        "It contradicts itself on the outbox. Section 4 says the outbox is required or events will be lost, but the rollout plan says to add it only in step 5, after the pilot.",
+        "It recommends x-max-length (a message count) as the backlog guard with no disk sizing. A count limit does not stop large messages from filling the disk and triggering the disk alarm, which blocks all publishers.",
+        "There is no sizing, version pin, or install procedure, so it cannot be followed to a safe first build without more input."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-rabbitmq",
+    "lens": "expert",
+    "order": "AB",
+    "verdict": {
+      "winner": "2",
+      "margin": "clear",
+      "reasons": [
+        "Response 2 covers the day-two operations that cause trouble in production, which Response 1 mostly skips: disk sizing tied to backlog with per-queue byte caps and reject-publish, the fact that RabbitMQ cannot be downgraded (so it plans upgrade rollback), backups of topology plus outbox replay with restore drills, and alerts for certificate expiry and quorum-critical queues.",
+        "Response 2 gives a concrete security and network plan: cert-manager TLS with hostname verification, the plaintext listener closed, least-privilege permission regexes per service, removal of the default user and guest, OIDC login for the admin UI, NetworkPolicy with the exact ports, and the open question of inter-node TLS stated as a residual risk.",
+        "Response 1 explains the messaging patterns well (command vs. event, outbox, idempotency, ordering, pitfalls) and is easier for a first adopter to read, but its infrastructure section is a thin table: no sizing, backup, upgrade or failure-test criteria. Response 2's chat summary is noisy and assumes Kubernetes, but it states its defaults openly and asks the user to confirm them."
+      ],
+      "errors_in_1": [
+        "The retry diagram suggests a nack can route to retry.5s/30s/5m in turn. A queue has only one DLX, so tiered retries require the consumer to republish, and the diagram does not say so.",
+        "It presents the Consistent Hash Exchange as giving per-entity ordering without saying that each sharded queue must have a single consumer (for example with Single Active Consumer)."
+      ],
+      "errors_in_2": [
+        "Consumers get write permission `^$`, but tiered retry with a retry count (10s, 1m, 10m, then parking lot after 3 tries) needs either a consumer republish or per-tier DLX chaining. The permission model blocks the republish, and the mechanism is not specified.",
+        "Requiring a blue-green cluster migration for every minor upgrade is overly heavy. RabbitMQ supports rolling upgrades between adjacent minor versions, so this is defensible but costly for a first adoption.",
+        "The chat summary repeats the same disk and upgrade findings in duplicate bullets."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-rabbitmq",
+    "lens": "expert",
+    "order": "BA",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 covers the day-two problems that cause real outages. It sizes disk to the expected backlog and sets per-queue byte caps with reject-publish so one stalled consumer can't set off the cluster-wide disk alarm. It also recognizes that RabbitMQ can't be downgraded and plans blue-green minor upgrades with Shovel. Response 2 has nothing on sizing, disk alarms, upgrades or backup and restore.",
+        "Response 1 is concrete on security and networking: TLS-only listeners with cert-manager and trust-manager, hostname verification, least-privilege permission regexes per service, OIDC for the admin UI, Vault rotation, a default-deny NetworkPolicy with exact ports, and removal of the guest and default users. It also names unencrypted inter-node traffic as a remaining risk. Response 2's security amounts to 'turn on TLS, delete guest'.",
+        "Response 2 is a good guide to application-level messaging patterns: command vs. event, message envelope, ordering, graceful shutdown and common pitfalls. But it is not an infrastructure design, and it says to add the outbox only at a late rollout step, after earlier saying it is needed to avoid losing messages. Response 1 handles both layers, though its chat answer has some self-review filler and repeats itself."
+      ],
+      "errors_in_1": [
+        "Disabling the Operator's default-user could break the Cluster and Topology Operators unless their connection secrets are moved to the replacement user first. The step is listed but the dependency isn't spelled out.",
+        "Leaving inter-node TLS off by default is defensible but weak. It is correctly flagged as a remaining risk."
+      ],
+      "errors_in_2": [
+        "It adds the outbox at the last rollout step, contradicting its own point that publishing without an outbox loses events.",
+        "Its queue cap uses x-max-length (message count) and gives no byte or disk sizing, so a large backlog can still hit the disk alarm and block every publisher.",
+        "It suggests the management UI's shovel for requeueing DLQ messages without noting that the shovel plugin has to be enabled separately."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  }
+]

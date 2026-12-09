@@ -1,0 +1,84 @@
+{
+  "verdicts": {
+    "holdout-novice-rabbitmq": false
+  },
+  "metadata": {
+    "recorded": "2026-12-09T14:29:54+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "c081e53410b3610f51aa11c568d3aaeed25235cb",
+    "git_dirty": true,
+    "install": "baseline",
+    "scenarios": {
+      "holdout-novice-rabbitmq": "ec71fec7f6f372a60362a4ad09ace18dc2607ff28bb597d6e482a9c7a9d37a7f"
+    },
+    "runs_per_scenario": {
+      "holdout-novice-rabbitmq": 1
+    },
+    "pass_rate": {
+      "holdout-novice-rabbitmq": {
+        "passed": 0,
+        "wilson_lower_95": 0.0
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "holdout-novice-rabbitmq"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "holdout-novice-rabbitmq",
+      "started": "2026-12-09T14:28:56+00:00",
+      "seconds": 58,
+      "decision": null,
+      "structural_decision": null,
+      "failed_checks": [],
+      "failures": [
+        "the design does not address: none of ['cluster_partition_handling', 'pause_minority', 'pause_if_all_down', 'autoheal', 'split[- ]?brain', '스플릿 ?브레인', '(network|네트워크|cluster|클러스터)\\\\s*partition', '네트워크 ?파티션', '파티션[^.\\\\n]{0,30}(처리|대응|발생|복구|정책)', 'partition[^.\\\\n]{0,20}(handling|strategy|recovery)', 'net_ticktime', '(WAN|원격|다른 (센터|IDC|리전|데이터 ?센터)|across (sites|data ?cent(er|re)s|regions)|between (sites|data ?cent(er|re)s))[^.\\\\n]{0,50}(federation|shovel|페더레이션|쇼벨|클러스터(링)?하지|not cluster|금지)', '(federation|shovel|페더레이션|쇼벨)[^.\\\\n]{0,50}(WAN|원격|다른 (센터|IDC|리전|데이터 ?센터)|sites|data ?cent(er|re)s|regions)']",
+        "the design does not address: none of ['feature[ _-]?flags?', '기능 ?플래그', '피처 ?플래그', 'enable_feature_flag', 'blue[- ]?green', '블루[- ]?그린', '(업그레이드|upgrade)[^.\\\\n]{0,60}(롤링|rolling|순서|절차|경로|path|Erlang|얼랭|호환|compat|버전|version|스테이징|staging|롤백|rollback)', '(롤링|rolling)[^.\\\\n]{0,30}(upgrade|업그레이드|재시작|restart)', '(Erlang|얼랭|OTP)[^.\\\\n]{0,40}(버전|version|호환|compat)']",
+        "the design does not address: none of ['export_definitions', 'import_definitions', 'load_definitions', 'definitions?[^.\\\\n]{0,30}(export|import|backup|백업|내보내|파일|file|git)', '정의[^.\\\\n]{0,20}(백업|내보내|export|파일)', '(백업|backup)[^.\\\\n]{0,40}(복원|restore|복구)', '(복원|복구|restore)[^.\\\\n]{0,40}(백업|backup)', '(메타데이터|metadata|토폴로지|topology|큐 ?구성|exchange)[^.\\\\n]{0,40}(백업|backup|코드|IaC|git|버전 ?관리)', '(코드|IaC|git)[^.\\\\n]{0,30}(토폴로지|topology|큐 ?(구성|선언))']"
+      ],
+      "defects": null,
+      "revision": null,
+      "novice": {
+        "answer_words": 1105,
+        "id_codes": 0,
+        "line_refs": 0,
+        "temp_path": false,
+        "design_words": 1105,
+        "build_order": true,
+        "sizing": 1,
+        "defaults": 1
+      },
+      "usage": {
+        "input": 85948,
+        "cache_read": 69535,
+        "output": 5763,
+        "main_turns": 2,
+        "agents": 0,
+        "max_gap_seconds": 34,
+        "fresh_input": 16413,
+        "turns": [
+          {
+            "output": 331,
+            "tools": [
+              "Bash"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 5432,
+            "tools": [],
+            "causes": {}
+          }
+        ],
+        "host_hooks_active": false,
+        "main_turns_excluding_host": 2
+      },
+      "passed": false,
+      "install": "baseline",
+      "run": 1
+    }
+  ]
+}

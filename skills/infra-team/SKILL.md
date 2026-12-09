@@ -4,7 +4,7 @@ description: Infrastructure design and design review for Claude Code and Codex, 
 argument-hint: "<goal in one sentence, or a design file> [plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.0.0"
+  version: "3.0.1"
 ---
 
 # Infra Team
@@ -100,7 +100,7 @@ Never use a relative `scripts/` path: the working directory is the user's projec
 
      Tell each architect only: read and follow `<skill-dir>/references/lean-architect.md` as the `<lens>` architect, the mode, the profile file's path, and the design file's absolute path.
 
-     Without a design file, give every architect the same shared baseline instead: the goal and your first-cut design in at most ten lines (stack and versions, topology, size, data store, what is exposed), plus the requirements file's path if there is one.
+     Without a design file, give every architect the same shared baseline instead: the goal and your first-cut design in at most ten lines (stack and versions, topology, size, data store, what is exposed), the smallest that meets the scale you assume, plus the requirements file's path if there is one.
 
      Never send an architect another architect's reply, and at quick without `--with` start none.
    - At deep, also start one fresh `infra-design-auditor` agent in that message, told to read and follow `<skill-dir>/references/lean-auditor.md` and the profile file and to write `<scratch>/audit.json`, with the mode, profile, requirements and the design file's path; with only a goal, start it in the message that writes your document, on that document.

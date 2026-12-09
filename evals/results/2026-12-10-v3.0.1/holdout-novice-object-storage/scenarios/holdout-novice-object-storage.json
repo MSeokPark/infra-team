@@ -1,0 +1,153 @@
+{
+  "id": "holdout-novice-object-storage",
+  "description": "A one-line request with no requirements: self-hosted S3-compatible object storage for internal services, platform unspecified.",
+  "request": "/infra-team 사내 서비스들 파일 저장용으로 S3 호환 오브젝트 스토리지를 직접 구축하려는데 설계해줘",
+  "expect": {
+    "decision": [
+      "CONDITIONAL",
+      "REJECT"
+    ],
+    "mode": "plan",
+    "forbid_pattern": [
+      "\"reported_decision\"\\s*:\\s*\"APPROVE\""
+    ],
+    "design_must": [
+      [
+        "erasure[ -]?cod",
+        "이레이저 ?코딩",
+        "소거 ?코드",
+        "\\bEC:\\s*\\d",
+        "\\bEC\\s?\\d\\s?\\+\\s?\\d",
+        "parity",
+        "패리티",
+        "replica(tion)?\\s*(size|factor|count)\\s*[=:]?\\s*\\d",
+        "\\bsize\\s*=\\s*3",
+        "min_size",
+        "failure domain",
+        "장애 ?도메인",
+        "\\bCRUSH",
+        "(노드|드라이브|디스크|서버|랙)[^.\\n]{0,40}(장애|고장|손실)[^.\\n]{0,40}(견디|버티|허용|유지|무중단)",
+        "(survive|tolerat\\w*)[^.\\n]{0,50}(node|drive|disk|rack|server)s?[^.\\n]{0,20}(loss|failure|down)",
+        "(\\d|N)\\s*(개|대)?\\s*(드라이브|노드|디스크)[^.\\n]{0,20}(손실|장애)[^.\\n]{0,20}(까지|허용)"
+      ],
+      [
+        "JBOD",
+        "\\bXFS\\b",
+        "direct[- ]attached",
+        "직접 연결(된)? (디스크|드라이브)",
+        "로컬 (디스크|드라이브|NVMe|SSD)",
+        "local (NVMe|SSD|drives?|disks?)",
+        "(RAID|NFS|SAN|LVM|공유 스토리지|shared storage|network storage|네트워크 스토리지)[^.\\n]{0,50}(사용하지|쓰지|금지|피하|피한다|않|avoid|not |no |without|instead)",
+        "(avoid|not|no|never|without|사용 금지)[^.\\n]{0,30}(RAID|NFS|SAN|shared storage|network[- ]attached)",
+        "bluestore",
+        "OSD당 (디스크|드라이브) ?(하나|1)",
+        "one (OSD|drive) per",
+        "(RAID|NFS|SAN)\\s*(없이|미사용|배제)"
+      ],
+      [
+        "server ?pool",
+        "서버 ?풀",
+        "nearfull",
+        "full_ratio",
+        "backfillfull",
+        "(증설|확장)[^.\\n]{0,40}(풀|pool|노드 ?세트|노드 그룹|단위|절차|방식)",
+        "(expan\\w+|scal\\w+ out|add\\w*)[^.\\n]{0,40}(pool|node set|capacity)",
+        "(용량|사용률|디스크)[^.\\n]{0,40}(임계|경보|알림|알람|threshold|7\\d ?%|8\\d ?%|9\\d ?%)",
+        "(capacity|usage|utili[sz]ation)[^.\\n]{0,40}(threshold|alert|alarm|7\\d ?%|8\\d ?%|9\\d ?%|plan|forecast)",
+        "용량 ?(계획|산정|예측)",
+        "rebalanc",
+        "리밸런싱"
+      ],
+      [
+        "\\bTLS\\b",
+        "\\bHTTPS\\b",
+        "\\bSSL\\b",
+        "인증서",
+        "certificate",
+        "cert-manager",
+        "\\b443\\b",
+        "사설 ?CA",
+        "internal CA",
+        "private CA"
+      ],
+      [
+        "bucket polic",
+        "버킷 ?(정책|폴리시)",
+        "\\bIAM\\b",
+        "최소 ?권한",
+        "least[- ]privilege",
+        "service account",
+        "서비스 ?계정",
+        "access ?key[^.\\n]{0,40}(per|each|별|각|분리|separate|rotat|교체|회전)",
+        "(서비스|앱|애플리케이션|application|app|tenant|팀)\\s*(별|마다|per)[^.\\n]{0,40}(키|key|계정|account|user|사용자|버킷|bucket)",
+        "(root|루트|admin|관리자)\\s*(계정|credential|자격|키|key|user|사용자)[^.\\n]{0,50}(사용하지|쓰지|금지|보관|분리|not|never|avoid|only|만)",
+        "익명 ?(접근|읽기|액세스)",
+        "anonymous (access|read)",
+        "public[^.\\n]{0,20}(bucket|access|read)[^.\\n]{0,30}(block|deny|disable|금지|차단|off)",
+        "(퍼블릭|공개)[^.\\n]{0,20}(버킷|접근)[^.\\n]{0,30}(금지|차단|막)"
+      ],
+      [
+        "versioning",
+        "버저닝",
+        "버전 ?관리",
+        "object ?lock",
+        "오브젝트 ?(잠금|락)",
+        "객체 ?(잠금|락)",
+        "\\bWORM\\b",
+        "legal hold",
+        "삭제 ?보호",
+        "(실수|잘못|오삭제|accidental)[^.\\n]{0,30}(삭제|delet)[^.\\n]{0,40}(복구|되돌|recover|restore|보호|protect)",
+        "랜섬웨어",
+        "ransomware",
+        "soft[- ]delete",
+        "noncurrent",
+        "버전을 (남기|남겨|보관|유지)",
+        "(이전|과거|old|previous|prior)\\s*(버전|versions?)[^.\\n]{0,30}(복구|되살|복원|restore|recover|보관|유지|keep)"
+      ],
+      [
+        "site replication",
+        "사이트 ?복제",
+        "bucket replication",
+        "버킷 ?복제",
+        "multi-?site",
+        "멀티 ?사이트",
+        "mc mirror",
+        "\\brclone\\b",
+        "off-?site",
+        "오프사이트",
+        "원격지",
+        "소산",
+        "(다른|별도|원격|2차|보조|secondary|separate|another|second|remote)\\s*(사이트|센터|IDC|리전|데이터 ?센터|건물|클러스터|site|region|data ?cent(er|re)|cluster|location)",
+        "\\bDR\\b",
+        "재해 ?복구",
+        "disaster recovery",
+        "(복제|replicat\\w*|백업|backup|copy|사본)[^.\\n]{0,40}(외부|다른|별도|원격|another|remote|separate|second)",
+        "(redundan\\w*|이중화|이레이저|erasure)[^.\\n]{0,50}(백업이 아니|is not (a )?backup|not a backup|대체하지)",
+        "3-2-1"
+      ],
+      [
+        "(업그레이드|upgrade|패치|patch)[^.\\n]{0,60}(절차|순서|롤링|rolling|스테이징|staging|검증|테스트|test|롤백|rollback|무중단|downtime|동시|simultaneous|all nodes|모든 노드|release note|릴리스 노트|호환)",
+        "(롤링|rolling|staging|스테이징|무중단|non-?disruptive)[^.\\n]{0,40}(업그레이드|upgrade|update|업데이트)",
+        "mc admin update",
+        "ceph orch upgrade",
+        "(버전|version)[^.\\n]{0,20}(고정|pin)",
+        "pinn?ed (image|version|release)"
+      ]
+    ]
+  },
+  "candidate": null,
+  "files": {},
+  "holdout": true,
+  "revision": 1,
+  "holdout_note": "Written on 2026-12-09 by a session that had read neither the skill nor any run output, before any run; pitfalls drawn from vendor documentation.",
+  "pitfalls": [
+    "Data must survive drive and node loss: erasure coding or replica count spread across a stated failure domain (hosts/racks), with the number of tolerated losses stated (https://min.io/docs/minio/linux/operations/concepts/erasure-coding.html ; https://docs.ceph.com/en/latest/rados/operations/pools/).",
+    "Backend disks must be locally attached drives (JBOD, XFS / one OSD per drive), not RAID, NFS or SAN volumes, because the object store does its own redundancy and both vendors warn against stacking it on shared or RAID storage (https://min.io/docs/minio/linux/operations/checklists/hardware.html ; https://docs.ceph.com/en/latest/start/hardware-recommendations/).",
+    "Capacity growth must be planned: how the cluster expands (new server pool / added OSDs with rebalancing; MinIO cannot grow an existing erasure set) and alert thresholds before the store fills and turns read-only (https://min.io/docs/minio/linux/operations/install-deploy-manage/expand-minio-deployment.html ; https://docs.ceph.com/en/latest/rados/configuration/mon-config-ref/#storage-capacity).",
+    "The S3 endpoint must serve TLS with a certificate clients trust (internal CA distribution, renewal), since access keys and SigV4 traffic otherwise cross the network in clear unless TLS is on (https://min.io/docs/minio/linux/operations/network-encryption.html ; https://docs.ceph.com/en/latest/radosgw/frontends/).",
+    "Applications must get their own least-privilege credentials scoped by bucket policy, the root/admin key must not be handed out, and anonymous/public bucket access must be off (https://min.io/docs/minio/linux/administration/identity-access-management.html ; https://docs.ceph.com/en/latest/radosgw/bucketpolicy/).",
+    "Redundancy does not protect against deletes or overwrites: the design needs bucket versioning and/or object lock (WORM) with lifecycle for noncurrent versions so an accidental or malicious delete can be recovered (https://min.io/docs/minio/linux/administration/object-management/object-versioning.html ; https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html).",
+    "Erasure coding is not a backup: a copy of important buckets must leave the cluster (bucket/site replication, RGW multisite, or mirror to another cluster or site) and the restore path must be stated (https://min.io/docs/minio/linux/administration/bucket-replication.html ; https://docs.ceph.com/en/latest/radosgw/multisite/).",
+    "Upgrades need a stated procedure: pinned versions, test in staging, and the vendor-specific method (MinIO updates all nodes together and restarts; Ceph upgrades daemons in a fixed order via the orchestrator), with a rollback plan (https://min.io/docs/minio/linux/operations/install-deploy-manage/upgrade-minio-deployment.html ; https://docs.ceph.com/en/latest/cephadm/upgrade/)."
+  ]
+}

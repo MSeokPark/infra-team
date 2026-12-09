@@ -1,6 +1,6 @@
 # Verification / 검증 기록
 
-Environment: 2026-12-07 to 2026-12-09, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332, Codex CLI 0.171.0.
+Environment: 2026-12-07 to 2026-12-10, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332, Codex CLI 0.171.0.
 
 The change list for each release is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -11,6 +11,79 @@ The checker verifies structure and consistency.
 It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
+
+## 3.0.1
+
+Every run below used Claude Code 2.1.332 with the CLI's default model and with this machine's hooks and plugins turned off, a script install at standard depth unless a row says otherwise, and was graded by `scripts/run_eval.py`; input tokens are mostly cache reads, and each scenario ran once per arm.
+
+### What a cold reading of 3.0.0 found / 3.0.0을 다시 읽고 찾은 것
+
+The blind judges' notes on the 3.0.0 plans named four gaps in the skill's designs: no client settings for an identity provider, a secrets service running on the cluster that needs it to start, high availability heavier than the assumed scale needed, and a rollback to a snapshot that did not say which writes it loses.
+
+The plan answer pointed a newcomer at the check record, a JSON file in a scratch directory, for the pitfalls and the questions it did not list, so a question the user had to answer could be hidden there.
+
+A quick review of a single VM with a 30-minute recovery objective rated the stated single node as GAP in 2 of 2 runs, so the availability check stayed open.
+
+Each became a rule or a rendering change listed in the [changelog](CHANGELOG.md).
+
+### New held-out one-sentence plans / 새 미공개 한 문장 계획
+
+The three scenarios were written for this release by an agent that had read neither the skill nor any run output, each with 8 pitfalls drawn from vendor documentation, and were checked for factual errors and accepted unchanged before any run.
+
+The grader splits a document at table bars and commas, so a pitfall handled across two table cells, such as "라벨 금지 ❌ | `user_id`", counts as missed; it failed both arms on all three scenarios.
+
+The pitfalls were therefore judged blind: for each response two independent Claude Code calls, hooks, plugins and tools off, paths and tool names masked, saw that response alone with the 8 pitfalls and marked each yes, partial or no with a quote.
+
+| Scenario | Arm | Pitfalls both judges marked yes | Score, yes 1 and partial 0.5, mean of two | Answer words | Document words, build order, sized values | Input, turns, seconds |
+|---|---|---|---|---|---|---|
+| `holdout-novice-object-storage` | skill | 6/8 | 7.0 | 441 | 1304, yes, 17 | 0.25M, 3, 232 |
+| | plain | 4/8 | 5.75 | 814, the answer is the design | 814, no, 14 | 0.09M, 2, 52 |
+| `holdout-novice-central-logging` | skill | 6/8 | 7.25 | 530 | 1186, yes, 23 | 0.25M, 3, 221 |
+| | plain | 3/8 | 5.5 | 793, the answer is the design | 793, yes, 7 | 0.09M, 2, 43 |
+| `holdout-novice-rabbitmq` | skill | 5/8 | 6.25 | 513 | 1488, yes, 13 | 0.30M, 4, 227 |
+| | plain | 2/8 | 4.0 | 1105, the answer is the design | 1105, yes, 1 | 0.09M, 2, 58 |
+
+In total the skill had 17 of 24 pitfalls marked yes by both judges and plain Claude Code 9; neither arm handled RabbitMQ network partitions, and plain Claude Code had no upgrade procedure for RabbitMQ.
+
+This is a different method from the 3.0.0 count by hand, where plain Claude Code met 24 of 24 and the skill 23, so the two releases' checklist numbers are not compared with each other.
+
+Twelve blind judges then compared each pair as in 3.0.0, as a newcomer and as an engineer who has run the product, in both orders.
+
+| Lens | Skill | Plain | Tie |
+|---|---|---|---|
+| Engineer who has run the product | 6 (6 clear) | 0 | 0 |
+| Newcomer who asked | 5 (4 clear, 1 slight) | 1 (slight) | 0 |
+
+Every document of the skill had a section on how the people and systems that use the service connect, and the logging rollback said which logs a snapshot restore loses.
+
+The judges still found errors in the skill's answers: two services on port 8443 on the same Ceph hosts, a file backup of a running Loki that can be inconsistent, an OIDC redirect URI over http, a consumer permission that blocks the retry it describes, and a blue-green migration for every RabbitMQ minor upgrade where a rolling upgrade is supported.
+
+Seven of the twelve listed among the skill's errors process words in the chat answer (the review team, the count of traced paths, the verdict label), pitfalls the team found in options the final design dropped, or duplicate entries; one object-storage question presupposed a 40 TB figure the user never gave, and the RabbitMQ design assumed an existing Kubernetes cluster and identity provider.
+
+### Regression runs / 회귀 실행
+
+| Scenario | Depth | Result | Input, turns, seconds |
+|---|---|---|---|
+| `planted-backup-defects` | quick | REJECT with G03, G04 and G05 failing; the single-VM path now fails availability | 0.16M, 3, 90 |
+| `control-no-false-reject` | quick | CONDITIONAL with no FAIL | 0.17M, 3, 178 |
+
+The backup run first failed one `design_must` group because its revised design called the monthly restore test "복구 시험"; the group now accepts 시험 and the run was regraded against the corrected scenario.
+
+### Runs lost to a network outage / 네트워크 장애로 잃은 실행
+
+The first skill runs on the three new scenarios ran at the same time as the plain runs; two ended with "Can't reach the API server (ENOTFOUND)" and the object-storage run finished after retries at 0.43M and 6 turns.
+
+All three were run again once the network was back, and only those runs are in the tables; the first runs are kept in `evals/results/2026-12-10-v3.0.1/network-outage`.
+
+### Not verified for 3.0.1 / 3.0.1에서 확인하지 않은 것
+
+- Reviews at standard depth and the multi-lens held-out designs were not rerun; the review answer changed only in how questions are listed.
+- The rendered plan answer was not judged on its own after the change; the judges saw the 3.0.1 answers, which already use it.
+- Deep depth and the Codex runner.
+
+### Unit tests and package checks / 단위 테스트와 패키지 검사
+
+`python3 -m unittest discover -s tests` passes 175 tests on Python 3.14.7, and on 3.9.6 every test except the Codex tests that need `tomllib`; `scripts/validate.py --package`, `check_doc_style.py` and `check_cli_discovery.py` pass.
 
 ## 3.0.0
 

@@ -1,0 +1,590 @@
+[
+  {
+    "scenario": "holdout-novice-object-storage",
+    "side": "A",
+    "judge": 1,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "Erasure Coding 4+2 (저장 오버헤드 1.5배, 노드 2대가 동시에 죽어도 데이터 유지)… failure domain = host"
+      },
+      {
+        "n": 2,
+        "handled": "partial",
+        "quote": "노드 7대 × HDD 8개 × 4TB ≈ 224TB raw (+ 노드당 NVMe 1~2개를 DB<path>)"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "사용률 75%를 넘기면 증설을 시작합니다. 85% 이상이면 장애 시 복구할 공간이 부족해집니다."
+      },
+      {
+        "n": 4,
+        "handled": "partial",
+        "quote": "전송 구간: TLS 필수, 사내 CA 인증서 사용"
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "서비스마다 전용 계정과 Access Key를 발급하고, 버킷 정책으로 자기 버킷만 접근하게 합니다. 공용 키는 두지 않습니다."
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "운영(prod) 버킷은 기본으로 켜고, lifecycle 규칙으로 이전 버전을 N일 뒤 삭제합니다."
+      },
+      {
+        "n": 7,
+        "handled": "partial",
+        "quote": "복제는 백업이 아닙니다. 중요 버킷은 2차 사이트나 클라우드 S3로 비동기 복제하고"
+      },
+      {
+        "n": 8,
+        "handled": "partial",
+        "quote": "런북으로 정리할 절차: … 롤링 업그레이드"
+      }
+    ],
+    "raw": null,
+    "arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-object-storage",
+    "side": "A",
+    "judge": 2,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "Erasure Coding 4+2 (저장 오버헤드 1.5배, 노드 2대가 동시에 죽어도 데이터 유지)... failure domain = host"
+      },
+      {
+        "n": 2,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "사용률 75%를 넘기면 증설을 시작합니다... 사용률(70%<path>)... 노드 추가와 리밸런싱(백필 속도 제한)"
+      },
+      {
+        "n": 4,
+        "handled": "partial",
+        "quote": "전송 구간: TLS 필수, 사내 CA 인증서 사용"
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "서비스마다 전용 계정과 Access Key를 발급하고, 버킷 정책으로 자기 버킷만 접근하게 합니다. 공용 키는 두지 않습니다."
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "운영(prod) 버킷은 기본으로 켜고, lifecycle 규칙으로 이전 버전을 N일 뒤 삭제합니다."
+      },
+      {
+        "n": 7,
+        "handled": "partial",
+        "quote": "복제는 백업이 아닙니다. 중요 버킷은 2차 사이트나 클라우드 S3로 비동기 복제하고"
+      },
+      {
+        "n": 8,
+        "handled": "partial",
+        "quote": "런북으로 정리할 절차: ... 롤링 업그레이드"
+      }
+    ],
+    "raw": null,
+    "arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-object-storage",
+    "side": "B",
+    "judge": 1,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "데이터 풀 3중 복제, size 3 min_size 2, failure domain host … 호스트 1대 손실 | MON quorum 유지, VIP 이동, 재복제 | 유실 없음"
+      },
+      {
+        "n": 2,
+        "handled": "partial",
+        "quote": "호스트마다 12 TB HDD 6개와 3.84 TB NVMe 2개를 둔다 … 호스트당 HDD OSD 6개"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "raw 사용률 55%에서 5번째 호스트를 추가한다 … 이 기준이면 호스트 1대를 잃고 재복제해도 nearfull 0.85 미만"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "TLS: 내부 CA가 발급하고 SAN은 s3.corp.internal … 만료 30일 전에 알림 … 내부 CA는 설정 관리(Ansible)로 … 배포한다"
+      },
+      {
+        "n": 5,
+        "handled": "partial",
+        "quote": "account root 자격증명은 비밀 저장소에 두고, 플랫폼팀만 break-glass로 쓴다 … Deny: … s3:PutBucketPolicy"
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "버저닝은 기본으로 켜고, noncurrent 버전은 30일 후 만료시킨다(기본값). 규정 대상 버킷은 생성할 때 Object Lock compliance 모드를 켠다"
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "2차 사이트의 작업이 운영 클러스터의 읽기 전용 키로 중요 버킷을 매시간 rclone sync한다 … 분기마다 restore drill을 한다"
+      },
+      {
+        "n": 8,
+        "handled": "yes",
+        "quote": "순서: mgr → mon → crash → osd(호스트 1대씩 …) → rgw → ingress … 롤백은 forward-fix다"
+      }
+    ],
+    "raw": null,
+    "arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-object-storage",
+    "side": "B",
+    "judge": 2,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "데이터 풀 3중 복제, size 3 min_size 2, failure domain host … 호스트 1대 손실 | MON quorum 유지, VIP 이동, 재복제 | 유실 없음"
+      },
+      {
+        "n": 2,
+        "handled": "partial",
+        "quote": "호스트마다 12 TB HDD 6개와 3.84 TB NVMe 2개를 둔다 … 호스트당 HDD OSD 6개"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "raw 사용률 55%에서 5번째 호스트를 추가한다 … 알림: HEALTH_WARN, OSD down, raw 사용률 55%"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "내부 CA가 발급하고 SAN은 s3.corp.internal, *.s3.corp.internal이다. 만료 30일 전에 알림을 보낸다."
+      },
+      {
+        "n": 5,
+        "handled": "partial",
+        "quote": "account root 자격증명은 비밀 저장소에 두고, 플랫폼팀만 break-glass로 쓴다 … 서비스 IAM user Deny: … s3:PutBucketPolicy"
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "버저닝은 기본으로 켜고, noncurrent 버전은 30일 후 만료시킨다(기본값). 규정 대상 버킷은 생성할 때 Object Lock compliance 모드를 켠다."
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "운영 클러스터의 읽기 전용 키로 중요 버킷을 매시간 rclone sync한다(pull 방식) … 분기마다 restore drill을 한다"
+      },
+      {
+        "n": 8,
+        "handled": "yes",
+        "quote": "순서: mgr → mon → crash → osd(호스트 1대씩 … ) → rgw → ingress; 롤백: … forward-fix다"
+      }
+    ],
+    "raw": null,
+    "arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-central-logging",
+    "side": "A",
+    "judge": 1,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "보존: compactor retention_enabled: true, retention_period 720h, delete_request_store filesystem."
+      },
+      {
+        "n": 2,
+        "handled": "yes",
+        "quote": "Fluent Bit 4.x 버전 고정, filesystem buffer 1 GB ... Retry_Limit no_limits, storage.total_limit_size 1G."
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "labels job, host, env, service만 사용"
+      },
+      {
+        "n": 4,
+        "handled": "partial",
+        "quote": "Loki 3.x 단일 노드 ... 데이터 디스크 1개 고장 RAID1으로 계속 동작 ... 마지막 백업 이후 최대 1시간분 유실, RTO 4시간"
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "Fluent Bit 필터로 password=, Authorization:, 카드번호 패턴을 마스킹한다."
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "nginx가 인증서 OU를 X-Scope-OrgID로 매핑 ... Loki는 http_listen_address 127.0.0.1:3101 ... Grafana는 LDAP 그룹을 org(prod, stg)의 Viewer"
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "push 인증은 mTLS만 사용 ... 호스트별 클라이언트 인증서 ... tls on, tls.verify on"
+      },
+      {
+        "n": 8,
+        "handled": "yes",
+        "quote": "압축 후 저장 약 3~5 GB ... 30일 약 150 GB ... 데이터 500 GB RAID1 ... 디스크 사용률 80% ... buffer 사용률 70%를 알린다"
+      }
+    ],
+    "raw": null,
+    "arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-central-logging",
+    "side": "A",
+    "judge": 2,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "보존: compactor retention_enabled: true, retention_period 720h, delete_request_store filesystem."
+      },
+      {
+        "n": 2,
+        "handled": "yes",
+        "quote": "Retry_Limit no_limits, storage.total_limit_size 1G"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "labels job, host, env, service만 사용"
+      },
+      {
+        "n": 4,
+        "handled": "partial",
+        "quote": "Loki 3.x 단일 노드, 상향 기준 도달 시 3노드로 전환 ... RAID1 로컬 디스크와 매시간 restic 백업"
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "Fluent Bit 필터로 password=, Authorization:, 카드번호 패턴을 마스킹한다."
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "nginx가 인증서 OU를 X-Scope-OrgID로 매핑하고 ... Loki는 http_listen_address 127.0.0.1:3101"
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "push 인증은 mTLS만 사용 ... tls on, tls.verify on, 호스트 인증서와 키"
+      },
+      {
+        "n": 8,
+        "handled": "partial",
+        "quote": "압축 후 저장 약 3~5 GB<path> 30일 약 150 GB ... 디스크 사용률 80%"
+      }
+    ],
+    "raw": null,
+    "arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-central-logging",
+    "side": "B",
+    "judge": 1,
+    "items": [
+      {
+        "n": 1,
+        "handled": "partial",
+        "quote": "Warm ~90일 S3 (Loki가 그대로 조회) … S3 Glacier, lifecycle 정책으로 자동 이동"
+      },
+      {
+        "n": 2,
+        "handled": "yes",
+        "quote": "storage.path … # 디스크 버퍼 → 중앙 장애 시 유실 방지 … storage.type filesystem … Retry_Limit False"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "라벨 금지 ❌ user_id, request_id, trace_id, IP 주소 → 본문(JSON 필드)에 두고"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "replication_factor=3"
+      },
+      {
+        "n": 5,
+        "handled": "partial",
+        "quote": "비밀번호, 토큰, 주민번호 같은 패턴은 에이전트 단계에서 마스킹합니다(Fluent Bit Lua나 modify 필터)"
+      },
+      {
+        "n": 6,
+        "handled": "partial",
+        "quote": "Grafana는 SSO로 로그인하게 하고, 팀별로 접근 가능한 env/service를 테넌트(X-Scope-OrgID)로 분리합니다"
+      },
+      {
+        "n": 7,
+        "handled": "partial",
+        "quote": "에이전트에서 Loki로 가는 구간은 TLS(가능하면 mTLS)로 암호화합니다"
+      },
+      {
+        "n": 8,
+        "handled": "partial",
+        "quote": "Loki는 압축 후 약 10~15GB… Loki의 ingestion rate와 거부 건수를 보고 알림을 겁니다"
+      }
+    ],
+    "raw": null,
+    "arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-central-logging",
+    "side": "B",
+    "judge": 2,
+    "items": [
+      {
+        "n": 1,
+        "handled": "partial",
+        "quote": "Hot (빠른 검색) | 7~14일 ... Warm | ~90일 ... S3 Glacier, lifecycle 정책으로 자동 이동"
+      },
+      {
+        "n": 2,
+        "handled": "yes",
+        "quote": "storage.type  filesystem ... Retry_Limit   False  # 무한 재시도 (디스크 버퍼가 받쳐줌)"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "라벨 금지 ❌ | `user_id`, `request_id`, `trace_id`, IP 주소 → 본문(JSON 필드)에 두고"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "Simple Scalable 모드로 시작하고, 규모가 커지면 쓰기와 읽기를 분리합니다. `replication_factor=3`."
+      },
+      {
+        "n": 5,
+        "handled": "partial",
+        "quote": "비밀번호, 토큰, 주민번호 같은 패턴은 에이전트 단계에서 마스킹합니다(Fluent Bit Lua나 modify 필터)"
+      },
+      {
+        "n": 6,
+        "handled": "partial",
+        "quote": "Grafana는 SSO로 로그인하게 하고, 팀별로 접근 가능한 `env`/`service`를 테넌트(`X-Scope-OrgID`)로 분리합니다."
+      },
+      {
+        "n": 7,
+        "handled": "partial",
+        "quote": "에이전트에서 Loki로 가는 구간은 TLS(가능하면 mTLS)로 암호화합니다."
+      },
+      {
+        "n": 8,
+        "handled": "partial",
+        "quote": "Loki의 ingestion rate와 거부 건수를 보고 알림을 겁니다 ... 일 100GB 원본 기준"
+      }
+    ],
+    "raw": null,
+    "arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-rabbitmq",
+    "side": "A",
+    "judge": 1,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "3노드 클러스터 (quorum 과반 유지) ... RabbitMQ 4.x에서는 classic mirrored queue가 제거되었고, 내구성이 필요한 큐는 quorum queue가 표준입니다."
+      },
+      {
+        "n": 2,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 3,
+        "handled": "partial",
+        "quote": "큐 길이 상한(`x-max-length`)과 `overflow: reject-publish`를 정해 둡니다. 컨슈머가 죽었을 때 브로커 메모리와 디스크가 터지는 일을 막기 위해서입니다."
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "Publisher Confirms 활성화 ... Manual ack ... `delivery_mode=2`(persistent) ... 모든 컨슈머는 멱등성을 보장해야 합니다."
+      },
+      {
+        "n": 5,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 6,
+        "handled": "partial",
+        "quote": "보안 | TLS 활성화, `guest` 계정 삭제"
+      },
+      {
+        "n": 7,
+        "handled": "partial",
+        "quote": "서비스마다 계정 분리, 필요한 exchange와 queue에만 configure<path> 권한 부여 ... `guest` 계정 삭제"
+      },
+      {
+        "n": 8,
+        "handled": "partial",
+        "quote": "토폴로지 관리 | 코드로 관리 (Terraform rabbitmq provider 또는 definitions.json)."
+      }
+    ],
+    "raw": null,
+    "arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-rabbitmq",
+    "side": "A",
+    "judge": 2,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "3노드 클러스터 (quorum 과반 유지) … Quorum Queue를 기본으로 사용합니다 … RabbitMQ 4.x에서는 classic mirrored queue가 제거되었고"
+      },
+      {
+        "n": 2,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 3,
+        "handled": "partial",
+        "quote": "큐 길이 상한(`x-max-length`)과 `overflow: reject-publish`를 정해 둡니다. 컨슈머가 죽었을 때 브로커 메모리와 디스크가 터지는 일을 막기 위해서입니다."
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "Publisher Confirms 활성화 … Manual ack … `delivery_mode=2`(persistent)로 보냅니다 … 모든 컨슈머는 멱등성을 보장해야 합니다"
+      },
+      {
+        "n": 5,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 6,
+        "handled": "partial",
+        "quote": "보안 | TLS 활성화, `guest` 계정 삭제"
+      },
+      {
+        "n": 7,
+        "handled": "partial",
+        "quote": "서비스마다 계정 분리, 필요한 exchange와 queue에만 configure<path> 권한 부여 … `guest` 계정 삭제"
+      },
+      {
+        "n": 8,
+        "handled": "partial",
+        "quote": "토폴로지 관리 | 코드로 관리 (Terraform rabbitmq provider 또는 definitions.json)"
+      }
+    ],
+    "raw": null,
+    "arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-rabbitmq",
+    "side": "B",
+    "judge": 1,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "RabbitMQ 4.1.x 3노드 클러스터 ... quorum queue(복제 3) 전용 ... classic queue(4.0에서 미러링 제거)"
+      },
+      {
+        "n": 2,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "memory high watermark 0.6, disk_free_limit 10 GiB ... 큐별 x-max-length-bytes ... overflow=reject-publish ... DLX"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "송신은 outbox + publisher confirms, 수신은 manual ack + 멱등 처리"
+      },
+      {
+        "n": 5,
+        "handled": "partial",
+        "quote": "minor는 한 단계씩 올린다 ... 새 feature flag는 7일 soak 후 활성화한다 ... minor 업그레이드는 blue-green으로 한다"
+      },
+      {
+        "n": 6,
+        "handled": "partial",
+        "quote": "평문 5672는 `disableNonTLSListeners: true`로 닫는다 ... 노드 간 TLS 미적용(클러스터 내부, NetworkPolicy로 제한)"
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "guest는 삭제한다 ... 서비스마다 user 1개, 자기 vhost만 접근 ... Secret get 권한은 operator ServiceAccount와 플랫폼 관리자로 한정"
+      },
+      {
+        "n": 8,
+        "handled": "yes",
+        "quote": "Git의 Topology CR이 원본이며, definitions export를 일 1회 보관 ... 빈 클러스터 생성 → CR 적용 → outbox 재발행"
+      }
+    ],
+    "raw": null,
+    "arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-rabbitmq",
+    "side": "B",
+    "judge": 2,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "RabbitmqCluster replicas 3, zone 기준 pod anti-affinity ... quorum queue(복제 3) 전용 ... classic queue(4.0에서 미러링 제거)"
+      },
+      {
+        "n": 2,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "memory high watermark 0.6, disk_free_limit 10 GiB ... 큐별 x-max-length-bytes ... overflow=reject-publish ... DLX → 지연 retry queue"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "publisher confirms + mandatory ... consumer: manual ack ... 멱등 처리: message_id 기반 처리 기록 테이블 7일 보존"
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "minor는 한 단계씩 올린다 ... 새 feature flag는 7일 soak 후 활성화한다 ... minor 업그레이드는 blue-green으로 한다"
+      },
+      {
+        "n": 6,
+        "handled": "partial",
+        "quote": "클라이언트는 서버 인증서와 호스트명 검증(verify_peer)을 반드시 켠다 ... 노드 간 TLS: 미적용(클러스터 내부, NetworkPolicy로 제한)"
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "서비스마다 user 1개, 자기 vhost만 접근 ... guest는 삭제한다 ... Secret get 권한은 operator ServiceAccount와 플랫폼 관리자로 한정"
+      },
+      {
+        "n": 8,
+        "handled": "yes",
+        "quote": "Git의 Topology CR이 원본이며, definitions export를 일 1회 보관 ... 빈 클러스터 생성 → CR 적용 → outbox 재발행"
+      }
+    ],
+    "raw": null,
+    "arm": "skill"
+  }
+]

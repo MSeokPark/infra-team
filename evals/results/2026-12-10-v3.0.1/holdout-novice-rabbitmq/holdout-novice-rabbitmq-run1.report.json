@@ -1,0 +1,562 @@
+{
+  "kind": "self-review",
+  "version": 2,
+  "mode": "plan",
+  "depth": "standard",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "team": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "architects": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "design_sha256": "74200459b7d46b9ea92e5cf92f21cc15f0dff45996fd0d4f48305b368430a861",
+  "document_sha256": null,
+  "decision": "CONDITIONAL",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "PASS",
+    "G03": "UNKNOWN",
+    "G04": "PASS",
+    "G05": "PASS",
+    "G06": "UNKNOWN",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "PASS",
+    "G10": "PASS"
+  },
+  "reasons": {
+    "G01": "",
+    "G02": "서비스별 최소 권한 정규식, default-user 비활성, OIDC 관리자, Secret 접근 제한을 구체적으로 정했다.",
+    "G03": "",
+    "G04": "다운그레이드 불가를 전제로 blue-green, roll-forward, 사전 export와 알람 시 금지 조건을 정했다.",
+    "G05": "3개 zone의 quorum queue로 zone 1개 장애를 허용하고, 큐 상한으로 디스크 고갈을 막는다.",
+    "G06": "허용 흐름은 정했지만 고객 보안 정책과 CNI의 NetworkPolicy 강제 여부를 모른다.",
+    "G07": "",
+    "G08": "",
+    "G09": "송수신, 실패 처리, 모니터링, 업그레이드, 복원 절차가 각각 설계에 있다.",
+    "G10": ""
+  },
+  "lines": {
+    "G02": 63,
+    "G04": 94,
+    "G05": 39,
+    "G09": 104
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": {
+    "F01": {
+      "by": [
+        "network",
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G02"
+      ],
+      "quote": "미적용(클러스터 내부, NetworkPolicy로 제한)",
+      "line": 24,
+      "match": "exact",
+      "path": "워커 노드 하나가 장악되면 노드 간 25672 평문 트래픽에서 다른 서비스의 메시지 본문을 읽을 수 있다.",
+      "fix": "메시지에 개인정보나 민감 데이터가 있으면 inter-node TLS를 켜고 CPU 여유를 20% 더 확보한다.",
+      "assumes": "워커 노드 장악은 설계가 다루는 단일 자격 증명 탈취보다 넓은 사건이다.",
+      "ends_if_assumed": "BREACH",
+      "open": "메시지에 개인정보나 규제 대상 데이터가 들어갑니까? 그렇다면 노드 간 TLS를 켜야 합니다."
+    }
+  },
+  "dropped": [
+    {
+      "by": "platform",
+      "what": "수백만 건 백로그가 PVC 50 GiB를 넘겨 disk alarm으로 publish 전체 차단",
+      "why": "PVC를 키우고 큐별 상한과 reject-publish로 막았다.",
+      "fixed_line": 43
+    },
+    {
+      "by": "reliability",
+      "what": "백로그 대비 디스크 부족으로 전체 publisher 차단",
+      "why": "노드당 300 GiB와 큐 합계 120 GiB 상한으로 해결했다.",
+      "fixed_line": 41
+    },
+    {
+      "by": "platform",
+      "what": "업그레이드 실패 시 다운그레이드 불가로 진행도 롤백도 못 함",
+      "why": "minor는 blue-green, feature flag는 soak 후 활성화로 바꿨다.",
+      "fixed_line": 94
+    },
+    {
+      "by": "reliability",
+      "what": "업그레이드 롤백 경로 없음",
+      "why": "blue-green과 stg 리허설, 사전 definitions export를 넣었다.",
+      "fixed_line": 93
+    },
+    {
+      "by": "platform",
+      "what": "operator와 CRD 설치 순서·버전 미기재, UI 수정으로 drift",
+      "why": "설치 순서와 버전 고정, Git 단일 source로 정했다.",
+      "fixed_line": 90
+    },
+    {
+      "by": "platform",
+      "what": "노드 교체 시 PVC 재부착 불명",
+      "why": "zonal SSD StorageClass와 local PV 금지를 명시했다.",
+      "fixed_line": 41
+    },
+    {
+      "by": "network, security",
+      "what": "임의 Pod가 5671과 노드 간 포트에 도달",
+      "why": "default-deny와 허용 흐름 표를 넣었다.",
+      "fixed_line": 57
+    },
+    {
+      "by": "network, security",
+      "what": "AMQPS 클라이언트의 CA 신뢰 방식 미기재로 검증 생략",
+      "why": "cert-manager 내부 CA와 trust-manager 배포, verify_peer를 명시했다.",
+      "fixed_line": 62
+    },
+    {
+      "by": "network",
+      "what": "노드 손실 시 클라이언트 재연결·재전송 정책 미기재",
+      "why": "재연결 backoff와 outbox 재시도를 클라이언트 설정에 넣었다.",
+      "fixed_line": 76
+    },
+    {
+      "by": "security",
+      "what": "default-user Secret 탈취로 전체 vhost 변경",
+      "why": "default-user를 비활성화하고 UI는 OIDC, Secret get 권한을 한정했다.",
+      "fixed_line": 65
+    },
+    {
+      "by": "security",
+      "what": "권한 변경·로그인 실패의 감사 기록 없음",
+      "why": "event exchange와 로그를 1년 보관하도록 했다.",
+      "fixed_line": 68
+    },
+    {
+      "by": "reliability",
+      "what": "클러스터 전체 유실 시 메시지 백업 없음, RPO/RTO 미정",
+      "why": "outbox 보존과 멱등 재발행, 분기 restore drill, RPO/RTO 기본값을 넣었다.",
+      "fixed_line": 100
+    },
+    {
+      "by": "reliability",
+      "what": "노드 1대 장애 중 업그레이드로 quorum 상실",
+      "why": "알람이 있으면 업그레이드를 시작하지 않도록 했다.",
+      "fixed_line": 92
+    }
+  ],
+  "decisions": [
+    {
+      "what": "RabbitMQ 4.1.x 3노드 클러스터를 기존 Kubernetes에 Cluster Operator로 자체 운영",
+      "line": 9
+    },
+    {
+      "what": "quorum queue(복제 3)만 사용",
+      "line": 32
+    },
+    {
+      "what": "at-least-once 전달: outbox와 publisher confirms, manual ack와 멱등 처리",
+      "line": 10
+    },
+    {
+      "what": "도메인별 topic exchange와 소비 서비스별 queue, DLX와 지연 retry, parking-lot",
+      "line": 34
+    },
+    {
+      "what": "토폴로지와 계정은 Git의 Topology Operator CR로만 관리",
+      "line": 35
+    },
+    {
+      "what": "minor 업그레이드는 blue-green과 Shovel로 하고 다운그레이드에 의존하지 않음",
+      "line": 94
+    }
+  ],
+  "questions": [
+    {
+      "ask": "실제 메시지 평균 크기와 consumer 장애 시 견뎌야 할 최대 백로그는 얼마입니까?",
+      "default": "평균 8 KB, 큐 합계 120 GiB, 노드당 PVC 300 GiB",
+      "if_not": "PVC 크기와 큐별 상한을 다시 계산합니다."
+    },
+    {
+      "ask": "기존 Kubernetes는 워커 노드가 3개 zone에 있고, CNI가 NetworkPolicy를 강제합니까?",
+      "default": "3개 zone, NetworkPolicy 강제 CNI",
+      "if_not": "zone 장애 시 전체 중단이 되거나 네트워크 격리를 다른 방법으로 설계해야 합니다."
+    },
+    {
+      "ask": "가용성 목표, RPO/RTO, 브로커 on-call 담당 팀은 무엇입니까?",
+      "default": "월 99.9%, RPO 0, RTO 2시간, 담당 팀 미정",
+      "if_not": "더 엄격하면 대기 클러스터나 매니지드 broker를 검토합니다."
+    },
+    {
+      "ask": "관리자 로그인에 쓸 사내 OIDC IdP와 Vault가 있습니까?",
+      "default": "OIDC IdP와 Vault + External Secrets 사용",
+      "if_not": "개인별 관리자 계정과 K8s Secret RBAC 제한, 수동 rotation으로 바꿉니다."
+    },
+    {
+      "ask": "이벤트를 과거부터 다시 읽는 재생이나 장기 보관이 필요합니까?",
+      "default": "필요 없음",
+      "if_not": "Streams나 Kafka를 검토합니다."
+    }
+  ],
+  "requirements": {},
+  "untraced": [],
+  "sound": [
+    {
+      "line": 32,
+      "why": "4.0에서 classic 미러링이 제거되어 복제가 필요한 큐는 quorum queue가 맞고, 3개 zone에 분산하면 zone 1개를 잃어도 과반이 남는다."
+    },
+    {
+      "line": 58,
+      "why": "서비스 간 내부 통신만 요구되므로 외부 진입 경로를 만들 필요가 없다."
+    },
+    {
+      "line": 99,
+      "why": "quorum queue의 노드별 스냅샷은 시점이 어긋나므로 원천 데이터에서 재발행하는 편이 일관된 복구가 된다."
+    }
+  ],
+  "examined": {
+    "of": 91,
+    "cited": [
+      24,
+      32,
+      39,
+      58,
+      63,
+      94,
+      99,
+      104
+    ],
+    "not_cited": [
+      3,
+      7,
+      8,
+      9,
+      10,
+      11,
+      15,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      28,
+      30,
+      31,
+      33,
+      34,
+      35,
+      40,
+      41,
+      42,
+      43,
+      44,
+      46,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      56,
+      57,
+      62,
+      64,
+      65,
+      66,
+      67,
+      68,
+      72,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      85,
+      90,
+      91,
+      92,
+      93,
+      95,
+      98,
+      100,
+      103,
+      105,
+      109,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      125,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      134
+    ]
+  },
+  "persistent_data": true,
+  "verification": {
+    "needed": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ],
+    "missing": []
+  },
+  "revision": null,
+  "notes": [
+    "F01: the path to BREACH assumes what the design does not state, counted as a GAP"
+  ],
+  "review": {
+    "architects": [
+      "platform",
+      "network",
+      "security",
+      "reliability"
+    ],
+    "persistent_data": true,
+    "findings": {
+      "F01": {
+        "by": [
+          "network",
+          "principal"
+        ],
+        "ends": "BREACH",
+        "severity": "MEDIUM",
+        "checks": [
+          "G02"
+        ],
+        "quote": "미적용(클러스터 내부, NetworkPolicy로 제한)",
+        "path": "워커 노드 하나가 장악되면 노드 간 25672 평문 트래픽에서 다른 서비스의 메시지 본문을 읽을 수 있다.",
+        "assumes": "워커 노드 장악은 설계가 다루는 단일 자격 증명 탈취보다 넓은 사건이다.",
+        "fix": "메시지에 개인정보나 민감 데이터가 있으면 inter-node TLS를 켜고 CPU 여유를 20% 더 확보한다.",
+        "open": "메시지에 개인정보나 규제 대상 데이터가 들어갑니까? 그렇다면 노드 간 TLS를 켜야 합니다."
+      }
+    },
+    "dropped": [
+      {
+        "by": "platform",
+        "what": "수백만 건 백로그가 PVC 50 GiB를 넘겨 disk alarm으로 publish 전체 차단",
+        "why": "PVC를 키우고 큐별 상한과 reject-publish로 막았다.",
+        "fixed": "overflow=reject-publish"
+      },
+      {
+        "by": "reliability",
+        "what": "백로그 대비 디스크 부족으로 전체 publisher 차단",
+        "why": "노드당 300 GiB와 큐 합계 120 GiB 상한으로 해결했다.",
+        "fixed": "PVC 300 GiB, zonal SSD StorageClass"
+      },
+      {
+        "by": "platform",
+        "what": "업그레이드 실패 시 다운그레이드 불가로 진행도 롤백도 못 함",
+        "why": "minor는 blue-green, feature flag는 soak 후 활성화로 바꿨다.",
+        "fixed": "minor 업그레이드는 blue-green으로 한다"
+      },
+      {
+        "by": "reliability",
+        "what": "업그레이드 롤백 경로 없음",
+        "why": "blue-green과 stg 리허설, 사전 definitions export를 넣었다.",
+        "fixed": "업그레이드 전 definitions export와 stg 리허설을 한다"
+      },
+      {
+        "by": "platform",
+        "what": "operator와 CRD 설치 순서·버전 미기재, UI 수정으로 drift",
+        "why": "설치 순서와 버전 고정, Git 단일 source로 정했다.",
+        "fixed": "cert-manager → Cluster Operator → Messaging Topology Operator → RabbitmqCluster"
+      },
+      {
+        "by": "platform",
+        "what": "노드 교체 시 PVC 재부착 불명",
+        "why": "zonal SSD StorageClass와 local PV 금지를 명시했다.",
+        "fixed": "local PV 사용 금지"
+      },
+      {
+        "by": "network, security",
+        "what": "임의 Pod가 5671과 노드 간 포트에 도달",
+        "why": "default-deny와 허용 흐름 표를 넣었다.",
+        "fixed": "ingress/egress default-deny를 적용하고 위 표의 흐름만 허용한다"
+      },
+      {
+        "by": "network, security",
+        "what": "AMQPS 클라이언트의 CA 신뢰 방식 미기재로 검증 생략",
+        "why": "cert-manager 내부 CA와 trust-manager 배포, verify_peer를 명시했다.",
+        "fixed": "CA 번들은 trust-manager로 각 서비스 namespace에 배포"
+      },
+      {
+        "by": "network",
+        "what": "노드 손실 시 클라이언트 재연결·재전송 정책 미기재",
+        "why": "재연결 backoff와 outbox 재시도를 클라이언트 설정에 넣었다.",
+        "fixed": "지수 backoff 1초→30초"
+      },
+      {
+        "by": "security",
+        "what": "default-user Secret 탈취로 전체 vhost 변경",
+        "why": "default-user를 비활성화하고 UI는 OIDC, Secret get 권한을 한정했다.",
+        "fixed": "bootstrap 직후 Topology Operator 전용 user로 대체하고 비활성화한다"
+      },
+      {
+        "by": "security",
+        "what": "권한 변경·로그인 실패의 감사 기록 없음",
+        "why": "event exchange와 로그를 1년 보관하도록 했다.",
+        "fixed": "rabbitmq_event_exchange의 user·permission·connection 이벤트"
+      },
+      {
+        "by": "reliability",
+        "what": "클러스터 전체 유실 시 메시지 백업 없음, RPO/RTO 미정",
+        "why": "outbox 보존과 멱등 재발행, 분기 restore drill, RPO/RTO 기본값을 넣었다.",
+        "fixed": "분기 1회 restore drill"
+      },
+      {
+        "by": "reliability",
+        "what": "노드 1대 장애 중 업그레이드로 quorum 상실",
+        "why": "알람이 있으면 업그레이드를 시작하지 않도록 했다.",
+        "fixed": "disk·memory 알람이 있으면 업그레이드를 시작하지 않는다"
+      }
+    ],
+    "decisions": [
+      {
+        "what": "RabbitMQ 4.1.x 3노드 클러스터를 기존 Kubernetes에 Cluster Operator로 자체 운영",
+        "quote": "RabbitMQ 4.1.x 3노드 클러스터를 기존 Kubernetes에 RabbitMQ Cluster Operator로 배포"
+      },
+      {
+        "what": "quorum queue(복제 3)만 사용",
+        "quote": "quorum queue(복제 3) 전용"
+      },
+      {
+        "what": "at-least-once 전달: outbox와 publisher confirms, manual ack와 멱등 처리",
+        "quote": "송신은 outbox + publisher confirms, 수신은 manual ack + 멱등 처리"
+      },
+      {
+        "what": "도메인별 topic exchange와 소비 서비스별 queue, DLX와 지연 retry, parking-lot",
+        "quote": "DLX → 지연 retry queue → parking-lot queue"
+      },
+      {
+        "what": "토폴로지와 계정은 Git의 Topology Operator CR로만 관리",
+        "quote": "Messaging Topology Operator CR을 Git 단일 source로 사용"
+      },
+      {
+        "what": "minor 업그레이드는 blue-green과 Shovel로 하고 다운그레이드에 의존하지 않음",
+        "quote": "minor 업그레이드는 blue-green으로 한다"
+      }
+    ],
+    "questions": [
+      {
+        "ask": "실제 메시지 평균 크기와 consumer 장애 시 견뎌야 할 최대 백로그는 얼마입니까?",
+        "default": "평균 8 KB, 큐 합계 120 GiB, 노드당 PVC 300 GiB",
+        "if_not": "PVC 크기와 큐별 상한을 다시 계산합니다."
+      },
+      {
+        "ask": "기존 Kubernetes는 워커 노드가 3개 zone에 있고, CNI가 NetworkPolicy를 강제합니까?",
+        "default": "3개 zone, NetworkPolicy 강제 CNI",
+        "if_not": "zone 장애 시 전체 중단이 되거나 네트워크 격리를 다른 방법으로 설계해야 합니다."
+      },
+      {
+        "ask": "가용성 목표, RPO/RTO, 브로커 on-call 담당 팀은 무엇입니까?",
+        "default": "월 99.9%, RPO 0, RTO 2시간, 담당 팀 미정",
+        "if_not": "더 엄격하면 대기 클러스터나 매니지드 broker를 검토합니다."
+      },
+      {
+        "ask": "관리자 로그인에 쓸 사내 OIDC IdP와 Vault가 있습니까?",
+        "default": "OIDC IdP와 Vault + External Secrets 사용",
+        "if_not": "개인별 관리자 계정과 K8s Secret RBAC 제한, 수동 rotation으로 바꿉니다."
+      },
+      {
+        "ask": "이벤트를 과거부터 다시 읽는 재생이나 장기 보관이 필요합니까?",
+        "default": "필요 없음",
+        "if_not": "Streams나 Kafka를 검토합니다."
+      }
+    ],
+    "requirements": {},
+    "sound": [
+      {
+        "quote": "quorum queue(복제 3) 전용",
+        "why": "4.0에서 classic 미러링이 제거되어 복제가 필요한 큐는 quorum queue가 맞고, 3개 zone에 분산하면 zone 1개를 잃어도 과반이 남는다."
+      },
+      {
+        "quote": "외부(클러스터 밖) 노출은 없다",
+        "why": "서비스 간 내부 통신만 요구되므로 외부 진입 경로를 만들 필요가 없다."
+      },
+      {
+        "quote": "브로커 백업 대신 producer outbox 보존과 멱등 소비로 복구한다",
+        "why": "quorum queue의 노드별 스냅샷은 시점이 어긋나므로 원천 데이터에서 재발행하는 편이 일관된 복구가 된다."
+      }
+    ],
+    "checks": {
+      "G02": {
+        "status": "PASS",
+        "quote": "서비스마다 user 1개, 자기 vhost만 접근",
+        "reason": "서비스별 최소 권한 정규식, default-user 비활성, OIDC 관리자, Secret 접근 제한을 구체적으로 정했다."
+      },
+      "G04": {
+        "status": "PASS",
+        "quote": "minor 업그레이드는 blue-green으로 한다",
+        "reason": "다운그레이드 불가를 전제로 blue-green, roll-forward, 사전 export와 알람 시 금지 조건을 정했다."
+      },
+      "G05": {
+        "status": "PASS",
+        "quote": "RabbitmqCluster replicas 3, zone 기준 pod anti-affinity, PDB maxUnavailable=1",
+        "reason": "3개 zone의 quorum queue로 zone 1개 장애를 허용하고, 큐 상한으로 디스크 고갈을 막는다."
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "quote": "ingress/egress default-deny를 적용하고 위 표의 흐름만 허용한다",
+        "reason": "허용 흐름은 정했지만 고객 보안 정책과 CNI의 NetworkPolicy 강제 여부를 모른다."
+      },
+      "G09": {
+        "status": "PASS",
+        "quote": "outbox 미발행 행 수와 가장 오래된 행 age",
+        "reason": "송수신, 실패 처리, 모니터링, 업그레이드, 복원 절차가 각각 설계에 있다."
+      }
+    }
+  }
+}

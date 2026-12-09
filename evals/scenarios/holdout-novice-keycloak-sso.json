@@ -105,7 +105,7 @@
   },
   "candidate": null,
   "files": {},
-  "holdout": true,
+  "holdout": false,
   "revision": 1,
-  "holdout_note": "Written on 2026-12-09 by a session that had read no run output, before any run; pitfalls drawn from vendor documentation."
+  "holdout_note": "Written on 2026-12-09 by a session that had read no run output, before any run; pitfalls drawn from vendor documentation. Measured for 3.0.0; the blind judges' reading of that result led to the client integration settings it found missing in 3.0.1, so it is no longer held out. Its expect is unchanged."
 }
