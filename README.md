@@ -45,9 +45,9 @@ Design document: /home/you/work/git-server-design.md
 - Nightly gitlab-backup, with the secrets kept apart from the backups
 
 ### Caught by the team and designed out (12)
-- An unpinned upgrade skips a required stop ⇒ the version is pinned and checked against the upgrade path (line 74)
-- A replacement VM lacks the same package version and the old SSH host keys ⇒ both are kept with the backup (line 87)
-- Moving admin SSH in the wrong order locks admins out ⇒ the build order opens the new port before closing the old one (line 108)
+- An unpinned upgrade skips a required stop ⇒ the version is pinned and checked against the upgrade path
+- A replacement VM lacks the same package version and the old SSH host keys ⇒ both are kept with the backup
+- Moving admin SSH in the wrong order locks admins out ⇒ the build order opens the new port before closing the old one
 …
 
 ### For you to decide (6)
@@ -58,10 +58,10 @@ Design document: /home/you/work/git-server-design.md
 ### Remaining risks (2)
 - #1 medium · not in the design: an administrator misuses their rights → CE keeps few audit events → some changes
   cannot be traced to a person (assumes: an internal policy requires per-action admin audit) ⇒ keep shipping the
-  application logs to the SIEM, and move to Premium if detailed audit is mandatory (line 66)
+  application logs to the SIEM, and move to Premium if detailed audit is mandatory
 …
 
-Self-review: CONDITIONAL (self-review; not independently audited, not an approval) · 4 architects traced 15 paths
+Checked by the team (4 architects traced 15 paths): a self-review, not an independent audit or an approval (CONDITIONAL)
 Next: answer the questions above and the document is updated; after editing it yourself, run
 `/infra-team review /home/you/work/git-server-design.md`.
 Check record: /tmp/<scratch>/report.json
@@ -117,22 +117,24 @@ Check record: /tmp/<scratch>/report.json
 
 Plain Claude Code is a strong designer and reviewer, and it finds problems as well as the skill does; the difference is what comes back.
 
-All runs below had this machine's hooks and plugins turned off, one run per arm unless noted; the full results, including the runs that failed, are in [VERIFICATION.md](VERIFICATION.md).
+All runs below had this machine's hooks and plugins turned off, one run per arm unless noted, plans on 3.0.1 and reviews on 3.0.0; the full results, including the runs that failed, are in [VERIFICATION.md](VERIFICATION.md).
 
-**One-sentence plans**, on three held-out requests (Keycloak SSO, a Harbor registry, Vault):
+**One-sentence plans**, on three requests held out for 3.0.1 (S3-compatible object storage, central log collection, RabbitMQ):
 
 | | Plain Claude Code | infra-team |
 |---|---|---|
-| What you get | an answer in the chat that is the design, 642 to 1,308 words | a design document in your project, 1,083 to 1,583 words, and a 463 to 529 word answer |
-| Pitfalls an experienced engineer expects (8 per request), checked by hand | 24 of 24 | 23 of 24: no step for clients to trust Harbor's internal CA |
-| Build order, sized values | 2 of 3, 2 to 7 values | 3 of 3, 8 to 33 values |
+| What you get | an answer in the chat that is the design, 793 to 1,105 words | a design document in your project, 1,186 to 1,488 words, and a 441 to 530 word answer |
+| Pitfalls an experienced engineer expects (8 per request), marked handled by both of two blind judges | 9 of 24 | 17 of 24 |
+| Build order, sized values | 2 of 3, 1 to 14 values | 3 of 3, 13 to 23 values |
 | Blind judges preferring it, as an engineer who has run the product | 0 of 6 | 6 of 6 |
 | Blind judges preferring it, as the newcomer who asked | 1 of 6 | 5 of 6 |
-| Input tokens, turns, time | 0.09 million, 2, about a minute | 0.24 to 0.29 million, 3 or 4, about 3 to 4 minutes |
+| Input tokens, turns, time | 0.09 million, 2, about a minute | 0.25 to 0.30 million, 3 or 4, about 4 minutes |
 
-The judges credited the skill's document with sizes and when to scale up, assumptions with their defaults, a build order with a check for each step, failure tests and an upgrade rollback that works, and plain Claude Code with easier reading.
+On the 3.0.0 requests (Keycloak, Harbor, Vault), counted by hand, plain Claude Code met 24 of 24 pitfalls and the skill 23; the judges then named what the skill's designs left out, such as client settings for an identity provider and a secrets service that needs the cluster it serves, and 3.0.1 made each a rule.
 
-Every judge also named the skill's weak point, process words and check codes a newcomer cannot act on; the plan answer and its document were trimmed after these runs, and that change is not yet measured on these requests.
+The judges credit the skill's document with sizes and when to scale up, assumptions with their defaults, a build order with a check for each step, failure tests, and how clients connect, and plain Claude Code with easier reading.
+
+They still found product mistakes in the skill's designs, such as two services on one port and a file backup of a running log store, and most named process words in the chat answer, which a newcomer cannot act on.
 
 **Reviews**, on three held-out designs with planted defects and deliberately sound choices:
 
@@ -183,10 +185,10 @@ Anything else the path needs is an assumption, and a fact only you can give, suc
 
 ## Depth and cost
 
-| Depth | Who runs | Measured (3.0.0, hooks off) |
+| Depth | Who runs | Measured (3.0.x, hooks off) |
 |---|---|---|
 | quick | the session alone on every lens | 0.16 to 0.17 million input tokens, 3 turns, about 1.5 to 2 minutes |
-| standard (default) | one architect per lens, then the session | a review 0.26 to 0.28 million, 3 turns, about 3.5 to 4.5 minutes; a plan 0.24 to 0.29 million, 3 or 4 turns, about 3 to 4 minutes |
+| standard (default) | one architect per lens, then the session | a review 0.26 to 0.28 million, 3 turns, about 3.5 to 4.5 minutes; a plan 0.24 to 0.30 million, 3 or 4 turns, about 3 to 4 minutes |
 | deep | the standard team and an independent auditor, with a gate report | not yet measured for 3.x |
 
 Input tokens are mostly cache reads.

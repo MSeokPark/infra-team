@@ -894,7 +894,9 @@ ASSUME_RULE = ("Whatever else the path cannot do without, such as another actor,
                "in words as the wider trigger and what the requirement covers, so the user can say whether it "
                "should cover more; how a product or a cloud service behaves is knowledge, not an assumption.")
 GAP_RULE = ("When the design says nothing about a step, the path ends in GAP: leave its quote empty and never fail a "
-            "check on it.")
+            "check on it; a design that states one node, one copy or no standby has said it, so when those stated "
+            "parts cannot meet a stated objective after one ordinary event, the path quotes them and ends in "
+            "MISS, OUTAGE or LOSS, not GAP.")
 GAP_SEVERITY_RULE = ("A GAP is HIGH only when the design leaves out the control itself, so that its check cannot be "
                      "judged; a missing detail of a control the design specifies is MEDIUM or LOW.")
 PATH_SEVERITY_RULE = ("BLOCKER or CRITICAL is only for a path that one ordinary event takes to LOSS, BREACH or "
@@ -924,7 +926,9 @@ PRODUCT_RULE = ("Before relying on a product feature, check that the edition and
                 "every flow the components need, such as controllers to the API server, DNS, the identity provider "
                 "and alert receivers, or says which flows are still to be added; a certificate from an internal "
                 "or self-signed CA says how every client, such as nodes, runners and browsers, gets that CA into "
-                "its trust store.")
+                "its trust store; a service other systems need to start or recover, such as secrets, identity, "
+                "DNS, a registry or a CA, does not need those systems for its own start, or the design says how "
+                "both start from cold.")
 PLAIN_RULE = ("Write `path`, `fix`, `open`, `what`, `why`, decisions and questions in the user's language as plain "
               "sentences the user reads unchanged: the script prints them as they are, so use no check, finding "
               "or requirement IDs in them; list at most 5 questions, the most consequential first, and never ask "
@@ -962,8 +966,10 @@ MODE_DOCUMENTS = {
              "that scale and the load at which to move up; one table of assumptions and open decisions (item, "
              "default used, what changes otherwise), with any requirement ID you made up marked as assumed; the "
              "decisions with their values, each with the alternative not taken and when to switch to it; topology "
-             "and flows with ports; security and access; day-two operations (upgrade order and rollback, backup "
-             "and restore); a failure and test table (event, what happens, loss and time, the test and the result "
+             "and flows with ports; security and access; how the people and systems that use it connect, with "
+             "the settings each needs, such as client types, redirect rules and token lifetimes for an identity "
+             "provider; day-two operations (upgrade order and rollback, saying which writes a rollback to a "
+             "backup or snapshot loses, and backup and restore); a failure and test table (event, what happens, loss and time, the test and the result "
              "that passes); and the build order, each step with when it is done"),
     "review": ("<design>-revised.md", "the revised design: the design file itself, every line you do not change "
                "copied exactly, a change table at the top (where in the original, the new value, the reason in a "
@@ -1060,7 +1066,9 @@ def lean_principal_text():
              "| Mode | Document | It holds |", "|---|---|---|",
              *[f"| {mode} | `{name}` | {holds} |" for mode, (name, holds) in MODE_DOCUMENTS.items()], "",
              "With a design file, your findings quote that file and the document is written from it.", "",
-             "With only a goal, write the document from the shared baseline and the architects' changes, fix what "
+             "With only a goal, write the document from the shared baseline and the architects' changes, as the "
+             "smallest design that meets the scale it assumes, with high-availability parts only where a stated or "
+             "default requirement needs them and the load at which to add the rest; fix what "
              "your own trace finds before saving, and quote the document you saved.", "",
              "With only a goal, list each path the document resolves in `dropped` with `fixed`, the words in "
              "the document that block it, keep as findings only the paths that still end badly under the "
@@ -1844,7 +1852,8 @@ LABELS = {
         "reject": "REJECT: {n} problem(s) break the design as written",
         "conditional": "CONDITIONAL: no single event breaks the design as written; settle the items below first",
         "conditional_first": "CONDITIONAL: fix the {n} item(s) under Fix first before building",
-        "plan_status": "Self-review: {decision} ({label})",
+        "plan_status": "Checked by the team ({team}): a self-review, not an independent audit or an approval "
+                       "({decision})",
         "document": "Design document: {path}", "revised": "Revised design: {path}", "report": "Check record: {path}",
         "reviewed": "Design reviewed: {path}", "doc": "Document: {path}",
         "fix_first": "Fix first", "conditional_risks": "Fix next",
@@ -1855,7 +1864,7 @@ LABELS = {
         "later_no_rows": "no verification row yet for: {names}",
         "default": "default", "if_not": "otherwise",
         "summary": "What to build", "pitfalls": "Caught by the team and designed out", "risks": "Remaining risks",
-        "not_yet": "Not yet confirmed", "more": "and {n} more in the check record",
+        "not_yet": "Not yet confirmed", "more": "and {n} more, all in the document",
         "next": "Next: answer the questions above and the document is updated; after editing it yourself, run "
                 "`/infra-team review {path}`.",
         "next_review": "Next: after editing the document, run `/infra-team review {path}`.",
@@ -1867,7 +1876,7 @@ LABELS = {
         "rev_written": "fix written, line {lines}", "rev_absent": "no fix written", "rev_open": "needs your decision",
         "rev_kept": "kept, line {n}", "rev_changed": "words changed",
         "team": "{a}/{t} architects replied", "alone": "principal alone on every lens",
-        "team_plan": "{a} architects traced {p} paths",
+        "team_plan": "{a} architects traced {p} paths", "risk_ref": "item #{n}",
         "checks": "design checks {n}: {p} pass, {f} fail, {u} open",
         "revision": "revision: fix written for {w} of {n} findings, {k} of {o} original lines kept",
         "decide": "{n} need your decision", "notes": "{n} rulings adjusted, listed in the record",
@@ -1880,7 +1889,7 @@ LABELS = {
         "reject": "REJECT: 이대로 구축하면 깨지는 문제 {n}건",
         "conditional": "CONDITIONAL: 사건 하나로 바로 깨지는 문제는 없음, 아래 항목을 정리한 뒤 진행",
         "conditional_first": "CONDITIONAL: 구축 전에 '먼저 고칠 것' {n}건을 고쳐야 함",
-        "plan_status": "자체 검토 결과: {decision} ({label})",
+        "plan_status": "팀 검토({team}): 자체 검토이며 독립 감사나 승인이 아님 ({decision})",
         "document": "설계 문서: {path}", "revised": "개정본: {path}", "report": "검사 기록: {path}",
         "reviewed": "검토한 설계: {path}", "doc": "문서: {path}",
         "fix_first": "먼저 고칠 것", "conditional_risks": "그다음 고칠 것",
@@ -1891,7 +1900,7 @@ LABELS = {
         "later_no_rows": "검증 표에 아직 행이 없음: {names}",
         "default": "기본값", "if_not": "다르면",
         "summary": "구성 요약", "pitfalls": "검토 팀이 미리 잡아 문서에 반영한 것", "risks": "남은 위험",
-        "not_yet": "아직 확인되지 않은 것", "more": "외 {n}건은 검사 기록에 있음",
+        "not_yet": "아직 확인되지 않은 것", "more": "외 {n}건도 모두 문서에 반영됨",
         "next": "다음 단계: 위 질문에 답하면 문서를 고친다. 직접 고친 뒤에는 `/infra-team review {path}`로 다시 "
                 "검토한다.",
         "next_review": "다음 단계: 문서를 고친 뒤 `/infra-team review {path}`로 다시 검토한다.",
@@ -1903,7 +1912,7 @@ LABELS = {
         "rev_written": "수정 문구 있음, {lines}행", "rev_absent": "수정 문구 없음", "rev_open": "사용자 결정 필요",
         "rev_kept": "유지, {n}행", "rev_changed": "문구 바뀜",
         "team": "아키텍트 {a}/{t}명 응답", "alone": "총괄 혼자 모든 관점 검토",
-        "team_plan": "아키텍트 {a}명이 경로 {p}개 추적",
+        "team_plan": "아키텍트 {a}명이 경로 {p}개 추적", "risk_ref": "#{n}번 항목",
         "checks": "설계 점검 {n}개: 통과 {p}, 실패 {f}, 미정 {u}",
         "revision": "개정본: 지적 {n}건 중 {w}건 수정 문구 있음, 원문 {o}줄 중 {k}줄 유지",
         "decide": "{n}건은 사용자 결정 필요", "notes": "조정된 판정 {n}건, 검사 기록에 있음",
@@ -1912,8 +1921,7 @@ LABELS = {
                  "STUCK": "변경·롤백 불가", "MISS": "요구사항 미충족", "GAP": "설계에 없음"},
     },
 }
-PITFALLS_SHOWN = 5  # how many designed-out pitfalls a plan's answer lists; the record holds them all
-QUESTIONS_SHOWN = 5  # the questions a user is asked at once; the rest stay in the report
+PITFALLS_SHOWN = 5  # how many designed-out pitfalls a plan's answer lists; the document holds them all
 QUOTE_SHOWN = 48  # characters of a finding's quote shown in the answer
 
 
@@ -1946,7 +1954,8 @@ def _line(labels, number):
 
 def _questions_lines(report, labels, numbers):
     findings = report["findings"]
-    out = [f"- #{numbers[i]}: {_cell(findings[i]['open'])}" for i in numbers if findings[i].get("open")]
+    out = [f"- {_cell(findings[i]['open'])} ({labels['risk_ref'].format(n=numbers[i])})"
+           for i in numbers if findings[i].get("open")]
     for item in report.get("questions") or []:
         parts = [_cell(item["ask"])]
         if item["default"]:
@@ -1956,10 +1965,7 @@ def _questions_lines(report, labels, numbers):
         out.append("- " + " — ".join(parts))
     if not out:
         return []
-    shown = out[:QUESTIONS_SHOWN]
-    if len(out) > len(shown):
-        shown.append(labels["more"].format(n=len(out) - len(shown)))
-    return ["", f"### {labels['questions']} ({len(out)})", *shown]
+    return ["", f"### {labels['questions']} ({len(out)})", *out]
 
 
 def _open_checks(report, labels):
@@ -2107,7 +2113,7 @@ def _render_plan(report, labels, paths):
     if resolved:
         shown = resolved[:PITFALLS_SHOWN]
         lines += ["", f"### {labels['pitfalls']} ({len(resolved)})",
-                  *[f"- {_cell(d['what'])} ⇒ {_cell(d['why'])} ({_line(labels, d['fixed_line'])})" for d in shown]]
+                  *[f"- {_cell(d['what'])} ⇒ {_cell(d['why'])}" for d in shown]]
         if len(resolved) > len(shown):
             lines.append(labels["more"].format(n=len(resolved) - len(shown)))
     asked = _questions_lines(report, labels, numbers)
@@ -2115,7 +2121,7 @@ def _render_plan(report, labels, paths):
     if order:
         lines += ["", f"### {labels['risks']} ({len(order)})",
                   *[f"- #{numbers[i]} {_finding_text(findings[i], labels)} ⇒ {_cell(findings[i]['fix']) or '-'}"
-                    + (f" ({_line(labels, findings[i]['line'])})" if findings[i]["line"] else "") for i in order]]
+                    for i in order]]
     gaps = _open_checks(report, labels)
     missing = [c for c in report["verification"]["missing"] if report["checks"][c] == "UNKNOWN"]
     if missing:
@@ -2130,8 +2136,7 @@ def _render_plan(report, labels, paths):
                     + sum(by_team(d["by"]) for d in report["dropped"]))
     # A newcomer reads the plan: the breakdown of the traced paths and the script's notes stay in the record.
     team_line = labels["team_plan"].format(a=len(architects), p=paths_traced) if architects else labels["alone"]
-    status = labels["plan_status"].format(decision=report["decision"], label=labels["label"])
-    lines += ["", f"{status} · {team_line}"]
+    lines += ["", labels["plan_status"].format(team=team_line, decision=report["decision"])]
     if paths.get("document"):
         lines.append(labels["next" if asked else "next_review"].format(path=paths["document"]))
     if paths.get("report"):

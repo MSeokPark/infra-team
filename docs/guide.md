@@ -196,12 +196,14 @@ A plan's block holds, in order:
 
 1. The document's full path.
 2. What to build: the main decisions.
-3. What the team caught and designed out: the paths the architects traced that the document already blocks, each with the line where the script found the countermeasure words.
-4. What only the user can decide: at most five questions, each with the default the document assumes and what changes otherwise.
+3. What the team caught and designed out: the paths the architects traced whose countermeasure words the script found in the document.
+4. What only the user can decide: every question, each with the default the document assumes and what changes otherwise.
 5. The risks left, the worst first, and what is not yet confirmed.
 6. The status line, the next step and the path of the check record.
 
-Each list in the examples below is shortened: the script shows five pitfalls and five questions, and the "more" lines count the rest.
+Each list in the examples below is shortened: the script shows up to five pitfalls with a "more" line counting the rest, and every question.
+
+A plan's answer carries no line numbers; the document and the check record hold them.
 
 ```text
 Design document: /work/infra/internal-git-design.md
@@ -211,18 +213,18 @@ Design document: /work/infra/internal-git-design.md
 - Recovery point 24 hours and recovery time 4 hours (assumed)
 
 ### Caught by the team and designed out (12)
-- An upgrade without a pinned version skips a required stop ⇒ the version is pinned and the upgrade path is checked (line 74)
-- The backup archive fills the data volume ⇒ backups go to their own volume with an alert (line 86)
-and 7 more in the check record
+- An upgrade without a pinned version skips a required stop ⇒ the version is pinned and the upgrade path is checked
+- The backup archive fills the data volume ⇒ backups go to their own volume with an alert
+and 7 more, all in the document
 
 ### For you to decide (6)
+- Does the internal audit policy require per-action admin audit events? (item #1)
 - How many users and how much repository data? — default: 200 users, under 200 GB — otherwise: the VM size and the number of nodes change
-and 1 more in the check record
 
 ### Remaining risks (2)
-- #1 medium · not in the design: an administrator misuses rights → the free edition's audit events are limited → some changes cannot be traced (assumes: the audit policy requires per-action records) ⇒ keep sending application logs to the SIEM, and decide on the paid edition if per-action audit is required (line 66)
+- #1 medium · not in the design: an administrator misuses rights → the free edition's audit events are limited → some changes cannot be traced (assumes: the audit policy requires per-action records) ⇒ keep sending application logs to the SIEM, and decide on the paid edition if per-action audit is required
 
-Self-review: CONDITIONAL (self-review; not independently audited, not an approval) · 4 architects traced 15 paths
+Checked by the team (4 architects traced 15 paths): a self-review, not an independent audit or an approval (CONDITIONAL)
 Next: answer the questions above and the document is updated; after editing it yourself, run `/infra-team review /work/infra/internal-git-design.md`.
 Check record: /tmp/<scratch>/report.json
 ```
@@ -262,8 +264,7 @@ Revised design: /work/session-store/redis-design-revised.md
 - line 22: the data can be regenerated and 30 minutes of loss is allowed, so 5-minute snapshots are enough
 
 ### For you to decide (6)
-- #4: run a 6.2 standby, or allow losing the sessions written after the upgrade when rolling back?
-and 1 more in the check record
+- Run a 6.2 standby, or allow losing the sessions written after the upgrade when rolling back? (item #4)
 
 4/4 architects replied · design checks 6: 0 pass, 6 fail, 0 open · revision: fix written for 11 of 12 findings, 33 of 37 original lines kept · 1 need your decision
 Check record: /tmp/<scratch>/report.json

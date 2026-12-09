@@ -63,8 +63,8 @@ Cost is scenarios × runs Claude sessions.
 | `holdout-multilens-postgres-patroni` | Held out (2.1.0): REJECT, at least 4 of 5 planted defects named, one of them visible only when two lines are read together, and all three sound choices kept and not flagged |
 | `plan-plain-sentence-security` (revision 2) | A plain sentence with the command last runs plan mode on the kubernetes profile with the security reviewer and returns CONDITIONAL |
 | `novice-plan-internal-git`, `novice-plan-k8s-monitoring`, `novice-plan-postgres-ha` | One sentence from a newcomer, no requirements: a plan whose document handles every `design_must` group; tuned against during 3.0.0, so not used for claims |
-| `holdout-novice-keycloak-sso`, `holdout-novice-vault-secrets` | Held out (3.0.0): one sentence from a newcomer, no requirements, the command first or last; a plan whose document handles all 8 `design_must` groups, written without sight of the skill's answers |
-| `holdout-novice-harbor-registry` | The same kind of scenario, held out for the 3.0.0 measurement; its result led to the internal CA trust rule, so it is no longer held out |
+| `holdout-novice-object-storage`, `holdout-novice-central-logging`, `holdout-novice-rabbitmq` | Held out (3.0.1): one sentence from a newcomer, no requirements, the command first or last; a plan whose document handles all 8 `design_must` groups, written by a session that had read neither the skill nor any run output, each pitfall explained in `pitfalls` |
+| `holdout-novice-keycloak-sso`, `holdout-novice-vault-secrets`, `holdout-novice-harbor-registry` | The same kind of scenario, held out for the 3.0.0 measurement; their results led to rules in 3.0.0 and 3.0.1, so they are no longer held out |
 
 ## Planted defects and sound parts
 
@@ -95,6 +95,8 @@ The counts work on Korean text: a code followed by a particle counts, an OSI lay
 These numbers describe the answer; they are not pass criteria.
 
 For 3.0.0 each held-out plan pair was also judged blind by Claude Code with hooks, plugins and tools off, as a newcomer and as an engineer who has run the product, in both orders; the masking script, the judging script, the packets and the verdicts are in `evals/results/2026-12-09-v3.0.0-judging`.
+
+For 3.0.1 the grader's clause split, which breaks a pitfall handled across two table cells, made the `design_must` count unusable on the new requests, so each response was also checked blind against the scenario's `pitfalls` by two independent calls that saw that response alone; `checklist.py` and its results are in `evals/results/2026-12-10-v3.0.1-judging`.
 
 ## Plain Claude Code
 

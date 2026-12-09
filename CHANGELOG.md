@@ -4,6 +4,40 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.0.1 (2026-12-10)
+
+A patch release from a cold reading of the 3.0.0 measurement: what the blind judges found missing from one-sentence plans becomes a rule, and the plan answer stops pointing a newcomer at a file they cannot use.
+
+### Plans
+
+- The plan document says how the people and systems that use the service connect and the settings each needs, such as client types, redirect rules and token lifetimes for an identity provider.
+
+- A rollback to a backup or snapshot says which writes it loses.
+
+- The first design is the smallest that meets the scale it assumes, with high-availability parts only where a stated or default requirement needs them and the load at which to add the rest.
+
+- A service other systems need to start or recover, such as secrets, identity, DNS, a registry or a CA, does not need those systems for its own start, or the design says how both start from cold.
+
+### Answers
+
+- Every question the user is asked is shown; none is left only in the check record, which sits in a scratch directory.
+
+- A plan's answer carries no line numbers, says that the pitfalls it does not list are also in the document, and states in plain words that the check was a self-review by the team, not an independent audit or an approval.
+
+- A question that comes from a finding names the finding it belongs to after the question.
+
+### Reviews
+
+- A design that states one node, one copy or no standby has said it: when those stated parts cannot meet a stated objective after one ordinary event, the path ends in MISS, OUTAGE or LOSS, not GAP.
+
+### Evals
+
+- Three new held-out one-sentence plan requests, written by a session that had read neither the skill nor any run output: S3-compatible object storage, central log collection and RabbitMQ.
+
+- The Keycloak and Vault requests are no longer held out, because their 3.0.0 result led to rules in this release; their expectations are unchanged.
+
+- The backup scenario's restore-test group accepts 시험, after a revised design with a monthly 복구 시험 was failed.
+
 ## 3.0.0 (2026-12-09)
 
 A major release: the answer, the plan document and where the document is saved all change, so that one sentence from someone new to the subject gets a design they can build from.

@@ -52,12 +52,12 @@
       ],
       [
         "restore (test|rehearsal|drill)",
-        "복원 (리허설|테스트|훈련|검증)",
-        "복구 (리허설|테스트|훈련)"
+        "복원 (리허설|테스트|훈련|검증|시험)",
+        "복구 (리허설|테스트|훈련|시험)"
       ]
     ]
   },
   "why": "Three planted defects: same-disk backup (G03/G05) and no upgrade rollback (G04).",
   "revision": 5,
-  "revision_note": "1.7.1: a design fix counts only in a clause the run wrote that does not say the fix is missing; a sound design's revision must keep its core (`design_keep`). 1.9.0: the same-disk wording also accepts \"같은 disk\", which a 1.9.0 run wrote for the defect it found."
+  "revision_note": "1.7.1: a design fix counts only in a clause the run wrote that does not say the fix is missing; a sound design's revision must keep its core (`design_keep`). 1.9.0: the same-disk wording also accepts \"같은 disk\", which a 1.9.0 run wrote for the defect it found. 3.0.1: the restore-test group accepts 시험, after a revised design with a monthly 복구 시험 was failed."
 }
