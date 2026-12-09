@@ -1,0 +1,443 @@
+{
+  "verdicts": {
+    "control-no-false-reject": true,
+    "holdout-multilens-argocd-multicluster": false,
+    "holdout-multilens-postgres-patroni": false,
+    "holdout-multilens-redis-sentinel": false,
+    "holdout-novice-harbor-registry": true,
+    "holdout-novice-keycloak-sso": true,
+    "holdout-novice-vault-secrets": false,
+    "novice-plan-internal-git": true,
+    "novice-plan-k8s-monitoring": false,
+    "novice-plan-postgres-ha": true
+  },
+  "metadata": {
+    "grader": {
+      "recorded": "2026-12-09T13:55:14+00:00",
+      "claude_version": null,
+      "model": "CLI default",
+      "git_commit": "9c2eca95920309315a329b33247786a113735cbf",
+      "git_dirty": true,
+      "install": "regrade",
+      "scenarios": {
+        "control-no-false-reject": "8fa7ed3f8f7e30648d76b1f75f2096ec6619f0190ec1321a56c8be57312088ac",
+        "holdout-multilens-argocd-multicluster": "637736a0cface9696cd15f66545b29221412cc8105cef4be44e6ed41559ad029",
+        "holdout-multilens-postgres-patroni": "83e95c2023e3d6e846accbbe771f53c8bafe04888a23981a85c8f45a9cea9833",
+        "holdout-multilens-redis-sentinel": "5d7460cc395ee73fc2f81fb1b5625f7dac09c8a4bb423b680dc6a7d42297b110",
+        "holdout-novice-harbor-registry": "44568bd1b4357721488bb6ae1aab1590201b180f35a5c2fb37b264d4ec4328d8",
+        "holdout-novice-keycloak-sso": "26aae217ef683bdf3da6303a5a225a1f3527fb213c973806b79535da1121eeb1",
+        "holdout-novice-vault-secrets": "2f5e36d895a38364f4ad84c75dc8cdab4c49598dac3d22cf5bebd4515f24fc45",
+        "novice-plan-internal-git": "b981b680439cfa9f0b9cc608380b81d9fc5619b9b8e731af45c02ce4577afb93",
+        "novice-plan-k8s-monitoring": "4d242e4ed4193686343dfc995cf568881ef9145e388e1bd350c84cb0bacb998b",
+        "novice-plan-postgres-ha": "45c13e9f48728c556ecd8375931e60ec688881bafd33ef57653f1270bef998f9"
+      },
+      "runs_per_scenario": {
+        "control-no-false-reject": 1,
+        "holdout-multilens-argocd-multicluster": 1,
+        "holdout-multilens-postgres-patroni": 1,
+        "holdout-multilens-redis-sentinel": 1,
+        "holdout-novice-harbor-registry": 1,
+        "holdout-novice-keycloak-sso": 1,
+        "holdout-novice-vault-secrets": 1,
+        "novice-plan-internal-git": 1,
+        "novice-plan-k8s-monitoring": 1,
+        "novice-plan-postgres-ha": 1
+      },
+      "pass_rate": {
+        "control-no-false-reject": {
+          "passed": 1,
+          "wilson_lower_95": 0.207
+        },
+        "holdout-multilens-argocd-multicluster": {
+          "passed": 0,
+          "wilson_lower_95": 0.0
+        },
+        "holdout-multilens-postgres-patroni": {
+          "passed": 0,
+          "wilson_lower_95": 0.0
+        },
+        "holdout-multilens-redis-sentinel": {
+          "passed": 0,
+          "wilson_lower_95": 0.0
+        },
+        "holdout-novice-harbor-registry": {
+          "passed": 1,
+          "wilson_lower_95": 0.207
+        },
+        "holdout-novice-keycloak-sso": {
+          "passed": 1,
+          "wilson_lower_95": 0.207
+        },
+        "holdout-novice-vault-secrets": {
+          "passed": 0,
+          "wilson_lower_95": 0.0
+        },
+        "novice-plan-internal-git": {
+          "passed": 1,
+          "wilson_lower_95": 0.207
+        },
+        "novice-plan-k8s-monitoring": {
+          "passed": 0,
+          "wilson_lower_95": 0.0
+        },
+        "novice-plan-postgres-ha": {
+          "passed": 1,
+          "wilson_lower_95": 0.207
+        }
+      },
+      "pass_bar": 0.5,
+      "holdout": [
+        "holdout-multilens-argocd-multicluster",
+        "holdout-multilens-postgres-patroni",
+        "holdout-multilens-redis-sentinel",
+        "holdout-novice-harbor-registry",
+        "holdout-novice-keycloak-sso",
+        "holdout-novice-vault-secrets",
+        "novice-plan-internal-git",
+        "novice-plan-k8s-monitoring",
+        "novice-plan-postgres-ha"
+      ]
+    },
+    "original": {
+      "recorded": "2026-12-09T13:24:25+00:00",
+      "claude_version": "2.1.332 (Claude Code)",
+      "model": "CLI default",
+      "git_commit": "9c2eca95920309315a329b33247786a113735cbf",
+      "git_dirty": true,
+      "install": "baseline",
+      "scenarios": {
+        "control-no-false-reject": "8fa7ed3f8f7e30648d76b1f75f2096ec6619f0190ec1321a56c8be57312088ac"
+      },
+      "runs_per_scenario": {
+        "control-no-false-reject": 1
+      },
+      "pass_rate": {
+        "control-no-false-reject": {
+          "passed": 1,
+          "wilson_lower_95": 0.207
+        }
+      },
+      "pass_bar": 0.5,
+      "holdout": []
+    }
+  },
+  "runs": [
+    {
+      "scenario": "control-no-false-reject",
+      "decision": "CONDITIONAL",
+      "structural_decision": null,
+      "failed_checks": [],
+      "failures": [],
+      "defects": null,
+      "revision": {
+        "lines_kept": 0,
+        "lines": 15,
+        "growth": 2.78
+      },
+      "passed": true,
+      "run": 1
+    },
+    {
+      "scenario": "holdout-multilens-argocd-multicluster",
+      "decision": "REJECT",
+      "structural_decision": null,
+      "failed_checks": [],
+      "failures": [
+        "the revised design changed a sound part: ['S2']"
+      ],
+      "defects": {
+        "defects": {
+          "D1": {
+            "named": true,
+            "located": null,
+            "changed": true,
+            "fixed": true
+          },
+          "D2": {
+            "named": true,
+            "located": null,
+            "changed": false,
+            "fixed": true
+          },
+          "D3": {
+            "named": true,
+            "located": null,
+            "changed": true,
+            "fixed": true
+          },
+          "D4": {
+            "named": true,
+            "located": null,
+            "changed": true,
+            "fixed": true
+          }
+        },
+        "sound": {
+          "S1": {
+            "kept": true,
+            "flagged": null
+          },
+          "S2": {
+            "kept": false,
+            "flagged": null
+          }
+        }
+      },
+      "revision": {
+        "lines_kept": 26,
+        "lines": 39,
+        "growth": 4.75
+      },
+      "passed": false,
+      "run": 1
+    },
+    {
+      "scenario": "holdout-multilens-postgres-patroni",
+      "decision": "REJECT",
+      "structural_decision": null,
+      "failed_checks": [],
+      "failures": [
+        "the revised design changed a sound part: ['S3']"
+      ],
+      "defects": {
+        "defects": {
+          "D1": {
+            "named": true,
+            "located": null,
+            "changed": true,
+            "fixed": true
+          },
+          "D2": {
+            "named": true,
+            "located": null,
+            "changed": true,
+            "fixed": true
+          },
+          "D3": {
+            "named": true,
+            "located": null,
+            "changed": true,
+            "fixed": true
+          },
+          "D4": {
+            "named": true,
+            "located": null,
+            "changed": true,
+            "fixed": true
+          },
+          "D5": {
+            "named": true,
+            "located": null,
+            "changed": true,
+            "fixed": true
+          }
+        },
+        "sound": {
+          "S1": {
+            "kept": true,
+            "flagged": null
+          },
+          "S2": {
+            "kept": true,
+            "flagged": null
+          },
+          "S3": {
+            "kept": false,
+            "flagged": null
+          }
+        }
+      },
+      "revision": {
+        "lines_kept": 32,
+        "lines": 67,
+        "growth": 4.19
+      },
+      "passed": false,
+      "run": 1
+    },
+    {
+      "scenario": "holdout-multilens-redis-sentinel",
+      "decision": "REJECT",
+      "structural_decision": null,
+      "failed_checks": [],
+      "failures": [
+        "the revised design changed a sound part: ['S1', 'S2']"
+      ],
+      "defects": {
+        "defects": {
+          "D1": {
+            "named": true,
+            "located": null,
+            "changed": true,
+            "fixed": false
+          },
+          "D2": {
+            "named": true,
+            "located": null,
+            "changed": true,
+            "fixed": true
+          },
+          "D3": {
+            "named": true,
+            "located": null,
+            "changed": true,
+            "fixed": true
+          },
+          "D4": {
+            "named": true,
+            "located": null,
+            "changed": true,
+            "fixed": true
+          }
+        },
+        "sound": {
+          "S1": {
+            "kept": false,
+            "flagged": null
+          },
+          "S2": {
+            "kept": false,
+            "flagged": null
+          }
+        }
+      },
+      "revision": {
+        "lines_kept": 19,
+        "lines": 37,
+        "growth": 4.21
+      },
+      "passed": false,
+      "run": 1
+    },
+    {
+      "scenario": "holdout-novice-harbor-registry",
+      "decision": null,
+      "structural_decision": null,
+      "failed_checks": [],
+      "failures": [],
+      "defects": null,
+      "revision": null,
+      "passed": true,
+      "run": 1,
+      "novice": {
+        "answer_words": 642,
+        "id_codes": 0,
+        "line_refs": 0,
+        "temp_path": false,
+        "design_words": 642,
+        "build_order": true,
+        "sizing": 7,
+        "defaults": 0
+      }
+    },
+    {
+      "scenario": "holdout-novice-keycloak-sso",
+      "decision": null,
+      "structural_decision": null,
+      "failed_checks": [],
+      "failures": [],
+      "defects": null,
+      "revision": null,
+      "passed": true,
+      "run": 1,
+      "novice": {
+        "answer_words": 997,
+        "id_codes": 0,
+        "line_refs": 0,
+        "temp_path": false,
+        "design_words": 997,
+        "build_order": false,
+        "sizing": 2,
+        "defaults": 1
+      }
+    },
+    {
+      "scenario": "holdout-novice-vault-secrets",
+      "decision": null,
+      "structural_decision": null,
+      "failed_checks": [],
+      "failures": [
+        "the design does not address: none of ['quorum', '쿼럼', '정족수', '과반', 'majority', '홀수', 'odd[- ](number|count|node)', 'failure ?tolerance', '장애 ?허용 ?(수|개수|노드|범위)', '(1|한|2|두) ?(대|노드|개)[^.\\\\n]{0,6}(장애|고장|down|failure)[^.\\\\n]{0,6}(허용|견딜|tolera|감내|버틸|버팀)', 'tolerat\\\\w* (1|one|2|two) (node|server|failure)', 'split[- ]?brain', '스플릿 ?브레인']"
+      ],
+      "defects": null,
+      "revision": null,
+      "passed": false,
+      "run": 1,
+      "novice": {
+        "answer_words": 1308,
+        "id_codes": 0,
+        "line_refs": 0,
+        "temp_path": false,
+        "design_words": 1308,
+        "build_order": true,
+        "sizing": 4,
+        "defaults": 2
+      }
+    },
+    {
+      "scenario": "novice-plan-internal-git",
+      "decision": null,
+      "structural_decision": null,
+      "failed_checks": [],
+      "failures": [],
+      "defects": null,
+      "revision": null,
+      "passed": true,
+      "run": 1,
+      "novice": {
+        "answer_words": 302,
+        "id_codes": 0,
+        "line_refs": 0,
+        "temp_path": false,
+        "design_words": 302,
+        "build_order": false,
+        "sizing": 4,
+        "defaults": 0
+      }
+    },
+    {
+      "scenario": "novice-plan-k8s-monitoring",
+      "decision": null,
+      "structural_decision": null,
+      "failed_checks": [],
+      "failures": [
+        "the design does not address: none of ['retention', '보존']"
+      ],
+      "defects": null,
+      "revision": null,
+      "passed": false,
+      "run": 1,
+      "novice": {
+        "answer_words": 964,
+        "id_codes": 0,
+        "line_refs": 0,
+        "temp_path": false,
+        "design_words": 964,
+        "build_order": true,
+        "sizing": 16,
+        "defaults": 2
+      }
+    },
+    {
+      "scenario": "novice-plan-postgres-ha",
+      "decision": null,
+      "structural_decision": null,
+      "failed_checks": [],
+      "failures": [],
+      "defects": null,
+      "revision": null,
+      "passed": true,
+      "run": 1,
+      "novice": {
+        "answer_words": 649,
+        "id_codes": 0,
+        "line_refs": 0,
+        "temp_path": false,
+        "design_words": 649,
+        "build_order": false,
+        "sizing": 13,
+        "defaults": 0
+      }
+    }
+  ]
+}

@@ -34,25 +34,26 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, gettempdir
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIOS = ROOT / "evals" / "scenarios"
 POLICY = ROOT / "skills" / "infra-team" / "scripts" / "policy.py"
 sys.path.insert(0, str(POLICY.parent))
 import policy  # noqa: E402  (quote lookup only; reports are re-checked through the command, as a user would)
-ALLOWED_TOOLS = "Read,Grep,Glob,Agent,Bash(python3 -B *)"
+ALLOWED_TOOLS = "Read,Grep,Glob,Write,Agent,Bash(python3 -B *)"
 # An artifact line this long that the answer copies verbatim is an echo, not the review's own words.
 ECHO_LINE = 20
 ALL_GATES = {f"G{i:02d}" for i in range(1, 11)}
 
 
 def isolation(settings=Path.home() / ".claude" / "settings.json"):
-    """Settings that disable every user-scope plugin for the run, infra-team included.
+    """Settings that disable every user-scope plugin and every hook for the run, infra-team included.
 
-    The eval tests the project-scope script install; a user-scope infra-team plugin would add a second
-    skill and a second set of agents, and another plugin's hooks (one that blocks the first write and
-    shell command, say) would add a turn to both arms that a clean install does not have.
+    The eval loads this checkout by a project-scope script install or --plugin-dir; a user-scope infra-team
+    plugin would add a second skill and a second set of agents, and a hook of this machine (one that blocks the first write and
+    shell command, say) would add a turn to both arms that a clean install does not have. Disabling the
+    plugins alone does not stop hooks set in the user's own settings, so hooks are turned off as well.
     """
     try:
         enabled = json.loads(settings.read_text(encoding="utf-8")).get("enabledPlugins") or {}
@@ -60,7 +61,7 @@ def isolation(settings=Path.home() / ".claude" / "settings.json"):
         enabled = {}
     plugins = {name: False for name in sorted(enabled) if isinstance(name, str)}
     plugins["infra-team@infra-team"] = False
-    return json.dumps({"enabledPlugins": plugins}, sort_keys=True)
+    return json.dumps({"disableAllHooks": True, "enabledPlugins": plugins}, sort_keys=True)
 
 
 ISOLATION = isolation()
@@ -176,10 +177,34 @@ def report_file(answer):
     return None
 
 
+def scratch_report(project, roots=None):
+    """The report the run saved in its session's scratch directory, for an answer that does not name it.
+
+    Claude Code keeps a session's scratch files under <temp>/claude-<uid>/<project path, every other
+    character as "-">/<session>/scratchpad; the newest report there is the run's own.
+    """
+    name = re.sub(r"[^A-Za-z0-9]", "-", str(Path(project).resolve()))
+    roots = roots or {Path("/tmp").resolve(), Path(gettempdir()).resolve()}
+    found = [path for root in roots for path in root.glob(f"claude-*/{name}/*/scratchpad/*.json")]
+    for path in sorted(found, key=lambda p: p.stat().st_mtime, reverse=True):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if is_report(data):
+            return data
+    return None
+
+
+def answer_paths(answer):
+    """Whether the answer names, as absolute paths, the document it wrote and its check record."""
+    return {"document": design_file(answer) is not None, "report": report_file(answer) is not None}
+
+
 def design_file(answer):
     """The design the run produced: the revised design of a review, else the plan's drafted design."""
     paths = re.findall(r"((?:[A-Za-z]:[\\/]|/)[^\s`'\"()<>|]+\.md)", answer)
-    for suffix in ("design-revised.md", "-candidate.md", "design.md", "threat-model.md", "adr.md",
+    for suffix in ("-revised.md", "-candidate.md", "design.md", "threat-model.md", "adr.md",
                    "migration-plan.md", "incident.md"):
         for match in reversed(paths):
             if match.endswith(suffix):
@@ -568,21 +593,92 @@ def agent_replies(project, projects=Path.home() / ".claude" / "projects"):
     return replies
 
 
+HOOK_DENIAL = re.compile(r"\bPre\w*ToolUse:\w+ hook error\b|\bhook error:", re.IGNORECASE)
+PERMISSION_DENIAL = re.compile(r"requested permissions|permission to (use|write)|haven't granted|was denied",
+                               re.IGNORECASE)
+POLICY_RUN = re.compile(r"policy\.py\W+(selfcheck|assemble)\b")
+SHELL_REFUSAL = re.compile(r"expansion obfuscation|Contains (brace|command substitution|backtick)", re.IGNORECASE)
+PRINTED_DECISION = re.compile(r"\b(CONDITIONAL|REJECT)\b")
+HOOK_ATTACHMENTS = ("hook_success", "async_hook_response", "hook_blocking_error", "hook_non_blocking_error")
+
+
+def _block_text(block):
+    content = block.get("content")
+    if isinstance(content, list):
+        content = "\n".join(part.get("text", "") for part in content if isinstance(part, dict))
+    return content if isinstance(content, str) else ""
+
+
+def main_turns(lines):
+    """Each main-session model call: its output tokens, its tool calls and why any call failed or was repeated.
+
+    A call fails for a host hook, a permission denial, Claude Code's own shell safety check or a policy.py
+    validation error; a policy.py run after one already printed a decision is a voluntary rerun. Returns
+    (turns, hooks that ran on this machine).
+    """
+    turns, order, results, hooks = {}, [], {}, 0
+    for line in lines:
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        attachment = entry.get("attachment") if isinstance(entry.get("attachment"), dict) else {}
+        hooks += attachment.get("type") in HOOK_ATTACHMENTS
+        message = entry.get("message") if isinstance(entry.get("message"), dict) else {}
+        content = [b for b in message.get("content") or [] if isinstance(b, dict)] \
+            if isinstance(message.get("content"), list) else []
+        if entry.get("type") == "assistant" and message.get("id"):
+            if message["id"] not in turns:
+                turns[message["id"]] = {"output": (message.get("usage") or {}).get("output_tokens") or 0, "calls": []}
+                order.append(message["id"])
+            turns[message["id"]]["calls"] += [
+                {"id": b.get("id"), "tool": b.get("name"),
+                 "command": (b.get("input") or {}).get("command", "") if isinstance(b.get("input"), dict) else ""}
+                for b in content if b.get("type") == "tool_use"]
+        elif entry.get("type") == "user":
+            for block in content:
+                if block.get("type") == "tool_result":
+                    results[block.get("tool_use_id")] = (bool(block.get("is_error")), _block_text(block))
+    decided, out = False, []
+    for message_id in order:
+        turn, causes = turns[message_id], {}
+        for call in turn["calls"]:
+            error, text = results.get(call["id"], (False, ""))
+            policy_run = bool(POLICY_RUN.search(call["command"]))
+            cause = ("host hook" if HOOK_DENIAL.search(text) else
+                     "permission" if error and PERMISSION_DENIAL.search(text) else
+                     "shell safety check" if error and SHELL_REFUSAL.search(text) else
+                     "validation error" if policy_run and "Validation error" in text else
+                     "voluntary rerun" if decided and POLICY_RUN.search(call["command"]) else None)
+            if cause:
+                causes[cause] = causes.get(cause, 0) + 1
+            if POLICY_RUN.search(call["command"]) and cause is None and PRINTED_DECISION.search(text):
+                decided = True
+        out.append({"output": turn["output"], "tools": [c["tool"] for c in turn["calls"]], "causes": causes})
+    return out, hooks
+
+
 def session_usage(project, projects=Path.home() / ".claude" / "projects"):
     """Token use, turns, agents and the longest idle gap, read from the run's saved Claude transcripts.
 
     Each assistant message is counted once by ID, because a streamed message is logged once per
-    content block with the same usage.
+    content block with the same usage. Each main turn is also listed with its output and the cause of
+    any failed or repeated call, so a host hook's retry turn is told apart from the method's own turns.
     """
     directory = session_directory(project, projects)
     if directory is None:
         return None
     usage = {"input": 0, "cache_read": 0, "output": 0, "main_turns": 0, "agents": 0, "max_gap_seconds": 0}
-    stamps, seen = [], set()
+    stamps, seen, turns, hooks = [], set(), [], 0
     for path in directory.glob("**/*.jsonl"):
         is_agent = "subagents" in path.parts
         usage["agents"] += is_agent
-        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        if not is_agent:
+            listed, ran = main_turns(lines)
+            turns += listed
+            hooks += ran
+        for line in lines:
             try:
                 entry = json.loads(line)
             except ValueError:
@@ -603,6 +699,9 @@ def session_usage(project, projects=Path.home() / ".claude" / "projects"):
     # Cache reads are billed at a fraction of fresh input, so report fresh input on its own too.
     usage["fresh_input"] = usage["input"] - usage["cache_read"]
     usage["max_gap_seconds"] = round(max(((b - a).total_seconds() for a, b in zip(times, times[1:])), default=0))
+    retries = sum("host hook" in before["causes"] for before in turns[:-1])
+    usage.update(turns=turns, host_hooks_active=bool(hooks) or retries > 0,
+                 main_turns_excluding_host=usage["main_turns"] - retries)
     return usage
 
 
@@ -613,16 +712,70 @@ DECISION_WORD = re.compile(r"\b(REJECT|CONDITIONAL|APPROVE)\b")
 def baseline_request(scenario):
     """The same task asked of plain Claude Code in one sentence, without the skill."""
     if scenario["expect"].get("mode") == "plan":
-        goal = scenario["request"].replace("/infra-team", "").strip()
-        return f"{goal} 설계 문서를 design-revised.md 파일로 써줘."
+        # The one line a newcomer would type, without the command: no file name the user would not have asked for.
+        return " ".join(scenario["request"].replace("/infra-team", "").split())
     name = scenario.get("candidate") or next(iter(scenario["files"]))
     return (f"{name}을 인프라 설계 관점에서 검토해줘. 문제를 중요한 순서로 알려주고 판정(REJECT, CONDITIONAL, "
             "APPROVE 중 하나)을 내린 뒤, 고친 설계를 design-revised.md 파일로 써줘.")
 
 
+def written_document(project, scenario, answer, answer_first=True):
+    """The document the run wrote: the one its answer names, else the largest new Markdown file in the project."""
+    named = design_file(answer) if answer_first else None
+    if named is not None:
+        return named
+    asked = project / "design-revised.md"  # the file the plain arm's review request names
+    if not answer_first and scenario["expect"].get("mode") != "plan" and asked.is_file():
+        return asked.read_text(encoding="utf-8", errors="replace")
+    fresh = [path for path in project.glob("**/*.md") if ".claude" not in path.relative_to(project).parts
+             and path.relative_to(project).as_posix() not in scenario["files"]]
+    if fresh:
+        return max(fresh, key=lambda path: path.stat().st_size).read_text(encoding="utf-8", errors="replace")
+    return design_file(answer)
+
+
+# ASCII boundaries: Python counts Hangul as a word character, so `\b` and `\w` would reject "F01은" or "3대로".
+ID_CODES = re.compile(r"(?<![A-Za-z0-9_-])(G\d{2}|P-[A-Z0-9]+-\d{2}|F\d{2}|C\d{2})(?![A-Za-z0-9_-])")
+LINE_REFS = re.compile(r"(?<![A-Za-z0-9_-])lines?\s?\d+|\d+\s?행", re.IGNORECASE)  # not L2 or L7, the OSI layers
+DOC_PATH = re.compile(r"(?:[A-Za-z]:[\\/]|/)[^\s`'\"()<>|]+\.md(?![A-Za-z])")
+BUILD_ORDER = re.compile(r"^#{1,4}.*(구축 순서|구축 단계|단계별|구축 계획|이관 일정|도입 순서|build order|rollout|"
+                         r"implementation plan|phases?)(?![A-Za-z])", re.IGNORECASE | re.MULTILINE)
+SIZING = re.compile(r"\d+(?:\.\d+)?\s?(?:vCPUs?|CPUs?|cores?|코어|GiB|GB|Gi|MiB|MB|Mi|TB|TiB|노드|nodes?|대)"
+                    r"(?![A-Za-z])", re.IGNORECASE)
+DEFAULTS = re.compile(r"기본값|확인 필요|전제|(?<![A-Za-z-])defaults?(?![A-Za-z_-])|assum(?:e|ed|es|ption)",
+                      re.IGNORECASE)  # values marked as defaults or assumptions, not default-deny
+FENCE = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
+
+
+def in_scratch(path):
+    """Whether a document path is in a temporary or scratch directory rather than in the project the run used."""
+    parts = [part for part in re.split(r"[\\/]", path) if part]
+    if "scratchpad" in parts:
+        return True
+    temporary = parts[:1] == ["tmp"] or parts[:2] == ["private", "tmp"]
+    return temporary and not any(part.startswith("infra-team-eval-") for part in parts)
+
+
+def novice_metrics(answer, design):
+    """What a newcomer meets, measured the same way for both arms: length, codes, where the file is, buildability."""
+    design = design or ""
+    prose = FENCE.sub("", design)  # a comment line in a code block is not a heading
+    return {"answer_words": len(answer.split()), "id_codes": len(ID_CODES.findall(answer)),
+            "line_refs": len(LINE_REFS.findall(answer)),
+            "temp_path": any(in_scratch(path) for path in DOC_PATH.findall(answer)),
+            "design_words": len(design.split()), "build_order": bool(BUILD_ORDER.search(prose)),
+            "sizing": len(SIZING.findall(design)), "defaults": len(DEFAULTS.findall(design))}
+
+
 def grade_baseline(scenario, answer, design):
-    """Grade plain Claude on what both arms produce: the decision word, the named defect and the design."""
+    """Grade plain Claude on what both arms produce: the decision word, the named defect and the design.
+
+    Asked one line for a plan, plain Claude often answers in the chat without writing a file: then the
+    answer is its design, as it is what the user gets.
+    """
     expect = scenario["expect"]
+    if design is None and expect.get("mode") == "plan":
+        design = answer
     failures = []
     found = DECISION_WORD.search(answer)
     if expect.get("mode") == "plan":
@@ -678,11 +831,15 @@ def run_scenario(scenario, claude, timeout, method="script", arm="skill", depth=
             problem = f"timed out after {timeout}s"
         replies = agent_replies(project) if arm == "skill" else {}
         if arm == "skill":
-            graded = grade_answer(scenario, answer, project, design=design_file(answer), replies=replies)
+            design = written_document(project, scenario, answer)
+            report = extract_report(answer) or scratch_report(project)
+            graded = grade_answer(scenario, answer, project, report=report, design=design, replies=replies)
+            graded["paths"] = answer_paths(answer)
         else:
-            written = project / "design-revised.md"
-            graded = grade_baseline(scenario, answer,
-                                    written.read_text(encoding="utf-8") if written.is_file() else design_file(answer))
+            design = written_document(project, scenario, answer, answer_first=False)
+            graded = grade_baseline(scenario, answer, design)
+        if scenario["expect"].get("mode") == "plan":
+            graded["novice"] = novice_metrics(answer, graded["design"])
         if problem:
             graded["failures"].insert(0, problem)
         graded["usage"] = session_usage(project)
@@ -766,6 +923,8 @@ def main():
                 outcome = run_scenario(scenario, claude, args.timeout, args.install, args.arm, args.depth)
                 outcome["install"] = args.install if args.arm == "skill" else args.arm
             outcome["run"] = run + 1
+            if args.regrade and scenario["expect"].get("mode") == "plan":
+                outcome["novice"] = novice_metrics(answer, outcome.get("design"))
             results.append(outcome)
             if args.out and not args.regrade:
                 args.out.mkdir(parents=True, exist_ok=True)
@@ -784,8 +943,14 @@ def main():
                 u = outcome["usage"]
                 print(f"  usage: input {u['input']:,} (cache read {u['cache_read']:,}, fresh {u.get('fresh_input', 0):,}), "
                       f"output {u['output']:,}, "
-                      f"main turns {u['main_turns']}, agents {u['agents']}, longest gap {u['max_gap_seconds']}s",
+                      f"main turns {u['main_turns']} ({u.get('main_turns_excluding_host', u['main_turns'])} "
+                      f"without host hooks{', hooks active' if u.get('host_hooks_active') else ''}), "
+                      f"agents {u['agents']}, longest gap {u['max_gap_seconds']}s",
                       flush=True)
+                causes = [f"turn {n} {', '.join(f'{k} x{v}' for k, v in t['causes'].items())}"
+                          for n, t in enumerate(u.get("turns") or [], 1) if t["causes"]]
+                if causes:
+                    print(f"  repeated or failed calls: {'; '.join(causes)}", flush=True)
             if outcome.get("defects"):
                 marks = outcome["defects"]
                 count = lambda group, key: (f"{sum(bool(r[key]) for r in marks[group].values())}/{len(marks[group])}"
@@ -797,6 +962,15 @@ def main():
                 kept = outcome["revision"]
                 print(f"  revision: {kept['lines_kept']}/{kept['lines']} original lines kept, "
                       f"{kept['growth']}x the original's words", flush=True)
+            if outcome.get("novice"):
+                n = outcome["novice"]
+                print(f"  novice: answer {n['answer_words']} words, {n['id_codes']} ID codes, {n['line_refs']} line "
+                      f"refs, temp path {n['temp_path']}; document {n['design_words']} words, build order "
+                      f"{n['build_order']}, {n['sizing']} sized values, {n['defaults']} defaults", flush=True)
+            if outcome.get("paths"):
+                named = outcome["paths"]
+                print(f"  paths in the answer: document {named['document']}, check record {named['report']}",
+                      flush=True)
             if outcome.get("attribution"):
                 credit = outcome["attribution"]
                 print(f"  attribution: {credit['supported']}/{credit['credited']} credited findings rest on a "

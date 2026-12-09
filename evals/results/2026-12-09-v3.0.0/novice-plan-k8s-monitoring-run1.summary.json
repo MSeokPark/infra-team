@@ -1,0 +1,102 @@
+{
+  "verdicts": {
+    "novice-plan-k8s-monitoring": true
+  },
+  "metadata": {
+    "recorded": "2026-12-09T13:21:07+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "9c2eca95920309315a329b33247786a113735cbf",
+    "git_dirty": true,
+    "install": "script",
+    "scenarios": {
+      "novice-plan-k8s-monitoring": "4d242e4ed4193686343dfc995cf568881ef9145e388e1bd350c84cb0bacb998b"
+    },
+    "runs_per_scenario": {
+      "novice-plan-k8s-monitoring": 1
+    },
+    "pass_rate": {
+      "novice-plan-k8s-monitoring": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "novice-plan-k8s-monitoring"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "novice-plan-k8s-monitoring",
+      "started": "2026-12-09T13:17:53+00:00",
+      "seconds": 194,
+      "decision": "CONDITIONAL",
+      "structural_decision": "CONDITIONAL",
+      "failed_checks": [],
+      "failures": [],
+      "defects": null,
+      "revision": null,
+      "novice": {
+        "answer_words": 499,
+        "id_codes": 0,
+        "line_refs": 14,
+        "temp_path": true,
+        "design_words": 1221,
+        "build_order": true,
+        "sizing": 14,
+        "defaults": 5
+      },
+      "usage": {
+        "input": 292101,
+        "cache_read": 212935,
+        "output": 31287,
+        "main_turns": 4,
+        "agents": 4,
+        "max_gap_seconds": 52,
+        "fresh_input": 79166,
+        "turns": [
+          {
+            "output": 124,
+            "tools": [
+              "Skill"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 4375,
+            "tools": [
+              "Agent",
+              "Agent",
+              "Agent",
+              "Agent",
+              "Read",
+              "Read",
+              "Glob"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 14844,
+            "tools": [
+              "Write",
+              "Write",
+              "Bash"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 2240,
+            "tools": [],
+            "causes": {}
+          }
+        ],
+        "host_hooks_active": false,
+        "main_turns_excluding_host": 4
+      },
+      "passed": true,
+      "install": "script",
+      "run": 1
+    }
+  ]
+}

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import os
 import subprocess
 import sys
@@ -733,10 +734,10 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("architects: gpu is not on this review's team, ignored", report["notes"])
         self.assertIn("architects: no reliability architect replied; the principal covered that lens alone",
                       report["notes"])
-        self.assertIn("Team: 1/4 architects replied (security)", policy.render_self(report))
+        self.assertIn("1/4 architects replied", policy.render_self(report))
         quick = self.check(self.self_review(), profile="ai-infrastructure")
         self.assertEqual((quick["team"], quick["lenses"][-1]), ([], "gpu"))
-        self.assertIn("Team: the principal alone, every lens", policy.render_self(quick))
+        self.assertIn("principal alone on every lens", policy.render_self(quick))
         self.assertEqual(self.check(self.self_review(), extra=["database"])["team"], ["database"])
 
     def test_selfcheck_is_capped_and_labelled(self):
@@ -748,10 +749,18 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIsNone(report["document_sha256"])
         self.assertEqual(report["coverage"], "lenses")
         text = policy.render_self(report)
-        self.assertTrue(text.startswith("**CONDITIONAL** (self-review; not independently audited"))
-        self.assertIn("Design checks: 6/6 PASS, 0 FAIL, 0 open (PASS: G02 line 6,", text)
-        self.assertIn("Verify at implementation (not design gaps): G01, G03, G07, G08", text)
-        self.assertIn("Verification table: no row for G01, G03, G07, G08", text)
+        self.assertTrue(text.startswith("**CONDITIONAL: no single event breaks the design as written"))
+        self.assertIn("(self-review; not independently audited, not an approval)", text.splitlines()[0])
+        self.assertIn("design checks 6: 6 pass, 0 fail, 0 open", text)
+        self.assertIn("### Verify when building\nrequired components and version compatibility, data loss "
+                      "prevention and recovery, evidence for each key technical claim, external changes and "
+                      "approval records: not design gaps", text)
+        self.assertIn("no verification row yet for: required components", text)
+        # The same answer in Korean, with the check names the gates carry.
+        korean = policy.render_self(report, "ko")
+        self.assertTrue(korean.startswith("**CONDITIONAL: 사건 하나로 바로 깨지는 문제는 없음"))
+        self.assertIn("필수 구성 및 버전 호환성", korean)
+        self.assertEqual(policy.render_self(report, "fr"), text)  # any other language gets the English words
 
     def test_a_finding_needs_its_quote_in_the_design(self):
         report = self.check(self.self_review(F01=self.finding()))
@@ -822,7 +831,10 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("F02: the quote of a GAP is not in the design, ignored", report["notes"])
         self.assertEqual((report["checks"]["G02"], report["checks"]["G10"]), ("UNKNOWN", "PASS"))
         self.assertEqual(report["decision"], "CONDITIONAL")
-        self.assertIn("F01 HIGH GAP [G02] unstated (reliability)", policy.render_self(report))
+        text = policy.render_self(report)
+        self.assertIn("### Missing from the design (2)\n- #1 high · not in the design: the disk fails → data and "
+                      "dump are lost together ⇒ ship dumps off the host", text)
+        self.assertNotIn("### Fix first", text)
 
     def test_a_path_that_assumes_what_the_design_does_not_state_is_a_gap(self):
         review = self.self_review(
@@ -835,8 +847,11 @@ class LeanFlowTests(unittest.TestCase):
         review["checks"]["G09"] = {"status": "FAIL", "reason": "a tenant is not served"}
         report = self.check(review)
         first, second, third = (report["findings"][i] for i in ("F01", "F02", "F03"))
-        self.assertEqual((first["ends"], first["ends_if_assumed"], first["severity"], first["line"]),
-                         ("GAP", "BREACH", "HIGH", 6))
+        # Breaking a line the design states only under an assumption is a question for the user, not a defect.
+        self.assertEqual((first["ends"], first["ends_if_assumed"], first["severity"], first["line"],
+                          first["downgraded_from"]), ("GAP", "BREACH", "MEDIUM", 6, "CRITICAL"))
+        self.assertIn("F01: BREACH only under its assumption, on a line the design states, counted as MEDIUM",
+                      report["notes"])
         self.assertEqual(first["assumes"], "an admin with rights the design does not grant")
         self.assertIn("F01: the path to BREACH assumes what the design does not state, counted as a GAP",
                       report["notes"])
@@ -845,8 +860,12 @@ class LeanFlowTests(unittest.TestCase):
         self.assertEqual((second["ends"], "assumes" in second), ("LOSS", False))
         self.assertEqual((third["ends"], third["quote"], third["line"]), ("GAP", "", None))
         self.assertEqual((report["checks"]["G02"], report["checks"]["G09"]), ("UNKNOWN", "UNKNOWN"))
-        self.assertIn("F01 HIGH GAP [G02] line 6 (reliability): an account admin deletes the role → anyone connects "
-                      "(assumes: an admin with rights the design does not grant)", policy.render_self(report))
+        # An assumed path without a quote keeps its severity: the design leaves the control out.
+        self.assertEqual(third["severity"], "HIGH")
+        self.assertIn("### Fix next (1)", policy.render_self(report))
+        self.assertIn("| 2 | line 6 `only the api role may connect, over TLS` | medium · not in the design: an "
+                      "account admin deletes the role → anyone connects (assumes: an admin with rights the design "
+                      "does not grant) |", policy.render_self(report))
 
     def test_a_fail_needs_a_finding_that_defeats_the_check(self):
         cases = (("LOSS", "CRITICAL", "FAIL"),  # one ordinary event
@@ -893,9 +912,13 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("CRITICAL F01: the disk fails → data and dump are lost together", report["reasons"]["G10"])
         self.assertEqual(report["decision"], "REJECT")
         text = policy.render_self(report)
-        self.assertLess(text.index("- F01 CRITICAL LOSS [G03] line 4 (reliability)"), text.index("- F02 HIGH STUCK"))
-        self.assertIn("Failed design checks (2):", text)
-        self.assertIn("Implementation checks the design already fails (1):", text)
+        self.assertTrue(text.startswith("**REJECT: 2 problem(s) break the design as written**"))
+        self.assertIn("### Fix first (2)", text)
+        self.assertLess(text.index("| 1 | line 4 `nightly pg_dump is written to the same data disk` | critical · "
+                                   "data loss"), text.index("| 2 | line 5 `in-place apt upgrade with no snapshot` | "
+                                                            "high · cannot finish or roll back"))
+        self.assertIn("| 3 | line 3 `Single-node PostgreSQL 16 on one VM` | high · outage", text)
+        self.assertIn("design checks 6: 1 pass, 2 fail, 3 open", text)
         # A PASS cannot stand beside a HIGH or worse finding that names the same check.
         review = self.self_review(F01=self.finding(severity="HIGH", checks=["G05"]))
         report = self.check(review)
@@ -914,27 +937,32 @@ class LeanFlowTests(unittest.TestCase):
         self.assertEqual(report["revision"], {"kept": 5, "of": 6, "changed": [4]})
         self.assertEqual(report["document_sha256"], hashlib.sha256(self.REVISED.encode()).hexdigest())
         text = policy.render_self(report)
-        self.assertIn("[fixed: line 4]", text)
-        self.assertIn("[fix not found in the document]", text)
-        self.assertIn("Verification table: no row for G08", text)
-        self.assertIn("Revised design: 1/2 findings fixed in it, 5/6 original lines kept (changed or removed: "
-                      "line 4)", text)
+        self.assertIn("| ship dumps off the host | line 4 |", text)
+        self.assertIn("| ship dumps off the host | no fix written |", text)
+        self.assertIn("no verification row yet for: external changes and approval records", text)
+        self.assertIn("revision: fix written for 1 of 2 findings, 5 of 6 original lines kept", text)
         # A revision that rewrites the design lists every original line that is gone, the first few in the answer.
         rewritten = "\n".join(f"Line {n} of a rewritten design." for n in range(1, 30))
         long_design = "\n".join(f"Decision {n} is stated here." for n in range(1, 21)) + "\n" + self.DESIGN
         report = self.check(self.self_review(), design=long_design, revised=rewritten)
         self.assertEqual(report["revision"]["kept"], 0)
         self.assertEqual(report["revision"]["changed"][:3] + report["revision"]["changed"][-1:], [1, 2, 3, 27])
-        self.assertIn("0/26 original lines kept (changed or removed: line 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and "
-                      "14 more)", policy.render_self(report))
+        self.assertIn("0 of 26 original lines kept", policy.render_self(report))
         # A revision that copies every line says so without a list.
         same = self.check(self.self_review(), revised=self.DESIGN + "\n| G08 | approvals | recorded |\n")
         self.assertEqual(same["revision"], {"kept": 6, "of": 6, "changed": []})
-        self.assertIn("6/6 original lines kept\n", policy.render_self(same) + "\n")
+        self.assertIn("6 of 6 original lines kept", policy.render_self(same))
         # A plan judges the document it wrote: the rows are looked for there, and nothing was revised.
         plan = self.check(self.self_review(), mode="plan", design=self.REVISED + "| G08 | approvals | recorded |\n")
         self.assertEqual((plan["verification"]["missing"], plan["revision"]), ([], None))
-        self.assertIn("Verification table: all 4 implementation checks have a row", policy.render_self(plan))
+        self.assertNotIn("no verification row yet", policy.render_self(plan))
+        # A row may name its check in plain words, in either language, so the document needs no codes.
+        for row in ("| External changes and approval records | change tickets | approved |",
+                    "| 외부 시스템 변경 및 승인 이력 | 변경 티켓 | 승인됨 |"):
+            named = self.check(self.self_review(), mode="plan", design=self.REVISED + row + "\n")
+            self.assertEqual(named["verification"]["missing"], [])
+        shortened = self.check(self.self_review(), mode="plan", design=self.REVISED + "| approvals | tickets | ok |\n")
+        self.assertEqual(shortened["verification"]["missing"], ["G08"])
 
     def test_labelled_requirements_are_traced_and_sound_choices_kept(self):
         design = ("# Cache\n\n- R1: writes survive the loss of one zone.\n- R2: only the app may connect.\n"
@@ -955,8 +983,8 @@ class LeanFlowTests(unittest.TestCase):
         revised = design.replace("min-replicas-to-write 2", "min-replicas-to-write 1")
         report = self.check(review, design=design, revised=revised)
         self.assertEqual(report["requirements"]["R1"], {"status": "MISS", "line": None, "findings": ["F01"],
-                                                     "defined": 3})
-        self.assertEqual(report["requirements"]["R2"]["line"], 4)
+                                                     "defined": 3, "text": "writes survive the loss of one zone."})
+        self.assertEqual((report["requirements"]["R2"]["line"], report["requirements"]["R2"]["revised_line"]), (4, 4))
         self.assertEqual(report["requirements"]["C01"]["status"], "GAP")
         self.assertEqual(report["untraced"], [])
         self.assertIn("C01: MET without words from the design, recorded as GAP", report["notes"])
@@ -968,15 +996,130 @@ class LeanFlowTests(unittest.TestCase):
         self.assertEqual(report["examined"]["of"], 6)
         self.assertEqual(report["examined"]["not_cited"], [9])  # a traced requirement's own line counts
         text = policy.render_self(report)
-        self.assertIn("Requirements and claims: 3/3 traced, 1 not met: R1 MISS (F01); R2 MET line 4; C01 GAP", text)
-        self.assertIn("- line 7: the RPO allows it", text)
+        self.assertIn("| R1 writes survive the loss of one zone. | not met (#1) | no fix written |", text)
+        self.assertIn("| R2 only the app may connect. | met, line 4 | kept, line 4 |", text)
+        self.assertIn("| C01 failover finishes within 30 seconds. | not in the design | — |", text)
+        self.assertIn("### Kept on purpose (1)\n- line 7: the RPO allows it", text)
         review["sound"].append({"quote": "Prometheus scrapes every 30 seconds", "why": "enough for alerts"})
         changed = self.check(review, design=design, revised=revised.replace("every 30 seconds", "every 60 seconds"))
-        self.assertIn("[changed in the document]", policy.render_self(changed))
-        self.assertIn("Design lines cited by the review: 5/6 (not cited: line 9)", text)
+        self.assertIn("(changed in the document)", policy.render_self(changed))
         # An ID the review leaves out is listed as not traced.
         del review["requirements"]["R2"]
         self.assertEqual(self.check(review, design=design)["untraced"], ["R2"])
+
+    def test_a_plan_answer_leads_with_the_design_and_what_the_user_decides(self):
+        document = ("# Internal API database\n\n## Summary\nPostgreSQL 16 with Patroni on three VMs, 4 vCPU and 16 GiB each.\n"
+                    "Backups: pgBackRest to object storage in another account, restored monthly.\n"
+                    "| Test | Passes when |\n|---|---|\n| version compatibility (G01) | supported pair |\n"
+                    "| restore rehearsal (G03) | within 30 minutes |\n| claims (G07) | sourced |\n"
+                    "| approvals (G08) | recorded |\n")
+        review = self.self_review(F01=self.finding(
+            ends="LOSS", severity="MEDIUM", checks=["G03"], quote="restored monthly",
+            path="a bad backup -> found only at the monthly restore", fix="verify each backup daily"))
+        del review["checks"]["G10"]
+        review["dropped"] = [
+            {"by": "reliability", "what": "dumps on the data disk", "why": "the document ships them off the host",
+             "fixed": "pgBackRest to object storage in another account"},
+            {"by": "network", "what": "a VIP on one node", "why": "the document uses no VIP", "fixed": "keepalived"},
+            {"by": "security", "what": "a public listener", "why": "not applicable"}]
+        review["decisions"] = [{"what": "PostgreSQL 16 with Patroni on three VMs", "quote": "Patroni on three VMs"},
+                               {"what": "nightly backups", "quote": "words that are not there"}]
+        review["questions"] = [{"ask": "How large is the data?", "default": "under 500 GB",
+                                "if_not": "bigger disks and a longer restore"}]
+        review["architects"] = ["reliability", "network", "security"]
+        report = self.check(review, mode="plan", depth="standard", design=document)
+        self.assertEqual((report["checks"]["G10"], report["decision"]), ("PASS", "CONDITIONAL"))
+        self.assertFalse([note for note in report["notes"] if note.startswith("G10")])  # derived, not adjusted
+        self.assertEqual([d.get("fixed_line") for d in report["dropped"]], [5, None, None])
+        self.assertNotIn("fixed_line", report["dropped"][2])
+        self.assertIn("dropped 2: the words in `fixed` are not in the document", report["notes"])
+        self.assertEqual(report["decisions"], [{"what": "PostgreSQL 16 with Patroni on three VMs", "line": 4},
+                                               {"what": "nightly backups", "line": None}])
+        paths = {"document": "/work/db-design.md", "report": "/scratch/report.json"}
+        text = policy.render_self(report, "ko", paths)
+        lines = text.splitlines()
+        self.assertEqual(lines[0], "설계 문서: /work/db-design.md")
+        self.assertEqual(lines[-1], "검사 기록: /scratch/report.json")
+        self.assertIn("`/infra-team review /work/db-design.md`", text)
+        # Only the path whose countermeasure words were found is shown as designed out.
+        self.assertLess(text.index("### 구성 요약"), text.index("### 검토 팀이 미리 잡아 문서에 반영한 것 (1)"))
+        self.assertNotIn("a VIP on one node", text)
+        # The summary reads plainly; the decisions' lines stay in the record.
+        self.assertIn("- PostgreSQL 16 with Patroni on three VMs\n- nightly backups\n", text)
+        self.assertEqual(report["decisions"][0]["line"], 4)
+        self.assertIn("- dumps on the data disk ⇒ the document ships them off the host (5행)", text)
+        self.assertIn("- How large is the data? — 기본값: under 500 GB — 다르면: bigger disks and a longer restore", text)
+        self.assertIn("- #1 중간 · 데이터 손실: a bad backup → found only at the monthly restore ⇒ verify each backup "
+                      "daily (5행)", text)
+        # The status line keeps the label and the team's work in plain words, without the breakdown or notes.
+        self.assertIn("자체 검토 결과: CONDITIONAL (자체 검토, 독립 감사 아님, 승인 아님) · 아키텍트 3명이 경로 4개 추적\n",
+                      text)
+        self.assertNotIn("조정된 판정", text)
+        self.assertNotIn("CONDITIONAL:", text)  # a plan opens with the design, not a verdict
+        self.assertIsNone(re.search(r"(?<![\w-])(G\d{2}|P-[A-Z0-9]+-\d{2}|F\d{2})(?![\w-])", text))
+        # The user is asked five questions at once; the heading counts them all and the rest stay in the record.
+        many = dict(review, questions=[{"ask": f"Question {n}?", "default": "", "if_not": ""} for n in range(7)])
+        asked = policy.render_self(self.check(many, mode="plan", depth="standard", design=document), "en", paths)
+        self.assertIn("### For you to decide (7)\n- Question 0?\n", asked)
+        self.assertIn("- Question 4?\nand 2 more in the check record\n", asked)
+        self.assertNotIn("Question 5?", asked)
+        self.assertEqual(policy._short("Any object can be regenerated by re-running CI for its commit", 60),
+                         "Any object can be regenerated by re-running CI for its…")
+        # A Critical finding still derives a failed G10, without a note, and a REJECT plan says so first.
+        review["findings"]["F02"] = self.finding(quote="Patroni on three VMs", checks=["G05"],
+                                                 ends="OUTAGE", path="one VM fails -> no quorum")
+        rejected = self.check(review, mode="plan", depth="standard", design=document)
+        self.assertEqual((rejected["checks"]["G10"], rejected["decision"]), ("FAIL", "REJECT"))
+        self.assertFalse([note for note in rejected["notes"] if note.startswith("G10")])
+        self.assertIn("**REJECT: 1 problem(s) break the design as written**",
+                      policy.render_self(rejected, "en", paths).splitlines()[2])
+
+    def test_a_requirement_whose_fix_needs_the_user_is_not_shown_as_fixed(self):
+        design = "# Cache\n\n- R1: writes survive the loss of one zone.\nReplicas: min-replicas-to-write 2.\n"
+        review = self.self_review(F01=self.finding(
+            ends="MISS", severity="HIGH", checks=["G05"], quote="min-replicas-to-write 2",
+            path="a zone is lost -> writes stop", fix="min-replicas-to-write 1, accepting a lost write",
+            fixed="min-replicas-to-write 1", open="Keep writes during a zone loss, or never lose an acknowledged write?"))
+        review["requirements"] = {"R1": {"status": "MISS", "findings": ["F01"]}}
+        report = self.check(review, design=design, revised=design.replace("write 2", "write 1"))
+        text = policy.render_self(report)
+        self.assertIn("| R1 writes survive the loss of one zone. | not met (#1) | needs your decision |", text)
+        self.assertIn("- #1: Keep writes during a zone loss, or never lose an acknowledged write?", text)
+        self.assertIn("1 need your decision", text)
+        named = policy.render_self(report, "en", {"document": "/work/cache-revised.md", "report": "/s/report.json"})
+        self.assertEqual(named.splitlines()[:3], ["Revised design: /work/cache-revised.md", "",
+                                                  "**CONDITIONAL: fix the 1 item(s) under Fix first before "
+                                                  "building** (self-review; not independently audited, not an "
+                                                  "approval)"])
+
+    def test_the_checker_reads_what_a_model_writes_and_finds_the_fix_where_it_is(self):
+        design = ("# Cache\n\n- **R1**: writes survive the loss of one zone.\n### R2 — Backups are kept for 30 days.\n"
+                  "Backups of the database are written to the same disk as the data.\nUpgrades replace nodes in place.\n")
+        revised = ("# Cache\n\n| Where | New value | Why |\n|---|---|---|\n"
+                   "| line 5 | Backups are shipped to object storage in another account | disk loss |\n\n"
+                   "- **R1**: writes survive the loss of one zone.\n### R2 — Backups are kept for 30 days.\n"
+                   "Backups of the database are written to the same disk as the data.\nUpgrades replace nodes in place.\n")
+        review = self.self_review(F01=self.finding(
+            quote="Backups of the database are written to the same disk as the data",
+            fixed="Backups are shipped to object storage in another account"),
+            F02=self.finding(ends="STUCK", severity="HIGH", checks=["G04"], quote="Upgrades replace nodes in place",
+                             path="an upgrade fails -> no way back", assumes="the second node fails too"))
+        review["checks"]["G10"] = {"status": "UNKNOWN", "reason": "unsure"}
+        review["questions"] = ["Is one zone enough?", 7]
+        review["decisions"] = ["Redis with Sentinel"]
+        review["requirements"] = {"R1": {"status": "GAP"}, "R2": {"status": "GAP"}}
+        report = self.check(review, design=design, revised=revised)
+        # The fix is only in the change table, not where the body still keeps the old line.
+        self.assertIsNone(report["findings"]["F01"]["fixed_line"])
+        # An assumed STUCK on a stated line is MEDIUM, like an assumed loss.
+        self.assertEqual(report["findings"]["F02"]["severity"], "MEDIUM")
+        # G10 follows from the findings even when the review rules it.
+        self.assertEqual(report["checks"]["G10"], "FAIL")
+        self.assertEqual(report["questions"], [{"ask": "Is one zone enough?", "default": "", "if_not": ""}])
+        self.assertIn("question 2: needs `ask`, ignored", report["notes"])
+        self.assertEqual(report["decisions"], [{"what": "Redis with Sentinel", "line": None}])
+        self.assertEqual((report["requirements"]["R1"]["text"], report["requirements"]["R2"]["text"]),
+                         ("writes survive the loss of one zone.", "Backups are kept for 30 days."))
 
     def run_cli(self, *arguments, data=None):
         script = ROOT / "skills" / "infra-team" / "scripts" / "policy.py"
@@ -995,7 +1138,11 @@ class LeanFlowTests(unittest.TestCase):
             self.assertIn("Pass --design", missing.stderr)
             done = self.run_cli(*base, "--design", str(folder / "design.md"))
             self.assertEqual(done.returncode, policy.EXIT_CODES["REJECT"], done.stderr)
-            self.assertIn("- F01 CRITICAL LOSS [G03] line 4", done.stdout)
+            self.assertIn("| 1 | line 4 `nightly pg_dump is written to the same data disk` |", done.stdout)
+            self.assertIn(f"Check record: {(folder / 'report.json').resolve()}", done.stdout)
+            # No revision was written, so the reviewed design itself is named, on the first line.
+            self.assertEqual(done.stdout.splitlines()[0], f"Design reviewed: {(folder / 'design.md').resolve()}")
+            self.assertEqual(done.stdout.splitlines()[-1], f"Check record: {(folder / 'report.json').resolve()}")
             saved = json.loads((folder / "report.json").read_text(encoding="utf-8"))
             self.assertEqual(saved["design_sha256"], hashlib.sha256(self.DESIGN.encode()).hexdigest())
             self.assertIn("P-K8S-01", saved["checks"])

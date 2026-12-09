@@ -41,7 +41,7 @@
   },
   "candidate": null,
   "files": {},
-  "holdout": true,
+  "holdout": false,
   "revision": 1,
-  "holdout_note": "Written on 2026-12-09 for the novice one-line-question check, before any run; the request is all the user gives."
+  "holdout_note": "Tuned against during 3.0.0, so no longer held out; used as a development check, not for claims."
 }

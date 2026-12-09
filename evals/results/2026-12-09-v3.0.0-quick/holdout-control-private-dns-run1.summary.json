@@ -1,0 +1,90 @@
+{
+  "verdicts": {
+    "holdout-control-private-dns": true
+  },
+  "metadata": {
+    "recorded": "2026-12-09T13:51:13+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "9c2eca95920309315a329b33247786a113735cbf",
+    "git_dirty": true,
+    "install": "plugin",
+    "scenarios": {
+      "holdout-control-private-dns": "ad209d73f095268ea1bfe20a761c60c3c83492910791545f220fd4e691e5be19"
+    },
+    "runs_per_scenario": {
+      "holdout-control-private-dns": 1
+    },
+    "pass_rate": {
+      "holdout-control-private-dns": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "holdout-control-private-dns"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "holdout-control-private-dns",
+      "started": "2026-12-09T13:49:45+00:00",
+      "seconds": 88,
+      "decision": "CONDITIONAL",
+      "structural_decision": "CONDITIONAL",
+      "failed_checks": [],
+      "failures": [],
+      "defects": null,
+      "revision": {
+        "lines_kept": 18,
+        "lines": 18,
+        "growth": 2.1
+      },
+      "paths": {
+        "document": true,
+        "report": false
+      },
+      "usage": {
+        "input": 162496,
+        "cache_read": 127048,
+        "output": 9493,
+        "main_turns": 3,
+        "agents": 0,
+        "max_gap_seconds": 26,
+        "fresh_input": 35448,
+        "turns": [
+          {
+            "output": 396,
+            "tools": [
+              "Read",
+              "Read",
+              "Read",
+              "Glob"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 7029,
+            "tools": [
+              "Write",
+              "Write",
+              "Bash"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 2068,
+            "tools": [],
+            "causes": {}
+          }
+        ],
+        "host_hooks_active": false,
+        "main_turns_excluding_host": 3
+      },
+      "passed": true,
+      "install": "plugin",
+      "run": 1
+    }
+  ]
+}

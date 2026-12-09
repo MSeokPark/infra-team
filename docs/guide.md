@@ -58,8 +58,8 @@ How a product or a cloud service behaves is knowledge, not an assumption.
 | Severity | When |
 |---|---|
 | BLOCKER, CRITICAL | one ordinary event takes the path to LOSS, BREACH or OUTAGE, and the finding names the specific check it defeats |
-| HIGH | the design fixes the path to STUCK or MISS, a LOSS, BREACH or OUTAGE needs two events, or the design leaves out a control altogether |
-| MEDIUM, LOW | anything else, including a missing detail of a control the design specifies |
+| HIGH | the design fixes the path to STUCK or MISS, or the design leaves out a control altogether |
+| MEDIUM, LOW | a path that needs a second event or an assumption (`assumes`) on a line the design states, and anything else, including a missing detail of a control the design specifies |
 
 ### A finding
 
@@ -75,11 +75,15 @@ A finding is one path, written as one JSON object.
 | `assumes` | what the path needs that the design does not state, if anything |
 | `fix` | the change, with its values |
 | `fixed` | the words in the written document that make the change |
+| `open` | a question for the user when the fix would give up a stated requirement; the answer never counts the finding as fixed |
 
-Beside the findings, the review file holds two lists the answer prints.
+Beside the findings, the review file holds the lists the answer prints.
 
 | Field | Holds |
 |---|---|
+| `dropped` | the paths the architects traced that do not end badly, with who traced them and why; in a plan, `fixed` holds the words in the document that block the path |
+| `decisions` | in a plan, the main decisions, at most six, each looked up in the document |
+| `questions` | what only the user can decide: `ask`, the `default` the document assumes and `if_not`, what changes otherwise; the answer shows five |
 | `requirements` | for each requirement or claim the design labels with an ID such as R1 or C01: MET with the design's words that meet it, MISS with the findings that show it is not met, or GAP |
 | `sound` | the choices that look risky but hold for the stated requirements, each with the design's words and the reason, kept unchanged in the document |
 
@@ -91,19 +95,21 @@ The session writes its findings and rulings to a file, and `policy.py selfcheck`
 |---|---|
 | a finding quotes the design | searches the design for the quote and records its line number |
 | the quote is not there | stops with a validation error that prints the closest line, so the quote is copied or the path ends in GAP |
-| a finding has `assumes` | counts the path as a GAP and keeps the claimed ending as `ends_if_assumed` |
+| a finding has `assumes` | counts the path as a GAP, keeps the claimed ending as `ends_if_assumed`, and on a line the design states counts it as MEDIUM at most |
 | a finding is CRITICAL or BLOCKER | requires a LOSS, BREACH or OUTAGE ending and a check other than G10, and otherwise counts it as HIGH |
 | a check is FAIL | requires a finding that names the check and defeats it: Critical or Blocker, or HIGH ending in STUCK or MISS; otherwise UNKNOWN |
 | a design check is PASS | requires a quote found in the design and no HIGH or worse finding naming the check; otherwise UNKNOWN |
 | an implementation check is PASS | records UNKNOWN, because a design review holds no test, official document or approval record |
-| G10 | fails exactly when a Critical or Blocker finding stands |
-| a check has no ruling | records UNKNOWN |
-| a finding has `fixed` | searches the written document for those words and reports the line, or that the fix is not there |
+| G10 | records FAIL while a Critical or Blocker finding stands and PASS otherwise, whatever the review rules, with a note when the ruling differs |
+| any other check has no ruling | records UNKNOWN |
+| a finding has `fixed` | searches the written document below its change table for those words and reports the line, or that the fix is not there |
+| a dropped path has `fixed` | searches the document for those words; the answer lists as designed out only the paths it finds |
+| a question or decision is a plain string | reads it as the question or the decision, and notes an entry it cannot read |
 | a revised design was written | counts the original lines still present and lists the ones that are gone |
 | the design labels requirements or claims | requires a trace for each: a MET needs words found in the design and a MISS a finding of the review, anything else is recorded as GAP, and a labelled ID the review leaves out is printed as not traced |
 | a choice is listed as sound | finds its words in the design, leaves it out when its line also carries a HIGH or worse finding, and marks it when the written document changed it |
 | any review | counts the design's content lines that a finding, a PASS, a requirement trace or a sound choice cites, and lists the lines nothing cites |
-| the document ends with a verification table | reports any implementation check without a row |
+| an implementation check's ID appears nowhere in the document | reports the check as having no verification row |
 
 A quote matches when its words appear in the design as one run of whole words.
 
@@ -139,19 +145,21 @@ Measured cost and time per depth are in [VERIFICATION.md](../VERIFICATION.md).
 
 | Mode | The request is | Document | It holds |
 |---|---|---|---|
-| `plan` | a goal to design or build | `design.md` | requirements, the decisions with their values, topology and data flow, failure domains and day-two operations |
-| `review` (default) | a design or change to inspect | `design-revised.md` | the design file itself with only the lines the findings require changed, and a short change list at the top |
-| `validate` | a design about to be built | `design-revised.md` | the same as a review |
-| `audit` | the security of a design | `threat-model.md` | assets and trust boundaries, the allowed flows and where each is enforced, each threat with its control |
-| `compare` | options to choose between | `adr.md` | the options in one table against the same requirements, the choice, and what would reverse it |
-| `migration` | a move from one system to another | `migration-plan.md` | phases with their checks and stop or rollback triggers, and the point of no return |
-| `incident` | a failure to analyse | `incident.md` | a timeline with its time zone, confirmed facts apart from hypotheses, recovery options with stop conditions |
+| `plan` | a goal to design or build | `<topic>-design.md` | a summary with the assumed scale and sizes, assumptions and open decisions with defaults, decisions with the alternative and when to switch, topology and flows, security and access, day-two operations, a failure and test table, and the build order |
+| `review` (default) | a design or change to inspect | `<design>-revised.md` | the design file itself with only the lines the findings require changed, a change table at the top, and each changed or added line marked |
+| `validate` | a design about to be built | `<design>-revised.md` | the same as a review |
+| `audit` | the security of a design | `<topic>-threat-model.md` | assets and trust boundaries, the allowed flows and where each is enforced, each threat with its control |
+| `compare` | options to choose between | `<topic>-adr.md` | the options in one table against the same requirements, the choice, and what would reverse it |
+| `migration` | a move from one system to another | `<topic>-migration-plan.md` | phases with their checks and stop or rollback triggers, and the point of no return |
+| `incident` | a failure to analyse | `<topic>-incident.md` | a timeline with its time zone, confirmed facts apart from hypotheses, recovery options with stop conditions |
 
-Every document ends with a verification table: one row per implementation check, with what to test or collect and the result that passes.
+A plan is saved in the working directory and a revised design next to the design file, never over an existing file; the scratch directory holds the document only when writing to the project is refused.
+
+Every implementation check has a row with what to test or collect and the result that passes: in a verification table, or in a plan's failure and test table or build order.
 
 A revised design keeps every line that no finding touches, and the script lists the original lines that are gone.
 
-With only a goal, the architects propose decisions for their lens, the principal writes the design from them, and the findings quote that written design.
+With only a goal, the principal sends every architect the same shared baseline of at most ten lines, each architect traces it and proposes changes for its lens, the principal writes the design, and the findings quote that written design.
 
 ### Checks and profiles
 
@@ -182,40 +190,86 @@ Financial is an example customer policy with prescriptive controls, so confirm i
 
 ## Reading the answer
 
-The answer follows the script's output in a fixed order.
+The answer starts with one or two plain sentences, then the block the script printed, unchanged.
 
-1. The decision with its label, and the team line: how many architects replied, and how many of their paths were kept or dropped.
-2. The findings, the worst first, each with its design line, its path, its fix and the line of the written document that fixes it.
-3. The requirement trace, the sound choices kept on purpose, and the design lines the review cited, with the ones it did not.
-4. The design-check line, then the failed design checks, the implementation checks the design already fails and the open design checks.
-5. The implementation checks, which need a test, document or approval later and have their rows in the verification table.
-6. The questions only the user can answer, then the paths of the report and the document.
+A plan's block holds, in order:
 
-The script prints the skeleton of that answer; this shortened example shows its shape.
+1. The document's full path.
+2. What to build: the main decisions.
+3. What the team caught and designed out: the paths the architects traced that the document already blocks, each with the line where the script found the countermeasure words.
+4. What only the user can decide: at most five questions, each with the default the document assumes and what changes otherwise.
+5. The risks left, the worst first, and what is not yet confirmed.
+6. The status line, the next step and the path of the check record.
+
+Each list in the examples below is shortened: the script shows five pitfalls and five questions, and the "more" lines count the rest.
 
 ```text
-**REJECT** (self-review; not independently audited, not an approval)
+Design document: /work/infra/internal-git-design.md
 
-Team: 4/4 architects replied (platform, network, security, reliability); 5 of their paths kept, 2 dropped
+### What to build
+- GitLab CE 18.x Omnibus on one VM, with the runner on its own VM
+- Recovery point 24 hours and recovery time 4 hours (assumed)
 
-Findings (5; quotes checked against the design):
-- F01 CRITICAL LOSS [G03] line 12 (reliability): the data disk fails → the dump on the same disk is lost with it ⇒ ship dumps to a bucket in another account [fixed: line 14]
-- F02 HIGH STUCK [G04] line 18 (platform): the upgrade fails half way → no snapshot to return to ⇒ take a volume snapshot before the upgrade [fixed: line 21]
+### Caught by the team and designed out (12)
+- An upgrade without a pinned version skips a required stop ⇒ the version is pinned and the upgrade path is checked (line 74)
+- The backup archive fills the data volume ⇒ backups go to their own volume with an alert (line 86)
+and 7 more in the check record
 
-Requirements and claims: 4/4 traced, 2 not met: R1 MISS (F01); R2 MET line 6; R3 MISS (F02); C01 GAP
+### For you to decide (6)
+- How many users and how much repository data? — default: 200 users, under 200 GB — otherwise: the VM size and the number of nodes change
+and 1 more in the check record
 
-Sound choices (1, kept on purpose, 1 unchanged in the document):
-- line 16: one nightly dump meets the 24-hour recovery point R1 states
+### Remaining risks (2)
+- #1 medium · not in the design: an administrator misuses rights → the free edition's audit events are limited → some changes cannot be traced (assumes: the audit policy requires per-action records) ⇒ keep sending application logs to the SIEM, and decide on the paid edition if per-action audit is required (line 66)
 
-Design lines cited by the review: 15/18 (not cited: line 7, 11, 19)
-
-Design checks: 2/6 PASS, 2 FAIL, 2 open (PASS: G02 line 9, G09 line 4)
-Verify at implementation (not design gaps): G01, G07, G08
-Verification table: all 4 implementation checks have a row
-Revised design: 5/5 findings fixed in it, 19/22 original lines kept (changed or removed: line 12, 18, 20)
+Self-review: CONDITIONAL (self-review; not independently audited, not an approval) · 4 architects traced 15 paths
+Next: answer the questions above and the document is updated; after editing it yourself, run `/infra-team review /work/infra/internal-git-design.md`.
+Check record: /tmp/<scratch>/report.json
 ```
 
-The report is saved as `report.json` next to the document, in the folder the request names or else in the session's scratch directory.
+A review's block holds, in order:
+
+1. The path of the design reviewed, or of the revision when one was written, then the decision.
+2. Fix first: the findings that break the design as written, each with its line, a short quote, how it ends, the fix and the revision line that makes it.
+3. Fix next: the findings that need a second event or an assumption, or end in something milder.
+4. What the design leaves out, and the checks nobody could confirm.
+5. Each labelled requirement before and after the revision, the choices kept on purpose and the checks to verify when building.
+6. What only the user can decide, the status line and the path of the check record.
+
+```text
+Revised design: /work/session-store/redis-design-revised.md
+
+**REJECT: 4 problem(s) break the design as written** (self-review; not independently audited, not an approval)
+
+### Fix first (4)
+| # | Original | What breaks | Fix | Revision |
+|---|---|---|---|---|
+| 1 | line 32 `TCP 6379 only, other ports between nodes denied` | critical · outage: zone-a fails → the Sentinel vote on 26379 is blocked → no failover | allow TCP 26379 between the nodes | line 51 |
+| 4 | line 47 `reuse the existing data directory` | high · cannot finish or roll back: 7.2 writes a newer RDB → 6.2 cannot read it → no 15-minute rollback | keep the 6.2 RDB and a 6.2 standby for 24 hours | needs your decision |
+
+### Fix next (4)
+| # | Original | What breaks | Fix | Revision |
+|---|---|---|---|---|
+| 7 | line 41 `cron on the zone-c node every 10 minutes` | medium · not in the design: zone-c fails → backups stop → a second failure loses more than 30 minutes (assumes: a second failure follows) | run the backup from the current replica | line 70 |
+
+### Requirements: original and revision
+| Requirement | Original | Revision |
+|---|---|---|
+| R1 automatic failover within 30 seconds… | not met (#1, #2) | fix written, line 51, 7 |
+| R4 rolling upgrade with under 30 seconds of write pause… | not met (#4, #2) | needs your decision |
+
+### Kept on purpose (4)
+- line 22: the data can be regenerated and 30 minutes of loss is allowed, so 5-minute snapshots are enough
+
+### For you to decide (6)
+- #4: run a 6.2 standby, or allow losing the sessions written after the upgrade when rolling back?
+and 1 more in the check record
+
+4/4 architects replied · design checks 6: 0 pass, 6 fail, 0 open · revision: fix written for 11 of 12 findings, 33 of 37 original lines kept · 1 need your decision
+Check record: /tmp/<scratch>/report.json
+```
+
+The check record stays in the session's scratch directory.
 
 It holds the checked findings with their line numbers, the rulings, the script's notes and the review as the session wrote it.
 
@@ -240,7 +294,7 @@ Run these commands inside Claude Code:
 
 On Claude Code 2.1.275 or later the one-step form `/plugin install infra-team --marketplace MSeokPark/infra-team` also works.
 
-As a plugin, the skill is invoked as `/infra-team:infra-team <arguments>`.
+The skill is invoked as `/infra-team <arguments>`, or as `/infra-team:infra-team <arguments>` when another skill has the same name.
 
 The agents are discovered from `agents/` and are named with the plugin prefix, for example `infra-team:infra-security-architect` and `infra-team:infra-design-auditor`.
 
@@ -348,7 +402,7 @@ Give it a goal and any important constraints, or point it at a design file.
 claude --permission-mode plan --strict-mcp-config --allowedTools "Read,Grep,Glob,Agent,Write,Bash(python3 -B *)"
 ```
 
-Then enter `/infra-team:infra-team review docs/upgrade.md`, or `/infra-team review …` after the offline script install.
+Then enter `/infra-team review docs/upgrade.md`.
 
 The architects only get Read, Grep and Glob through their `tools` field.
 

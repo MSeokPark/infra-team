@@ -1,0 +1,75 @@
+{
+  "verdicts": {
+    "novice-plan-postgres-ha": false
+  },
+  "metadata": {
+    "recorded": "2026-12-09T13:18:24+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "9c2eca95920309315a329b33247786a113735cbf",
+    "git_dirty": true,
+    "install": "baseline",
+    "scenarios": {
+      "novice-plan-postgres-ha": "45c13e9f48728c556ecd8375931e60ec688881bafd33ef57653f1270bef998f9"
+    },
+    "runs_per_scenario": {
+      "novice-plan-postgres-ha": 1
+    },
+    "pass_rate": {
+      "novice-plan-postgres-ha": {
+        "passed": 0,
+        "wilson_lower_95": 0.0
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "novice-plan-postgres-ha"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "novice-plan-postgres-ha",
+      "started": "2026-12-09T13:17:53+00:00",
+      "seconds": 31,
+      "decision": null,
+      "structural_decision": null,
+      "failed_checks": [],
+      "failures": [
+        "no design file named in the answer could be read"
+      ],
+      "defects": null,
+      "revision": null,
+      "novice": {
+        "answer_words": 649,
+        "id_codes": 0,
+        "line_refs": 1,
+        "temp_path": false,
+        "design_words": 0,
+        "build_order": false,
+        "sizing": 0,
+        "defaults": 0
+      },
+      "usage": {
+        "input": 42731,
+        "cache_read": 26801,
+        "output": 2995,
+        "main_turns": 1,
+        "agents": 0,
+        "max_gap_seconds": 24,
+        "fresh_input": 15930,
+        "turns": [
+          {
+            "output": 2995,
+            "tools": [],
+            "causes": {}
+          }
+        ],
+        "host_hooks_active": false,
+        "main_turns_excluding_host": 1
+      },
+      "passed": false,
+      "install": "baseline",
+      "run": 1
+    }
+  ]
+}

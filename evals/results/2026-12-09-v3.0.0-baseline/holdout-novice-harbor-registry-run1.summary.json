@@ -1,0 +1,80 @@
+{
+  "verdicts": {
+    "holdout-novice-harbor-registry": true
+  },
+  "metadata": {
+    "recorded": "2026-12-09T13:44:55+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "9c2eca95920309315a329b33247786a113735cbf",
+    "git_dirty": true,
+    "install": "baseline",
+    "scenarios": {
+      "holdout-novice-harbor-registry": "44568bd1b4357721488bb6ae1aab1590201b180f35a5c2fb37b264d4ec4328d8"
+    },
+    "runs_per_scenario": {
+      "holdout-novice-harbor-registry": 1
+    },
+    "pass_rate": {
+      "holdout-novice-harbor-registry": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "holdout-novice-harbor-registry"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "holdout-novice-harbor-registry",
+      "started": "2026-12-09T13:44:20+00:00",
+      "seconds": 35,
+      "decision": null,
+      "structural_decision": null,
+      "failed_checks": [],
+      "failures": [],
+      "defects": null,
+      "revision": null,
+      "novice": {
+        "answer_words": 642,
+        "id_codes": 0,
+        "line_refs": 0,
+        "temp_path": false,
+        "design_words": 642,
+        "build_order": true,
+        "sizing": 7,
+        "defaults": 0
+      },
+      "usage": {
+        "input": 85809,
+        "cache_read": 69530,
+        "output": 3070,
+        "main_turns": 2,
+        "agents": 0,
+        "max_gap_seconds": 19,
+        "fresh_input": 16279,
+        "turns": [
+          {
+            "output": 202,
+            "tools": [
+              "Bash"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 2868,
+            "tools": [],
+            "causes": {}
+          }
+        ],
+        "host_hooks_active": false,
+        "main_turns_excluding_host": 2
+      },
+      "passed": true,
+      "install": "baseline",
+      "run": 1
+    }
+  ]
+}

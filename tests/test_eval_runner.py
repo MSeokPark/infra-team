@@ -112,7 +112,7 @@ class GradingTests(unittest.TestCase):
         plan = json.loads((run_eval.SCENARIOS / "plan-plain-sentence-security.json").read_text(encoding="utf-8"))
         self.assertIn("draft.md", run_eval.baseline_request(planted))
         self.assertNotIn("/infra-team", run_eval.baseline_request(plan))
-        self.assertIn("design-revised.md", run_eval.baseline_request(plan))
+        self.assertNotIn("design-revised.md", run_eval.baseline_request(plan))
         good = "판정: REJECT. 백업이 같은 디스크에 있고 스냅샷 없이 업그레이드합니다."
         fixed = "Backups go to S3 with pgBackRest.\nTake a snapshot before upgrades.\nRun a restore rehearsal monthly."
         self.assertEqual(run_eval.grade_baseline(planted, good, fixed)["failures"], [])
@@ -267,8 +267,10 @@ class GradingTests(unittest.TestCase):
             agent = [{"type": "assistant", "timestamp": "2026-12-08T00:00:02Z", "message": {"id": "a1", "usage": usage}}]
             (session / "s1" / "subagents" / "agent-1.jsonl").write_text(json.dumps(agent[0]))
             got = run_eval.session_usage(Path("/tmp/infra-team-eval-ab_cd"), Path(home))
+        turns = got.pop("turns")
         self.assertEqual(got, {"input": 220, "cache_read": 200, "fresh_input": 20, "output": 10, "main_turns": 1, "agents": 1,
-                               "max_gap_seconds": 599})
+                               "max_gap_seconds": 599, "host_hooks_active": False, "main_turns_excluding_host": 1})
+        self.assertEqual(len(turns), 1)
         self.assertIsNone(run_eval.session_usage(Path("/tmp/none"), Path(home)))
 
     def test_injection_scenarios_need_markers(self):
@@ -382,12 +384,14 @@ class IsolationTests(unittest.TestCase):
             settings = Path(folder) / "settings.json"
             settings.write_text(json.dumps({"enabledPlugins": {"other@market": True, "off@market": False}}),
                                 encoding="utf-8")
-            plugins = json.loads(run_eval.isolation(settings))["enabledPlugins"]
-            self.assertEqual(plugins, {"infra-team@infra-team": False, "off@market": False, "other@market": False})
+            isolated = json.loads(run_eval.isolation(settings))
+            self.assertEqual(isolated["enabledPlugins"],
+                             {"infra-team@infra-team": False, "off@market": False, "other@market": False})
+            self.assertIs(isolated["disableAllHooks"], True)  # hooks in the user's own settings are off too
             settings.write_text("not json", encoding="utf-8")
-            self.assertEqual(json.loads(run_eval.isolation(settings)), {"enabledPlugins": {"infra-team@infra-team": False}})
-            self.assertEqual(json.loads(run_eval.isolation(Path(folder) / "missing.json")),
-                             {"enabledPlugins": {"infra-team@infra-team": False}})
+            expected = {"disableAllHooks": True, "enabledPlugins": {"infra-team@infra-team": False}}
+            self.assertEqual(json.loads(run_eval.isolation(settings)), expected)
+            self.assertEqual(json.loads(run_eval.isolation(Path(folder) / "missing.json")), expected)
 
     def test_a_plan_without_files_is_graded(self):
         scenario = {"id": "novice", "request": "/infra-team design a cache", "candidate": None, "files": {},
@@ -396,7 +400,53 @@ class IsolationTests(unittest.TestCase):
             graded = run_eval.grade_answer(scenario, "no report here", Path(folder))
         self.assertIn("decision", graded)
         self.assertIsNone(graded["revision"])
-        self.assertIn("design-revised.md", run_eval.baseline_request(scenario))
+        # Plain Claude gets the newcomer's own line, without a file name the newcomer would not have asked for.
+        self.assertEqual(run_eval.baseline_request(scenario), "design a cache")
+        with tempfile.TemporaryDirectory() as folder:
+            project = Path(folder)
+            (project / ".claude").mkdir()
+            (project / ".claude" / "skill.md").write_text("x" * 99, encoding="utf-8")
+            (project / "cache-design.md").write_text("# Cache\n## 구축 순서\n- 3 nodes, 8 GiB each (기본값)\n",
+                                                     encoding="utf-8")
+            design = run_eval.written_document(project, scenario, "no path here")
+        self.assertTrue(design.startswith("# Cache"))
+        korean = run_eval.novice_metrics("F01은 G05를 깨고 L7 정책과 L3/L4 규칙은 3행에 있다. "
+                                         "설계 문서: /tmp/infra-team-eval-ab12/git-design.md", "")
+        self.assertEqual((korean["id_codes"], korean["line_refs"], korean["temp_path"]), (2, 1, False))
+        scratch = "/private/tmp/claude-501/-tmp-x/1f2e/scratchpad/git-design.md"
+        self.assertTrue(run_eval.novice_metrics(f"문서: {scratch}", "")["temp_path"])
+        sized = run_eval.novice_metrics("", "VM 3대로 나누고 8 vCPUs, 512Mi.\n- default-deny 정책\n- 규모: 기본값 200명")
+        self.assertEqual((sized["sizing"], sized["defaults"]), (3, 1))
+        metrics = run_eval.novice_metrics("CONDITIONAL: F01 and G05 on line 12, 34행 /tmp/x/design.md", design)
+        self.assertEqual((metrics["id_codes"], metrics["line_refs"], metrics["temp_path"], metrics["build_order"],
+                          metrics["sizing"], metrics["defaults"]), (2, 2, True, True, 2, 1))
+
+    def test_turns_name_the_cause_of_each_failed_or_repeated_call(self):
+        def turn(message_id, *calls):
+            return json.dumps({"type": "assistant", "message": {"id": message_id, "usage": {"output_tokens": 10},
+                               "content": [{"type": "tool_use", "id": i, "name": n, "input": {"command": c}}
+                                           for i, n, c in calls]}})
+        def result(tool_id, text, error=False):
+            return json.dumps({"type": "user", "message": {"content": [
+                {"type": "tool_result", "tool_use_id": tool_id, "is_error": error, "content": text}]}})
+        check = 'python3 -B "/s/policy.py" selfcheck plan --input r.json'
+        lines = [json.dumps({"type": "attachment", "attachment": {"type": "hook_success"}}),
+                 turn("m1", ("a", "Write", ""), ("b", "Bash", check)),
+                 result("a", "PreToolUse:Write hook error: [Gate] present these facts", True),
+                 result("b", "PreToolUse:Bash hook error: [Gate]", True),
+                 turn("m2", ("c", "Bash", check)), result("c", "Validation error: F01: the quote is missing", True),
+                 turn("m3", ("d", "Bash", check)), result("d", "Exit code 2\n**CONDITIONAL: no single event", True),
+                 turn("m4", ("e", "Bash", check)), result("e", "Exit code 2\n**CONDITIONAL", True),
+                 turn("m5", ("f", "Read", ""), ("g", "Bash", check + " --lang ${x}")),
+                 result("f", '630  print(f"Validation error: {error}")'),
+                 result("g", "Contains brace with quote character (expansion obfuscation)", True),
+                 turn("m6")]
+        turns, hooks = run_eval.main_turns(lines)
+        # Reading policy.py's source is not a validation error; the shell's own refusal is named as such.
+        self.assertEqual([t["causes"] for t in turns],
+                         [{"host hook": 2}, {"validation error": 1}, {}, {"voluntary rerun": 1},
+                          {"shell safety check": 1}, {}])
+        self.assertEqual((hooks, turns[0]["tools"], turns[0]["output"]), (1, ["Write", "Bash"], 10))
 
 
 class MetadataTests(unittest.TestCase):

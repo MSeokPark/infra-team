@@ -1,7 +1,7 @@
 {
   "name": "infra-team",
-  "version": "2.1.0",
-  "description": "Read-only infrastructure planning and design review: a principal, domain architects and an independent design auditor return an evidence-gated decision with risks and next steps.",
+  "version": "3.0.0",
+  "description": "Infrastructure design and design review from one sentence or a design file: domain architects trace change, traffic, access and failure paths, a script checks every quote against the design, and you get a design or revised design in your project, what to change first and the decisions only you can make; at --depth deep an independent design auditor joins. It never touches infrastructure.",
   "author": {
     "name": "MSeokPark",
     "url": "https://github.com/MSeokPark"

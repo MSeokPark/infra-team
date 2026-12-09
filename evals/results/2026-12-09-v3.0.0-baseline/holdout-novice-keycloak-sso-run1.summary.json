@@ -1,0 +1,80 @@
+{
+  "verdicts": {
+    "holdout-novice-keycloak-sso": true
+  },
+  "metadata": {
+    "recorded": "2026-12-09T13:45:17+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "9c2eca95920309315a329b33247786a113735cbf",
+    "git_dirty": true,
+    "install": "baseline",
+    "scenarios": {
+      "holdout-novice-keycloak-sso": "26aae217ef683bdf3da6303a5a225a1f3527fb213c973806b79535da1121eeb1"
+    },
+    "runs_per_scenario": {
+      "holdout-novice-keycloak-sso": 1
+    },
+    "pass_rate": {
+      "holdout-novice-keycloak-sso": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "holdout-novice-keycloak-sso"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "holdout-novice-keycloak-sso",
+      "started": "2026-12-09T13:44:20+00:00",
+      "seconds": 57,
+      "decision": null,
+      "structural_decision": null,
+      "failed_checks": [],
+      "failures": [],
+      "defects": null,
+      "revision": null,
+      "novice": {
+        "answer_words": 997,
+        "id_codes": 0,
+        "line_refs": 0,
+        "temp_path": false,
+        "design_words": 997,
+        "build_order": false,
+        "sizing": 2,
+        "defaults": 1
+      },
+      "usage": {
+        "input": 86029,
+        "cache_read": 69524,
+        "output": 5502,
+        "main_turns": 2,
+        "agents": 0,
+        "max_gap_seconds": 31,
+        "fresh_input": 16505,
+        "turns": [
+          {
+            "output": 468,
+            "tools": [
+              "Bash"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 5034,
+            "tools": [],
+            "causes": {}
+          }
+        ],
+        "host_hooks_active": false,
+        "main_turns_excluding_host": 2
+      },
+      "passed": true,
+      "install": "baseline",
+      "run": 1
+    }
+  ]
+}

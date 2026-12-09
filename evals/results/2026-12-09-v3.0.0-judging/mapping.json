@@ -1,0 +1,44 @@
+{
+  "holdout-novice-keycloak-sso": {
+    "A": "plain",
+    "B": "skill",
+    "words": {
+      "skill": [
+        474,
+        1083
+      ],
+      "plain": [
+        997,
+        0
+      ]
+    }
+  },
+  "holdout-novice-harbor-registry": {
+    "A": "skill",
+    "B": "plain",
+    "words": {
+      "skill": [
+        463,
+        1583
+      ],
+      "plain": [
+        642,
+        0
+      ]
+    }
+  },
+  "holdout-novice-vault-secrets": {
+    "A": "plain",
+    "B": "skill",
+    "words": {
+      "skill": [
+        529,
+        1161
+      ],
+      "plain": [
+        1308,
+        0
+      ]
+    }
+  }
+}

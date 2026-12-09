@@ -2,9 +2,9 @@
 
 [한국어](README.ko.md) · [Guide](docs/guide.md) · [Verification](VERIFICATION.md) · [Changelog](CHANGELOG.md)
 
-A Claude Code plugin and Codex skill for **read-only infrastructure design and design review**.
+A Claude Code plugin and Codex skill for **read-only infrastructure design and design review**: ask in one sentence, or point it at a design file.
 
-A team of architects traces change, traffic, access and failure paths through your design, a bundled script checks every finding's quote against the design text, and you get a decision with located findings, a revised design and a verification table.
+A team of architects traces change, traffic, access and failure paths through the design, a bundled script checks every finding against the design text, and you get a design document in your project with an answer that says what to build, what to decide and what is left.
 
 > **Trust boundary:** in Claude Code the same session writes the review and runs the checker, so the result is a self-review capped at **CONDITIONAL**.
 >
@@ -12,14 +12,158 @@ A team of architects traces change, traffic, access and failure paths through yo
 >
 > The script verifies that each finding is grounded in the design and that each ruling follows the rules; it does not verify that the infrastructure works.
 
-## What it does
+## Quick start
 
-Give it a goal or a design file.
+Install it inside Claude Code and start a new session:
+
+```text
+/plugin marketplace add MSeokPark/infra-team
+/plugin install infra-team@infra-team
+```
+
+Then ask in one sentence, in any language:
+
+```text
+/infra-team I want an internal Git server for our company network
+```
+
+You get a design document saved in your project, here `git-server-design.md`: the scale it assumes and sizes for that scale, one table of assumptions and open decisions with the default it used, each decision with the alternative not taken and when to switch, topology and flows, security and access, day-two operations, a failure and test table, and a build order.
+
+The answer starts with the design (from a real run, abridged and translated; the answer itself was in Korean):
+
+```text
+I designed the server as GitLab CE 18.x on the internal network only: one GitLab VM and a separate
+VM for CI runners, with no access from the internet. It assumes about 200 users and 1,000
+repositories; those are defaults to confirm.
+
+Design document: /home/you/work/git-server-design.md
+
+### What to build
+- GitLab CE 18.x Omnibus on one VM, CI runners on a separate VM
+- HTTPS 443 and Git SSH 22, host admin SSH moved to 2222
+- AD LDAP sign-in and 2FA for everyone
+- Nightly gitlab-backup, with the secrets kept apart from the backups
+
+### Caught by the team and designed out (12)
+- An unpinned upgrade skips a required stop ⇒ the version is pinned and checked against the upgrade path (line 74)
+- A replacement VM lacks the same package version and the old SSH host keys ⇒ both are kept with the backup (line 87)
+- Moving admin SSH in the wrong order locks admins out ⇒ the build order opens the new port before closing the old one (line 108)
+…
+
+### For you to decide (6)
+- What recovery point and time can you accept? — default: 24 hours and 4 hours — otherwise: back up more often or add a warm standby VM
+- Do CI jobs build Docker images? — default: no — otherwise: add a separate, isolated runner VM
+…
+
+### Remaining risks (2)
+- #1 medium · not in the design: an administrator misuses their rights → CE keeps few audit events → some changes
+  cannot be traced to a person (assumes: an internal policy requires per-action admin audit) ⇒ keep shipping the
+  application logs to the SIEM, and move to Premium if detailed audit is mandatory (line 66)
+…
+
+Self-review: CONDITIONAL (self-review; not independently audited, not an approval) · 4 architects traced 15 paths
+Next: answer the questions above and the document is updated; after editing it yourself, run
+`/infra-team review /home/you/work/git-server-design.md`.
+Check record: /tmp/<scratch>/report.json
+```
+
+Answer the questions and the document is updated, or edit it yourself and review it.
+
+## Review a design you have
 
 ```text
 /infra-team review docs/redis-sentinel.md
-/infra-team Design a Cilium-based security and monitoring system for our Kubernetes cluster
 ```
+
+The design is left as it is; the revision is saved next to it as `redis-sentinel-revised.md`, with a change table at the top and every changed or added line marked.
+
+The answer starts with what to change first (from a real run on a design written by someone who had not seen the skill's instructions, abridged and translated):
+
+```text
+Revised design: /home/you/work/docs/redis-sentinel-revised.md
+
+**REJECT: 4 problem(s) break the design as written** (self-review; not independently audited, not an approval)
+
+### Fix first (4)
+| # | Original | What breaks | Fix | Revision |
+|---|---|---|---|---|
+| 1 | line 32 `only TCP 6379 allowed between the nodes` | critical · outage: zone-a fails → the firewall blocks the Sentinel vote on 26379 → no failover | allow TCP 26379 between the Redis nodes | line 51 |
+| 2 | line 20 `min-replicas-to-write 2` | critical · outage: one replica drops out → the master refuses writes and stays master | min-replicas-to-write 1 | line 7 |
+| 3 | line 37 `~orders:* +@all` | critical · unintended access: the app password leaks → ACL SETUSER, CONFIG SET and FLUSHALL on every prefix | limit the app user to read, write and keyspace commands | line 62 |
+| 4 | line 47 `reuse the existing /var/lib/redis` | high · cannot finish or roll back: 7.2.5 writes a newer RDB → 6.2.14 cannot read it → no 15-minute rollback | keep a 6.2 RDB from before the upgrade and a synced 6.2.14 standby for 24 hours | needs your decision |
+
+### Fix next (4)
+…
+
+### Requirements: original and revision
+| Requirement | Original | Revision |
+|---|---|---|
+| R1 (availability): one zone fails, … | not met (#1, #2) | fix written, line 51, 7 |
+| R2 (recovery): data is regenerable, … | met, line 41 | kept, line 68 |
+| R4 (change): rolling upgrade, … | not met (#4, #2) | needs your decision |
+…
+
+### Kept on purpose (4)
+- line 19: one Sentinel per zone with quorum 2 keeps a majority when a zone is lost
+- line 21: a 32 GiB VM leaves copy-on-write room for the BGSAVE fork
+…
+
+4/4 architects replied · design checks 6: 0 pass, 6 fail, 0 open · revision: fix written for 11 of 12 findings,
+33 of 37 original lines kept · 1 need your decision
+Check record: /tmp/<scratch>/report.json
+```
+
+## Compared with asking Claude Code directly
+
+Plain Claude Code is a strong designer and reviewer, and it finds problems as well as the skill does; the difference is what comes back.
+
+All runs below had this machine's hooks and plugins turned off, one run per arm unless noted; the full results, including the runs that failed, are in [VERIFICATION.md](VERIFICATION.md).
+
+**One-sentence plans**, on three held-out requests (Keycloak SSO, a Harbor registry, Vault):
+
+| | Plain Claude Code | infra-team |
+|---|---|---|
+| What you get | an answer in the chat that is the design, 642 to 1,308 words | a design document in your project, 1,083 to 1,583 words, and a 463 to 529 word answer |
+| Pitfalls an experienced engineer expects (8 per request), checked by hand | 24 of 24 | 23 of 24: no step for clients to trust Harbor's internal CA |
+| Build order, sized values | 2 of 3, 2 to 7 values | 3 of 3, 8 to 33 values |
+| Blind judges preferring it, as an engineer who has run the product | 0 of 6 | 6 of 6 |
+| Blind judges preferring it, as the newcomer who asked | 1 of 6 | 5 of 6 |
+| Input tokens, turns, time | 0.09 million, 2, about a minute | 0.24 to 0.29 million, 3 or 4, about 3 to 4 minutes |
+
+The judges credited the skill's document with sizes and when to scale up, assumptions with their defaults, a build order with a check for each step, failure tests and an upgrade rollback that works, and plain Claude Code with easier reading.
+
+Every judge also named the skill's weak point, process words and check codes a newcomer cannot act on; the plan answer and its document were trimmed after these runs, and that change is not yet measured on these requests.
+
+**Reviews**, on three held-out designs with planted defects and deliberately sound choices:
+
+| | Plain Claude Code | infra-team |
+|---|---|---|
+| Planted defects named | 13 of 13 | 12 of 13; a second run of the missed one named it |
+| Planted defects fixed in the revision, by hand | 13 of 13 | 12 of 13 |
+| Original design lines kept in the revision | 48 to 67 percent | 88 to 91 percent |
+| Revision length against the original | 4.2 to 4.8 times | 2.2 to 2.7 times |
+| Deliberately sound choices kept | 3 of 7 | 7 of 7, none flagged |
+| Each finding on a design line, its quote checked | no | every finding |
+| Decision | the model's judgment | computed from the findings by rule, capped at CONDITIONAL |
+| Input tokens, turns | 0.15 to 0.16 million, 3 | 0.26 to 0.28 million, 3 |
+
+Use the skill when you want a design document to build from, with its assumptions and the questions that would change it, or your own design back with its defects fixed and its sound parts kept; ask Claude Code directly when you want a quick opinion or a fresh rewrite for a third to a half of the tokens.
+
+## What the script enforces
+
+| Rule | Effect |
+|---|---|
+| Every finding quotes the design | a quote that is not one unbroken run of the design's words stops the run with the closest line to copy |
+| Critical means one event to loss, breach or outage | any other Critical finding is counted as HIGH, and a path that needs an assumption on a stated line as MEDIUM |
+| A FAIL needs a finding that defeats the check | otherwise the check is UNKNOWN, so a missing detail never rejects a design |
+| A PASS needs the design's own words | otherwise UNKNOWN; implementation checks stay open for tests and approvals |
+| A fix must be in the written document | each finding shows the document line that fixes it, or that the fix is missing |
+| A pitfall shown as designed out must be in the document | only the paths whose countermeasure words the script finds are listed |
+| A revised design keeps the author's text | the original lines that were changed or removed are counted |
+| Every labelled requirement and claim is traced | MET needs the design's words and MISS a finding, anything else is a GAP, and an ID the review leaves out is printed as not traced |
+| A choice kept on purpose is checked | it must be in the design, it is left out when its line also carries a HIGH or worse finding, and a revision that changes it is marked |
+
+## How it works
 
 Each architect follows one kind of path step by step through what the design says and reports where it ends:
 
@@ -35,102 +179,40 @@ GPU, database, storage, cloud, cryptography and cost lenses join through a profi
 
 A path ends in LOSS, BREACH, OUTAGE, STUCK, MISS or GAP, and it may use only what the design states plus one ordinary event.
 
-Anything else the path needs is an assumption, and the script counts such a path as a GAP rather than a defect.
-
-## What the script enforces
-
-| Rule | Effect |
-|---|---|
-| Every finding quotes the design | a quote that is not one unbroken run of the design's words stops the run with the closest line to copy |
-| Critical means one event to loss, breach or outage | any other Critical finding is counted as HIGH |
-| A FAIL needs a finding that defeats the check | otherwise the check is UNKNOWN, so a missing detail never rejects a design |
-| A PASS needs the design's own words | otherwise UNKNOWN; implementation checks stay open for tests and approvals |
-| A fix must be in the written document | each finding shows the document line that fixes it, or that the fix is missing |
-| A revised design keeps the author's text | the original lines that were changed or removed are listed |
-| Every labelled requirement and claim is traced | MET needs the design's words and MISS a finding, anything else is a GAP, and an ID the review leaves out is printed as not traced |
-| A choice kept on purpose is checked | it must be in the design, it is left out when its line also carries a HIGH or worse finding, and a revision that changes it is marked |
-
-## Example
-
-From a run on a Redis Sentinel design written by someone who had not seen the skill's instructions (abridged and translated; the answer itself was in Korean):
-
-```text
-**REJECT** (self-review; not independently audited, not an approval)
-
-Team: 4/4 architects replied (platform, network, security, reliability); 9 of their paths kept, 1 dropped
-
-Findings (10; quotes checked against the design):
-- F01 CRITICAL OUTAGE [G05, G06] line 32: zone-a fails → Sentinels cannot reach each other on 26379 → no leader vote, no failover ⇒ allow TCP 26379 between the Redis nodes [fixed: line 45]
-- F02 CRITICAL OUTAGE [G05] line 20: one zone or one replica restart → one replica left → the master refuses writes (min-replicas-to-write 2) ⇒ min-replicas-to-write 1 [fixed: line 33]
-- F03 CRITICAL BREACH [G02] line 37: the app password leaks → CONFIG SET, FLUSHALL, REPLICAOF and ACL SETUSER run ⇒ limit the app user to read, write, keyspace and connection commands [fixed: line 51]
-- F04 HIGH STUCK [G04] line 47: roll back → 6.2.14 cannot read the RDB 7.2 wrote → rollback fails ⇒ keep a 6.2 RDB from before the upgrade and restore it [fixed: line 65]
-
-Requirements and claims: 8/8 traced, 5 not met: R1 MISS (F01, F02); R2 MET line 41; R3 MISS (F03, F05); R4 MISS (F04, F02); R5 GAP; C01 MISS (F01); C02 MET line 53; C03 MISS (F04)
-
-Sound choices (3, kept on purpose, 3 unchanged in the document):
-- line 21: a 32 GiB VM leaves enough copy-on-write room to fork 9 GiB of data
-- line 45: replicas first is right, because a newer replica can replicate from an older master
-- line 23: TLS on replication meets R3's encryption of that link
-
-Design lines cited by the review: 16/26 (not cited: line 15, 17, 19, 22, 25, 29, 31, 33, 46, 48)
-
-Revised design: 10/10 findings fixed in it, 31/37 original lines kept (changed or removed: line 20, 32, 37, 41, 47, 54)
-```
-
-All four planted defects were named, located on their design line and fixed, both deliberately sound choices were kept and not flagged, and the run took 4 coordinating turns, 0.39 million input tokens and about 5 minutes.
-
-## Compared with asking Claude Code directly
-
-Plain Claude Code is a strong reviewer: on three designs written by someone who had not seen the skill's instructions, it named all 13 planted defects, and so did the skill.
-
-The difference is in what comes back:
-
-| | Plain Claude Code (one run each) | infra-team (two runs each) |
-|---|---|---|
-| Planted defects named | 13/13 | 13/13 in each run |
-| Planted defects fixed in the revised design | 10/13 | 12/13 and 13/13 |
-| Original design lines kept in the revision | 45 to 62 percent; none of an English design it translated | 79 to 100 percent |
-| Revision length against the original | 3.8 to 5.3 times | 2.0 to 3.4 times |
-| Deliberately sound choices kept | 2 of 7 | 13 of 14 |
-| Each finding on a design line, its quote checked | no | every finding |
-| Labelled requirements and claims traced | some, in prose, unchecked | all 8 in every run, checked by the script |
-| Decision | the model's judgment | computed from the findings by rule, capped at CONDITIONAL |
-| Input tokens and turns | 0.33 to 0.47 million, 5 or 6 | 0.37 to 0.44 million and 4, once 0.52 million and 5 |
-
-In the same runs the skill rated a deliberately sound choice HIGH or worse in 3 of 6 reviews; each was an arguable path on documented behaviour, and plain Claude Code raised one of them too.
-
-Use the skill when you want your own design back with its defects fixed, every requirement accounted for and every claim tied to a line; ask Claude Code directly when you want a fresh rewrite or a quick opinion.
+Anything else the path needs is an assumption, and a fact only you can give, such as your scale, becomes a question with the default the document uses.
 
 ## Depth and cost
 
-| Depth | Who runs | Measured (2.1.0) |
+| Depth | Who runs | Measured (3.0.0, hooks off) |
 |---|---|---|
-| quick | the session alone on every lens | 0.29 million input tokens, 4 turns, about 3 minutes |
-| standard (default) | one architect per lens, then the session | 0.37 to 0.43 million, 4 turns, about 4 to 6 minutes |
-| deep | the standard team and an independent auditor, with a gate report | not yet measured for 2.x |
+| quick | the session alone on every lens | 0.16 to 0.17 million input tokens, 3 turns, about 1.5 to 2 minutes |
+| standard (default) | one architect per lens, then the session | a review 0.26 to 0.28 million, 3 turns, about 3.5 to 4.5 minutes; a plan 0.24 to 0.29 million, 3 or 4 turns, about 3 to 4 minutes |
+| deep | the standard team and an independent auditor, with a gate report | not yet measured for 3.x |
 
-Input tokens are mostly cache reads; one of the 4 turns on the measuring machine was a local hook retry.
+Input tokens are mostly cache reads.
 
-The full results, including the runs that failed, are in [VERIFICATION.md](VERIFICATION.md).
+Measured the same way, 2.1.0 costs about the same; the higher numbers published for it included this machine's hook retries.
 
 ## Modes
 
 | Mode | The request is | You get |
 |---|---|---|
-| `plan` | a goal to design or build | `design.md` |
-| `review` (default) | a design or change to inspect | `design-revised.md` |
-| `validate` | a design about to be built | `design-revised.md` |
-| `audit` | the security of a design | `threat-model.md` |
-| `compare` | options to choose between | `adr.md` |
-| `migration` | a move from one system to another | `migration-plan.md` |
-| `incident` | a failure to analyse | `incident.md` |
+| `plan` | a goal to design or build | `<topic>-design.md` |
+| `review` (default for a file) | a design or change to inspect | `<design>-revised.md` next to the design |
+| `validate` | a design about to be built | `<design>-revised.md` next to the design |
+| `audit` | the security of a design | `<topic>-threat-model.md` |
+| `compare` | options to choose between | `<topic>-adr.md` |
+| `migration` | a move from one system to another | `<topic>-migration-plan.md` |
+| `incident` | a failure to analyse | `<topic>-incident.md` |
+
+The document goes to the folder you name, otherwise next to the design or into your project folder, and never over an existing file; the check record stays in the session's scratch directory.
 
 The mode and profile are inferred from the request; options set them explicitly.
 
 ```text
-/infra-team:infra-team plan --depth quick Design infrastructure for an internal API with a 30-minute RTO.
-/infra-team:infra-team review --profile kubernetes docs/upgrade.md
-/infra-team:infra-team migration --with database docs/postgres-16-upgrade.md
+/infra-team plan --depth quick Design infrastructure for an internal API with a 30-minute RTO.
+/infra-team review --profile kubernetes docs/upgrade.md
+/infra-team migration --with database docs/postgres-16-upgrade.md
 $infra-team review --depth deep docs/upgrade.md
 ```
 
@@ -168,17 +250,20 @@ The checker and the installer need Python 3.9 or later; the rest of the tooling 
 
 Start a new session after installing.
 
-With the plugin the command is `/infra-team:infra-team`, with the script install `/infra-team`, and in Codex `$infra-team`.
+The command is `/infra-team` in Claude Code, `/infra-team:infra-team` when another skill has the same name, and `$infra-team` in Codex.
 
-## Upgrading from 1.x
+## Upgrading from 2.x
 
-- `--audit` still works and means `--depth deep`.
-- Reports saved by 1.x are still checked against the 1.x routing table.
-- A finding now needs a quote copied from the design, and a FAIL needs a finding that defeats the check; see the [changelog](CHANGELOG.md).
+- `claude plugin marketplace update infra-team` and then `claude plugin update infra-team@infra-team`, run in a terminal, bring the plugin to 3.0.0; start a new session afterwards.
+- The document is now saved in your project, a plan as `<topic>-design.md` and a revision as `<design>-revised.md` next to the design; the check record stays in the scratch directory.
+- The answer leads with the document's path and then the design or what to fix first, and the team line comes last.
+- The review fields `decisions`, `questions` and `open` are new and optional, and G10 now always follows from the findings; see the [changelog](CHANGELOG.md).
+
+From 1.x, `--audit` still means `--depth deep`, and reports saved by 1.x are still checked against the 1.x routing table.
 
 ## More
 
-- [Guide](docs/guide.md): how a review works, what the script checks, install on every OS, Codex receipts
+- [Guide](docs/guide.md): how a review works, what the script checks, how to read the answer, install on every OS, Codex receipts
 - [Gates](skills/infra-team/references/decision-gates.md), [report contract](skills/infra-team/references/report-format.md) and [evals](evals/README.md)
 - Checks: `python3 scripts/validate.py --package && python3 -m unittest discover -s tests`
 

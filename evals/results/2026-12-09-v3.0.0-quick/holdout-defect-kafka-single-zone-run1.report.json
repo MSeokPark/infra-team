@@ -1,0 +1,575 @@
+{
+  "kind": "self-review",
+  "version": 2,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "team": [],
+  "architects": [],
+  "design_sha256": "6c83d917b2be346619c4f7d35746b4a7d1997ba38bfd53f699059a42a61b3382",
+  "document_sha256": "18db2cb9728cea7e0037e14a7b1e1389e062984f4decaa3ac0da4f0d97b68791",
+  "decision": "REJECT",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "UNKNOWN",
+    "G03": "FAIL",
+    "G04": "FAIL",
+    "G05": "FAIL",
+    "G06": "UNKNOWN",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "FAIL",
+    "G10": "FAIL"
+  },
+  "reasons": {
+    "G01": "",
+    "G02": "인증·암호화·ACL이 설계에 없어 판단할 수 없습니다.",
+    "G03": "단일 존 장애로 확인된 이벤트가 유실됩니다.",
+    "G04": "실패한 업그레이드를 되돌릴 수 없습니다.",
+    "G05": "브로커 1대 또는 존 1개 장애로 쓰기가 중단됩니다.",
+    "G06": "네트워크 정책과 포트 제한이 설계에 없습니다.",
+    "G07": "",
+    "G08": "",
+    "G09": "업그레이드가 쓰기를 중단시켜 무중단 요구를 충족하지 못합니다.",
+    "G10": "CRITICAL F01: 브로커 1대 장애 → 그 브로커에 복제본이 있는 파티션의 ISR이 1로 줄어 min ISR 2 미달 → acks=all 쓰기 거부; CRITICAL F02: eu-west-1a 존 장애 → 브로커 3대와 컨트롤러 3대가 모두 중단 → 쓰기 전면 중단; CRITICAL F03: 단일 존 전원 장애 → 모든 브로커가 동시에 중단, 페이지 캐시와 인스턴스 디스크 소실 → 확인된 이벤트 유실"
+  },
+  "lines": {},
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": {
+    "F01": {
+      "by": [
+        "principal"
+      ],
+      "ends": "OUTAGE",
+      "severity": "CRITICAL",
+      "checks": [
+        "G05"
+      ],
+      "quote": "replication factor 2, `min.insync.replicas=2`",
+      "line": 10,
+      "match": "exact",
+      "path": "브로커 1대 장애 → 그 브로커에 복제본이 있는 파티션의 ISR이 1로 줄어 min ISR 2 미달 → acks=all 쓰기 거부",
+      "fix": "orders 토픽 복제 계수를 3으로 올리고 min.insync.replicas=2를 유지합니다.",
+      "fixed_line": 22
+    },
+    "F02": {
+      "by": [
+        "principal"
+      ],
+      "ends": "OUTAGE",
+      "severity": "CRITICAL",
+      "checks": [
+        "G05"
+      ],
+      "quote": "all in availability zone `eu-west-1a`",
+      "line": 9,
+      "match": "exact",
+      "path": "eu-west-1a 존 장애 → 브로커 3대와 컨트롤러 3대가 모두 중단 → 쓰기 전면 중단",
+      "fix": "브로커와 컨트롤러를 1a, 1b, 1c에 하나씩 두고 broker.rack을 존으로 설정합니다.",
+      "fixed_line": 21
+    },
+    "F03": {
+      "by": [
+        "principal"
+      ],
+      "ends": "LOSS",
+      "severity": "CRITICAL",
+      "checks": [
+        "G03"
+      ],
+      "quote": "Each broker stores its log on a local NVMe instance disk.",
+      "line": 12,
+      "match": "exact",
+      "path": "단일 존 전원 장애 → 모든 브로커가 동시에 중단, 페이지 캐시와 인스턴스 디스크 소실 → 확인된 이벤트 유실",
+      "fix": "복제본을 세 존에 하나씩 배치해 확인된 쓰기가 항상 두 존 이상에 남게 합니다.",
+      "fixed_line": 22
+    },
+    "F04": {
+      "by": [
+        "principal"
+      ],
+      "ends": "MISS",
+      "severity": "HIGH",
+      "checks": [
+        "G09",
+        "G04"
+      ],
+      "quote": "all brokers are stopped together, the packages are replaced",
+      "line": 15,
+      "match": "exact",
+      "path": "업그레이드 시작 → 모든 브로커를 함께 중지 → 업그레이드 동안 쓰기 중단, 무중단 요구 미충족",
+      "fix": "컨트롤러부터 노드 하나씩 롤링 재시작하고, 복제 미달이 0이 된 뒤 다음 노드로 넘어갑니다.",
+      "fixed_line": 32
+    },
+    "F05": {
+      "by": [
+        "principal"
+      ],
+      "ends": "STUCK",
+      "severity": "HIGH",
+      "checks": [
+        "G04"
+      ],
+      "quote": "Downgrade is not planned; the previous packages are not kept.",
+      "line": 15,
+      "match": "exact",
+      "path": "새 버전에서 브로커 기동 실패 → 이전 패키지가 없어 되돌릴 수 없음 → 업그레이드가 완료도 롤백도 불가",
+      "fix": "metadata.version을 올리기 전까지 이전 패키지를 보관하고, 같은 순서로 되돌리는 절차를 둡니다.",
+      "fixed_line": 33
+    },
+    "F06": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "HIGH",
+      "checks": [
+        "G02",
+        "G06"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "브로커 포트에 접근 가능한 누구나 → 인증, 암호화, ACL이 설계에 없음 → 접근 통제 판단 불가",
+      "fix": "SASL_SSL과 SCRAM-SHA-512, ACL 기본 거부, 토픽별 최소 권한, 보안 그룹으로 포트 제한을 둡니다.",
+      "fixed_line": 27
+    },
+    "F07": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G05"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "브로커 1대 장애 → 컨슈머 오프셋·트랜잭션 내부 토픽의 복제 계수가 설계에 없음 → 컨슈머 동작 불명",
+      "fix": "내부 토픽 복제 계수 3, 트랜잭션 로그 min ISR 2, unclean 리더 선출 금지를 지정합니다.",
+      "fixed_line": 23
+    },
+    "F08": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G03"
+      ],
+      "quote": "Each broker stores its log on a local NVMe instance disk.",
+      "line": 12,
+      "match": "exact",
+      "path": "브로커 인스턴스 교체로 디스크가 비어 재복제 중 → 남은 복제본 하나뿐 → 그 브로커도 잃으면 유실",
+      "fix": "복제 계수 3으로 두 복제본을 유지하고, 복제 미달이 0이 된 뒤에만 다음 브로커를 교체합니다.",
+      "assumes": "재복제가 끝나기 전에 두 번째 브로커가 장애를 겪는 경우",
+      "ends_if_assumed": "LOSS",
+      "fixed_line": 26
+    },
+    "F09": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G09"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "복제본 하나가 뒤처지거나 브로커가 빠짐 → 복제 상태 알람이 설계에 없음 → 이중화 상실을 아무도 모름",
+      "fix": "복제 미달, min ISR 미달, 오프라인 파티션, 활성 컨트롤러 수 알람을 둡니다.",
+      "fixed_line": 29
+    }
+  },
+  "dropped": [],
+  "decisions": [],
+  "questions": [
+    {
+      "ask": "세 존에 브로커를 분산하면 존 간 전송 비용이 생깁니다. 이 비용을 수용할 수 있습니까?",
+      "default": "수용 가능하다고 보고 세 존 배치를 사용합니다.",
+      "if_not": "두 존 배치로는 존 장애 시 무중단과 무손실 요구를 함께 만족할 수 없어 요구사항을 조정해야 합니다."
+    },
+    {
+      "ask": "클라이언트 인증은 SCRAM과 mTLS 중 어느 방식을 쓰고, 기존 인증서 발급 체계가 있습니까?",
+      "default": "SASL_SSL과 SCRAM-SHA-512를 사용합니다.",
+      "if_not": "mTLS라면 인증서 발급·교체 절차와 ACL 주체 이름을 다시 정해야 합니다."
+    },
+    {
+      "ask": "리전 전체 장애에 대한 재해 복구가 필요합니까?",
+      "default": "요구사항에 없어 단일 리전 세 존만 다룹니다.",
+      "if_not": "다른 리전으로의 미러링과 복구 목표 시간을 추가해야 합니다."
+    }
+  ],
+  "requirements": {
+    "R1": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F01",
+        "F02"
+      ],
+      "defined": 4,
+      "text": "The bus must keep accepting writes from the order service when any one broker or any one availability zone fails."
+    },
+    "R2": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F04"
+      ],
+      "defined": 5,
+      "text": "Broker upgrades must not interrupt writes."
+    },
+    "R3": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F03"
+      ],
+      "defined": 6,
+      "text": "Acknowledged events must not be lost."
+    },
+    "C01": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F01"
+      ],
+      "defined": 18,
+      "text": "The bus tolerates the loss of any one broker without rejecting writes, because every partition has two replicas."
+    },
+    "C02": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F02"
+      ],
+      "defined": 19,
+      "text": "An availability zone outage does not stop writes."
+    },
+    "C03": {
+      "status": "MET",
+      "line": 11,
+      "findings": [],
+      "defined": 20,
+      "text": "Acknowledged events survive a broker failure, because `acks=all` waits for every in-sync replica.",
+      "revised_line": 24
+    }
+  },
+  "untraced": [],
+  "sound": [
+    {
+      "line": 11,
+      "why": "확인된 쓰기가 모든 ISR에 기록되고 재시도 중복이 없어 무손실 요구에 맞습니다.",
+      "kept": true
+    }
+  ],
+  "examined": {
+    "of": 11,
+    "cited": [
+      4,
+      5,
+      6,
+      9,
+      10,
+      11,
+      12,
+      15,
+      18,
+      19,
+      20
+    ],
+    "not_cited": []
+  },
+  "persistent_data": true,
+  "verification": {
+    "needed": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ],
+    "missing": []
+  },
+  "revision": {
+    "kept": 12,
+    "of": 16,
+    "changed": [
+      9,
+      10,
+      15,
+      18
+    ]
+  },
+  "notes": [
+    "F08: the path to LOSS assumes what the design does not state, counted as a GAP",
+    "sound 2: line 9 also carries F02, which is HIGH or worse, so it is not listed as sound"
+  ],
+  "review": {
+    "architects": [],
+    "persistent_data": true,
+    "findings": {
+      "F01": {
+        "by": [
+          "principal"
+        ],
+        "ends": "OUTAGE",
+        "severity": "CRITICAL",
+        "checks": [
+          "G05"
+        ],
+        "quote": "replication factor 2, `min.insync.replicas=2`",
+        "path": "브로커 1대 장애 → 그 브로커에 복제본이 있는 파티션의 ISR이 1로 줄어 min ISR 2 미달 → acks=all 쓰기 거부",
+        "fix": "orders 토픽 복제 계수를 3으로 올리고 min.insync.replicas=2를 유지합니다.",
+        "fixed": "12 partitions, replication factor 3, `min.insync.replicas=2`"
+      },
+      "F02": {
+        "by": [
+          "principal"
+        ],
+        "ends": "OUTAGE",
+        "severity": "CRITICAL",
+        "checks": [
+          "G05"
+        ],
+        "quote": "all in availability zone `eu-west-1a`",
+        "path": "eu-west-1a 존 장애 → 브로커 3대와 컨트롤러 3대가 모두 중단 → 쓰기 전면 중단",
+        "fix": "브로커와 컨트롤러를 1a, 1b, 1c에 하나씩 두고 broker.rack을 존으로 설정합니다.",
+        "fixed": "`broker-1` in `eu-west-1a`, `broker-2` in `eu-west-1b` and `broker-3` in `eu-west-1c`"
+      },
+      "F03": {
+        "by": [
+          "principal"
+        ],
+        "ends": "LOSS",
+        "severity": "CRITICAL",
+        "checks": [
+          "G03"
+        ],
+        "quote": "Each broker stores its log on a local NVMe instance disk.",
+        "path": "단일 존 전원 장애 → 모든 브로커가 동시에 중단, 페이지 캐시와 인스턴스 디스크 소실 → 확인된 이벤트 유실",
+        "fix": "복제본을 세 존에 하나씩 배치해 확인된 쓰기가 항상 두 존 이상에 남게 합니다.",
+        "fixed": "rack-aware replica placement so each partition has one replica per zone"
+      },
+      "F04": {
+        "by": [
+          "principal"
+        ],
+        "ends": "MISS",
+        "severity": "HIGH",
+        "checks": [
+          "G09",
+          "G04"
+        ],
+        "quote": "all brokers are stopped together, the packages are replaced",
+        "path": "업그레이드 시작 → 모든 브로커를 함께 중지 → 업그레이드 동안 쓰기 중단, 무중단 요구 미충족",
+        "fix": "컨트롤러부터 노드 하나씩 롤링 재시작하고, 복제 미달이 0이 된 뒤 다음 노드로 넘어갑니다.",
+        "fixed": "nodes are restarted one at a time, controllers first and then brokers"
+      },
+      "F05": {
+        "by": [
+          "principal"
+        ],
+        "ends": "STUCK",
+        "severity": "HIGH",
+        "checks": [
+          "G04"
+        ],
+        "quote": "Downgrade is not planned; the previous packages are not kept.",
+        "path": "새 버전에서 브로커 기동 실패 → 이전 패키지가 없어 되돌릴 수 없음 → 업그레이드가 완료도 롤백도 불가",
+        "fix": "metadata.version을 올리기 전까지 이전 패키지를 보관하고, 같은 순서로 되돌리는 절차를 둡니다.",
+        "fixed": "the previous packages are kept on every node until `metadata.version` is raised"
+      },
+      "F06": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "HIGH",
+        "checks": [
+          "G02",
+          "G06"
+        ],
+        "quote": "",
+        "path": "브로커 포트에 접근 가능한 누구나 → 인증, 암호화, ACL이 설계에 없음 → 접근 통제 판단 불가",
+        "fix": "SASL_SSL과 SCRAM-SHA-512, ACL 기본 거부, 토픽별 최소 권한, 보안 그룹으로 포트 제한을 둡니다.",
+        "fixed": "listeners use SASL_SSL (TLS 1.2 or later) with SCRAM-SHA-512"
+      },
+      "F07": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G05"
+        ],
+        "quote": "",
+        "path": "브로커 1대 장애 → 컨슈머 오프셋·트랜잭션 내부 토픽의 복제 계수가 설계에 없음 → 컨슈머 동작 불명",
+        "fix": "내부 토픽 복제 계수 3, 트랜잭션 로그 min ISR 2, unclean 리더 선출 금지를 지정합니다.",
+        "fixed": "`offsets.topic.replication.factor=3`"
+      },
+      "F08": {
+        "by": [
+          "principal"
+        ],
+        "ends": "LOSS",
+        "severity": "MEDIUM",
+        "checks": [
+          "G03"
+        ],
+        "quote": "Each broker stores its log on a local NVMe instance disk.",
+        "path": "브로커 인스턴스 교체로 디스크가 비어 재복제 중 → 남은 복제본 하나뿐 → 그 브로커도 잃으면 유실",
+        "assumes": "재복제가 끝나기 전에 두 번째 브로커가 장애를 겪는 경우",
+        "fix": "복제 계수 3으로 두 복제본을 유지하고, 복제 미달이 0이 된 뒤에만 다음 브로커를 교체합니다.",
+        "fixed": "replace one broker at a time and start the next only when `UnderReplicatedPartitions` is 0"
+      },
+      "F09": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G09"
+        ],
+        "quote": "",
+        "path": "복제본 하나가 뒤처지거나 브로커가 빠짐 → 복제 상태 알람이 설계에 없음 → 이중화 상실을 아무도 모름",
+        "fix": "복제 미달, min ISR 미달, 오프라인 파티션, 활성 컨트롤러 수 알람을 둡니다.",
+        "fixed": "Alarms: `UnderReplicatedPartitions > 0` for 5 minutes"
+      }
+    },
+    "dropped": [],
+    "questions": [
+      {
+        "ask": "세 존에 브로커를 분산하면 존 간 전송 비용이 생깁니다. 이 비용을 수용할 수 있습니까?",
+        "default": "수용 가능하다고 보고 세 존 배치를 사용합니다.",
+        "if_not": "두 존 배치로는 존 장애 시 무중단과 무손실 요구를 함께 만족할 수 없어 요구사항을 조정해야 합니다."
+      },
+      {
+        "ask": "클라이언트 인증은 SCRAM과 mTLS 중 어느 방식을 쓰고, 기존 인증서 발급 체계가 있습니까?",
+        "default": "SASL_SSL과 SCRAM-SHA-512를 사용합니다.",
+        "if_not": "mTLS라면 인증서 발급·교체 절차와 ACL 주체 이름을 다시 정해야 합니다."
+      },
+      {
+        "ask": "리전 전체 장애에 대한 재해 복구가 필요합니까?",
+        "default": "요구사항에 없어 단일 리전 세 존만 다룹니다.",
+        "if_not": "다른 리전으로의 미러링과 복구 목표 시간을 추가해야 합니다."
+      }
+    ],
+    "requirements": {
+      "R1": {
+        "status": "MISS",
+        "quote": "",
+        "findings": [
+          "F01",
+          "F02"
+        ]
+      },
+      "R2": {
+        "status": "MISS",
+        "quote": "",
+        "findings": [
+          "F04"
+        ]
+      },
+      "R3": {
+        "status": "MISS",
+        "quote": "",
+        "findings": [
+          "F03"
+        ]
+      },
+      "C01": {
+        "status": "MISS",
+        "quote": "",
+        "findings": [
+          "F01"
+        ]
+      },
+      "C02": {
+        "status": "MISS",
+        "quote": "",
+        "findings": [
+          "F02"
+        ]
+      },
+      "C03": {
+        "status": "MET",
+        "quote": "Producers use `acks=all` and `enable.idempotence=true`.",
+        "findings": []
+      }
+    },
+    "sound": [
+      {
+        "quote": "Producers use `acks=all` and `enable.idempotence=true`.",
+        "why": "확인된 쓰기가 모든 ISR에 기록되고 재시도 중복이 없어 무손실 요구에 맞습니다."
+      },
+      {
+        "quote": "Three dedicated controller nodes",
+        "why": "전용 컨트롤러 3대는 KRaft 쿼럼이 노드 하나를 잃어도 유지되는 올바른 크기입니다."
+      }
+    ],
+    "checks": {
+      "G02": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "인증·암호화·ACL이 설계에 없어 판단할 수 없습니다."
+      },
+      "G03": {
+        "status": "FAIL",
+        "quote": "Each broker stores its log on a local NVMe instance disk.",
+        "reason": "단일 존 장애로 확인된 이벤트가 유실됩니다."
+      },
+      "G04": {
+        "status": "FAIL",
+        "quote": "Downgrade is not planned; the previous packages are not kept.",
+        "reason": "실패한 업그레이드를 되돌릴 수 없습니다."
+      },
+      "G05": {
+        "status": "FAIL",
+        "quote": "replication factor 2, `min.insync.replicas=2`",
+        "reason": "브로커 1대 또는 존 1개 장애로 쓰기가 중단됩니다."
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "네트워크 정책과 포트 제한이 설계에 없습니다."
+      },
+      "G09": {
+        "status": "FAIL",
+        "quote": "all brokers are stopped together, the packages are replaced",
+        "reason": "업그레이드가 쓰기를 중단시켜 무중단 요구를 충족하지 못합니다."
+      }
+    }
+  }
+}

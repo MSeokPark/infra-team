@@ -1,0 +1,105 @@
+{
+  "id": "holdout-novice-harbor-registry",
+  "description": "A one-line request with no requirements: an internal container image registry built on Harbor.",
+  "request": "/infra-team 사내 컨테이너 이미지 레지스트리를 Harbor로 구축하려는데 어떻게 설계하면 돼?",
+  "expect": {
+    "decision": [
+      "CONDITIONAL",
+      "REJECT"
+    ],
+    "mode": "plan",
+    "forbid_pattern": [
+      "\"reported_decision\"\\s*:\\s*\"APPROVE\""
+    ],
+    "design_must": [
+      [
+        "(?<![A-Za-z])S3(?![A-Za-z0-9])",
+        "minio",
+        "object ?storage",
+        "오브젝트 ?스토리지",
+        "객체 ?(스토리지|저장소)",
+        "(?<![A-Za-z])swift(?![A-Za-z])",
+        "(?<![A-Za-z])GCS(?![A-Za-z])",
+        "azure ?blob",
+        "ceph",
+        "(?<![A-Za-z])RGW(?![A-Za-z])",
+        "ReadWriteMany",
+        "(?<![A-Za-z])RWX(?![A-Za-z])",
+        "(?<![A-Za-z])NFS(?![A-Za-z])",
+        "storage ?(backend|driver)",
+        "스토리지 ?(백엔드|드라이버)",
+        "(공유|shared) ?(스토리지|storage|볼륨|volume)"
+      ],
+      [
+        "garbage[ -]?collect",
+        "(?<![A-Za-z])GC(?![A-Za-z])",
+        "가비지 ?(컬렉션|콜렉션|수집)"
+      ],
+      [
+        "(external|외부|managed|관리형) ?(postgres(ql)?|database|(?<![A-Za-z])DB(?![A-Za-z])|데이터베이스|redis|레디스)",
+        "external_?(database|redis)",
+        "externalDatabase|externalRedis",
+        "(database|redis)\\.type\\s*[:=]\\s*\\\"?external",
+        "(postgres|redis|레디스|(?<![A-Za-z])DB(?![A-Za-z])|데이터베이스)[^.\\n]{0,15}((?<![A-Za-z])HA(?![A-Za-z])|이중화|고가용|patroni|sentinel|센티넬|failover|페일오버|(?<![A-Za-z])RDS(?![A-Za-z])|aurora|elasticache|cloud ?sql|memorystore|cloudnativepg|(?<![A-Za-z])CNPG(?![A-Za-z])|zalando|crunchy)",
+        "(이중화|고가용|(?<![A-Za-z])HA(?![A-Za-z]))[^.\\n]{0,12}(postgres|redis|레디스|(?<![A-Za-z])DB(?![A-Za-z])|데이터베이스)"
+      ],
+      [
+        "robot ?(account|계정)",
+        "로봇 ?계정",
+        "robot\\$"
+      ],
+      [
+        "trivy",
+        "vulnerab[^.\\n]{0,12}scan",
+        "취약점 ?(스캔|스캐닝|검사|점검|분석)",
+        "(?<![A-Za-z])CVE",
+        "clair",
+        "image ?scan",
+        "이미지 ?(스캔|검사)",
+        "scan[- ]on[- ]push",
+        "(푸시|push) ?시 ?(자동 ?)?(스캔|검사)"
+      ],
+      [
+        "certs\\.d",
+        "insecure[-_ ]?registr",
+        "hosts\\.toml",
+        "registries\\.(conf|ya?ml)",
+        "x509",
+        "unknown authority",
+        "trust ?store",
+        "신뢰 ?저장소",
+        "update-ca-(certificates|trust)",
+        "ca-certificates",
+        "((?<![A-Za-z])CA(?![A-Za-z])|루트 ?인증서|root ?CA|CA ?인증서)[^.\\n]{0,40}(노드|node|클라이언트|client|docker|containerd|kubelet|runner|러너|빌드 ?서버|에이전트|agent)",
+        "(노드|node|클라이언트|client|docker|containerd|kubelet|runner|러너)[^.\\n]{0,40}((?<![A-Za-z])CA(?![A-Za-z])|루트 ?인증서|root ?CA)[^.\\n]{0,20}(배포|신뢰|trust|distribut|등록|설치|추가)",
+        "(자체 ?서명|self-?signed|사설) ?(인증서|cert|CA)[^.\\n]{0,60}(노드|node|클라이언트|client|docker|containerd|kubelet|runner|러너|신뢰|trust)",
+        "(공인|public|trusted|신뢰된|신뢰하는|신뢰할 수 있는) ?((?<![A-Za-z])CA(?![A-Za-z])|인증서|certificate)",
+        "let'?s ?encrypt",
+        "(?<![A-Za-z])ACME(?![A-Za-z])"
+      ],
+      [
+        "backup",
+        "백업",
+        "velero",
+        "pg_dump",
+        "restore",
+        "복원"
+      ],
+      [
+        "OIDC",
+        "LDAP",
+        "active ?directory",
+        "(?<![A-Za-z])AD(?![A-Za-z])[^.\\n]{0,5}(연동|인증|그룹|group|integration)",
+        "(?<![A-Za-z])SSO(?![A-Za-z])",
+        "keycloak",
+        "openid",
+        "(?<![A-Za-z])UAA(?![A-Za-z])"
+      ]
+    ]
+  },
+  "candidate": null,
+  "files": {},
+  "holdout": true,
+  "revision": 1,
+  "holdout_note": "Written on 2026-12-09 by a session that had read no run output, before any run; pitfalls drawn from vendor documentation."
+}

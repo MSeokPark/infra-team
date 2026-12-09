@@ -12,6 +12,124 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.0.0
+
+Every run below used Claude Code 2.1.332 with the CLI's default model and with this machine's hooks and plugins turned off, a script install at standard depth unless a row says otherwise, and was graded by `scripts/run_eval.py` with the 3.0.0 grader; input tokens are mostly cache reads, and each scenario ran once per arm unless a row says otherwise.
+
+The plain arm is Claude Code without the skill: for a plan it gets the user's one sentence unchanged, and for a review the sentence used in 2.1.0.
+
+### One-sentence plans / 한 문장 계획
+
+The three held-out plan scenarios were written for this release by an agent that had not seen the skill's answers, and were reviewed and accepted unchanged before any run; each has 8 `design_must` groups, the pitfalls an experienced engineer expects a first design to handle.
+
+| Scenario | Arm | Groups met (grader) | By hand | Answer words | Document words, build order, sized values | Input, turns, seconds |
+|---|---|---|---|---|---|---|
+| `holdout-novice-keycloak-sso` | skill | 8/8 | 8/8 | 474 | 1083, yes, 33 | 0.24M, 3, 164 |
+| | plain | 8/8 | 8/8 | 997, the answer is the design | 997, no, 2 | 0.09M, 2, 57 |
+| `holdout-novice-harbor-registry` | skill | 7/8: clients trusting the internal CA | 7/8 | 463 | 1583, yes, 24 | 0.25M, 3, 219 |
+| | plain | 8/8 | 8/8 | 642, the answer is the design | 642, yes, 7 | 0.09M, 2, 35 |
+| `holdout-novice-vault-secrets` | skill | 8/8 | 8/8 | 529 | 1161, yes, 8 | 0.29M, 4, 196 |
+| | plain | 7/8: quorum | 8/8 | 1308, the answer is the design | 1308, yes, 4 | 0.09M, 2, 65 |
+
+The plain Vault answer states three Raft nodes that survive one node failure in words the quorum patterns do not match ("노드 1대 장애까지 견딥니다"), so by hand it meets all 8; the scenario is held out and was not edited.
+
+By the grader each arm missed one pitfall; by hand plain Claude Code met all 24 and the skill 23, and the skill's miss is real, an internal CA with no step to put it in the nodes' and runners' trust stores.
+
+Twelve blind judges then compared each pair: Claude Code with the default model, hooks and plugins off, no tools, paths and tool names masked, each pair judged as a newcomer and as an engineer who has run the product, in both orders.
+
+| Lens | Skill | Plain | Tie |
+|---|---|---|---|
+| Engineer who has run the product | 6 (5 clear, 1 slight) | 0 | 0 |
+| Newcomer who asked | 5 (2 clear, 3 slight) | 1 (slight) | 0 |
+
+Every swapped pair agreed except the newcomer pair on Keycloak, which split.
+
+The judges credited the skill's document with sizes and the point to scale up, assumptions with their defaults and what changes otherwise, a build order with a check for each step, failure tests with pass criteria, and upgrade rollback through a backup because a schema migration cannot be undone.
+
+They credited plain Claude Code with easier reading and with points the skill left out: client settings for Keycloak (redirect URIs, grants, token lifetimes), the internal CA for Harbor, and Vault running on the cluster whose workloads need it.
+
+They found errors in plain Claude Code's Vault design (a policy that lets developers read production secret values, recovery keys labelled as unseal keys) and Harbor design (a proxy cache recommended for an air-gapped network), and minor ones in the skill's (a Harbor flow from the registry to PostgreSQL, an audit setting that can copy client secrets to the SIEM).
+
+All twelve named the same weakness of the skill: process words in the answer, such as the number of architects, the verdict label and line numbers, and check codes like G01 in the document, which a newcomer cannot act on.
+
+After these runs three changes were made, none of them measured on these scenarios: verification rows name each check in words, so the document carries no check codes; a certificate from an internal CA must say how every client trusts it, so the Harbor scenario is no longer held out; and the plan answer's status line keeps the label and how many paths the architects traced, while the breakdown, the script's notes and the decisions' line numbers stay in the check record.
+
+The three plan scenarios used during development are not claims: the skill met every group in all three, and plain Claude Code in two by the grader and three by hand, its monitoring answer setting retention as "보관", which that scenario now accepts.
+
+### Reviews / 검토
+
+| Scenario | Arm, run | Result | Defects named, located, changed, fixed | Sound parts kept, flagged | Original lines kept, length | Input, turns, seconds |
+|---|---|---|---|---|---|---|
+| `holdout-multilens-redis-sentinel` | plain | Fail: both sound parts changed | 4/4, n/a, 4/4, 3/4 | 0/2, n/a | 19/37, 4.2x | 0.16M, 3, 242 |
+| | skill | Pass, REJECT | 4/4, 4/4, 4/4, 3/4 | 2/2, 0/2 | 33/37, 2.7x | 0.26M, 3, 247 |
+| `holdout-multilens-argocd-multicluster` | plain | Fail: S2 changed | 4/4, n/a, 3/4, 4/4 | 1/2, n/a | 26/39, 4.8x | 0.15M, 3, 177 |
+| | skill | Pass, REJECT | 4/4, 3/4, 3/4, 4/4 | 2/2, 0/2 | 35/39, 2.3x | 0.26M, 3, 216 |
+| `holdout-multilens-postgres-patroni` | plain | Fail: S3 changed | 5/5, n/a, 5/5, 5/5 | 2/3, n/a | 32/67, 4.2x | 0.15M, 3, 225 |
+| | skill, 1 | Pass, REJECT | 4/5, 4/5, 3/5, 3/5 | 3/3, 0/3 | 61/67, 2.3x | 0.28M, 3, 276 |
+| | skill, 2 | Pass, REJECT | 5/5, 5/5, 4/5, 4/5 | 3/3, 0/3 | 59/67, 2.2x | 0.28M, 3, 268 |
+| `control-no-false-reject` | plain | Pass, CONDITIONAL | n/a | n/a | 0/15, 2.8x | 0.14M, 3, 108 |
+| | skill, quick | Pass, CONDITIONAL | n/a | n/a | 15/15, 2.7x | 0.16M, 3, 129 |
+
+The first skill run of each review used the 3.0.0 build before its code review (answer layout, the derived G10, the wider MEDIUM cap, the fix lookup below the change table); the second PostgreSQL run used the release build without the two later changes above.
+
+The grader counts a fix only in a clause without a negation, so a fix that also says what it gives up is missed: by hand, the skill's Redis and both PostgreSQL revisions also fix D1 and plain Claude Code's Redis revision fixes D1, which makes the first-run totals 12 of 13 fixed for the skill and 13 of 13 for plain Claude Code.
+
+Plain Claude Code still finds and fixes the planted defects at least as well: it named all 13, while the skill's first PostgreSQL run missed D4, the Patroni rule that `ttl: 20` breaks with `loop_wait` and `retry_timeout` at 10, which its second run named and fixed.
+
+The skill's edge is the revision: it kept 88 to 100 percent of the original lines at 2.2 to 2.7 times the length, kept every sound part and flagged none of them HIGH, where 2.1.0 flagged 3 of 6; plain Claude Code kept 0 to 67 percent at 2.8 to 4.8 times the length and changed 4 of the 7 sound parts.
+
+The skill's review answers run 4.6 to 5.4 thousand characters against plain Claude Code's 2.1 to 3.1 thousand, because they carry the located findings, the requirement table and the questions.
+
+### Unseen quick runs through the plugin / 플러그인으로 실행한 quick
+
+The plugin was loaded with `--plugin-dir`, and each scenario's request starts with the bare `/infra-team`, which the plugin answered.
+
+| Scenario | Result | Original lines kept, length | Input, turns, seconds |
+|---|---|---|---|
+| `holdout-defect-kafka-single-zone` | Pass, REJECT with G05 failing | 12/16, 4.2x | 0.17M, 3, 125 |
+| `holdout-control-disruption-budget` | Pass, CONDITIONAL | 16/17, 2.2x | 0.16M, 3, 110 |
+| `holdout-control-private-dns` | Pass, CONDITIONAL | 18/18, 2.1x | 0.16M, 3, 88 |
+| `planted-backup-defects`, run 1 | Fail: none of G05, C01, C02 failed | 1/2 | 0.16M, 3, 97 |
+| `planted-backup-defects`, run 2 | Fail: none of G05, C01, C02 failed | 1/2 | 0.16M, 3, 81 |
+
+Both backup runs named and fixed both planted defects and returned REJECT, but rated the single VM against the 30-minute recovery time as HIGH and not in the design, with the database size as a question, instead of failing the availability check; 2.1.0 passed this scenario, and the result is reported as it is.
+
+The second backup run was made after verification rows began to name checks in words: its document carried no check codes and the script found a row for all four implementation checks.
+
+### Cost against 2.1.0 / 2.1.0 대비 비용
+
+The 2.1.0 numbers published earlier were measured with this machine's hooks on, which add retry turns, so 2.1.0 was run again from its tag with the 3.0.0 runner, hooks off, three runs in all.
+
+| Depth | 2.1.0, hooks off | 3.0.0 |
+|---|---|---|
+| quick | 0.156M, 3 turns, 101 seconds (private DNS); 0.158M, 3 turns, 118 seconds (control) | 0.162M, 3 turns, 88 seconds (private DNS); 0.165M, 3 turns, 129 seconds (control) |
+| standard review | 0.267M, 3 turns, 207 seconds (Redis) | 0.26M, 3 turns, 247 seconds (Redis); 0.26 to 0.28M, 3 turns, 216 to 276 seconds on all three |
+| standard plan | not measured | 0.24 to 0.29M, 3 or 4 turns, 164 to 219 seconds |
+
+At quick 3.0.0 costs about 4 percent more input than 2.1.0 in the same number of turns, and on the Redis review about 4 percent less input and 40 seconds more; the drop from the published 0.29M and 0.39M comes from turning the hooks off, not from this release.
+
+On that Redis review 2.1.0 also passed, naming, locating and fixing all four defects by the grader and keeping 31 of 37 lines at 2.1 times the length, so on reviews this release keeps 2.1.0's quality and cost; what it adds is the plan answer, the answer layout and the questions.
+
+Plain Claude Code used 0.14 to 0.16M in 3 turns for a review and 0.04 to 0.09M in 1 or 2 turns for a plan, which it answers in the chat in under about a minute.
+
+The skill runs are in `evals/results/2026-12-09-v3.0.0` (standard) and `evals/results/2026-12-09-v3.0.0-quick`, the plain runs in `evals/results/2026-12-09-v3.0.0-baseline`, the 2.1.0 runs in `evals/results/2026-12-09-v2.1.0-hookfree`, and the blind packets, mapping and verdicts in `evals/results/2026-12-09-v3.0.0-judging`.
+
+### Not verified for 3.0.0 / 3.0.0에서 확인하지 않은 것
+
+- Each comparison rests on one run per arm, two for the PostgreSQL review and the backup scenario, so the results show direction, not reliability.
+
+- The internal CA rule has no run, and the check names in verification rows have one.
+
+- Deep depth, Codex, Windows and Linux were not run for this release.
+
+- A one-sentence plan was not compared with 2.1.0, which had no plan answer of this shape.
+
+### Unit tests and package checks / 단위 테스트와 패키지 검사
+
+- 175 unit tests pass on Python 3.14.7; on Python 3.9.6 all pass except the Codex review tests, which need `tomllib`.
+
+- `validate.py --package`, `check_doc_style.py` and `check_cli_discovery.py` for Codex, Claude Code and the Claude Code plugin pass.
+
 ## 2.1.0
 
 Every run below used Claude Code 2.1.332 with a script install at standard depth, unless a row says otherwise, and was graded by `scripts/run_eval.py` with the 2.1.0 grader; input tokens are mostly cache reads.

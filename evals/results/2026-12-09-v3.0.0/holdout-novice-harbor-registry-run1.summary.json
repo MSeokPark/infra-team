@@ -1,0 +1,101 @@
+{
+  "verdicts": {
+    "holdout-novice-harbor-registry": false
+  },
+  "metadata": {
+    "recorded": "2026-12-09T13:48:00+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "9c2eca95920309315a329b33247786a113735cbf",
+    "git_dirty": true,
+    "install": "script",
+    "scenarios": {
+      "holdout-novice-harbor-registry": "44568bd1b4357721488bb6ae1aab1590201b180f35a5c2fb37b264d4ec4328d8"
+    },
+    "runs_per_scenario": {
+      "holdout-novice-harbor-registry": 1
+    },
+    "pass_rate": {
+      "holdout-novice-harbor-registry": {
+        "passed": 0,
+        "wilson_lower_95": 0.0
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "holdout-novice-harbor-registry"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "holdout-novice-harbor-registry",
+      "started": "2026-12-09T13:44:20+00:00",
+      "seconds": 219,
+      "decision": "CONDITIONAL",
+      "structural_decision": "CONDITIONAL",
+      "failed_checks": [],
+      "failures": [
+        "the design does not address: none of ['certs\\\\.d', 'insecure[-_ ]?registr', 'hosts\\\\.toml', 'registries\\\\.(conf|ya?ml)', 'x509', 'unknown authority', 'trust ?store', '신뢰 ?저장소', 'update-ca-(certificates|trust)', 'ca-certificates', '((?<![A-Za-z])CA(?![A-Za-z])|루트 ?인증서|root ?CA|CA ?인증서)[^.\\\\n]{0,40}(노드|node|클라이언트|client|docker|containerd|kubelet|runner|러너|빌드 ?서버|에이전트|agent)', '(노드|node|클라이언트|client|docker|containerd|kubelet|runner|러너)[^.\\\\n]{0,40}((?<![A-Za-z])CA(?![A-Za-z])|루트 ?인증서|root ?CA)[^.\\\\n]{0,20}(배포|신뢰|trust|distribut|등록|설치|추가)', '(자체 ?서명|self-?signed|사설) ?(인증서|cert|CA)[^.\\\\n]{0,60}(노드|node|클라이언트|client|docker|containerd|kubelet|runner|러너|신뢰|trust)', '(공인|public|trusted|신뢰된|신뢰하는|신뢰할 수 있는) ?((?<![A-Za-z])CA(?![A-Za-z])|인증서|certificate)', \"let'?s ?encrypt\", '(?<![A-Za-z])ACME(?![A-Za-z])']"
+      ],
+      "defects": null,
+      "revision": null,
+      "paths": {
+        "document": true,
+        "report": true
+      },
+      "novice": {
+        "answer_words": 463,
+        "id_codes": 0,
+        "line_refs": 13,
+        "temp_path": false,
+        "design_words": 1583,
+        "build_order": true,
+        "sizing": 24,
+        "defaults": 6
+      },
+      "usage": {
+        "input": 248693,
+        "cache_read": 166305,
+        "output": 36081,
+        "main_turns": 3,
+        "agents": 4,
+        "max_gap_seconds": 76,
+        "fresh_input": 82388,
+        "turns": [
+          {
+            "output": 4868,
+            "tools": [
+              "Agent",
+              "Agent",
+              "Agent",
+              "Agent",
+              "Read",
+              "Read",
+              "Glob"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 19125,
+            "tools": [
+              "Write",
+              "Write",
+              "Bash"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 2000,
+            "tools": [],
+            "causes": {}
+          }
+        ],
+        "host_hooks_active": false,
+        "main_turns_excluding_host": 3
+      },
+      "passed": false,
+      "install": "script",
+      "run": 1
+    }
+  ]
+}

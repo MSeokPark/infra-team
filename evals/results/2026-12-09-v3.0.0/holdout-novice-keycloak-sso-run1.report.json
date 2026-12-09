@@ -1,0 +1,615 @@
+{
+  "kind": "self-review",
+  "version": 2,
+  "mode": "plan",
+  "depth": "standard",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "team": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "architects": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "design_sha256": "87301f4860bece84fa520a7b2076744855667c65544b4e3faee43ada1ffd7fe9",
+  "document_sha256": null,
+  "decision": "CONDITIONAL",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "PASS",
+    "G03": "UNKNOWN",
+    "G04": "PASS",
+    "G05": "PASS",
+    "G06": "PASS",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "PASS",
+    "G10": "PASS"
+  },
+  "reasons": {
+    "G01": "",
+    "G02": "관리자 MFA, 읽기 전용 bind, secret 외부 주입, 감사 전송이 구체적으로 정의됨",
+    "G03": "",
+    "G04": "업그레이드 순서와 롤백 절차가 실행 가능한 수준으로 정의됨",
+    "G05": "노드·DB·LB 단일 장애 각각에 대한 동작과 테스트가 정의됨",
+    "G06": "필요 흐름 전체를 나열한 기본 차단 정책과 관리 호스트 분리가 정의됨",
+    "G07": "",
+    "G08": "",
+    "G09": "가정한 요구사항 각각이 설계 요소로 추적됨",
+    "G10": ""
+  },
+  "lines": {
+    "G02": 69,
+    "G04": 86,
+    "G05": 99,
+    "G06": 56,
+    "G09": 37
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": {
+    "F01": {
+      "by": [
+        "reliability"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G05"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "데이터센터 전체 장애 -> Keycloak과 DB가 함께 중단 -> 백업에서 재구축해야 하며 1시간 복구 목표를 넘길 수 있음",
+      "fix": "사이트 장애도 막아야 하면 standby DB와 Keycloak 노드를 두 번째 데이터센터에 배치",
+      "assumes": "가정한 가용성 요구는 노드 단위 장애만 다루고, 사이트 전체 장애는 범위 밖"
+    },
+    "F02": {
+      "by": [
+        "reliability",
+        "network"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G05"
+      ],
+      "quote": "LDAPS 636(DC 2대 이상)",
+      "line": 65,
+      "match": "exact",
+      "path": "AD DC 두 대가 모두 장애 -> 페더레이션 사용자 로그인 불가 -> 관리자 break-glass만 동작",
+      "fix": "AD 장애 시 로그인 불가를 허용 위험으로 기록하고 LDAP 연결 실패 알림과 런북 단계를 추가",
+      "assumes": "DC 두 대가 동시에 장애나는 두 번째 이벤트"
+    }
+  },
+  "dropped": [
+    {
+      "by": "platform",
+      "what": "minor 업그레이드 후 이전 이미지로 롤백 불가",
+      "why": "직전 백업 복원과 이전 digest 기동을 롤백 절차로 명시",
+      "fixed_line": 86
+    },
+    {
+      "by": "platform",
+      "what": "신·구 버전 캐시 혼재 rolling 업그레이드",
+      "why": "호환성 확인 후에만 rolling",
+      "fixed_line": 82
+    },
+    {
+      "by": "platform",
+      "what": "config-cli 버전 불일치와 콘솔 drift",
+      "why": "버전 고정과 야간 diff로 차단",
+      "fixed_line": 75
+    },
+    {
+      "by": "network",
+      "what": "VIP 우회로 Keycloak 직접 접속해 관리 콘솔 노출",
+      "why": "호스트 방화벽 기본 차단과 관리 호스트 분리",
+      "fixed_line": 56
+    },
+    {
+      "by": "network",
+      "what": "Patroni 장애조치 후 JDBC가 옛 primary를 가리킴",
+      "why": "다중 호스트 primary 지정 URL",
+      "fixed_line": 53
+    },
+    {
+      "by": "network",
+      "what": "앱 서버의 이름풀이와 CA 신뢰 경로 미정",
+      "why": "DNS와 CA 배포를 명시",
+      "fixed_line": 54
+    },
+    {
+      "by": "security",
+      "what": "감사 이벤트 미수집",
+      "why": "이벤트와 관리 이벤트를 SIEM으로 전송",
+      "fixed_line": 74
+    },
+    {
+      "by": "security",
+      "what": "Git 저장소에서 client secret과 bind 비밀번호 노출",
+      "why": "Git에는 placeholder만 보관",
+      "fixed_line": 73
+    },
+    {
+      "by": "security",
+      "what": "master realm 로그인 경로가 공개 호스트에 열림",
+      "why": "공개 호스트에서 경로 차단",
+      "fixed_line": 50
+    },
+    {
+      "by": "security",
+      "what": "bootstrap 임시 admin 잔존",
+      "why": "개인 관리자 생성 후 삭제",
+      "fixed_line": 69
+    },
+    {
+      "by": "reliability",
+      "what": "복구 목표와 복원 리허설 부재",
+      "why": "목표와 분기 리허설 명시",
+      "fixed_line": 91
+    },
+    {
+      "by": "reliability",
+      "what": "Patroni 합의 저장소 미정",
+      "why": "etcd 3노드 추가",
+      "fixed_line": 36
+    }
+  ],
+  "decisions": [
+    {
+      "what": "Keycloak 26.x 커뮤니티판 3노드 active-active, 임베디드 Infinispan",
+      "line": 34
+    },
+    {
+      "what": "OIDC 코드 플로우 + PKCE 기본, SAML은 레거시 앱만",
+      "line": 33
+    },
+    {
+      "what": "PostgreSQL 16 이중화, Patroni와 etcd 3노드",
+      "line": 36
+    },
+    {
+      "what": "관리 호스트를 분리하고 관리자 서브넷에서만 접근",
+      "line": 49
+    },
+    {
+      "what": "AD 읽기 전용 페더레이션",
+      "line": 21
+    },
+    {
+      "what": "Git 기반 구성 관리",
+      "line": 38
+    }
+  ],
+  "questions": [
+    {
+      "ask": "배포 기반이 VM입니까, Kubernetes입니까?",
+      "default": "VM과 Podman, systemd",
+      "if_not": "Kubernetes면 Keycloak Operator와 CloudNativePG로 바꾸고 방화벽 대신 NetworkPolicy를 씁니다"
+    },
+    {
+      "ask": "목표 가용성과 복구 목표(SLO, RPO, RTO)는 얼마입니까?",
+      "default": "SLO 99.9%, RPO 5분, RTO 1시간",
+      "if_not": "더 엄격하면 두 번째 데이터센터와 원격 standby가 필요합니다"
+    },
+    {
+      "ask": "AD 도메인 컨트롤러는 몇 대이며, AD 장애 시 로그인 불가를 허용합니까?",
+      "default": "DC 2대 이상, 허용",
+      "if_not": "DC가 1대면 AD 장애가 곧 전사 로그인 장애입니다"
+    },
+    {
+      "ask": "사내 secret 저장소(Vault 등)가 있습니까?",
+      "default": "사내 Vault",
+      "if_not": "systemd credentials 암호화 파일로 주입합니다"
+    },
+    {
+      "ask": "감사 로그 보존 기간 규정과 업그레이드 시 허용 다운타임은?",
+      "default": "보존 1년, minor 업그레이드 시 최대 15분",
+      "if_not": "무중단이 필수면 blue/green 업그레이드로 자원이 두 배 듭니다"
+    }
+  ],
+  "requirements": {
+    "R1": {
+      "status": "MET",
+      "line": 33,
+      "findings": [],
+      "defined": 11,
+      "text": "(가정): 사내 웹서비스 다수에 단일 로그인 제공"
+    },
+    "R2": {
+      "status": "MET",
+      "line": 89,
+      "findings": [
+        "F01"
+      ],
+      "defined": 12,
+      "text": "(가정): 가용성 SLO 99.9%, RPO 5분, RTO 1시간"
+    },
+    "R3": {
+      "status": "MET",
+      "line": 72,
+      "findings": [
+        "F02"
+      ],
+      "defined": 13,
+      "text": "(가정): 계정 원천은 사내 AD"
+    },
+    "R4": {
+      "status": "MET",
+      "line": 74,
+      "findings": [],
+      "defined": 14,
+      "text": "(가정): 로그인·관리 변경 감사 로그 1년 보존"
+    }
+  },
+  "untraced": [],
+  "sound": [
+    {
+      "line": 35,
+      "why": "노드 한 대를 잃어도 세션이 DB에 남아 재로그인이 필요 없습니다"
+    },
+    {
+      "line": 34,
+      "why": "피크 50 logins/s는 두 대로도 처리되어 N+1이 성립하고, 외부 Infinispan 없이 운영이 단순합니다"
+    }
+  ],
+  "examined": {
+    "of": 78,
+    "cited": [
+      11,
+      12,
+      13,
+      14,
+      33,
+      34,
+      35,
+      37,
+      56,
+      65,
+      69,
+      72,
+      74,
+      86,
+      89,
+      99
+    ],
+    "not_cited": [
+      5,
+      6,
+      7,
+      8,
+      10,
+      18,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      30,
+      32,
+      36,
+      38,
+      43,
+      44,
+      45,
+      46,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      58,
+      60,
+      61,
+      62,
+      63,
+      64,
+      70,
+      71,
+      73,
+      75,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      88,
+      90,
+      91,
+      92,
+      96,
+      98,
+      100,
+      101,
+      102,
+      103,
+      107,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116
+    ]
+  },
+  "persistent_data": true,
+  "verification": {
+    "needed": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ],
+    "missing": []
+  },
+  "revision": null,
+  "notes": [
+    "F01: the quote of a GAP is not in the design, ignored"
+  ],
+  "review": {
+    "architects": [
+      "platform",
+      "network",
+      "security",
+      "reliability"
+    ],
+    "persistent_data": true,
+    "findings": {
+      "F01": {
+        "by": [
+          "reliability"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G05"
+        ],
+        "quote": "데이터센터 1곳",
+        "path": "데이터센터 전체 장애 -> Keycloak과 DB가 함께 중단 -> 백업에서 재구축해야 하며 1시간 복구 목표를 넘길 수 있음",
+        "assumes": "가정한 가용성 요구는 노드 단위 장애만 다루고, 사이트 전체 장애는 범위 밖",
+        "fix": "사이트 장애도 막아야 하면 standby DB와 Keycloak 노드를 두 번째 데이터센터에 배치"
+      },
+      "F02": {
+        "by": [
+          "reliability",
+          "network"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G05"
+        ],
+        "quote": "LDAPS 636(DC 2대 이상)",
+        "path": "AD DC 두 대가 모두 장애 -> 페더레이션 사용자 로그인 불가 -> 관리자 break-glass만 동작",
+        "assumes": "DC 두 대가 동시에 장애나는 두 번째 이벤트",
+        "fix": "AD 장애 시 로그인 불가를 허용 위험으로 기록하고 LDAP 연결 실패 알림과 런북 단계를 추가"
+      }
+    },
+    "dropped": [
+      {
+        "by": "platform",
+        "what": "minor 업그레이드 후 이전 이미지로 롤백 불가",
+        "why": "직전 백업 복원과 이전 digest 기동을 롤백 절차로 명시",
+        "fixed": "롤백=DB를 업그레이드 직전 백업으로 복원+이전 digest로 기동"
+      },
+      {
+        "by": "platform",
+        "what": "신·구 버전 캐시 혼재 rolling 업그레이드",
+        "why": "호환성 확인 후에만 rolling",
+        "fixed": "`kc.sh update-compatibility check`가 compatible이면 노드 1대씩 rolling"
+      },
+      {
+        "by": "platform",
+        "what": "config-cli 버전 불일치와 콘솔 drift",
+        "why": "버전 고정과 야간 diff로 차단",
+        "fixed": "config-cli remote-state 사용과 야간 diff job으로 drift 탐지"
+      },
+      {
+        "by": "network",
+        "what": "VIP 우회로 Keycloak 직접 접속해 관리 콘솔 노출",
+        "why": "호스트 방화벽 기본 차단과 관리 호스트 분리",
+        "fixed": "호스트 방화벽 nftables default-deny 포트 매트릭스"
+      },
+      {
+        "by": "network",
+        "what": "Patroni 장애조치 후 JDBC가 옛 primary를 가리킴",
+        "why": "다중 호스트 primary 지정 URL",
+        "fixed": "jdbc:postgresql://pg1,pg2/keycloak?targetServerType=primary"
+      },
+      {
+        "by": "network",
+        "what": "앱 서버의 이름풀이와 CA 신뢰 경로 미정",
+        "why": "DNS와 CA 배포를 명시",
+        "fixed": "내부 DNS A레코드는 VIP 하나만, VPN 사용자는 split DNS, 사내 CA를 앱 서버에 배포"
+      },
+      {
+        "by": "security",
+        "what": "감사 이벤트 미수집",
+        "why": "이벤트와 관리 이벤트를 SIEM으로 전송",
+        "fixed": "eventsEnabled와 adminEventsEnabled(includeRepresentation)를 켜고 사내 SIEM으로 syslog 전송"
+      },
+      {
+        "by": "security",
+        "what": "Git 저장소에서 client secret과 bind 비밀번호 노출",
+        "why": "Git에는 placeholder만 보관",
+        "fixed": "Git에는 placeholder만 두고 client secret과 LDAP bind 비밀번호는 Vault에서 런타임 주입"
+      },
+      {
+        "by": "security",
+        "what": "master realm 로그인 경로가 공개 호스트에 열림",
+        "why": "공개 호스트에서 경로 차단",
+        "fixed": "HAProxy는 sso.corp.internal에서 /admin 과 /realms/master 경로를 차단"
+      },
+      {
+        "by": "security",
+        "what": "bootstrap 임시 admin 잔존",
+        "why": "개인 관리자 생성 후 삭제",
+        "fixed": "개인 admin 생성 후 bootstrap 임시 admin 계정 삭제"
+      },
+      {
+        "by": "reliability",
+        "what": "복구 목표와 복원 리허설 부재",
+        "why": "목표와 분기 리허설 명시",
+        "fixed": "분기별 PITR 복원 리허설, 결과 기록"
+      },
+      {
+        "by": "reliability",
+        "what": "Patroni 합의 저장소 미정",
+        "why": "etcd 3노드 추가",
+        "fixed": "Patroni + etcd 3노드"
+      }
+    ],
+    "decisions": [
+      {
+        "what": "Keycloak 26.x 커뮤니티판 3노드 active-active, 임베디드 Infinispan",
+        "quote": "Keycloak 3노드 active-active, 임베디드 Infinispan, JDBC_PING 디스커버리"
+      },
+      {
+        "what": "OIDC 코드 플로우 + PKCE 기본, SAML은 레거시 앱만",
+        "quote": "OIDC Authorization Code + PKCE 기본, SAML 2.0은 레거시 앱만"
+      },
+      {
+        "what": "PostgreSQL 16 이중화, Patroni와 etcd 3노드",
+        "quote": "PostgreSQL 16 primary + streaming standby, Patroni + etcd 3노드"
+      },
+      {
+        "what": "관리 호스트를 분리하고 관리자 서브넷에서만 접근",
+        "quote": "관리 호스트: sso-admin.corp.internal (KC_HOSTNAME_ADMIN, 관리자 서브넷에서만 접근)"
+      },
+      {
+        "what": "AD 읽기 전용 페더레이션",
+        "quote": "AD/LDAP read-only 페더레이션"
+      },
+      {
+        "what": "Git 기반 구성 관리",
+        "quote": "keycloak-config-cli(Keycloak 버전에 맞춘 버전, digest 고정)로 Git에서 적용"
+      }
+    ],
+    "questions": [
+      {
+        "ask": "배포 기반이 VM입니까, Kubernetes입니까?",
+        "default": "VM과 Podman, systemd",
+        "if_not": "Kubernetes면 Keycloak Operator와 CloudNativePG로 바꾸고 방화벽 대신 NetworkPolicy를 씁니다"
+      },
+      {
+        "ask": "목표 가용성과 복구 목표(SLO, RPO, RTO)는 얼마입니까?",
+        "default": "SLO 99.9%, RPO 5분, RTO 1시간",
+        "if_not": "더 엄격하면 두 번째 데이터센터와 원격 standby가 필요합니다"
+      },
+      {
+        "ask": "AD 도메인 컨트롤러는 몇 대이며, AD 장애 시 로그인 불가를 허용합니까?",
+        "default": "DC 2대 이상, 허용",
+        "if_not": "DC가 1대면 AD 장애가 곧 전사 로그인 장애입니다"
+      },
+      {
+        "ask": "사내 secret 저장소(Vault 등)가 있습니까?",
+        "default": "사내 Vault",
+        "if_not": "systemd credentials 암호화 파일로 주입합니다"
+      },
+      {
+        "ask": "감사 로그 보존 기간 규정과 업그레이드 시 허용 다운타임은?",
+        "default": "보존 1년, minor 업그레이드 시 최대 15분",
+        "if_not": "무중단이 필수면 blue/green 업그레이드로 자원이 두 배 듭니다"
+      }
+    ],
+    "requirements": {
+      "R1": {
+        "status": "MET",
+        "quote": "OIDC Authorization Code + PKCE 기본, SAML 2.0은 레거시 앱만",
+        "findings": []
+      },
+      "R2": {
+        "status": "MET",
+        "quote": "일일 pg_basebackup + WAL 아카이브(archive_timeout=60s)를 내부 오브젝트 스토리지로 전송",
+        "findings": [
+          "F01"
+        ]
+      },
+      "R3": {
+        "status": "MET",
+        "quote": "LDAP bind 계정은 read-only, 사용자 OU에 한정",
+        "findings": [
+          "F02"
+        ]
+      },
+      "R4": {
+        "status": "MET",
+        "quote": "eventsEnabled와 adminEventsEnabled(includeRepresentation)를 켜고 사내 SIEM으로 syslog 전송, 보존 1년",
+        "findings": []
+      }
+    },
+    "sound": [
+      {
+        "quote": "persistent user sessions(26.x 기본) 유지",
+        "why": "노드 한 대를 잃어도 세션이 DB에 남아 재로그인이 필요 없습니다"
+      },
+      {
+        "quote": "Keycloak 3노드 active-active, 임베디드 Infinispan, JDBC_PING 디스커버리",
+        "why": "피크 50 logins/s는 두 대로도 처리되어 N+1이 성립하고, 외부 Infinispan 없이 운영이 단순합니다"
+      }
+    ],
+    "checks": {
+      "G02": {
+        "status": "PASS",
+        "quote": "관리자: 개인 계정 + WebAuthn 필수, 개인 admin 생성 후 bootstrap 임시 admin 계정 삭제",
+        "reason": "관리자 MFA, 읽기 전용 bind, secret 외부 주입, 감사 전송이 구체적으로 정의됨"
+      },
+      "G04": {
+        "status": "PASS",
+        "quote": "롤백=DB를 업그레이드 직전 백업으로 복원+이전 digest로 기동",
+        "reason": "업그레이드 순서와 롤백 절차가 실행 가능한 수준으로 정의됨"
+      },
+      "G05": {
+        "status": "PASS",
+        "quote": "Patroni가 standby 승격, JDBC가 새 primary로 재연결",
+        "reason": "노드·DB·LB 단일 장애 각각에 대한 동작과 테스트가 정의됨"
+      },
+      "G06": {
+        "status": "PASS",
+        "quote": "호스트 방화벽 nftables default-deny 포트 매트릭스",
+        "reason": "필요 흐름 전체를 나열한 기본 차단 정책과 관리 호스트 분리가 정의됨"
+      },
+      "G09": {
+        "status": "PASS",
+        "quote": "Realm | master는 관리자 전용, 앱은 corp realm 하나",
+        "reason": "가정한 요구사항 각각이 설계 요소로 추적됨"
+      }
+    }
+  }
+}

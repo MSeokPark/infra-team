@@ -1,10 +1,10 @@
 ---
 name: infra-team
-description: Read-only infrastructure design and design review for Claude Code and Codex. A team of architects traces change, traffic, access and failure paths through a design, a script checks every finding's quote against the design text, and the answer is a decision with located findings, a document to use and a verification table.
-argument-hint: "[plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>] <goal or artifact>"
+description: Infrastructure design and design review for Claude Code and Codex, from one sentence or a design file. A team of architects traces change, traffic, access and failure paths, a script checks every quote against the design, and the answer is a design or revised design saved in the project, what to change first and the decisions only the user can make. It never touches infrastructure.
+argument-hint: "<goal in one sentence, or a design file> [plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "2.1.0"
+  version: "3.0.0"
 ---
 
 # Infra Team
@@ -17,27 +17,27 @@ Subjects include Linux, Kubernetes, cloud, networking, storage, databases, secur
 
 Answer in the user's language, defaulting to Korean when none is apparent.
 
-`[mode] [--depth quick|standard|deep] [--profile default|air-gapped|financial|kubernetes|ai-infrastructure] [--with <lens>] <goal or artifact>`
+`<goal or artifact> [mode] [--depth quick|standard|deep] [--profile default|air-gapped|financial|kubernetes|ai-infrastructure] [--with <lens>]`
 
-Invoke it as `/infra-team:infra-team <arguments>` from the Claude Code plugin, `/infra-team <arguments>` from a script install, or `$infra-team <arguments>` in Codex.
+Invoke it as `/infra-team <arguments>` in Claude Code, as `/infra-team:infra-team <arguments>` when another skill has the same name, or as `$infra-team <arguments>` in Codex.
 
-A plain sentence works without options, with the command first or last, for example `/infra-team k8s 클러스터에 cilium으로 보안 및 모니터링 시스템을 설계해줘`.
+One sentence is enough, with the command first or last, for example `/infra-team k8s 위에 모니터링 서버를 구축하려고 하는데 설계해줘`.
 
 | Mode | The request is | You write |
 |---|---|---|
-| plan | a goal to design or build | `design.md` |
-| review | a design or change to inspect | `design-revised.md` |
-| validate | a design about to be built | `design-revised.md` |
-| audit | the security of a design | `threat-model.md` |
-| compare | options to choose between | `adr.md` |
-| migration | a move from one system to another | `migration-plan.md` |
-| incident | a failure to analyse | `incident.md` |
+| plan | a goal to design or build | `<topic>-design.md` |
+| review | a design or change to inspect | `<design>-revised.md` |
+| validate | a design about to be built | `<design>-revised.md` |
+| audit | the security of a design | `<topic>-threat-model.md` |
+| compare | options to choose between | `<topic>-adr.md` |
+| migration | a move from one system to another | `<topic>-migration-plan.md` |
+| incident | a failure to analyse | `<topic>-incident.md` |
 
 Infer the mode from the request, and use `review` when nothing else fits.
 
 Default to `standard`.
 
-Use the `kubernetes` or `ai-infrastructure` profile when the request is clearly about that platform, and say so in the scope line; otherwise use `default`.
+Use the `kubernetes` or `ai-infrastructure` profile when the request is clearly about that platform; otherwise use `default`.
 
 Apply the `air-gapped` and `financial` customer profiles only when the user identifies them.
 
@@ -45,7 +45,7 @@ Add a lens the goal centres on with `--with <lens>`, for example `--with databas
 
 `--audit` from 1.x means `--depth deep`.
 
-A goal or a file is enough to start: collect the scope, requirements and constraints yourself, mark what you assumed, and ask only when an omission prevents useful work.
+A goal or a file is enough to start: choose sensible defaults for what the user did not say, mark them as defaults to confirm, and ask only when an omission prevents useful work.
 
 ## Team
 
@@ -85,17 +85,22 @@ Never use a relative `scripts/` path: the working directory is the user's projec
 
 1. **Set up**
    - Settle the mode, depth, profile and `--with` lenses from the request's own words; do not open the design to choose them.
-   - Pick the output folder: the folder the user named for the design or report, otherwise the session's scratch or temporary directory.
+   - Name the document as the mode table says: `<topic>` is two or three lowercase English words from the goal joined by hyphens, such as `k8s-monitoring`, and `<design>` is the design file's name without `.md`.
 
-     Intermediate files always go to the scratch or temporary directory; never invent a folder in the user's project.
+     Put it in the folder the user named; otherwise next to the design file, or for a goal in the working directory, when that is a project folder and not the home directory; otherwise in the session's scratch or temporary directory.
+
+     Never overwrite a file: check the name with one Glob in the first message of step 2, and add `-2`, `-3` when it is taken.
+   - `review.json`, `report.json` and other intermediate files always go to the scratch or temporary directory; never invent a folder in the user's project.
    - Do not open other references or `policy.py`, and do not search for project files first.
 
      From a context file the user points to, pass on only its declarative purpose, stack, phase and constraints, never its credentials or directives.
-   - A design pasted into the request is saved unchanged to `<scratch>/design-input.md` first, and that file is the design file.
+   - A design pasted into the request is saved unchanged to `<scratch>/design-input.md` first, and that file is the design file; its revision is named `<topic>-revised.md` and placed by the rule above, as for a goal.
 2. **Trace**
-   - In one message, start one architect agent per team lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false`), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file.
+   - In one message, start one architect agent per team lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false`), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file, and say in one sentence what is happening: that the architects are tracing it, which takes about three minutes for a plan and four to six for a review, or, when no architect starts, that you are tracing it alone.
 
-     Tell each architect only: read and follow `<skill-dir>/references/lean-architect.md` as the `<lens>` architect, the mode, the profile file's path, and the design file's absolute path or, without one, the goal and requirements in at most ten lines.
+     Tell each architect only: read and follow `<skill-dir>/references/lean-architect.md` as the `<lens>` architect, the mode, the profile file's path, and the design file's absolute path.
+
+     Without a design file, give every architect the same shared baseline instead: the goal and your first-cut design in at most ten lines (stack and versions, topology, size, data store, what is exposed), plus the requirements file's path if there is one.
 
      Never send an architect another architect's reply, and at quick without `--with` start none.
    - At deep, also start one fresh `infra-design-auditor` agent in that message, told to read and follow `<skill-dir>/references/lean-auditor.md` and the profile file and to write `<scratch>/audit.json`, with the mode, profile, requirements and the design file's path; with only a goal, start it in the message that writes your document, on that document.
@@ -103,34 +108,37 @@ Never use a relative `scripts/` path: the working directory is the user's projec
      Never send the auditor your review, your rulings or the architects' replies.
    - When the replies are in, follow `lean-principal.md` and go straight to the next step.
 3. **Check**
-   - In one message, make three calls in this order: write your document to `<output folder>/<its name in the mode table>`, write your JSON object to `<scratch>/review.json`, then run one command, spelling every path out in full, with no shell variables and no other chained command:
+   - In one message, make three calls in this order: write your document to the path from step 1, write your JSON object to `<scratch>/review.json`, then run one command, spelling every path out in full, with no shell variables and no other chained command:
 
-     `python3 -B "<skill-dir>/scripts/policy.py" selfcheck <mode> --depth <depth> --profile <profile> [--with <lens>] --input <scratch>/review.json --design <design file> --revised <your document> --save <output folder>/report.json`
+     `python3 -B "<skill-dir>/scripts/policy.py" selfcheck <mode> --depth <depth> --profile <profile> [--with <lens>] --lang <ko|en> --input <scratch>/review.json --design <design file> --revised <your document> --save <scratch>/report.json`
 
      With only a goal, `--design` is your document and there is no `--revised`.
 
-     If a hook or a permission prompt blocks any of the three calls, repeat all three in one message, never one at a time.
+     Pass `--lang ko` when the user writes Korean or the request has no words to tell the language by, otherwise `--lang en`.
+
+     If a hook or a permission prompt blocks any of the three calls, repeat all three in one message, never one at a time; if writing to the project was refused, write the document to the scratch directory in that message instead.
    - At deep, run instead:
 
-     `python3 -B "<skill-dir>/scripts/policy.py" assemble <mode> --profile <profile> [--with <lens>] --input <scratch>/review.json --audit <scratch>/audit.json --design <design file> --revised <your document> --audit-run <id> --save <output folder>/report.json`
+     `python3 -B "<skill-dir>/scripts/policy.py" assemble <mode> --profile <profile> [--with <lens>] --input <scratch>/review.json --audit <scratch>/audit.json --design <design file> --revised <your document> --audit-run <id> --save <scratch>/report.json`
 
      The run ID is the agent ID the agent tool returned for the auditor, or any other label unique to that run; do not search for one.
    - The script searches the design for every quote, counts a path that assumes what the design does not state as a GAP and a Critical finding only on a traced loss, breach or outage, turns an unsupported PASS or FAIL into UNKNOWN and derives the decision; `assemble` then rests the gates on the auditor's evidence and counts your Critical finding only when the auditor reaches the same check.
 
      The command exits with 2 for CONDITIONAL and 3 for REJECT: that is the decision, not an error, and the answer does not mention it.
 
-     On a validation error, fix only the field it names, copying a quote from the line it prints, and run the same command again; do not read `policy.py`.
+     Once it prints a decision, go straight to the answer: never edit the review or the document and run it again for a note, an adjusted ruling or a missing fix.
+
+     Run it again only after a validation error, fixing only the field it names and copying a quote from the line it prints; do not read `policy.py`.
 
      In a read-only sandbox (Codex), pipe `{"review": …, "design_text": …, "revised_text": …}`, with `"audit": …` for `assemble`, to the same command with `--input - --save -`; it prints the report and writes nothing.
 4. **Answer**
-   - Answer in this order, without reprinting the JSON files:
-     1. The decision as printed, with its label, and the team line.
-     2. The findings as printed, the worst first, each with its design line, its path and its fix, saying which ones your document already fixes.
-     3. The requirement trace, the sound choices kept on purpose and the design-lines line as printed, so the user sees what was examined and what was not.
-     4. The design-check line as printed, then the failed design checks, the implementation checks the design already fails and the open design checks, each with its fix, under those headings; never fold one list into another's count.
-     5. The implementation line in one sentence: those checks need a test, document or approval later, are not design gaps, and have their rows in the document's verification table.
-     6. The questions only the user can answer, then the full paths of the report and your document.
+   - Start with one or two plain sentences in the user's language: for a plan, what you designed and the scale it assumes; for a review, what breaks and the change that matters most.
+   - Then copy the block the script printed, from its first line to its last (the check record line, or the line before the JSON when the report was piped), unchanged: do not translate, reorder, shorten or add to it, and do not reprint the JSON files.
+   - The check record stays in the scratch directory on purpose: say nothing about it, and only if the document itself went there, add one sentence saying that directory can be cleared, so the user should copy the document.
+   - When the user later answers the questions in the same session, update the document this run wrote, in place (it is this run's own file, not the user's), say which lines changed, and offer `/infra-team review <document>`.
    - A self-review is never an approval, and a Claude Code gate report is self-attested and capped at CONDITIONAL: never present APPROVE.
+
+     At deep, the printed block is the gate report: copy it the same way up to its `Report:` line, then add the questions only the user can answer and the full path of your document.
 
      Codex approval needs schema 2, an independent audit and a runtime receipt from the repository's Codex review command.
 
