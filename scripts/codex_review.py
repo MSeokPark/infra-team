@@ -215,7 +215,9 @@ def review(session, cwd, report, snapshot, candidate_text, profile_name):
                    and sandbox.get("networkAccess") is False,
                    "Could not confirm read-only Codex sandbox and disabled approvals")
     parent = started["thread"]["id"]
-    route = policy.route(report["mode"], report["depth"], profile_name, report["specialists"])
+    # The same route the checker will hold the report to: a report without `routing` keeps the 1.x table.
+    route = policy.route(report["mode"], report["depth"], profile_name, report["specialists"],
+                         report.get("routing", 1))
     roles = [route["coordinator"], *route["parallel"]]
     data = review_input(report, snapshot, candidate_text)
     boundary = (

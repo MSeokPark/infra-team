@@ -37,7 +37,7 @@ def passing_report(profile="default"):
         evidence[eid] = item
         audit[check] = {"status": "PASS", "reason": "synthetic fixture", "evidence": [eid]}
     return dict(
-        schema_version=1, profile=profile, mode="review", depth="standard", specialists=[],
+        schema_version=1, routing=policy.ROUTING, profile=profile, mode="review", depth="standard", specialists=[],
         snapshot=DIGEST, persistent_data=True, critical_claims=["C01"], evidence=evidence,
         audit=dict(role=policy.AUDITOR, run_id="independent", snapshot=DIGEST, checks=audit),
         design_runs={role: str(i) for i, role in enumerate([routing["coordinator"], *routing["parallel"]])},
@@ -207,23 +207,38 @@ class PolicyTests(unittest.TestCase):
         report["risks"]["R01"]["closure_evidence"] = ["E10"]
         self.assertEqual(self.validate(report)["structural_decision"], "APPROVE")
 
-    def test_routing_modes_profiles_and_optional_gpu(self):
+    def test_the_team_is_sized_by_depth_and_is_the_same_for_every_mode(self):
+        core = [policy.agent_name(role) for role in policy.DESIGNERS[1:]]
         for mode in policy.MODES:
-            for depth in ("quick", "standard", "deep"):
-                plan = policy.route(mode, depth, "default")
-                self.assertEqual(plan["after_candidate"], policy.AUDITOR)
-                self.assertNotIn(policy.AUDITOR, plan["parallel"])
-                self.assertNotIn("infra-gpu-architect", plan["parallel"])
-                if depth == "deep":
-                    self.assertEqual(len(plan["parallel"]), 4)
-        secured = policy.route("plan", "standard", "kubernetes", ["security"])
-        self.assertIn("infra-security-architect", secured["parallel"])
-        self.assertNotIn("infra-security-architect", policy.route("plan", "standard", "kubernetes")["parallel"])
+            with self.subTest(mode=mode):
+                quick, standard, deep = (policy.route(mode, depth, "default") for depth in policy.DEPTHS)
+                self.assertEqual((quick["parallel"], quick["after_candidate"]), ([], None))
+                self.assertEqual((standard["parallel"], standard["after_candidate"]), (core, None))
+                self.assertEqual((deep["parallel"], deep["after_candidate"]), (core, policy.AUDITOR))
+        self.assertEqual(policy.route("review", "quick", "default", ["gpu"])["parallel"], ["infra-gpu-architect"])
+        # A profile's lens is always covered, but its architect runs only from standard up.
+        self.assertIn("gpu", policy.lenses("ai-infrastructure"))
+        self.assertEqual(policy.team("quick", "ai-infrastructure"), [])
+        self.assertEqual(policy.team("standard", "ai-infrastructure")[-1], "gpu")
+        self.assertEqual(policy.lenses("default", ["cost"]), ["principal", *policy.DESIGNERS[1:], "cost"])
         with self.assertRaisesRegex(ValueError, "Unknown extra roles"):
             policy.route("plan", "standard", "default", ["principal"])
-        for plan in (policy.route("review", "quick", "default", ["gpu"]),
-                     policy.route("review", "quick", "ai-infrastructure")):
-            self.assertIn("infra-gpu-architect", plan["parallel"])
+
+    def test_a_report_without_routing_keeps_the_route_it_was_made_with(self):
+        legacy = policy.route("review", "quick", "default", (), 1)
+        self.assertEqual((legacy["parallel"], legacy["after_candidate"]),
+                         (["infra-platform-architect"], policy.AUDITOR))
+        self.assertEqual(len(policy.route("compare", "deep", "default", (), 1)["parallel"]), 4)
+        self.assertIn("infra-gpu-architect", policy.route("review", "quick", "ai-infrastructure", (), 1)["parallel"])
+        report = passing_report()
+        del report["routing"]
+        # The 1.x review route had no network reviewer at standard, so that run is outside it.
+        with self.assertRaisesRegex(ValueError, "outside the selected route"):
+            self.validate(report)
+        del report["design_runs"]["infra-network-architect"]
+        self.assertEqual(self.validate(report)["structural_decision"], "APPROVE")
+        with self.assertRaisesRegex(ValueError, "routing must be 1 or 2"):
+            self.validate(dict(passing_report(), routing=3))
 
     def test_cli_exit_codes_and_candidate_hash(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -373,50 +388,67 @@ class SelfAttestedCapTests(unittest.TestCase):
 class LeanFlowTests(unittest.TestCase):
     """assemble builds, saves and checks a report from the reviewer's and the auditor's own files."""
 
-    def test_lean_references_match_policy_and_cover_routes(self):
+    def test_lean_references_match_policy_and_cover_every_lens(self):
         references = ROOT / "skills" / "infra-team" / "references"
         texts = {name: (references / f"lean-{name}.md").read_text(encoding="utf-8")
-                 for name in ("principal", "persona", "auditor")}
+                 for name in ("principal", "architect", "auditor")}
         self.assertEqual(texts["principal"], policy.lean_principal_text())
-        self.assertEqual(texts["persona"], policy.lean_persona_text())
+        self.assertEqual(texts["architect"], policy.lean_architect_text())
         self.assertEqual(texts["auditor"], policy.lean_auditor_text())
-        for gone in ("challenger", "designer", "reviewer", "single"):
+        for gone in ("challenger", "designer", "reviewer", "single", "persona"):
             self.assertFalse((references / f"lean-{gone}.md").exists())
-        for role in policy.ROLE_LENS:
-            if role != "principal":
-                self.assertIn(f"| {role} |", texts["persona"])
-        for role, checks in policy.PERSONA_CHECKS.items():
+        self.assertEqual(set(policy.ROLE_PATHS), set(policy.ROLE_LENS))
+        for role in policy.EXTRA_ROLES:
+            for name in ("principal", "architect"):
+                self.assertIn(f"| {role} | {policy.ROLE_PATHS[role]} |", texts[name])
+        self.assertIn(f"| principal | {policy.ROLE_PATHS['principal']} |", texts["principal"])
+        for role, checks in policy.ARCHITECT_CHECKS.items():
             self.assertTrue(set(checks) <= set(policy.GATES))
-            self.assertIn(f"| {', '.join(checks)} |", texts["persona"])
+            self.assertIn(f"| {', '.join(checks)} |", texts["architect"])
         for gate in policy.GATES:
             for name in texts:
                 self.assertIn(f"- {gate} (", texts[name])
         for rule in (policy.DESIGN_PASS_RULE, policy.IMPLEMENTATION_RULE, policy.ABSENCE_RULE, policy.DATA_RULE):
             self.assertIn(rule, texts["auditor"])
-        for name in ("principal", "persona"):
-            for rule in (policy.SELF_PASS_RULE, policy.SELF_FAIL_RULE, policy.SELF_LATER_RULE, policy.DATA_RULE):
+        for name in ("principal", "architect"):
+            for rule in (policy.TRACE_RULE, policy.QUOTE_RULE, policy.GAP_RULE, policy.PATH_SEVERITY_RULE,
+                         policy.SELF_PASS_RULE, policy.SELF_FAIL_RULE, policy.SELF_LATER_RULE, policy.DATA_RULE):
                 self.assertIn(rule, texts[name])
-        self.assertIn(policy.PERSONA_REPLY, texts["persona"])
-        self.assertIn("write nothing", texts["persona"])
-        self.assertIn('"personas"', texts["principal"])
+            for ending, meaning in policy.ENDINGS.items():
+                self.assertIn(f"- {ending}: {meaning}.", texts[name])
+        self.assertIn(policy.ARCHITECT_REPLY, texts["architect"])
+        self.assertIn("write nothing", texts["architect"])
+        self.assertIn(policy.SELF_FILE, texts["principal"])
+        self.assertEqual(set(policy.MODE_TRACES), set(policy.MODES))
+        self.assertEqual(set(policy.MODE_DOCUMENTS), set(policy.MODES))
+        for mode, (name, _) in policy.MODE_DOCUMENTS.items():
+            self.assertIn(f"- {mode}: ", texts["architect"])
+            self.assertIn(f"| {mode} | `{name}` |", texts["principal"])
         self.assertEqual(set(policy.DESIGN_GATES) | set(policy.IMPLEMENTATION_GATES), set(policy.GATES))
+        self.assertTrue(set(policy.SEVERE_ENDINGS) < set(policy.ENDINGS))
 
-    def test_skill_flow_runs_routed_personas_in_parallel_with_an_optional_audit(self):
+    def test_skill_flow_runs_the_team_in_parallel_and_checks_with_one_command(self):
         skill = (ROOT / "skills" / "infra-team" / "SKILL.md").read_text(encoding="utf-8")
-        for reference in ("lean-principal.md", "lean-persona.md", "lean-auditor.md"):
+        for reference in ("lean-principal.md", "lean-architect.md", "lean-auditor.md", "security-policy.md"):
             self.assertIn(f"references/{reference}", skill)
+            self.assertTrue((ROOT / "skills" / "infra-team" / "references" / reference).is_file())
         self.assertIn("no shell variables", skill)
-        self.assertIn("one persona agent per routed lens", skill)
-        self.assertIn("Never send a persona another persona's reply", skill)
-        self.assertIn("selfcheck <mode>", skill)
-        self.assertIn("--review <scratch>/review.json --audit <scratch>/audit.json", skill)
-        self.assertIn("design-revised.md", skill)
-        self.assertIn("[--audit]", skill)
-        for mode, (quick, standard, _) in policy.MODES.items():
-            self.assertIn(f"| {mode} | {', '.join(quick) or '-'} | {', '.join(standard) or '-'} |", skill)
-        for name in policy.PROFILE_NAMES:
-            self.assertIn(f"| {name} | {', '.join(policy.profile(name)['reviewers']) or '-'} |", skill)
-        for gone in ("audit-b", "cross-audit", "lean-challenger", "lean-designer", "lean-reviewer", "lean-single"):
+        self.assertIn("one architect agent per team lens", skill)
+        self.assertIn("Never send an architect another architect's reply", skill)
+        self.assertIn("at quick without `--with` start none", skill)
+        self.assertIn("Never send the auditor your review", skill)
+        self.assertIn("selfcheck <mode> --depth <depth>", skill)
+        self.assertIn("assemble <mode> --profile <profile>", skill)
+        self.assertIn("--design <design file> --revised <your document>", skill)
+        self.assertIn("--input - --save -", skill)
+        self.assertIn("`--audit` from 1.x means `--depth deep`", skill)
+        for mode, (name, _) in policy.MODE_DOCUMENTS.items():
+            self.assertRegex(skill, rf"\| {mode} \| [^|]+ \| `{name}` \|")
+        for lens in policy.DESIGNERS[1:]:
+            self.assertIn(f"| {lens} | ", skill)
+        for depth in policy.DEPTHS:
+            self.assertIn(f"| {depth} | ", skill)
+        for gone in ("persona", "lean-single", "deep-review", "--reviewer-run", "--candidate", "[--audit]"):
             self.assertNotIn(gone, skill)
 
     def files(self, report):
@@ -570,13 +602,16 @@ class LeanFlowTests(unittest.TestCase):
         self.assertEqual(record["source_type"], "unavailable")
         self.assertTrue(any("source_type set to unavailable" in note for note in notes))
 
-    def test_missing_lens_blocks_and_deep_needs_role_runs(self):
+    def test_missing_lens_blocks_and_a_legacy_deep_review_needs_role_runs(self):
         report = passing_report()
         report.update(coverage="lenses", lenses=["principal"],
                       design_runs={"infra-principal-architect": "rev-1"})
         result = policy.decision(report, "default", DIGEST)
         self.assertTrue(any(b.startswith("Incomplete lens coverage") for b in result["blockers"]))
         report["depth"] = "deep"
+        self.assertTrue(any(b.startswith("Incomplete lens coverage")
+                            for b in policy.decision(report, "default", DIGEST)["blockers"]))
+        del report["routing"]  # a 1.x deep review kept one run per role
         with self.assertRaisesRegex(ValueError, "deep review"):
             policy.decision(report, "default", DIGEST)
 
@@ -664,104 +699,334 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("- G07: critical claims C01 failed", text)
         self.assertNotIn("resolved the check differently", text)
 
-    def self_review(self):
-        checks = {gate: {"status": "PASS", "reason": "specified", "where": "design.md:1"} for gate in policy.DESIGN_GATES}
-        checks.update({gate: {"status": "UNKNOWN", "reason": "needs a test"} for gate in policy.IMPLEMENTATION_GATES})
-        return {"personas": ["platform"], "findings": "Pin the uploader version.", "persistent_data": False,
-                "risks": {}, "checks": checks}
+    DESIGN = ("# Internal API database\n\n"
+              "Single-node PostgreSQL 16 on one VM.\n"
+              "Backups: nightly pg_dump is written to the same data disk.\n"
+              "Upgrades: in-place `apt upgrade` with no snapshot.\n"
+              "Access: only the api role may connect, over TLS.\n"
+              "Recovery time objective: 30 minutes.\n")
+    REVISED = DESIGN.replace("written to the same data disk", "shipped to a bucket in another account") + (
+        "\n| Check | Verify | Passes when |\n|---|---|---|\n| G01 | support matrix | supported pair |\n"
+        "| G03 | restore rehearsal | restored within 30 minutes |\n| G07 | claims | each has a source |\n")
 
-    def test_selfcheck_records_which_routed_personas_replied(self):
-        review = {**self.self_review(), "personas": ["security", "gpu"]}
-        report = policy.selfcheck(review, "review", "standard", "kubernetes")
+    def self_review(self, **findings):
+        quote = "only the api role may connect, over TLS"
+        checks = {gate: {"status": "PASS", "reason": "specified", "quote": quote} for gate in policy.DESIGN_GATES}
+        checks.update({gate: {"status": "UNKNOWN", "reason": "needs a test"} for gate in policy.IMPLEMENTATION_GATES})
+        return {"architects": [], "persistent_data": True, "findings": findings, "checks": checks}
+
+    def finding(self, **changes):
+        return {"by": ["reliability"], "ends": "LOSS", "severity": "CRITICAL", "checks": ["G03"],
+                "quote": "nightly pg_dump is written to the same data disk",
+                "path": "the disk fails -> data and dump are lost together", "fix": "ship dumps off the host",
+                **changes}
+
+    def check(self, review, mode="review", depth="quick", profile="default", extra=(), **texts):
+        return policy.selfcheck(review, mode, depth, profile, extra, texts.pop("design", self.DESIGN), **texts)
+
+    def test_selfcheck_records_the_team_and_which_architects_replied(self):
+        review = {**self.self_review(), "architects": ["security", "gpu"]}
+        report = self.check(review, depth="standard", profile="kubernetes")
         self.assertEqual(report["lenses"], ["principal", "platform", "network", "security", "reliability"])
-        self.assertEqual(report["personas"], ["security"])
-        self.assertIn("personas: gpu is not a routed lens, ignored", report["notes"])
-        self.assertIn("personas: no reliability persona replied; the principal covered that lens alone",
+        self.assertEqual(report["team"], report["lenses"][1:])
+        self.assertEqual(report["architects"], ["security"])
+        self.assertIn("architects: gpu is not on this review's team, ignored", report["notes"])
+        self.assertIn("architects: no reliability architect replied; the principal covered that lens alone",
                       report["notes"])
-        self.assertIn("Personas: 1/4 replied (security)", policy.render_self(report))
+        self.assertIn("Team: 1/4 architects replied (security)", policy.render_self(report))
+        quick = self.check(self.self_review(), profile="ai-infrastructure")
+        self.assertEqual((quick["team"], quick["lenses"][-1]), ([], "gpu"))
+        self.assertIn("Team: the principal alone, every lens", policy.render_self(quick))
+        self.assertEqual(self.check(self.self_review(), extra=["database"])["team"], ["database"])
 
     def test_selfcheck_is_capped_and_labelled(self):
-        report = policy.selfcheck(self.self_review(), "review", "quick", "default", design=b"# D\n")
+        report = self.check(self.self_review())
         self.assertEqual(report["decision"], "CONDITIONAL")
-        self.assertEqual(report["label"], policy.SELF_LABEL)
+        self.assertEqual((report["kind"], report["version"], report["label"]), ("self-review", 2, policy.SELF_LABEL))
         self.assertEqual(report["notes"], [])
-        self.assertEqual(report["design_sha256"], hashlib.sha256(b"# D\n").hexdigest())
+        self.assertEqual(report["design_sha256"], hashlib.sha256(self.DESIGN.encode()).hexdigest())
+        self.assertIsNone(report["document_sha256"])
         self.assertEqual(report["coverage"], "lenses")
         text = policy.render_self(report)
         self.assertTrue(text.startswith("**CONDITIONAL** (self-review; not independently audited"))
-        self.assertIn("Design checks: 6/6 PASS, 0 FAIL, 0 open", text)
+        self.assertIn("Design checks: 6/6 PASS, 0 FAIL, 0 open (PASS: G02 line 6,", text)
         self.assertIn("Verify at implementation (not design gaps): G01, G03, G07, G08", text)
+        self.assertIn("Verification table: no row for G01, G03, G07, G08", text)
 
-    def test_selfcheck_downgrades_unsupported_rulings(self):
-        review = self.self_review()
-        review["checks"]["G01"] = {"status": "PASS", "reason": "version", "where": "design.md:2"}
-        review["checks"]["G04"] = {"status": "FAIL", "reason": "no rollback"}
-        review["checks"]["G05"] = {"status": "PASS", "reason": "HA"}
-        del review["checks"]["G09"]
-        report = policy.selfcheck(review, "review", "quick", "default")
-        self.assertEqual({c: report["checks"][c] for c in ("G01", "G04", "G05", "G09")},
-                         dict.fromkeys(("G01", "G04", "G05", "G09"), "UNKNOWN"))
+    def test_a_finding_needs_its_quote_in_the_design(self):
+        report = self.check(self.self_review(F01=self.finding()))
+        self.assertEqual((report["findings"]["F01"]["line"], report["findings"]["F01"]["match"]), (4, "exact"))
+        for quote, match in (("**Backups**: nightly `pg_dump` is written", "exact"),  # Markdown marks are ignored
+                             ("- Backups: nightly pg_dump is written", "exact"),  # so is a list marker
+                             ("nightly pg_dump is written to the same data disk;", "near"),  # punctuation only
+                             ("Backups nightly pg_dump is written", "near")):
+            with self.subTest(quote=quote):
+                found = self.check(self.self_review(F01=self.finding(quote=quote)))["findings"]["F01"]
+                self.assertEqual((found["line"], found["match"]), (4, match))
+        for quote, why in (("backups are kept on the primary volume", "F01: the quote is not in the design"),
+                           ("Recovery time objective: 15 minutes", "closest is line 7"),  # a changed number
+                           ("nightly pg_dump is written to the same data disc", "closest is line 4"),  # a changed word
+                           ("in-place apt upgrade with snapshot", "closest is line 5"),  # a dropped "no"
+                           ("Backups: nightly pg_dump ... the same data disk", "an ellipsis joins two places"),
+                           ("Single-node PostgreSQL ... Recovery time objective: 30 minutes",
+                            "is not in the design"),  # two places joined by an ellipsis are not one quote
+                           ("pg_dump", "is shorter than 8 characters"), ("", "F01: the quote is missing")):
+            with self.subTest(quote=quote), self.assertRaisesRegex(ValueError, why):
+                self.check(self.self_review(F01=self.finding(quote=quote)))
+        with self.assertRaisesRegex(ValueError, "F01: needs `ends`"):
+            self.check(self.self_review(F01=self.finding(ends="RISK")))
+        with self.assertRaisesRegex(ValueError, "F01.*F02"):  # every unfounded finding is named at once
+            self.check(self.self_review(F01=self.finding(quote="nothing like this"),
+                                        F02=self.finding(quote="nor like this one")))
+        with self.assertRaisesRegex(ValueError, "findings must be an object"):
+            self.check({**self.self_review(), "findings": "Move the backups."})
+        with self.assertRaisesRegex(ValueError, "Pass the design"):
+            policy.selfcheck(self.self_review(), "review", "quick", "default")
+
+    def test_a_quote_is_whole_words_in_one_place(self):
+        design = policy.Design(
+            "The p99 latency must stay < 200 ms.\nreplicas: 30\n- Kafka 3.7.1, cache of 0.5 GB\n"
+            "- local admin 계정은 비활성화한다.\n| redis 노드 상호 | TCP 6379만 허용 | 복제 |\n"
+            "> builds/<commit-sha>/<file>\r\nunencrypted backups stay 7–14 days\n")
+        found = lambda quote: (design.find(quote)["match"], design.find(quote)["line"])
+        for quote, line in (("latency must stay < 200 ms", 1), ("replicas: 30", 2), ("cache of 0.5 GB", 3),
+                            ("local admin 계정은 비활성화", 4),  # a Korean ending may be left off
+                            ("TCP 6379만 허용", 5), ("builds/<commit-sha>/<file>", 6),
+                            ("unencrypted backups stay 7-14 days", 7),  # any dash is a hyphen
+                            ("ＴＣＰ 6379만 허용", 5)):  # full-width letters are the same letters
+            with self.subTest(quote=quote):
+                self.assertEqual(found(quote), ("exact", line))
+        for quote, line in (("redis 노드 상호: TCP 6379만 허용", 5), ("Kafka 3.7.1 cache of 0.5 GB", 3)):
+            with self.subTest(quote=quote):
+                self.assertEqual(found(quote), ("near", line))
+        for quote in ("latency must stay > 200 ms",  # the operator is part of the words
+                      "replicas: 3", "Kafka 3.7, cache", "cache of 5 GB",  # a number cut short
+                      "계정은 활성화한다", "encrypted backups stay",  # the start of a word cut off
+                      "builds/<other>/<file>", "TCP 6379 허용"):
+            with self.subTest(quote=quote):
+                self.assertIsNone(found(quote)[0])
+        self.assertEqual(policy.Design("").find("nothing here at all"),
+                         {"match": None, "line": None, "why": "is not in the design"})
+        self.assertEqual(policy.Design(b"caf\xc3\xa9 backups \xff are nightly").find("backups \ufffd are nightly")["match"],
+                         "exact")
+
+    def test_a_gap_needs_no_quote_and_never_fails_a_check(self):
+        review = self.self_review(F01=self.finding(ends="GAP", quote="", checks=["G02"]),
+                                  F02=self.finding(ends="GAP", quote="roles are undefined here", checks=[]))
+        review["checks"]["G02"] = {"status": "FAIL", "reason": "no roles"}
+        report = self.check(review)
+        self.assertEqual([report["findings"][i]["line"] for i in ("F01", "F02")], [None, None])
+        self.assertEqual(report["findings"]["F01"]["severity"], "HIGH")
+        self.assertEqual(report["findings"]["F01"]["downgraded_from"], "CRITICAL")
+        self.assertEqual(report["findings"]["F02"]["quote"], "")
+        self.assertIn("F02: the quote of a GAP is not in the design, ignored", report["notes"])
+        self.assertEqual((report["checks"]["G02"], report["checks"]["G10"]), ("UNKNOWN", "PASS"))
         self.assertEqual(report["decision"], "CONDITIONAL")
-        self.assertEqual(len(report["notes"]), 4)
+        self.assertIn("F01 HIGH GAP [G02] unstated (reliability)", policy.render_self(report))
 
-    def test_selfcheck_rejects_on_a_supported_failure(self):
-        review = self.self_review()
-        review["risks"] = {"R01": {"severity": "CRITICAL", "status": "OPEN", "description": "backups on the data disk",
-                                   "checks": ["G03"]},
-                           "R02": {"severity": "BLOCKER", "status": "OPEN", "description": "vague", "checks": ["G10"]}}
-        review["checks"]["G03"] = {"status": "FAIL", "reason": "same disk"}
-        report = policy.selfcheck(review, "review", "quick", "default")
+    def test_a_path_that_assumes_what_the_design_does_not_state_is_a_gap(self):
+        review = self.self_review(
+            F01=self.finding(ends="BREACH", checks=["G02"], quote="only the api role may connect, over TLS",
+                             path="an account admin deletes the role -> anyone connects",
+                             assumes="an admin with rights the design  does not grant"),
+            F02=self.finding(assumes=" None. "), F03=self.finding(ends="MISS", severity="HIGH", checks=["G09"],
+                                                                 quote="", assumes="a second tenant"))
+        review["checks"]["G02"] = {"status": "FAIL", "reason": "the role can be replaced"}
+        review["checks"]["G09"] = {"status": "FAIL", "reason": "a tenant is not served"}
+        report = self.check(review)
+        first, second, third = (report["findings"][i] for i in ("F01", "F02", "F03"))
+        self.assertEqual((first["ends"], first["ends_if_assumed"], first["severity"], first["line"]),
+                         ("GAP", "BREACH", "HIGH", 6))
+        self.assertEqual(first["assumes"], "an admin with rights the design does not grant")
+        self.assertIn("F01: the path to BREACH assumes what the design does not state, counted as a GAP",
+                      report["notes"])
+        self.assertIn("F01: CRITICAL ends in GAP, counted as HIGH", report["notes"])
+        # "none" is no assumption, and an assumed path needs no quote, as any GAP.
+        self.assertEqual((second["ends"], "assumes" in second), ("LOSS", False))
+        self.assertEqual((third["ends"], third["quote"], third["line"]), ("GAP", "", None))
+        self.assertEqual((report["checks"]["G02"], report["checks"]["G09"]), ("UNKNOWN", "UNKNOWN"))
+        self.assertIn("F01 HIGH GAP [G02] line 6 (reliability): an account admin deletes the role → anyone connects "
+                      "(assumes: an admin with rights the design does not grant)", policy.render_self(report))
+
+    def test_a_fail_needs_a_finding_that_defeats_the_check(self):
+        cases = (("LOSS", "CRITICAL", "FAIL"),  # one ordinary event
+                 ("LOSS", "HIGH", "UNKNOWN"),  # two events: a risk, not a counterexample
+                 ("BREACH", "HIGH", "UNKNOWN"), ("OUTAGE", "HIGH", "UNKNOWN"),
+                 ("STUCK", "HIGH", "FAIL"), ("MISS", "HIGH", "FAIL"),  # the design fixes these endings by itself
+                 ("STUCK", "CRITICAL", "FAIL"),  # counted as HIGH, and still a counterexample
+                 ("MISS", "MEDIUM", "UNKNOWN"), ("GAP", "HIGH", "UNKNOWN"))
+        for ends, severity, expected in cases:
+            with self.subTest(ends=ends, severity=severity):
+                review = self.self_review(F01=self.finding(ends=ends, severity=severity, checks=["G05"]))
+                review["checks"]["G05"] = {"status": "FAIL", "reason": "single node"}
+                report = self.check(review)
+                self.assertEqual(report["checks"]["G05"], expected)
+                self.assertEqual(report["decision"], "REJECT" if expected == "FAIL" else "CONDITIONAL")
+                self.assertEqual(policy.defeats(report["findings"]["F01"]), expected == "FAIL")
+                if expected == "UNKNOWN":
+                    self.assertIn("G05: FAIL without a finding that defeats it (Critical or Blocker, or HIGH ending "
+                                  "in STUCK or MISS), recorded as UNKNOWN", report["notes"])
+
+    def test_severity_and_rulings_follow_the_findings(self):
+        review = self.self_review(
+            F01=self.finding(),
+            F02=self.finding(ends="STUCK", checks=["G04", "G99"], quote="in-place apt upgrade with no snapshot",
+                             path="the upgrade fails -> nothing to return to", by=["platform", "nobody"]),
+            F03=self.finding(ends="OUTAGE", checks=["G10"], quote="Single-node PostgreSQL 16 on one VM"),
+            F04=self.finding(severity="MEDIUM", checks=["G06"], quote="Recovery time objective: 30 minutes"))
+        review["checks"].update(G03={"status": "FAIL", "reason": "same disk"},
+                                G04={"status": "FAIL", "reason": "no way back"},
+                                G05={"status": "FAIL", "reason": "single node"},
+                                G01={"status": "PASS", "reason": "version", "quote": "PostgreSQL 16 on one VM"},
+                                G09={"status": "PASS", "reason": "stated", "quote": "all requirements are traced"})
+        del review["checks"]["G02"]
+        report = self.check(review, depth="standard")
+        found = report["findings"]
+        self.assertEqual([found[i]["severity"] for i in ("F01", "F02", "F03")], ["CRITICAL", "HIGH", "HIGH"])
+        self.assertEqual((found["F02"]["checks"], found["F02"]["by"]), (["G04"], ["platform"]))
+        self.assertIn("F02: CRITICAL ends in STUCK, counted as HIGH", report["notes"])
+        self.assertIn("F03: CRITICAL names no specific check, counted as HIGH", report["notes"])
+        self.assertIn("F02: by platform, but that architect did not reply", report["notes"])
+        self.assertEqual({c: report["checks"][c] for c in ("G01", "G02", "G03", "G04", "G05", "G06", "G09", "G10")},
+                         {"G01": "UNKNOWN", "G02": "UNKNOWN", "G03": "FAIL", "G04": "FAIL", "G05": "UNKNOWN",
+                          "G06": "PASS", "G09": "UNKNOWN", "G10": "FAIL"})
+        self.assertIn("CRITICAL F01: the disk fails → data and dump are lost together", report["reasons"]["G10"])
         self.assertEqual(report["decision"], "REJECT")
-        self.assertEqual(report["checks"]["G03"], "FAIL")
-        self.assertEqual(report["checks"]["G10"], "FAIL")
-        self.assertEqual(report["risks"]["R02"]["severity"], "HIGH")
-        self.assertIn("open CRITICAL R01", report["reasons"]["G10"])
         text = policy.render_self(report)
-        self.assertIn("Failed design checks (1):", text)
+        self.assertLess(text.index("- F01 CRITICAL LOSS [G03] line 4 (reliability)"), text.index("- F02 HIGH STUCK"))
+        self.assertIn("Failed design checks (2):", text)
         self.assertIn("Implementation checks the design already fails (1):", text)
+        # A PASS cannot stand beside a HIGH or worse finding that names the same check.
+        review = self.self_review(F01=self.finding(severity="HIGH", checks=["G05"]))
+        report = self.check(review)
+        self.assertEqual(report["checks"]["G05"], "UNKNOWN")
+        self.assertIn("G05: PASS, but F01 names it, recorded as UNKNOWN", report["notes"])
+
+    def test_the_written_document_is_checked_for_fixes_rows_and_kept_lines(self):
+        review = self.self_review(
+            F01=self.finding(fixed="shipped to a bucket in another account"),
+            F02=self.finding(ends="STUCK", severity="HIGH", checks=["G04"], fixed="a snapshot is taken first",
+                             quote="in-place apt upgrade with no snapshot"))
+        report = self.check(review, revised=self.REVISED)
+        self.assertEqual((report["findings"]["F01"]["fixed_line"], report["findings"]["F02"]["fixed_line"]), (4, None))
+        self.assertIn("F02: the words in `fixed` are not in the document you wrote", report["notes"])
+        self.assertEqual(report["verification"], {"needed": ["G01", "G03", "G07", "G08"], "missing": ["G08"]})
+        self.assertEqual(report["revision"], {"kept": 5, "of": 6, "changed": [4]})
+        self.assertEqual(report["document_sha256"], hashlib.sha256(self.REVISED.encode()).hexdigest())
+        text = policy.render_self(report)
+        self.assertIn("[fixed: line 4]", text)
+        self.assertIn("[fix not found in the document]", text)
+        self.assertIn("Verification table: no row for G08", text)
+        self.assertIn("Revised design: 1/2 findings fixed in it, 5/6 original lines kept (changed or removed: "
+                      "line 4)", text)
+        # A revision that rewrites the design lists every original line that is gone, the first few in the answer.
+        rewritten = "\n".join(f"Line {n} of a rewritten design." for n in range(1, 30))
+        long_design = "\n".join(f"Decision {n} is stated here." for n in range(1, 21)) + "\n" + self.DESIGN
+        report = self.check(self.self_review(), design=long_design, revised=rewritten)
+        self.assertEqual(report["revision"]["kept"], 0)
+        self.assertEqual(report["revision"]["changed"][:3] + report["revision"]["changed"][-1:], [1, 2, 3, 27])
+        self.assertIn("0/26 original lines kept (changed or removed: line 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and "
+                      "14 more)", policy.render_self(report))
+        # A revision that copies every line says so without a list.
+        same = self.check(self.self_review(), revised=self.DESIGN + "\n| G08 | approvals | recorded |\n")
+        self.assertEqual(same["revision"], {"kept": 6, "of": 6, "changed": []})
+        self.assertIn("6/6 original lines kept\n", policy.render_self(same) + "\n")
+        # A plan judges the document it wrote: the rows are looked for there, and nothing was revised.
+        plan = self.check(self.self_review(), mode="plan", design=self.REVISED + "| G08 | approvals | recorded |\n")
+        self.assertEqual((plan["verification"]["missing"], plan["revision"]), ([], None))
+        self.assertIn("Verification table: all 4 implementation checks have a row", policy.render_self(plan))
+
+    def run_cli(self, *arguments, data=None):
+        script = ROOT / "skills" / "infra-team" / "scripts" / "policy.py"
+        return subprocess.run([sys.executable, "-B", str(script), *arguments], input=data, capture_output=True,
+                              text=True, encoding="utf-8")
 
     def test_selfcheck_cli_saves_and_prints(self):
-        script = ROOT / "skills" / "infra-team" / "scripts" / "policy.py"
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
-            (folder / "review.json").write_text(json.dumps(self.self_review()), encoding="utf-8")
-            (folder / "design.md").write_bytes(b"# D\r\n")
-            done = subprocess.run([sys.executable, "-B", str(script), "selfcheck", "plan", "--profile", "kubernetes",
-                                   "--input", str(folder / "review.json"), "--design", str(folder / "design.md"),
-                                   "--save", str(folder / "report.json")],
-                                  capture_output=True, text=True, encoding="utf-8")
-            self.assertEqual(done.returncode, policy.EXIT_CODES["CONDITIONAL"], done.stderr)
+            (folder / "review.json").write_text(json.dumps(self.self_review(F01=self.finding())), encoding="utf-8")
+            (folder / "design.md").write_bytes(self.DESIGN.replace("\n", "\r\n").encode())
+            base = ["selfcheck", "review", "--depth", "quick", "--profile", "kubernetes",
+                    "--input", str(folder / "review.json"), "--save", str(folder / "report.json")]
+            missing = self.run_cli(*base)
+            self.assertEqual(missing.returncode, policy.EXIT_ERROR)
+            self.assertIn("Pass --design", missing.stderr)
+            done = self.run_cli(*base, "--design", str(folder / "design.md"))
+            self.assertEqual(done.returncode, policy.EXIT_CODES["REJECT"], done.stderr)
+            self.assertIn("- F01 CRITICAL LOSS [G03] line 4", done.stdout)
             saved = json.loads((folder / "report.json").read_text(encoding="utf-8"))
-        self.assertEqual(saved["design_sha256"], hashlib.sha256(b"# D\n").hexdigest())
-        self.assertIn("platform", saved["lenses"])
-        self.assertIn("P-K8S-01", saved["checks"])
+            self.assertEqual(saved["design_sha256"], hashlib.sha256(self.DESIGN.encode()).hexdigest())
+            self.assertIn("P-K8S-01", saved["checks"])
+            (folder / "review.json").write_text(json.dumps(self.self_review(F01=self.finding(quote="not in it at all"))),
+                                                encoding="utf-8")
+            bad = self.run_cli(*base, "--design", str(folder / "design.md"))
+            self.assertEqual(bad.returncode, policy.EXIT_ERROR)
+            self.assertIn("F01: the quote is not in the design", bad.stderr)
+            self.assertIn("do not read policy.py", bad.stderr)
 
-    def test_cli_files_and_bundle_with_crlf_design(self):
-        review, audit = self.files(passing_report())
-        script = ROOT / "skills" / "infra-team" / "scripts" / "policy.py"
+    def test_selfcheck_reads_one_object_on_stdin_and_writes_nothing(self):
+        bundle = {"review": self.self_review(), "design_text": self.DESIGN.replace("\n", "\r\n"),
+                  "revised_text": self.REVISED}
+        with tempfile.TemporaryDirectory() as directory:
+            done = subprocess.run([sys.executable, "-B", str(ROOT / "skills/infra-team/scripts/policy.py"),
+                                   "selfcheck", "review", "--depth", "quick", "--input", "-", "--save", "-"],
+                                  input=json.dumps(bundle), capture_output=True, text=True, encoding="utf-8",
+                                  cwd=directory)
+            self.assertEqual(os.listdir(directory), [])
+        self.assertEqual(done.returncode, policy.EXIT_CODES["CONDITIONAL"], done.stderr)
+        printed = json.loads(done.stdout.strip().splitlines()[-1])
+        self.assertEqual(printed["design_sha256"], hashlib.sha256(self.DESIGN.encode()).hexdigest())
+        self.assertEqual(printed["revision"], {"kept": 5, "of": 6, "changed": [4]})
+        bad = self.run_cli("selfcheck", "review", "--input", "-", "--save", "-", data=json.dumps({"review": {}}))
+        self.assertEqual(bad.returncode, policy.EXIT_ERROR)
+        self.assertIn("design_text", bad.stderr)
+
+    def test_a_deep_review_is_judged_on_the_auditors_evidence(self):
+        _, audit = self.files(passing_report())
+        review = self.self_review(F01=self.finding(fixed="shipped to a bucket in another account"))
+        review["architects"] = ["platform", "reliability"]
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
-            candidate = self.candidate(directory)
             for name, item in (("review", review), ("audit", audit)):
                 (folder / f"{name}.json").write_text(json.dumps(item), encoding="utf-8")
-            base = [sys.executable, "-B", str(script), "assemble", "review", "--depth", "quick",
-                    "--reviewer-run", "r", "--audit-run", "a"]
-            first = subprocess.run(base + ["--candidate", str(candidate), "--review", str(folder / "review.json"),
-                                           "--audit", str(folder / "audit.json"),
-                                           "--save", str(folder / "report.json")],
-                                   capture_output=True, text=True, encoding="utf-8")
+            (folder / "design.md").write_bytes(self.DESIGN.encode("utf-8"))
+            (folder / "design-revised.md").write_bytes(self.REVISED.encode("utf-8"))
+            base = ["assemble", "review", "--input", str(folder / "review.json"), "--design",
+                    str(folder / "design.md"), "--revised", str(folder / "design-revised.md"), "--audit-run", "a1"]
+            none = self.run_cli(*base, "--save", str(folder / "report.json"))
+            self.assertEqual(none.returncode, policy.EXIT_ERROR)
+            self.assertIn("Pass --audit", none.stderr)
+            first = self.run_cli(*base, "--audit", str(folder / "audit.json"), "--save", str(folder / "report.json"))
             self.assertEqual(first.returncode, policy.EXIT_CODES["CONDITIONAL"], first.stderr)
-            self.assertIn("Findings (reviewer):", first.stdout)
-            bundle = {"review": review, "audit": audit, "design_text": "# Draft\r\nline\r\n"}
-            second = subprocess.run(base + ["--designer-run", "d", "--bundle", "-", "--save", "-"],
-                                    input=json.dumps(bundle), capture_output=True, text=True, encoding="utf-8")
-            self.assertEqual(second.returncode, policy.EXIT_CODES["CONDITIONAL"], second.stderr)
-            printed = json.loads(second.stdout.strip().splitlines()[-1])
-            self.assertEqual(printed["snapshot"], hashlib.sha256(b"# Draft\nline\n").hexdigest())
-            self.assertEqual(printed["designer_run"], "d")
-            bad = dict(bundle, audit=[])
-            third = subprocess.run(base + ["--bundle", "-", "--save", "-"], input=json.dumps(bad),
-                                   capture_output=True, text=True, encoding="utf-8")
-            self.assertEqual(third.returncode, policy.EXIT_ERROR)
-            self.assertIn("do not read policy.py", third.stderr)
-            self.assertEqual(sorted(os.listdir(directory)), ["audit.json", "candidate.md", "report.json", "review.json"])
+            self.assertIn("Findings (principal; quotes checked against the design):", first.stdout)
+            self.assertIn("- F01 CRITICAL LOSS [G03] line 4 (reliability)", first.stdout)
+            saved = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+            self.assertEqual(sorted(os.listdir(directory)),
+                             ["audit.json", "design-revised.md", "design.md", "report.json", "review.json"])
+            digest = policy.file_digest(folder / "design.md")
+        self.assertEqual((saved["routing"], saved["depth"], saved["coverage"]), (2, "deep", "lenses"))
+        self.assertEqual(saved["lenses"], ["principal", *policy.DESIGNERS[1:]])
+        self.assertEqual(saved["design_runs"], {"infra-principal-architect": "self"})
+        self.assertEqual(saved["audit"]["run_id"], "a1")
+        own = saved["self_review"]
+        self.assertEqual((own["architects"], own["findings"]["F01"]["line"], own["findings"]["F01"]["fixed_line"]),
+                         (["platform", "reliability"], 4, 4))
+        # The auditor did not reach G03, so the principal's Critical finding counts as HIGH and decides nothing.
+        self.assertEqual(saved["risks"]["F01"]["downgraded_from"], "CRITICAL")
+        self.assertNotIn("FAIL", policy.decision(saved, "default", digest)["checks"].values())
+        self.assertEqual(policy.decision(saved, "default", digest)["decision"], saved["reported_decision"])
+        bundle = {"review": review, "audit": audit, "design_text": self.DESIGN.replace("\n", "\r\n")}
+        second = self.run_cli("assemble", "review", "--input", "-", "--audit-run", "a1", "--save", "-",
+                              data=json.dumps(bundle))
+        self.assertEqual(second.returncode, policy.EXIT_CODES["CONDITIONAL"], second.stderr)
+        printed = json.loads(second.stdout.strip().splitlines()[-1])
+        self.assertEqual(printed["snapshot"], hashlib.sha256(self.DESIGN.encode()).hexdigest())
+        third = self.run_cli("assemble", "review", "--input", "-", "--audit-run", "a1", "--save", "-",
+                             data=json.dumps(dict(bundle, audit=[])))
+        self.assertEqual(third.returncode, policy.EXIT_ERROR)
+        self.assertIn("do not read policy.py", third.stderr)
+        same = self.run_cli("assemble", "review", "--input", "-", "--audit-run", "self", "--save", "-",
+                            data=json.dumps(bundle))
+        self.assertEqual(same.returncode, policy.EXIT_ERROR)
+        self.assertIn("distinct run IDs", same.stderr)
+

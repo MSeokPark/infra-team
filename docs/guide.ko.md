@@ -1,61 +1,242 @@
-# Infra Team · 전체 안내
+# Infra Team · 안내
 
-[English](guide.md) · [검증 기록](../VERIFICATION.md)
+[English](guide.md) · [README](../README.ko.md) · [검증 기록](../VERIFICATION.md) · [변경 기록](../CHANGELOG.md)
 
-[설치](#infra-team-설치-및-등록) · [단독 실행](#infra-team-단독-실행) · [모드와 산출물](#모드-역할-및-산출물) · [선택 연동](#ecc와-bmad-선택-연동)
+## 검토 방식
 
-## 어떤 스킬인가
+Infra Team은 설계를 따라 경로를 추적하는 방식으로 검토한다.
 
-Infra Team은 인프라를 설계하거나 운영 변경을 검토할 때 쓰는 **독립적인 읽기 전용 설계·검증 스킬**이다.
+아키텍트마다 관점 하나를 맡아, 설계에 적힌 내용만으로 그 관점의 경로를 한 단계씩 따라가고 경로가 어디서 끝나는지 보고한다.
 
-짧은 목표를 입력하면 범위, 요구사항, 수용 기준의 초안을 직접 정리한다.
+세션은 총괄이다: 아키텍트의 경로를 설계와 대조하고, 남은 관점을 직접 추적하고, 문서를 쓰고, 모든 check를 판정한다.
 
-기존 설계서나 로컬 저장소를 주면 플랫폼·네트워크·보안·신뢰성 관점에서 검토하고, 필요한 경우 별도 감사자가 승인 조건을 확인한다.
+그다음 스크립트가 모든 인용문을 설계에서 찾아 판정을 도출하므로, 결과는 세션의 자기 요약에 기대지 않는다.
 
-| 상황 | 결과 |
+### 관점
+
+| 관점 | 추적하는 경로 | 먼저 판정하는 check |
+|---|---|---|
+| principal | 요구사항: 명시된 요구사항마다 그것을 충족하는 설계 부분까지 | 모든 check |
+| platform | 변경: 설치, 업그레이드, 설정 변경, 노드 교체, 롤백 | G01, G04 |
+| network | 패킷: ingress, 서비스 간 통신, DNS, egress, failover | G06 |
+| security | 신원: 누가 어떤 자격 증명으로 무엇에 닿고, 읽고, 바꾸는지와 그 기록 | G02, G06 |
+| reliability | 장애: 노드, 디스크, zone, 의존 서비스를 잃은 뒤 무엇을 어디서 복구하는지 | G03, G04, G05 |
+| gpu | 작업: GPU 스케줄링, 드라이버와 런타임 호환, GPU 장애와 교체 | 프로필 check |
+| database | 쓰기: commit, 복제, failover, 스키마 변경, 복원 | 프로필 check |
+| storage | 데이터 블록: 쓰기, 복제본 배치, 재구성, 스냅숏, 복원 | 프로필 check |
+| cloud | 의존성: 클라우드 서비스, 할당량, zone, 리전 장애와 빠져나갈 길 | 프로필 check |
+| cryptography | 키와 인증서: 발급, 사용, 교체, 만료, 유출 | 프로필 check |
+| cost | 부하 단위: 무엇을 소비하고 얼마가 들며 증가하면 비용이 어떻게 되는지 | 프로필 check |
+
+platform, network, security, reliability가 기본 팀이다.
+
+나머지 여섯은 프로필이나 `--with <관점>`으로 합류한다.
+
+### 경로의 끝
+
+| 끝 | 의미 |
 |---|---|
-| 신규 인프라 설계, 기술 비교 | 요구사항, 최소 구성, 대안, 선택 근거 |
-| Kubernetes·클라우드·DB 변경 검토 | 호환성, 장애·보안 위험, 검증·롤백 기준 |
-| 운영 투입 가능 여부 판단 | 게이트별 근거, 미확인 항목, 판정 |
+| LOSS | 데이터가 사라지거나 명시된 목표 안에 복원할 수 없다 |
+| BREACH | 설계가 의도하지 않은 주체가 무언가에 닿거나 읽거나 바꾼다 |
+| OUTAGE | 서비스가 명시된 가용성을 지키지 못한다 |
+| STUCK | 변경을 끝낼 수도 되돌릴 수도 없다 |
+| MISS | 명시된 요구사항을 충족하지 못한다 |
+| GAP | 설계가 무슨 일이 일어나는지 말하지 않는다 |
 
-**Infra Team만 설치하면 시작할 수 있다.**
+### 경로가 쓸 수 있는 것
 
-ECC, BMAD, 별도 PRD는 선택 사항이다.
+경로는 설계에 적힌 내용과 평범한 사건 하나만 쓴다: 장애 하나, 일상적인 변경 하나, 또는 설계가 언급한 자격 증명 하나의 탈취(설계가 준 권한만 가진 채로)다.
 
-검토 중에는 코드를 수정하거나 운영 환경을 변경하지 않는다.
+그 밖에 경로에 필요한 것, 예를 들어 다른 주체, 권한, 설계에 없는 설정은 가정이다.
 
-## Infra Team 설치 및 등록
+아키텍트가 그 가정을 밝히면 스크립트는 그 경로를 GAP으로 센다.
 
-macOS·Windows 네이티브·Linux·WSL에서 최신 Claude Code 또는 Codex CLI가 필요하다.
+제품이나 클라우드 서비스의 동작은 가정이 아닌 지식이다.
+
+### 심각도
+
+| 심각도 | 조건 |
+|---|---|
+| BLOCKER, CRITICAL | 평범한 사건 하나로 경로가 LOSS, BREACH, OUTAGE에 이르고, 그 경로가 무너뜨리는 구체적인 check를 지목한다 |
+| HIGH | 설계상 경로가 STUCK이나 MISS로 정해져 있거나, LOSS·BREACH·OUTAGE에 사건 두 개가 필요하거나, 설계가 통제 자체를 빠뜨렸다 |
+| MEDIUM, LOW | 그 밖의 경우로, 설계가 명시한 통제의 세부가 빠진 경우를 포함한다 |
+
+### 발견 사항
+
+발견 사항 하나는 경로 하나이며 JSON 객체 하나로 쓴다.
+
+| 필드 | 내용 |
+|---|---|
+| `by` | 경로를 제기한 관점 |
+| `ends`, `severity` | 위의 끝과 심각도 |
+| `checks` | 경로가 판가름하는 check ID |
+| `quote` | 설계에서 그대로 복사한 끊김 없는 단어열, 8자 이상 |
+| `path` | 계기, 단계, 끝을 25단어 안에서 |
+| `assumes` | 경로에 필요하지만 설계에 없는 것 |
+| `fix` | 값을 포함한 수정 내용 |
+| `fixed` | 작성한 문서에서 그 수정을 담은 단어 |
+
+### 스크립트가 확인하는 것
+
+세션은 발견 사항과 판정을 파일에 쓰고, `policy.py selfcheck`가 그 파일에서 결과를 도출한다.
+
+| 검토 내용 | 스크립트 동작 |
+|---|---|
+| 발견 사항이 설계를 인용함 | 인용문을 설계에서 찾아 줄 번호를 기록한다 |
+| 인용문이 설계에 없음 | 가장 가까운 줄을 보여 주는 검증 오류로 멈추므로, 인용문을 그대로 복사하거나 경로를 GAP으로 끝내야 한다 |
+| `assumes`가 있음 | 경로를 GAP으로 세고, 원래 주장한 끝은 `ends_if_assumed`에 남긴다 |
+| CRITICAL 또는 BLOCKER | LOSS·BREACH·OUTAGE 끝과 G10이 아닌 check가 있어야 하며, 없으면 HIGH로 센다 |
+| check가 FAIL | 그 check를 지목하고 무너뜨리는 발견 사항(Critical·Blocker, 또는 STUCK·MISS로 끝나는 HIGH)이 있어야 하며, 없으면 UNKNOWN이다 |
+| 설계 check가 PASS | 설계에서 찾은 인용문이 있고 그 check를 지목한 HIGH 이상 발견 사항이 없어야 하며, 아니면 UNKNOWN이다 |
+| 구현 check가 PASS | 설계 검토에는 시험, 공식 문서, 승인 기록이 없으므로 UNKNOWN으로 기록한다 |
+| G10 | Critical 또는 Blocker 발견 사항이 있을 때만 FAIL이다 |
+| 판정이 없는 check | UNKNOWN으로 기록한다 |
+| `fixed`가 있음 | 작성한 문서에서 그 단어를 찾아 줄 번호를, 없으면 수정이 없다는 것을 보고한다 |
+| 개정 설계를 씀 | 남은 원본 줄을 세고 사라진 줄 번호를 나열한다 |
+| 문서 끝의 검증 표 | 행이 없는 구현 check를 보고한다 |
+
+인용문은 그 단어들이 설계에 온전한 단어의 연속으로 나올 때 일치한다.
+
+대소문자, 강조 기호, 따옴표, 목록 표시, 표의 세로줄은 무시하며, 숫자 밖의 구두점도 무시한다.
+
+바뀐 단어, 빠지거나 더해진 단어, 바뀐 숫자나 연산자, 말줄임표, 두 곳에서 이어 붙인 단어는 일치하지 않는다.
+
+어떤 check든 FAIL이면 판정은 REJECT이고, 아니면 CONDITIONAL이다.
+
+자체 검토는 APPROVE를 내지 않는다.
+
+스크립트가 바꾼 판정은 모두 보고서의 `notes`에 남는다.
+
+### 깊이
+
+| 깊이 | 실행 주체 | 결과 |
+|---|---|---|
+| quick | 총괄이 모든 관점을 혼자, `--with` 아키텍트가 있으면 추가 | 자체 검토 |
+| standard(기본) | 관점마다 아키텍트 하나: 기본 넷, 프로필과 `--with`의 관점 | 자체 검토 |
+| deep | standard 팀과 독립 설계 감사자 | 감사자 자신의 근거에 기반한 게이트 보고서 |
+
+deep에서는 새 감사자가 검토, 판정, 아키텍트의 답을 보지 않은 채 같은 설계를 읽는다.
+
+`policy.py assemble`은 위와 같이 검토를 확인한 뒤 모든 게이트를 감사자의 근거로 판정한다.
+
+검토의 Critical·Blocker 발견 사항은 감사자가 같은 check에 이를 때만 G10을 결정한다.
+
+1.x의 `--audit`은 `--depth deep`을 뜻한다.
+
+깊이별 실측 비용과 시간은 [VERIFICATION.md](../VERIFICATION.md)에 있다.
+
+### 모드와 문서
+
+| 모드 | 요청 | 문서 | 내용 |
+|---|---|---|---|
+| `plan` | 설계하거나 구축할 목표 | `design.md` | 요구사항, 값을 포함한 결정, 토폴로지와 데이터 흐름, 장애 영역, 운영 |
+| `review`(기본) | 검토할 설계나 변경 | `design-revised.md` | 발견 사항이 요구하는 줄만 고친 원래 설계와 맨 위의 짧은 변경 목록 |
+| `validate` | 구축 직전의 설계 | `design-revised.md` | review와 같다 |
+| `audit` | 설계의 보안 | `threat-model.md` | 자산과 신뢰 경계, 허용 흐름과 강제 위치, 위협별 통제 |
+| `compare` | 선택할 대안 | `adr.md` | 같은 요구사항에 대한 대안 표, 선택, 결정을 뒤집을 조건 |
+| `migration` | 시스템 이전 | `migration-plan.md` | 단계별 확인과 중단·롤백 조건, 되돌릴 수 없는 지점 |
+| `incident` | 분석할 장애 | `incident.md` | 시간대를 밝힌 타임라인, 가설과 구분한 확인 사실, 중단 조건이 있는 복구 방안 |
+
+모든 문서는 검증 표로 끝난다: 구현 check마다 시험하거나 수집할 것과 통과 기준을 한 행으로 적는다.
+
+개정 설계는 발견 사항이 건드리지 않은 줄을 모두 그대로 두며, 스크립트가 사라진 원본 줄을 나열한다.
+
+목표만 주어지면 아키텍트가 자기 관점의 결정을 제안하고, 총괄이 그것으로 설계를 쓰며, 발견 사항은 그 설계를 인용한다.
+
+### check와 프로필
+
+| check | 단계 | 대상 |
+|---|---|---|
+| G01 | 구현 | 필수 구성 및 버전 호환성 |
+| G02 | 설계 | 최소 권한 및 보안 설정 |
+| G03 | 구현 | 데이터 유실 방지 및 복구 가능성 |
+| G04 | 설계 | 업그레이드 실패 복구 및 롤백 |
+| G05 | 설계 | 필수 가용성 및 장애 허용 요구 |
+| G06 | 설계 | 고객 보안 및 네트워크 정책 |
+| G07 | 구현 | 핵심 기술 주장별 근거 |
+| G08 | 구현 | 외부 시스템 변경 및 승인 이력 |
+| G09 | 설계 | 필수 기능 및 운영 요구 추적 |
+| G10 | 설계 | 미해결 Critical 및 Blocker 위험 |
+
+설계 check는 설계 문장만으로 통과하거나 실패할 수 있다.
+
+구현 check는 시험, 공식 문서, 승인 기록이 필요하므로, 설계가 이미 어기지 않는 한 설계 검토에서는 열린 채로 남는다.
+
+프로필은 [default](../skills/infra-team/profiles/default.json), [air-gapped](../skills/infra-team/profiles/air-gapped.json), [financial](../skills/infra-team/profiles/financial.json), [kubernetes](../skills/infra-team/profiles/kubernetes.json), [ai-infrastructure](../skills/infra-team/profiles/ai-infrastructure.json)다.
+
+프로필마다 자기 check를 더하고, `ai-infrastructure`는 gpu 관점도 더한다.
+
+`kubernetes`와 `ai-infrastructure`는 요청에서 고르고, `air-gapped`와 `financial`은 사용자가 지정할 때만 적용한다.
+
+financial은 처방형 통제를 담은 고객 정책 예시이므로 고객과 적용 여부를 확인한다.
+
+## 답변 읽기
+
+답변은 스크립트 출력을 정해진 순서로 따른다.
+
+1. 라벨이 붙은 판정과 팀 줄: 답한 아키텍트 수, 남기거나 뺀 경로 수
+2. 심각한 순서의 발견 사항: 설계 줄, 경로, 수정, 그 수정이 들어간 문서 줄
+3. 설계 check 줄, 그다음 실패한 설계 check, 설계가 이미 어기는 구현 check, 열린 설계 check
+4. 구현 check: 나중에 시험, 문서, 승인이 필요하며 검증 표에 행이 있다.
+5. 사용자만 답할 수 있는 질문, 그다음 보고서와 문서의 경로
+
+스크립트가 그 답변의 골격을 출력하며, 아래는 줄인 예시다.
+
+```text
+**REJECT** (self-review; not independently audited, not an approval)
+
+Team: 4/4 architects replied (platform, network, security, reliability); 5 of their paths kept, 2 dropped
+
+Findings (5; quotes checked against the design):
+- F01 CRITICAL LOSS [G03] line 12 (reliability): the data disk fails → the dump on the same disk is lost with it ⇒ ship dumps to a bucket in another account [fixed: line 14]
+- F02 HIGH STUCK [G04] line 18 (platform): the upgrade fails half way → no snapshot to return to ⇒ take a volume snapshot before the upgrade [fixed: line 21]
+
+Design checks: 2/6 PASS, 2 FAIL, 2 open (PASS: G02 line 9, G09 line 4)
+Verify at implementation (not design gaps): G01, G07, G08
+Verification table: all 4 implementation checks have a row
+Revised design: 5/5 findings fixed in it, 19/22 original lines kept (changed or removed: line 12, 18, 20)
+```
+
+보고서는 문서 옆에 `report.json`으로 저장되며, 위치는 요청이 지정한 폴더 또는 세션의 임시 디렉터리다.
+
+보고서에는 줄 번호가 붙은 확인된 발견 사항, 판정, 스크립트의 notes, 세션이 쓴 검토 원문이 들어 있다.
+
+## 설치
+
+최신 Claude Code 또는 Codex CLI가 필요하다.
 
 정책 검사기(`policy.py`)와 설치기는 Python 3.9 이상, `validate.py`·`codex_review.py`·`run_eval.py`와 테스트는 Python 3.11 이상이 필요하다.
 
-Python 패키지의 추가 설치는 필요하지 않다.
+설치기와 검사기는 macOS, Windows 네이티브, Linux, WSL에서 Python 표준 라이브러리만 쓴다.
 
-### Claude Code: 플러그인(기본)
+### Claude Code 플러그인
 
-이 저장소는 Claude Code 플러그인이며, 루트에 `.claude-plugin/plugin.json`과 `.claude-plugin/marketplace.json`이 있다.
+저장소 루트는 Claude Code 플러그인이자 마켓플레이스이며, `.claude-plugin/plugin.json`이 플러그인을, `.claude-plugin/marketplace.json`이 목록을 담는다.
 
-Claude Code 세션 안에서 다음 두 명령을 입력한다.
+Claude Code 안에서 다음 명령을 실행한다:
 
 ```text
 /plugin marketplace add MSeokPark/infra-team
 /plugin install infra-team@infra-team
 ```
 
-Claude Code 2.1.275 이상에서는 `/plugin install infra-team --marketplace MSeokPark/infra-team` 한 줄로도 설치할 수 있다.
+Claude Code 2.1.275 이상에서는 `/plugin install infra-team --marketplace MSeokPark/infra-team` 한 줄로도 설치된다.
 
-설치한 뒤 새 세션에서 `/infra-team:infra-team <인자>`로 호출한다.
+플러그인으로 설치하면 `/infra-team:infra-team <인자>`로 호출한다.
 
-Claude 에이전트는 `agents/`에 있어 플러그인이 자동으로 찾으며, 이름에는 `infra-team:infra-principal-architect`, `infra-team:infra-design-auditor`처럼 접두어가 붙는다.
+에이전트는 `agents/`에서 자동으로 찾으며, `infra-team:infra-security-architect`, `infra-team:infra-design-auditor`처럼 플러그인 접두어가 붙는다.
 
-플러그인 에이전트에는 `permissionMode`가 없으며(Claude Code가 플러그인 에이전트에서는 무시한다), 읽기 전용은 `tools: Read, Grep, Glob`로 강제한다.
+플러그인 에이전트에는 `permissionMode`가 없으며(Claude Code가 무시한다), 읽기 전용은 각 에이전트 파일의 `tools: Read, Grep, Glob`로 강제한다.
 
-### Codex와 오프라인 Claude: 설치 스크립트
+업데이트와 제거는 `/plugin`으로 한다.
 
-Codex 역할은 `adapters/codex/`에 있으며 설치 스크립트로 등록한다.
+### Codex와 오프라인 Claude Code
 
-저장소를 복제하거나 [릴리스 ZIP](https://github.com/MSeokPark/infra-team/releases)을 내려받은 뒤 실행한다.
+저장소를 복제하거나 [릴리스](https://github.com/MSeokPark/infra-team/releases)에서 ZIP을 내려받는다.
+
+`--platform codex`는 Codex 설치 경로이며 `adapters/codex/`의 역할을 복사한다.
+
+`--platform claude`는 오프라인이나 폐쇄망용으로 `agents/`의 에이전트를 복사하며, 이때 스킬은 `/infra-team`으로 호출하고 에이전트는 `infra-design-auditor`처럼 접두어 없는 이름을 쓴다.
 
 ```bash
 git clone https://github.com/MSeokPark/infra-team.git infra-team
@@ -63,286 +244,221 @@ cd infra-team
 python3 scripts/validate.py --package
 python3 scripts/install.py install --platform codex --dry-run
 python3 scripts/install.py install --platform codex
-python3 scripts/install.py status --platform codex
+python3 scripts/install.py install --platform claude    # 오프라인·폐쇄망 Claude Code 전용
 ```
 
-`--platform claude`는 플러그인 마켓플레이스에 접근할 수 없는 오프라인·폐쇄망용으로 남아 있다.
+Claude 설치 방법은 하나만 쓴다.
 
-이 경로로 설치하면 `/infra-team`으로 호출하고, 에이전트 이름에 접두어가 붙지 않는다.
+같은 설정 디렉터리에 플러그인이 설치되어 있으면 스크립트는 Claude Code 설치를 거부하므로, 먼저 `/plugin uninstall infra-team`을 실행하거나 플러그인만 쓴다.
 
-Claude에서는 한 가지 방법만 쓴다.
+기본은 사용자 범위이며 총괄, 기본 아키텍트 넷, 감사자, 전문가 여섯을 등록한다.
 
-같은 설정 디렉터리에 플러그인이 설치돼 있으면 스크립트가 설치를 거부하므로, 먼저 `/plugin uninstall infra-team`을 실행하거나 플러그인을 유지한다.
+`--core-only`는 전문가를 빼고 등록한다.
 
-기본 설치 범위는 사용자 계정이며 핵심 6개와 선택 전문가 6개를 등록한다.
+전문가가 설치되지 않은 프로필이나 `--with` 관점은 총괄이 혼자 다루며 보고서에 그렇게 적힌다.
 
-`--core-only`로 핵심만 설치할 수 있지만, 선택한 프로필이나 작업에 필요한 전문가가 없으면 해당 검토는 미완료다.
+저장소 하나에만 설치하려면 `--scope project --root /path/to/target-repository`를 붙인다.
 
-한 저장소에만 등록하려면 `--scope project --root /path/to/target-repository`를 붙인다.
+root는 미리 있어야 한다.
 
-설치가 중간에 끊겼으면 `install --repair`로 복구한다.
+`install --repair`는 중단된 설치를 복구한다.
 
-| 플랫폼(스크립트 설치) | 사용자 스킬 | 사용자 에이전트 | 프로젝트 등록 |
+설치나 업데이트 뒤에는 새 세션을 연다.
+
+| 플랫폼 | 사용자 스킬 | 사용자 에이전트 | 프로젝트 경로 |
 |---|---|---|---|
-| Claude Code | `~/.claude/skills/infra-team/SKILL.md` | `~/.claude/agents/infra-*.md` | `.claude/skills/infra-team/`, `.claude/agents/` |
+| Claude Code(스크립트) | `~/.claude/skills/infra-team/SKILL.md` | `~/.claude/agents/infra-*.md` | `.claude/skills/infra-team/`, `.claude/agents/` |
 | Codex | `~/.agents/skills/infra-team/SKILL.md` | `~/.codex/agents/infra-*.toml` | `.agents/skills/infra-team/`, `.codex/agents/` |
 
-사용자 범위의 설정 위치는 `CLAUDE_CONFIG_DIR`와 `CODEX_HOME`을 따르고, `--root`를 주면 격리된 루트 밑의 표준 경로를 사용한다.
+`--root`가 없으면 사용자 범위는 `CLAUDE_CONFIG_DIR`와 `CODEX_HOME`을 따른다.
 
-프로젝트 설정과 중복 정의를 확인한 뒤 신뢰할 수 있는 저장소에서만 프로젝트 에이전트를 로드한다.
+Codex 사용자 스킬은 `~/.agents/skills/` 아래에 남는다.
 
-한 프로젝트에서는 한 설치 범위만 쓰면 중복 선택을 피할 수 있다.
+Codex 프로젝트 에이전트는 설정과 겹치는 에이전트 정의를 확인한 신뢰할 수 있는 저장소에서만 연다.
 
-설치와 업데이트 후에는 새 세션에서 확인한다.
+프로젝트마다 범위를 하나만 써서 정의 충돌을 피한다.
 
-[Claude 플러그인](https://code.claude.com/docs/en/plugins) · [Claude 스킬](https://code.claude.com/docs/en/skills) · [Claude 서브에이전트](https://code.claude.com/docs/en/sub-agents) · [Codex 스킬](https://learn.chatgpt.com/docs/build-skills) · [Codex 서브에이전트](https://learn.chatgpt.com/docs/agent-configuration/subagents)
+[Claude 스킬](https://code.claude.com/docs/en/skills), [Claude 서브에이전트](https://code.claude.com/docs/en/sub-agents), [Claude 플러그인](https://code.claude.com/docs/en/plugins), [Codex 스킬](https://learn.chatgpt.com/docs/build-skills), [Codex 서브에이전트](https://learn.chatgpt.com/docs/agent-configuration/subagents)를 참고한다.
 
-## OS와 클라우드별 설치
+## OS와 클라우드 환경
 
-| 환경 | 설치 기준 |
+| 환경 | 실행과 설치 |
 |---|---|
-| macOS·Linux | 위의 Python 요구 버전과 해당 OS의 Claude Code 또는 Codex CLI |
-| Windows 네이티브 | PowerShell에서 `py -3` 사용, 사용자 경로는 `%USERPROFILE%` 기준 |
-| WSL | 배포판 안의 Linux CLI와 `python3` 사용 |
-| Red Hat 계열·Azure Linux | 기본 Python이 낮으면 `python3.11`처럼 지원 버전의 실행 파일을 지정 |
-| Azure VM·다른 클라우드 | VM의 게스트 OS에 맞춰 설치, 클라우드 SDK 불필요 |
-
-Windows PowerShell에서는 예시의 `python3`를 `py -3` 또는 사용 가능한 Python 실행 파일로 바꾼다.
+| macOS, Linux | `python3`와 해당 호스트에 설치한 CLI를 쓴다. |
+| Windows 네이티브 | PowerShell에서 아래 `py -3` 예시를 실행한다. 사용자 경로는 `%USERPROFILE%`에서 시작한다. |
+| WSL | `python3`를 쓰고 배포판 안에 Linux CLI를 설치한다. |
+| Red Hat, Azure Linux | 설치 항목의 Python 요구를 충족하는 인터프리터를 쓴다. 기본 Python이 오래되었으면 `python3.11`처럼 명시해 호출한다. |
+| Azure VM과 기타 클라우드 | RHEL, Azure Linux, Ubuntu, Windows 등 게스트 OS의 절차를 따른다. 클라우드 SDK는 필요 없다. |
 
 ```powershell
 py -3 scripts/validate.py --package
+py -3 scripts/install.py install --platform codex --dry-run
 py -3 scripts/install.py install --platform codex
 py -3 scripts/install.py status --platform codex
 ```
 
-경로에 공백이 있으면 `--root "C:\경로\대상 저장소"`처럼 따옴표로 묶는다.
+Windows에서는 나머지 예시의 `python3`를 `py -3`이나 사용 가능한 Python 실행 파일로 바꾼다.
 
-Windows와 WSL을 함께 쓸 때는 각 환경에서 별도의 설치 경로를 사용한다.
+프로젝트 설치에서는 `--root`에 프로젝트 이름이나 경로를 주고, 공백이 있으면 따옴표로 감싼다.
 
-스킬 본문과 정책·프로필은 OS 공통이며, 실제 모델 실행과 권한은 해당 운영체제를 지원하는 Claude Code 또는 Codex CLI에 따른다.
+같은 대상 디렉터리에 Windows 네이티브와 WSL 설치를 섞지 않는다.
 
-검증은 Windows·macOS·Ubuntu 네이티브 러너와 Debian·Fedora·Red Hat UBI 8/9/10·Azure Linux 3·Amazon Linux 2023·Alpine 컨테이너에서 실행한다.
+스킬 파일, 정책 규칙, 프로필 로직은 플랫폼에 무관하다.
 
-네이티브 러너에서는 Claude Code와 Codex의 로그인 전 스킬 탐지까지 확인한다.
+호스트 CLI와 그것이 강제하는 통제는 그 OS 지원에 달려 있다.
 
-컨테이너 검증은 패키지와 설치 수명주기를 확인하며, 각 배포판의 로그인된 모델 실행은 별도 검증 항목이다.
+CI는 Windows 네이티브, macOS, Ubuntu에서 설치와 인증 없는 Claude Code·Codex 탐색을 확인한다.
 
-## Infra Team 단독 실행
+Debian, Fedora, Red Hat UBI 8·9·10, Azure Linux 3, Amazon Linux 2023, Alpine 컨테이너에서도 패키지와 설치기 테스트를 실행한다.
 
-한 문장으로 목표와 중요한 제약을 알려주면 바로 시작하고, 기존 설계 검토가 필요하면 관련 파일 경로를 함께 넘긴다.
+컨테이너 통과는 Python 패키지와 수명 주기의 호환성을 뜻하며, 그 배포판에서 인증된 에이전트 실행을 뜻하지는 않는다.
 
-자료가 부족하면 제공된 범위에서 초안을 작성하고 미확인 조건과 다음 검증 항목을 표시한다.
+## 읽기 전용으로 실행
 
-| 요청 | 호출 예시 |
+목표와 중요한 제약을 주거나 설계 파일을 가리킨다.
+
+| 요청 | 인자 예시 |
 |---|---|
-| 신규 설계 | `plan --depth quick 사내 API 인프라를 설계해줘. 복구 목표는 30분 이내야.` |
-| 기존 설계 검토 | `review --profile kubernetes docs/upgrade.md의 호환성과 롤백 계획을 검토해줘.` |
-| 운영 준비 검증 | `validate --profile air-gapped docs/를 기준으로 외부 레지스트리 의존성을 확인해줘.` |
+| 새 설계 | `plan 복구 목표 30분인 사내 API 인프라를 설계해줘.` |
+| 기존 설계 | `review --profile kubernetes docs/upgrade.md` |
+| 한 주제 중심 설계 | `migration --with database docs/postgres-16-upgrade.md` |
+| 독립 감사 | `review --depth deep docs/upgrade.md` |
 
-**Claude Code**에서는 대상 디렉터리로 이동한 뒤 전용 세션을 연다.
+**Claude Code** · 대상 디렉터리에서 전용 세션을 연다.
 
 ```bash
-claude --permission-mode plan --strict-mcp-config --allowedTools "Read,Grep,Glob,Agent,Bash(python3 -B *)"
+claude --permission-mode plan --strict-mcp-config --allowedTools "Read,Grep,Glob,Agent,Write,Bash(python3 -B *)"
 ```
 
-세션에 `/infra-team:infra-team plan --depth quick 사내 API의 인프라 초안을 설계해줘`를 입력한다(스크립트로 설치했다면 `/infra-team`).
+그다음 `/infra-team:infra-team review docs/upgrade.md`를, 오프라인 스크립트 설치 뒤에는 `/infra-team review …`를 입력한다.
 
-에이전트는 Read·Grep·Glob만 사용하고, 허용되는 셸 명령은 내장 검증기 실행용 `python3 -B …`뿐이다.
+아키텍트는 `tools` 필드로 Read, Grep, Glob만 받는다.
 
-Claude Code 보고서는 자기신고이므로 최대 CONDITIONAL이다.
+세션은 문서, 검토 파일, 보고서를 쓰며, 필요한 셸 명령은 내장 검사기를 위한 `python3 -B …`뿐이다.
 
-검증기를 실행하기 전에는 확인된 실패가 있으면 REJECT, 그 외 잠정 판단은 CONDITIONAL이다.
+Claude Code 결과는 자체 검토이거나 deep에서는 자기 증명 게이트 보고서이며, 최고 판정은 CONDITIONAL이다.
 
-**Codex**에서는 상위 세션부터 읽기 전용으로 켠다.
+**Codex** · 읽기 전용 상위 세션을 연다.
 
 ```bash
 codex --sandbox read-only --ask-for-approval never --disable apps --disable plugins
 ```
 
-스킬 선택 메뉴에서 `infra-team`을 고르거나 `$infra-team plan --depth quick 사내 API의 인프라 초안을 설계해줘`를 입력한다.
+스킬 선택기에서 `infra-team`을 고르거나 `$infra-team review docs/upgrade.md`를 입력한다.
 
-권한 선택 UI가 있다면 위임 전에 읽기 전용을 선택한다.
+읽기 전용 샌드박스에서는 스킬이 검토를 표준 입력으로 검사기에 넘기고 파일을 쓰지 않은 채 보고서를 출력한다.
 
-Codex 에이전트는 상위 세션의 권한과 MCP를 상속하므로, 쓰기 가능한 MCP나 훅을 제외한 전용 환경이나 조직에서 승인한 읽기 전용 설정에서 실행한다.
+권한 선택기가 있는 클라이언트에서는 위임 전에 Read only를 고른다.
 
-[Codex 권한 문서](https://learn.chatgpt.com/docs/agent-approvals-security)
+세션의 샌드박스와 승인 설정은 서브에이전트에도 적용된다.
 
-## 모드, 역할 및 산출물
+네이티브 역할 파일은 지원되는 기능을 끄지만, 상위 샌드박스나 상속된 MCP 서버를 덮어쓸 수는 없다.
 
-| 모드 | 산출물 |
-|---|---|
-| `plan` | 신규 설계, 현행·최소 구성 대안과 ADR |
-| `review` | 기존 설계 또는 저장소 검토 결과 |
-| `audit` | 보안 통제, 위협 모델, 복구 근거와 독립 감사 |
-| `compare` | 현행 포함 기술 비교와 채택 근거 |
-| `migration` | 전환 단계, 중단 기준, 데이터 대조와 롤백 |
-| `incident` | 장애 타임라인과 복구 검증 |
-| `validate` | 설계와 구현 간 차이, 남은 시험 항목 |
+조직의 읽기 전용 MCP 설정이나 쓰기 가능한 서버와 hook이 없는 전용 환경에서 시작한다.
 
-주관 설계, 플랫폼, 네트워크, 보안, 신뢰성, 독립 감사가 핵심 6개 역할이다.
+내장 역할 파일은 `hooks`, `apps`, `plugins`, `memories`를 끄며, 역할이 파일을 읽도록 `shell_tool`은 켜 두고 상위 읽기 전용 샌드박스가 쓰기를 막는다.
 
-GPU, DB, 스토리지, 클라우드, 암호화, 비용 전문가는 필요할 때만 동원한다.
+관리형 설치에서는 허용된 읽기 전용 프로필이나 승인 모드를 쓴다.
 
-`quick`은 모드별 최소 구성, `standard`는 기본 구성, `deep`은 핵심 전체이며, 모든 깊이에서 독립 감사 누락은 승인을 차단한다.
+[Codex 권한](https://learn.chatgpt.com/docs/agent-approvals-security)을 참고한다.
 
-프로필은 [일반](../skills/infra-team/profiles/default.json), [폐쇄망](../skills/infra-team/profiles/air-gapped.json), [금융권](../skills/infra-team/profiles/financial.json), [Kubernetes](../skills/infra-team/profiles/kubernetes.json), [AI 인프라](../skills/infra-team/profiles/ai-infrastructure.json)다.
+에이전트 프롬프트와 파일 시스템 통제는 강제 범위가 다르다.
 
-금융권 프로필은 이전 설계의 고객 정책 예시이며 해당 요구가 적용되는 환경에서 사용한다.
+이 워크플로는 인프라 접근이나 구현을 허가하지 않는다.
+
+## 보고서 직접 확인
 
 ```bash
 python3 scripts/validate.py route migration --depth standard --profile kubernetes --with database
 python3 scripts/validate.py check report.json --profile kubernetes --candidate candidate.md
 ```
 
-종료 코드는 0 APPROVE, 2 CONDITIONAL, 3 REJECT, 1 보고 판단 불일치, 4 입력 오류다.
+`route`는 모드, 깊이, 프로필에 맞는 팀을 출력한다.
 
-schema 1 보고서(Claude Code 경로)는 자기신고이므로 최대 CONDITIONAL로 제한되며, 구조 검사 통과 여부는 `structural_decision`에 표시된다.
+`check`는 deep 검토가 저장하는 게이트 보고서의 판정을 다시 도출한다.
 
-APPROVE는 Codex 런타임 영수증이 있는 schema 2 보고서에서만 나온다.
+| 판정 | 의미 | 종료 코드 |
+|---|---|---|
+| APPROVE | 모든 게이트가 인정된 근거로 통과하고, 감사 점수가 90 이상이며, 런타임 증적이 실행을 입증한다(Codex 전용) | 0 |
+| CONDITIONAL | 실패는 없지만 근거, 검토, 감사, 출처 증명이 남아 있다 | 2 |
+| REJECT | 반례로 게이트가 실패했거나 감사 점수가 75 미만이다 | 3 |
 
-schema 2에서는 작성자 등급을 보지 않은 독립 감사자가 근거별 등급과 8개 항목 점수를 매긴다.
+종료 코드 1은 기재된 판정이 계산된 판정과 다르다는 뜻이고, 4는 입력 오류다.
 
-최종 등급은 작성자와 감사자 중 낮은 쪽이고, 승인 기준 점수는 감사자 점수(`audit.score`)이며, 작성자 점수는 `claimed_score`로만 표시된다.
+`selfcheck`와 `assemble`도 같은 코드를 쓰므로 2와 3은 판정이고 4만 오류다.
 
-강제 조건 FAIL 한 건이면 100점이어도 반려한다.
+게이트 보고서에서 감사가 FAIL로 표시한 check에는 반례가 필요하다: 그 check의 CONTRADICTED 근거, 또는 그 check의 VERIFIED·DOCUMENTED 근거와 함께 인용한 HIGH·CRITICAL·BLOCKER OPEN 위험이다.
 
-감사 check의 FAIL에는 반례가 필요하며, 연결된 CONTRADICTED 근거나, 인용한 HIGH·CRITICAL·BLOCKER OPEN 위험과 그 check의 VERIFIED 또는 DOCUMENTED 근거가 없으면 UNKNOWN으로 낮아진다.
+INFERRED나 UNKNOWN 근거만으로 연 위험은 반례가 아니라 공백이며, G10은 CRITICAL·BLOCKER 위험만 받는다.
 
-G10은 CRITICAL 또는 BLOCKER 위험만 인정한다.
+그렇지 않으면 검증기가 FAIL을 UNKNOWN으로 낮추고 "Unsupported FAIL downgraded to UNKNOWN: <check>" blocker를 남긴다.
 
-필수 UNKNOWN, 검토·감사 누락, 후보 해시 미검증은 승인을 차단한다.
+근거가 없으면 FAIL이 아니라 UNKNOWN이다.
 
-검증기는 보고서 일관성과 후보 파일 해시를 확인할 뿐 증거의 사실 여부를 검증하지 않으므로, 출처 진위, 실험 적합성, 감사 실행 주체는 원자료로 확인한다.
+스키마 1 보고서(Claude Code 경로)는 자기 증명이므로 CONDITIONAL로 제한되며, `structural_decision`이 제한 전 판정을 보여 준다.
 
-[승인 조건](../skills/infra-team/references/decision-gates.md) · [근거 정책](../skills/infra-team/references/evidence-policy.md) · [보고서 계약](../skills/infra-team/references/report-format.md) · [템플릿](../skills/infra-team/templates/)
+검사기는 근거의 진위가 아니라 일관성을 확인한다.
 
-[예시 보고서](../examples/decision.json)와 [예시 후보](../examples/candidate.md)로 검증을 실행할 수 있으며, 기대 결과는 CONDITIONAL이다.
+직접 쓰는 보고서는 [게이트](../skills/infra-team/references/decision-gates.md), [보고서 계약](../skills/infra-team/references/report-format.md), [양식](../skills/infra-team/templates/)을 참고한다.
+
+[예시 판정](../examples/decision.json)과 [예시 후보](../examples/candidate.md)로 시험할 수 있으며, 기대 결과는 CONDITIONAL이다.
 
 ```bash
 python3 scripts/validate.py check examples/decision.json --profile default --candidate examples/candidate.md
-```
-
-## 검토 후 무엇을 바꿔야 하나
-
-보고서에서 권고안을 현행·최소 변경안과 비교하고, 우선 수정할 대상과 이유를 확인할 수 있다.
-
-검증기는 판정과 별개로 게이트 ID, 근거 ID, 권장 담당 역할, 다음 행동과 완료 기준을 출력한다.
-
-| 결과 | 보고서가 알려주는 다음 단계 |
-|---|---|
-| P0 · G01 FAIL | 지원되는 버전 조합을 선택하고 정확한 버전과 대상 환경이 공식 지원 범위에 들어오는지 확인한다. |
-| P1 · G03 UNKNOWN | 백업에서 실제로 복원하고 합의한 RPO·RTO 및 데이터 무결성 기준을 충족하는지 기록한다. |
-| 독립 감사 또는 실행 증적 누락 | 동결 후보를 대상으로 별도 감사와 필요한 실행 기록을 확보한다. |
-
-합성 예시에서 수정·검증 목록을 Markdown으로 확인할 수 있으며, 종료 코드는 반려를 뜻하는 3이다.
-
-```bash
 python3 scripts/validate.py check examples/blocked-review.json --profile default --candidate examples/blocked-candidate.md --format markdown
 ```
 
-조치 목록은 검증 계획으로 사용하고, 추천 변경을 실제 환경에 적용하기 전에는 선행 조건, 중단 기준과 롤백 경로를 확인한다.
+두 번째 예시는 종료 코드 3으로 끝나며, JSON 출력의 `next_actions`와 같은 조치 목록을 출력한다.
 
-후보를 수정했다면 새 스냅샷과 근거로 다시 검토한다.
+## 런타임 증적을 갖춘 Codex 승인
 
-## Codex 실제 실행 기록으로 승인 검증
+로그인한 Codex CLI가 있는 저장소 체크아웃에서 실행한다.
 
-GitHub에서 복제한 저장소에서 로그인된 Codex CLI와 Python 3.11 이상으로 실행하며, 이 경로는 Codex CLI 0.171.0에서 검증했다.
+검증된 경로는 Codex 0.171.0으로 시험했다.
+
+실행기는 Python 3.11 이상이 필요하다.
 
 ```bash
 python3 scripts/codex_review.py examples/synthetic-ready.json --profile default --candidate examples/synthetic-ready.md
 ```
 
-실제 사용 시에는 동결한 후보 파일과 검토 범위·경로·근거가 담긴 JSON 보고서를 넘긴다.
+기존 후보 파일과 승인 범위, 검토 경로, 근거를 담은 보고서를 준다.
 
-입력 두 파일의 내용이 설정된 모델로 전달되므로 모델에 보낼 수 있는 자료만 사용한다.
+실행기는 그 입력을 Codex로 보내므로 설정한 모델에 보내도 되는 자료만 쓴다.
 
-검토 도구는 임시 읽기 전용 Codex 세션에서 설계 검토와 독립 감사 턴을 분리한다.
+후보 해시를 확인하고, 도구의 네트워크 접근을 끈 임시 읽기 전용 세션을 열어 설계 검토와 감사를 서로 다른 턴에서 실행한다.
 
-Codex가 반환한 에이전트 UUID, 역할, 상위 세션, 완료 상태를 대조하고 독립 감사자가 작성한 게이트 판정을 검증한다.
+네이티브 스레드 ID, 역할과 상위 메타데이터, 성공적인 완료를 Codex에서 직접 확인한다.
 
-스키마 2에서 별도의 실행 증적이 빠지면 `APPROVE`를 차단한다.
+게이트 판정은 독립 감사자의 출력에서 가져오며, 보고서, 런타임 증적, 검증 결과를 표준 출력으로 내보낸다.
 
-90점 이상이어도 필수 게이트를 모두 통과해야 승인할 수 있고, 75–89점은 CONDITIONAL, 75점 미만은 REJECT다.
+스키마 2 보고서의 `APPROVE`에는 확인된 증적이 필요하다.
 
-승인 기준 점수는 작성자 등급을 보지 않은 감사자가 매긴다.
+모델이 보여 준 작업 경로만으로는 승인이 막힌 채로 남는다.
 
-2026-12-07 실행에서 합성 예제는 모든 게이트를 통과했지만 감사자 점수가 71점(작성자 주장 98점)이라 REJECT였다.
+작성자의 근거 등급을 보지 않는 독립 감사자가 근거 ID별 등급과 8개 항목 점수를 낸다.
 
-결과의 `report`와 `runs` 객체를 각각 파일에 보관하면 아래 명령으로 재검증할 수 있다.
+최종 등급은 작성자와 감사자 중 낮은 쪽이고, 기준 점수는 감사자의 점수(`audit.score`)이며, 작성자의 `score`는 `claimed_score`로 보고된다.
 
-```bash
-python3 scripts/validate.py check report.json --profile default --candidate candidate.md --runs runs.json
-```
+90~100점은 모든 필수 게이트를 충족할 때만 승인 대상이다.
 
-저장된 실행 증적의 재검증은 무결성만 확인하며 새 승인을 내리지 않는다.
+75~89점은 CONDITIONAL로 남고 75점 미만은 REJECT다.
 
-예시의 결과는 합성 자료에 대한 것이다.
+보관한 결과를 다시 확인하려면 출력의 `report`와 `runs`를 따로 저장하고 `scripts/validate.py check report.json --profile default --candidate candidate.md --runs runs.json`을 실행한다.
 
-## ECC와 BMAD 선택 연동
+서명되지 않은 증적을 다시 확인하는 것은 무결성 확인일 뿐 승인을 주지 않는다.
 
-이 절은 ECC 또는 BMAD도 함께 쓰고 싶은 경우에만 참고한다.
+예시 결과는 실제 감사자에 따라 달라지며 운영 시스템에 대해 아무것도 말하지 않는다.
 
-이미 있는 ECC 기획안, BMAD 초안 또는 다른 팀의 PRD에서 필요한 범위와 수용 기준을 Infra Team에 붙여 넣을 수 있다.
-
-Infra Team의 결과는 채팅에서 바로 확인하고, 구현팀에 공유하려면 승인된 ADR, 검증 조건과 롤백 기준을 원하는 도구나 팀에 전달한다.
-
-Claude Code 세션 안에서 ECC를 등록하려면 다음 두 명령을 순서대로 입력한다.
-
-```text
-/plugin marketplace add https://github.com/affaan-m/ECC
-/plugin install ecc@ecc
-```
-
-새 세션에서 `/ecc:dev-team`을 입력하며, 직접 복사해 등록한 ECC 스킬은 설치 방식에 따라 `/dev-team`으로 표시될 수 있다.
-
-Codex에서는 터미널에서 다음 명령을 실행하고 목록에서 `ecc@ecc`를 확인한다.
-
-```bash
-codex plugin marketplace add affaan-m/ECC
-codex plugin add ecc@ecc
-codex plugin list --json
-```
-
-새 Codex 세션에서 `/skills` 또는 `$` 메뉴를 열고 ECC의 `dev-team`을 선택한다.
-
-같은 플랫폼에 ECC를 설치할 때는 한 가지 등록 방식만 사용한다.
-
-ECC는 플러그인을 활성화한 별도 세션에서 실행하고, Infra Team 전용 읽기 세션은 위의 실행 절차를 따른다.
-
-[ECC 공식 설치 안내](https://github.com/affaan-m/ECC#claude-code-details) · [ECC Codex 플러그인 안내](https://github.com/affaan-m/ECC/blob/main/.codex-plugin/README.md) · [Claude Code 플러그인 스킬 명명법](https://code.claude.com/docs/en/skills)
-
-## 다른 SKILL.md 스킬 등록
-
-스킬 제공자가 플러그인 설치를 안내하면 해당 마켓플레이스 명령을 사용한다.
-
-독립 스킬이라면 `SKILL.md`와 `references/` 같은 동봉 파일이 포함된 스킬 디렉터리 전체를 다음 위치에 둔다.
-
-| 플랫폼 | 사용자 전체 | 프로젝트 한 곳 | 호출 |
-|---|---|---|---|
-| Claude Code | `~/.claude/skills/<skill>/SKILL.md` | `.claude/skills/<skill>/SKILL.md` | `/<skill>` |
-| Codex | `~/.agents/skills/<skill>/SKILL.md` | `.agents/skills/<skill>/SKILL.md` | `/skills` 또는 `$` 메뉴 |
-
-예를 들어 `my-skill/SKILL.md`가 들어 있는 폴더를 사용자 범위에 복사하려면 한 플랫폼을 골라 다음을 실행한다.
-
-```bash
-# Claude Code
-mkdir -p ~/.claude/skills
-test ! -e ~/.claude/skills/my-skill && test ! -L ~/.claude/skills/my-skill && cp -R /path/to/my-skill ~/.claude/skills/
-
-# Codex
-mkdir -p ~/.agents/skills
-test ! -e ~/.agents/skills/my-skill && test ! -L ~/.agents/skills/my-skill && cp -R /path/to/my-skill ~/.agents/skills/
-```
-
-새 세션에서 스킬이 표시되는지 확인한다.
-
-Infra Team은 스킬과 에이전트가 함께 필요하므로 Claude Code에서는 플러그인을, Codex에서는 이 저장소의 설치 스크립트를 사용한다.
+2026-12-07 실행에서는 모든 게이트가 통과했지만 작성자가 98점을 주장한 것을 감사자가 71점으로 매겨 REJECT였다.
 
 ## 업데이트와 제거
 
-플러그인은 Claude Code의 `/plugin` 명령으로 업데이트하고 제거한다.
+Claude Code 플러그인은 `/plugin`으로 업데이트하거나 제거한다.
 
-설치 스크립트는 설치에 사용한 플랫폼, 범위, 루트를 그대로 지정하고, 업데이트할 릴리스의 파일을 먼저 확보한다.
+스크립트 설치는 원래 설치와 같은 플랫폼, 범위, root를 쓴다.
+
+업데이트 전에 원하는 릴리스를 체크아웃한다.
 
 ```bash
 python3 scripts/install.py status --platform codex
@@ -352,25 +468,17 @@ python3 scripts/install.py uninstall --platform codex --dry-run
 python3 scripts/install.py uninstall --platform codex
 ```
 
-설치 목록과 체크섬으로 관리 파일을 확인하며, 기존 ECC와 사용자 설정은 수정하지 않는다.
+소유권 manifest와 파일 체크섬은 설치기가 쓰지 않은 파일을 보호하고, 소유하지 않은 대상 경로, symlink, 로컬 수정, 관리 대상 스킬 안의 추가 파일을 거부한다.
 
-대상 경로에 기존 설치, 심볼릭 링크, 수정 파일, 관리 디렉터리 내 추가 파일이 발견되면 작업을 중단한다.
+확인이 실패하면 로컬 작업을 보존하고 원래 릴리스와 맞춘 뒤 다시 시도한다.
 
-충돌 시에는 로컬 작업을 먼저 보존하고 원본 릴리스와 대조한다.
+일반적인 쓰기 실패는 롤백을 일으킨다.
 
-작업 중 쓰기 오류는 롤백하며, 프로세스 강제 종료 후에는 영향 경로를 확인하고 원본 패키지나 백업에서 복구하거나 `install --repair`로 다시 시도한다.
+프로세스가 갑자기 끝났다면 보고된 경로를 확인하고 원래 패키지나 백업에서 복구한 뒤 다시 시도한다.
 
-## GitHub 등록과 검증
+설치기는 런타임 설정이나 관련 없는 에이전트 파일을 바꾸지 않는다.
 
-GitHub Actions에서 네이티브 OS와 Linux 배포판 검증을 실행한다.
-
-릴리스할 때는 Git 태그, 배포 ZIP 이름과 버전을 같게 맞춘다.
-
-`python3 scripts/set_version.py <버전>`이 `VERSION`, `SKILL.md`, `.claude-plugin/plugin.json`, `marketplace.json`에 버전을 쓰고, CI는 `set_version.py --check`로 확인한다.
-
-`render_adapters.py --check`는 생성된 에이전트 파일을 확인하고, `check_doc_style.py`는 문서가 한 줄에 한 문장과 평서형 종결을 지키는지 검사한다.
-
-`check_doc_style.py`는 `validate.py --package`에서도 실행된다.
+## 개발과 배포
 
 ```bash
 python3 scripts/render_adapters.py --check
@@ -379,4 +487,16 @@ python3 scripts/validate.py --package
 python3 -m unittest discover -s tests -v
 ```
 
-ECC 연계 방법은 [전달 계약](../skills/infra-team/references/ecc-integration.md)에 정리했다.
+`policy.py`가 관점, 끝, 규칙, 답변 형식의 단일 원천이다.
+
+`render_adapters.py`는 그것으로 `agents/`와 `adapters/codex/`의 에이전트 파일과 `references/`의 지시문 세 개를 쓰며, `--check`는 하나라도 낡으면 실패한다.
+
+`check_doc_style.py`는 문서가 한 줄에 한 문장인지 확인하며, `validate.py --package`도 이를 실행한다.
+
+[evals/](../evals/README.md)의 행동 평가는 로그인한 Claude Code CLI로 결함을 심은 설계에 스킬을 실행하고, 심은 결함마다 채점한다.
+
+릴리스마다 `VERSION`, Git 태그, ZIP 파일 이름에 같은 버전을 쓴다.
+
+`python3 scripts/set_version.py <버전>`이 `VERSION`, `SKILL.md`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`에 버전을 쓰며, CI는 `set_version.py --check`를 실행한다.
+
+아카이브에는 릴리스용 빌드 단계가 필요 없다.

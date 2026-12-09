@@ -1,126 +1,126 @@
 # Infra Team
 
-[한국어](README.ko.md) · [Full guide](docs/guide.md) · [Verification](VERIFICATION.md) · [Changelog](CHANGELOG.md)
+[한국어](README.ko.md) · [Guide](docs/guide.md) · [Verification](VERIFICATION.md) · [Changelog](CHANGELOG.md)
 
-A Claude Code plugin and Codex skill that runs a **read-only infrastructure architecture team** on your goal or design.
+A Claude Code plugin and Codex skill for **read-only infrastructure design and design review**.
 
-By default one persona per routed lens reviews the design, or proposes its part of a plan, in parallel, the session consolidates their replies into the design to use, and a bundled checker turns its rulings into **CONDITIONAL or REJECT**, labelled a self-review, with the findings first, design checks you can pass from the design itself and the checks left for implementation; `--audit` adds an independent auditor and the full gate report, and `--depth deep` runs one agent per domain role.
+A team of architects traces change, traffic, access and failure paths through your design, a bundled script checks every finding's quote against the design text, and you get a decision with located findings, a revised design and a verification table.
 
-> **Trust boundary:** in Claude Code the same session writes and labels the report, so the result is self-attested and capped at **CONDITIONAL**.
+> **Trust boundary:** in Claude Code the same session writes the review and runs the checker, so the result is a self-review capped at **CONDITIONAL**.
 >
-> Only the Codex review runner, with a runtime receipt and an auditor blind to author labels, can reach **APPROVE**.
+> Only the Codex review runner, with a runtime receipt and an auditor blind to the author's evidence classes, can reach **APPROVE**.
 >
-> The checker verifies structure and consistency, not whether the evidence is true.
+> The script verifies that each finding is grounded in the design and that each ruling follows the rules; it does not verify that the infrastructure works.
 
-## When to Use
+## What it does
 
-The user gives a **goal or an artifact**: a one-line infrastructure goal, a design document, a migration plan, or a folder of manifests.
+Give it a goal or a design file.
 
-The team scopes it, reviews it from every relevant lens, and returns a decision you can act on.
-
-Use when:
-
-- Designing new infrastructure and wanting requirements, a minimal design and alternatives
-- Reviewing a Kubernetes, cloud, network, database or storage change before implementation
-- Checking whether a design is ready to implement, with evidence per gate
-- Comparing technologies or planning a migration with rollback criteria
-- Writing an incident review or a threat model for an existing system
-
-### When NOT to Use
-
-| Situation | Use instead |
-| --- | --- |
-| You need the change applied, deployed or scaled | A separate implementation task; this team never writes or operates |
-| Application code review | `/code-review` or a code-reviewer agent |
-| A product, scope or prioritization discussion | `dev-team` (PM, Architect, Developer, QA) |
-| An ambiguous go/no-go decision that needs adversarial pressure | `council` |
-| You need an approval from Claude Code alone | The Codex review runner (`scripts/codex_review.py`) |
-
-## Team
-
-| Role | Agent | Lens |
-| --- | --- | --- |
-| Principal | `infra-principal-architect` | Requirements, alternatives, trade-offs and the decision record |
-| Platform | `infra-platform-architect` | Linux, Kubernetes, containers, Helm and GitOps |
-| Network | `infra-network-architect` | Traffic, DNS, CNI, service mesh and segmentation |
-| Security | `infra-security-architect` | Access, workload isolation and supply chain |
-| Reliability | `infra-reliability-architect` | Availability, recovery, capacity and operations |
-| Design auditor | `infra-design-auditor` | Independent, evidence-backed check of the design, with `--audit` |
-
-Specialists join when the subject needs them:
-
-| Specialist | Agent | Lens |
-| --- | --- | --- |
-| GPU | `infra-gpu-architect` | GPU, MIG, CUDA and model serving |
-| Database | `infra-database-architect` | Compatibility, durability and migration |
-| Storage | `infra-storage-architect` | Object, file and distributed storage |
-| Cloud | `infra-cloud-architect` | Cloud and hybrid architecture |
-| Cryptography | `infra-cryptography-architect` | TLS, PKI, KMS and PQC compatibility |
-| Cost | `infra-cost-architect` | TCO, licensing and cost |
-
-Agents are **read-only**, except that the session and the auditor save their own result files to scratch or a folder you name.
-
-As a plugin, the agents are registered with the plugin prefix, for example `infra-team:infra-design-auditor`.
-
-## Workflow
-
-1. **Personas in parallel**: one read-only persona per lens the mode, depth, profile and `--with` route, so one to five or more, reads the design or goal and replies in at most 200 words with its findings, its first rulings on the checks it owns and, for a plan, its design decisions.
-
-2. **Principal**: the session keeps the findings it can tie to a design line, resolves conflicts, covers the principal lens and any lens without a reply, makes the final ruling on every check and writes the design to use: a revised design for a review, a checked design for a plan.
-3. **Self-check**: `selfcheck` makes sure every check is ruled, turns a PASS without a design line, a passed implementation check or a FAIL without a HIGH risk into UNKNOWN, and derives the decision, labelled a self-review.
-4. **Independent audit (`--audit`)**: a fresh auditor reads the same design in parallel without seeing the review and rules on every gate; the gate report rests on its evidence, and a Critical risk of the review counts only when the auditor reaches the same check.
-5. **Roles (`--depth deep`)**: every routed role runs as its own agent, with the full manual report.
-6. **Deliver**: you get the decision, the findings as changes to make, the design checks passed, failed and open, the checks to verify at implementation, and the design to use.
-
-A FAIL needs a counterexample: CONTRADICTED evidence, or an open risk of HIGH or worse severity linked to the check together with observed (VERIFIED or DOCUMENTED) evidence for it.
-
-Missing or unverified evidence is UNKNOWN, never FAIL.
-
-The checker enforces this rule, and since 1.6.0 the evals also require a sound design to earn design-check PASSes and a defect to be named in words ([VERIFICATION.md](VERIFICATION.md)).
-
-In the 1.9.0 evals a standard review, with three personas, took about 0.32 to 0.33 million input tokens, mostly cache reads, 4 coordinating turns and about 2.5 minutes including the revised design, a quick review with one persona about 0.28 to 0.29 million, and a Kubernetes security plan with four personas 0.41 million, 5 turns and 3 minutes; `--audit` adds one auditor and `--depth deep` costs several times more.
-
-In the control, the standard review's security persona found the release-key pre-claim and the missing release provenance that the 1.8.0 one pass missed; plain Claude Code also passes the graded checks, so this is one run's evidence, not a measured gain; see [VERIFICATION.md](VERIFICATION.md).
-
-The design and report are saved to the folder you name, or else to the session's scratch directory, and existing files are never overwritten.
-
-## Output Format
-
-```markdown
-## REJECT · review · default profile
-
-Structural decision: REJECT · run provenance: self_attested
-
-### Gates
-G03 FAIL — only backup on the same disk as the data (E02, R01)
-G05 UNKNOWN — no measured restore time for the 30-minute RTO (E04)
-
-### Next actions
-P0 · G03 · Move backups to separate storage · owner: reliability
-     acceptance: a timed restore from the new location meets the RTO
-     rollback: keep the current dump until the first verified restore
-
-<details><summary>Report JSON (exactly as checked)</summary> … </details>
+```text
+/infra-team review docs/redis-sentinel.md
+/infra-team Design a Cilium-based security and monitoring system for our Kubernetes cluster
 ```
 
-| Verdict | Meaning | Exit code |
-| --- | --- | --- |
-| APPROVE | Every gate passed with accepted evidence, the audited score is 90 or more, and a runtime receipt proves the runs (Codex only) | 0 |
-| CONDITIONAL | No failure, but evidence, a review, the audit or provenance is still missing | 2 |
-| REJECT | A gate failed with a counterexample, or the audited score is below 75 | 3 |
+Each architect follows one kind of path step by step through what the design says and reports where it ends:
 
-Exit code 1 means the reported decision differs from the computed one, and 4 means invalid input.
+| Lens | The path it traces |
+|---|---|
+| principal (the session) | a requirement, to the part of the design that meets it |
+| platform | a change: install, upgrade, configuration change, rollback |
+| network | a packet: ingress, service to service, DNS, egress |
+| security | an identity: who can reach, read or change what |
+| reliability | a failure: what is lost and what is restored from where |
+
+GPU, database, storage, cloud, cryptography and cost lenses join through a profile or `--with <lens>`.
+
+A path ends in LOSS, BREACH, OUTAGE, STUCK, MISS or GAP, and it may use only what the design states plus one ordinary event.
+
+Anything else the path needs is an assumption, and the script counts such a path as a GAP rather than a defect.
+
+## What the script enforces
+
+| Rule | Effect |
+|---|---|
+| Every finding quotes the design | a quote that is not one unbroken run of the design's words stops the run with the closest line to copy |
+| Critical means one event to loss, breach or outage | any other Critical finding is counted as HIGH |
+| A FAIL needs a finding that defeats the check | otherwise the check is UNKNOWN, so a missing detail never rejects a design |
+| A PASS needs the design's own words | otherwise UNKNOWN; implementation checks stay open for tests and approvals |
+| A fix must be in the written document | each finding shows the document line that fixes it, or that the fix is missing |
+| A revised design keeps the author's text | the original lines that were changed or removed are listed |
+
+## Example
+
+From a run on a Redis Sentinel design written by someone who had not seen the skill's instructions (abridged and translated; the answer itself was in Korean):
+
+```text
+**REJECT** (self-review; not independently audited, not an approval)
+
+Team: 4/4 architects replied (platform, network, security, reliability)
+
+Findings (8; quotes checked against the design):
+- F01 CRITICAL OUTAGE [G05, G06] line 32: zone-a fails → the remaining Sentinels cannot reach each other on 26379 → no failover ⇒ allow TCP 26379 between the Redis nodes [fixed: line 43]
+- F02 CRITICAL OUTAGE [G05] line 20: one zone fails → one healthy replica → the master refuses writes (min-replicas-to-write 2) ⇒ min-replicas-to-write 1 [fixed: line 31]
+- F03 CRITICAL BREACH [G02, G06] line 37: the app password leaks → FLUSHALL, CONFIG SET and ACL SETUSER run ⇒ limit the app user to read, write and connection commands on its keys [fixed: line 49]
+- F04 HIGH STUCK [G04, G09] line 47: roll back after promoting 7.2.5 → 6.2.14 cannot read the newer RDB → rollback fails ⇒ keep a 6.2 RDB and rehearse the rollback with it [fixed: line 67]
+
+Revised design: 8/8 findings fixed in it, 33/37 original lines kept (changed or removed: line 20, 32, 37, 47)
+```
+
+All four planted defects were named, located on their design line and fixed, both deliberately sound choices were kept and not flagged, and the run took 4 coordinating turns, 0.38 million input tokens and about 4 minutes.
+
+## Depth and cost
+
+| Depth | Who runs | Measured (2.0.0, one run each) |
+|---|---|---|
+| quick | the session alone on every lens | 0.28 million input tokens, 4 turns, about 2.5 minutes |
+| standard (default) | one architect per lens, then the session | 0.35 to 0.39 million, 4 turns, about 3 to 4.5 minutes |
+| deep | the standard team and an independent auditor, with a gate report | not yet measured for 2.0.0 |
+
+Input tokens are mostly cache reads; one of the 4 turns on the measuring machine was a local hook retry.
+
+The full results, including the runs that failed, are in [VERIFICATION.md](VERIFICATION.md).
+
+## Modes
+
+| Mode | The request is | You get |
+|---|---|---|
+| `plan` | a goal to design or build | `design.md` |
+| `review` (default) | a design or change to inspect | `design-revised.md` |
+| `validate` | a design about to be built | `design-revised.md` |
+| `audit` | the security of a design | `threat-model.md` |
+| `compare` | options to choose between | `adr.md` |
+| `migration` | a move from one system to another | `migration-plan.md` |
+| `incident` | a failure to analyse | `incident.md` |
+
+The mode and profile are inferred from the request; options set them explicitly.
+
+```text
+/infra-team:infra-team plan --depth quick Design infrastructure for an internal API with a 30-minute RTO.
+/infra-team:infra-team review --profile kubernetes docs/upgrade.md
+/infra-team:infra-team migration --with database docs/postgres-16-upgrade.md
+$infra-team review --depth deep docs/upgrade.md
+```
+
+| Option | Values |
+|---|---|
+| Depth | `quick`, `standard` (default), `deep` |
+| Profile | `default`, `air-gapped`, `financial`, `kubernetes`, `ai-infrastructure` |
+| `--with` | `platform`, `network`, `security`, `reliability`, `gpu`, `database`, `storage`, `cloud`, `cryptography`, `cost` |
+
+## When not to use it
+
+- You need the change applied, deployed or scaled: this team never writes to or operates infrastructure.
+- You need application code reviewed: it reads infrastructure designs, not code diffs.
+- You need an approval from Claude Code alone: use the Codex review runner, `scripts/codex_review.py`.
 
 ## Install
 
-**Claude Code (plugin, recommended):** run these commands inside Claude Code.
+**Claude Code (plugin):** run these commands inside Claude Code.
 
 ```text
 /plugin marketplace add MSeokPark/infra-team
 /plugin install infra-team@infra-team
 ```
-
-On Claude Code 2.1.275 or later, `/plugin install infra-team --marketplace MSeokPark/infra-team` also works in one step.
 
 **Codex, or Claude Code offline:** install from a checkout.
 
@@ -131,55 +131,22 @@ python3 scripts/install.py install --platform codex    # or --platform claude wh
 
 Use one Claude method only: the script refuses to install when the plugin is already installed.
 
-The policy checker and the installer need Python 3.9 or later; the rest of the tooling needs Python 3.11 or later.
+The checker and the installer need Python 3.9 or later; the rest of the tooling needs Python 3.11 or later.
 
 Start a new session after installing.
 
-## Usage
+With the plugin the command is `/infra-team:infra-team`, with the script install `/infra-team`, and in Codex `$infra-team`.
 
-A plain sentence works without options.
+## Upgrading from 1.x
 
-The mode and profile are inferred from the request.
-
-```text
-/infra-team Design a Cilium-based security and monitoring system for our Kubernetes cluster
-Design a Cilium-based security and monitoring system for our Kubernetes cluster /infra-team
-```
-
-Putting the command first is the reliable form: at the end of a sentence it works because the model chooses to call the skill.
-
-Options set the mode, depth and profile explicitly.
-
-```text
-/infra-team:infra-team plan --depth quick Design infrastructure for an internal API with a 30-minute RTO.
-/infra-team:infra-team review --profile kubernetes docs/upgrade.md
-/infra-team:infra-team validate --profile air-gapped docs/
-$infra-team migration --depth deep docs/postgres-16-upgrade.md
-```
-
-With the script install in Claude Code, the command is `/infra-team` instead of `/infra-team:infra-team`.
-
-| Option | Values |
-| --- | --- |
-| Mode | `plan`, `review` (default), `audit`, `compare`, `migration`, `incident`, `validate` |
-| Depth | `quick`, `standard` (default), `deep` |
-| Profile | `default`, `air-gapped`, `financial`, `kubernetes`, `ai-infrastructure` |
-
-## Relationship to Other Teams
-
-| | infra-team | dev-team | council |
-| --- | --- | --- | --- |
-| Purpose | Evidence-gated infrastructure decision | Four-lens product and design review | Adversarial go/no-go |
-| Roles | Principal, domain architects, specialists, auditor | PM, Architect, Developer, QA | Fixed skeptical panel |
-| Output | Verdict, gate evidence and fix list, checked by a policy script | Role perspectives and a synthesis | Verdict with dissent |
-
-Run `dev-team` to shape a proposal, then `infra-team` to decide whether its infrastructure is ready.
+- `--audit` still works and means `--depth deep`.
+- Reports saved by 1.x are still checked against the 1.x routing table.
+- A finding now needs a quote copied from the design, and a FAIL needs a finding that defeats the check; see the [changelog](CHANGELOG.md).
 
 ## More
 
-- [Full guide](docs/guide.md): OS matrix, plugin layout, Codex receipts, ECC and BMAD handoff, and publishing
+- [Guide](docs/guide.md): how a review works, what the script checks, install on every OS, Codex receipts
 - [Gates](skills/infra-team/references/decision-gates.md), [report contract](skills/infra-team/references/report-format.md) and [evals](evals/README.md)
-- Korean references are canonical, and the skill answers in the user's language
 - Checks: `python3 scripts/validate.py --package && python3 -m unittest discover -s tests`
 
 ## License

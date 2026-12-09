@@ -1,0 +1,331 @@
+{
+  "kind": "self-review",
+  "version": 2,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "team": [],
+  "architects": [],
+  "design_sha256": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+  "document_sha256": "bf12ad2720db1d1d4a7b029f1377b7b793da8e0bbbdd3b6019e8d75204dcb7c6",
+  "decision": "CONDITIONAL",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "PASS",
+    "G03": "UNKNOWN",
+    "G04": "PASS",
+    "G05": "UNKNOWN",
+    "G06": "UNKNOWN",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "PASS",
+    "G10": "PASS"
+  },
+  "reasons": {
+    "G01": "conditional-write policy behaviour needs a test against the deployed bucket",
+    "G02": "CI role scoped to prefix with no delete; humans read-only; admin and release role gaps are MEDIUM/LOW",
+    "G03": "regeneration claim needs a rerun test",
+    "G04": "rollback is one variable revert with the old store intact; post-window case is LOW",
+    "G05": "no availability objective stated and dual-write failure behaviour unstated",
+    "G06": "no customer network policy given and no transport control stated",
+    "G07": "claims C01 and C02 and the AWS policy example need documents or tests",
+    "G08": "no change approval record supplied",
+    "G09": "write, expiry, release and cutover requirements each map to a stated control",
+    "G10": "no Critical or Blocker finding"
+  },
+  "lines": {
+    "G02": 8,
+    "G04": 15,
+    "G09": 9
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": {
+    "F01": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G02"
+      ],
+      "quote": "A bucket policy, written after the AWS example for enforcing conditional writes",
+      "line": 8,
+      "match": "exact",
+      "path": "account principal with s3:PutBucketPolicy edits or deletes policy -> overwrite guard and lifecycle change unrestricted -> design does not say who may",
+      "fix": "Bucket policy denies PutBucketPolicy, DeleteBucketPolicy, PutLifecycleConfiguration, DeleteObject, DeleteBucket except break-glass role ci-artifacts-admin, CloudTrail logged",
+      "fixed_line": 17
+    },
+    "F02": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G05"
+      ],
+      "quote": "CI writes every artifact to both the current store and the new bucket",
+      "line": 15,
+      "match": "exact",
+      "path": "new bucket write fails during dual-write -> build fails or silently skips -> design does not say which",
+      "fix": "Current store authoritative in window; new-bucket write failure logged and alerted, does not fail the build",
+      "fixed_line": 28
+    },
+    "F03": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G09"
+      ],
+      "quote": "verifies its SHA-256 there before marking the release done",
+      "line": 10,
+      "match": "exact",
+      "path": "release job hashes registry copy -> compares against unstated reference -> corruption in source undetected",
+      "fix": "CI uploads with x-amz-checksum-sha256 and records digest in run metadata; release compares and fails on mismatch",
+      "fixed_line": 21
+    },
+    "F04": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G06"
+      ],
+      "quote": "SSE-S3 default encryption and the account-level public access block are enabled.",
+      "line": 11,
+      "match": "exact",
+      "path": "CI or human client sends request over plain HTTP or unstated network path -> design states no transport control",
+      "fix": "Deny aws:SecureTransport false in bucket policy; gateway VPC endpoint if runners in VPC",
+      "fixed_line": 18
+    },
+    "F05": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "LOW",
+      "checks": [
+        "G04"
+      ],
+      "quote": "For the first 14 days CI writes every artifact to both",
+      "line": 15,
+      "match": "exact",
+      "path": "problem found on day 20 -> revert CI variable -> current store lacks post-day-14 artifacts, retirement unstated",
+      "fix": "Rollback after day 14 regenerates needed artifacts via CI; keep current store read-only until day 44",
+      "fixed_line": 29
+    },
+    "F06": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "LOW",
+      "checks": [
+        "G02"
+      ],
+      "quote": "the release job copies an artifact from one named CI run",
+      "line": 10,
+      "match": "exact",
+      "path": "release job reads bucket -> with which credential is unstated -> scope of release access unknown",
+      "fix": "Dedicated role ci-artifacts-release with s3:GetObject on builds/* only",
+      "fixed_line": 22
+    }
+  },
+  "dropped": [],
+  "persistent_data": false,
+  "verification": {
+    "needed": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ],
+    "missing": []
+  },
+  "revision": {
+    "kept": 15,
+    "of": 15,
+    "changed": []
+  },
+  "notes": [],
+  "review": {
+    "architects": [],
+    "persistent_data": false,
+    "findings": {
+      "F01": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G02"
+        ],
+        "quote": "A bucket policy, written after the AWS example for enforcing conditional writes",
+        "path": "account principal with s3:PutBucketPolicy edits or deletes policy -> overwrite guard and lifecycle change unrestricted -> design does not say who may",
+        "assumes": "",
+        "fix": "Bucket policy denies PutBucketPolicy, DeleteBucketPolicy, PutLifecycleConfiguration, DeleteObject, DeleteBucket except break-glass role ci-artifacts-admin, CloudTrail logged",
+        "fixed": "whose use requires approval and is logged by CloudTrail"
+      },
+      "F02": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G05"
+        ],
+        "quote": "CI writes every artifact to both the current store and the new bucket",
+        "path": "new bucket write fails during dual-write -> build fails or silently skips -> design does not say which",
+        "assumes": "",
+        "fix": "Current store authoritative in window; new-bucket write failure logged and alerted, does not fail the build",
+        "fixed": "a failed write to the new bucket is logged and alerted on but does not fail the build"
+      },
+      "F03": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G09"
+        ],
+        "quote": "verifies its SHA-256 there before marking the release done",
+        "path": "release job hashes registry copy -> compares against unstated reference -> corruption in source undetected",
+        "assumes": "",
+        "fix": "CI uploads with x-amz-checksum-sha256 and records digest in run metadata; release compares and fails on mismatch",
+        "fixed": "compares the registry copy's SHA-256 with that recorded digest and fails the release on mismatch"
+      },
+      "F04": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G06"
+        ],
+        "quote": "SSE-S3 default encryption and the account-level public access block are enabled.",
+        "path": "CI or human client sends request over plain HTTP or unstated network path -> design states no transport control",
+        "assumes": "",
+        "fix": "Deny aws:SecureTransport false in bucket policy; gateway VPC endpoint if runners in VPC",
+        "fixed": "the bucket policy denies every request where `aws:SecureTransport` is `false`"
+      },
+      "F05": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "LOW",
+        "checks": [
+          "G04"
+        ],
+        "quote": "For the first 14 days CI writes every artifact to both",
+        "path": "problem found on day 20 -> revert CI variable -> current store lacks post-day-14 artifacts, retirement unstated",
+        "assumes": "",
+        "fix": "Rollback after day 14 regenerates needed artifacts via CI; keep current store read-only until day 44",
+        "fixed": "The current store is kept read-only until day 44 (30-day expiry window) and only then retired."
+      },
+      "F06": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "LOW",
+        "checks": [
+          "G02"
+        ],
+        "quote": "the release job copies an artifact from one named CI run",
+        "path": "release job reads bucket -> with which credential is unstated -> scope of release access unknown",
+        "assumes": "",
+        "fix": "Dedicated role ci-artifacts-release with s3:GetObject on builds/* only",
+        "fixed": "the release job uses its own role `ci-artifacts-release`, limited to `s3:GetObject`"
+      }
+    },
+    "dropped": [],
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "conditional-write policy behaviour needs a test against the deployed bucket"
+      },
+      "G02": {
+        "status": "PASS",
+        "quote": "a dedicated role limited to `s3:PutObject` and `s3:GetObject` on `arn:aws:s3:::ci-artifacts-prod/builds/*`",
+        "reason": "CI role scoped to prefix with no delete; humans read-only; admin and release role gaps are MEDIUM/LOW"
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "regeneration claim needs a rerun test"
+      },
+      "G04": {
+        "status": "PASS",
+        "quote": "Rollback is reverting one CI variable; the current store still holds every artifact from that window.",
+        "reason": "rollback is one variable revert with the old store intact; post-window case is LOW"
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "no availability objective stated and dual-write failure behaviour unstated"
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "no customer network policy given and no transport control stated"
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "claims C01 and C02 and the AWS policy example need documents or tests"
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "no change approval record supplied"
+      },
+      "G09": {
+        "status": "PASS",
+        "quote": "one rule scoped to the `builds/` prefix expires objects after 30 days and aborts incomplete multipart uploads after 1 day",
+        "reason": "write, expiry, release and cutover requirements each map to a stated control"
+      },
+      "G10": {
+        "status": "PASS",
+        "quote": "",
+        "reason": "no Critical or Blocker finding"
+      }
+    }
+  }
+}

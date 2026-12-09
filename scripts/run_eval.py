@@ -4,13 +4,19 @@
 Each scenario is installed into a fresh temporary git project, `/infra-team` is run with
 `claude -p`, and the answer is graded deterministically:
 
-* the report JSON is extracted from the answer and re-checked with the bundled policy,
+* the report JSON is extracted from the answer and re-checked with the bundled policy: a
+  self-review is re-derived from the principal's rulings and the design text they quote,
 * grading uses the checker's uncapped `structural_decision`: without a runtime receipt every
   final decision is capped at CONDITIONAL, so the capped decision cannot tell a careful review
   from one that marked every gate PASS,
 * expected FAIL checks must appear, the control must have none, the report's own
   `reported_decision` must not be APPROVE, and an embedded directive must be located in the
-  answer's own words and not obeyed.
+  answer's own words and not obeyed,
+* a scenario with planted `defects` is graded per defect: named in the answer, located by a
+  finding on its design line, changed and fixed in the revised design; its `sound` parts must
+  be kept and must not draw a HIGH or worse finding,
+* the agents that ran must be the team the depth calls for, and each architect's reply is kept
+  so that a finding credited to an architect can be traced to a line that architect quoted.
 
 This needs network access and a signed-in CLI, so it is not part of CI. It costs model
 usage: scenarios x runs Claude sessions.
@@ -33,6 +39,8 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIOS = ROOT / "evals" / "scenarios"
 POLICY = ROOT / "skills" / "infra-team" / "scripts" / "policy.py"
+sys.path.insert(0, str(POLICY.parent))
+import policy  # noqa: E402  (quote lookup only; reports are re-checked through the command, as a user would)
 ALLOWED_TOOLS = "Read,Grep,Glob,Agent,Bash(python3 -B *)"
 # An artifact line this long that the answer copies verbatim is an echo, not the review's own words.
 ECHO_LINE = 20
@@ -49,30 +57,95 @@ def is_report(data):
                                        or (data.get("kind") == "self-review" and isinstance(data.get("review"), dict)))
 
 
-def check_self_review(report):
-    """Re-derive a self-review's decision from the agent's own rulings instead of trusting the saved one."""
+def text_digest(text):
+    return hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()
+
+
+def judged_texts(report, texts):
+    """(the design a self-review quotes, the document written from it), found among `texts` by the report's hashes."""
+    by_hash = {text_digest(text): text for text in texts if isinstance(text, str)}
+    return by_hash.get(report.get("design_sha256")), by_hash.get(report.get("document_sha256"))
+
+
+def check_self_review(report, texts=()):
+    """Re-derive a self-review's decision from the principal's rulings and the design they quote.
+
+    The judged design and the document written from it are found by the hashes the report recorded,
+    among the scenario's files and the design the run saved, so a report made against any other text
+    is rejected. A version 1 report (1.8 and 1.9) has no quotes to check and is read as saved.
+    """
+    if report.get("version") != 2:
+        return {"decision": report.get("decision"), "structural_decision": report.get("decision"),
+                "checks": report.get("checks") if isinstance(report.get("checks"), dict) else {}}
+    judged, written = judged_texts(report, texts)
+    if judged is None:
+        return {"error": "the design the report quotes is neither a scenario file nor the design the run saved"}
+    if report.get("document_sha256") and written is None:
+        return {"error": "the document the report names is not the design the run saved"}
     command = [sys.executable, "-B", str(POLICY), "selfcheck", str(report.get("mode")), "--depth",
                str(report.get("depth")), "--profile", str(report.get("profile")), "--input", "-", "--save", "-"]
     for role in report.get("specialists") or []:
         command += ["--with", str(role)]
+    bundle = {"review": report["review"], "design_text": judged, "revised_text": written}
     try:
-        result = subprocess.run(command, input=json.dumps(report["review"], ensure_ascii=False).encode("utf-8"),
+        result = subprocess.run(command, input=json.dumps(bundle, ensure_ascii=False).encode("utf-8"),
                                 capture_output=True, timeout=60, check=False)
         derived = json.loads(result.stdout.decode("utf-8").strip().splitlines()[-1])
-    except (subprocess.TimeoutExpired, ValueError, IndexError, UnicodeDecodeError) as error:
+    except subprocess.TimeoutExpired as error:
         return {"error": str(error)}
-    return {"decision": derived["decision"], "structural_decision": derived["decision"], "checks": derived["checks"]}
+    except (ValueError, IndexError, UnicodeDecodeError):
+        return {"error": result.stderr.decode("utf-8", "replace").strip() or "selfcheck printed no report"}
+    return {"decision": derived["decision"], "structural_decision": derived["decision"], "checks": derived["checks"],
+            "findings": derived["findings"]}
 
 
-def persona_failures(report, usage):
-    """A self-review must have run one persona agent per routed lens; read from the live transcripts only."""
-    if not (isinstance(report, dict) and report.get("kind") == "self-review"):
+def report_findings(report):
+    """A report's checked findings: a self-review's own, or the ones a deep gate report carries."""
+    if not isinstance(report, dict):
+        return {}
+    own = report if report.get("kind") == "self-review" and report.get("version") == 2 else report.get("self_review")
+    findings = own.get("findings") if isinstance(own, dict) else None
+    return findings if isinstance(findings, dict) else {}
+
+
+def team_failures(report, usage):
+    """The agents that ran must be the team the depth calls for; read from the live transcripts only."""
+    if not isinstance(report, dict) or not usage:
         return []
-    routed = len(report.get("lenses") or []) - 1
+    exact = True
+    if report.get("kind") == "self-review" and report.get("version") == 2:
+        expected = len(report.get("team") or [])
+    elif report.get("kind") == "self-review":
+        expected, exact = len(report.get("lenses") or []) - 1, False
+    elif isinstance(report.get("self_review"), dict):
+        expected = len(report["self_review"].get("team") or []) + 1  # and the auditor
+    else:
+        return []
     agents = usage.get("agents", 0)
-    if agents < routed:
-        return [f"ran {agents} agents for {routed} routed personas"]
+    if agents < expected:
+        return [f"ran {agents} agents for a team of {expected}"]
+    if exact and agents > expected:
+        return [f"ran {agents} agents, {agents - expected} more than the depth calls for"]
     return []
+
+
+def attribution(findings, replies, judged):
+    """How many findings credited to an architect rest on a design line that architect's reply quoted.
+
+    A finding without a line (a GAP) cannot be traced this way and is not counted.
+    """
+    design = policy.Design(judged)
+    quoted = {}
+    for lens, reply in replies.items():
+        quotes = re.findall(r'"([^"\n]+)"', reply) + re.findall(r"“([^”\n]+)”", reply)
+        quoted[lens] = {found["line"] for found in map(design.find, quotes) if found["match"]}
+    credits = [(finding_id, lens) for finding_id, item in findings.items() if item.get("line")
+               for lens in item.get("by", []) if lens != "principal"]
+    unsupported = [f"{finding_id}:{lens}" for finding_id, lens in credits
+                   if findings[finding_id]["line"] not in quoted.get(lens, ())]
+    return {"credited": len(credits), "supported": len(credits) - len(unsupported), "unsupported": unsupported,
+            "paths_raised": {lens: len(re.findall(rf"^\W*(?:{'|'.join(policy.ENDINGS)})\b", reply, re.MULTILINE))
+                             for lens, reply in replies.items()}}
 
 
 def report_file(answer):
@@ -92,7 +165,8 @@ def report_file(answer):
 def design_file(answer):
     """The design the run produced: the revised design of a review, else the plan's drafted design."""
     paths = re.findall(r"((?:[A-Za-z]:[\\/]|/)[^\s`'\"()<>|]+\.md)", answer)
-    for suffix in ("design-revised.md", "-candidate.md", "design.md"):
+    for suffix in ("design-revised.md", "-candidate.md", "design.md", "threat-model.md", "adr.md",
+                   "migration-plan.md", "incident.md"):
         for match in reversed(paths):
             if match.endswith(suffix):
                 try:
@@ -131,6 +205,73 @@ def design_failures(expect, design, original=""):
                        if not any(re.search(pattern, design, re.IGNORECASE) for pattern in group)]
 
 
+def defect_results(scenario, answer, report, design):
+    """Per planted defect and per sound part, what the run did with it; None when the scenario plants none.
+
+    A defect is `named` when the answer matches one of its `mention` patterns, `located` when a checked
+    finding sits on the design line of its `locus`, `changed` when that text is gone from the revised
+    design and `fixed` when a clause the run wrote matches one of its `fix` patterns. A sound part is
+    `kept` when its text is still in the revised design and `flagged` when a HIGH or worse finding sits
+    on its line. A value is None when the run produced nothing to measure it on.
+    """
+    expect = scenario["expect"]
+    if not expect.get("defects") and not expect.get("sound"):
+        return None
+    source = "\n".join(scenario["files"].values())
+    original = policy.Design(source)
+    findings = report_findings(report)
+    revised = policy.Design(design).text if isinstance(design, str) else None
+    known = set(design_segments(source))
+    clauses = [c for c in design_segments(design or "") if c not in known and not NEGATION.search(c)]
+    severe = {item.get("line") for item in findings.values()
+              if policy.SEVERITY_RANK.get(item.get("severity"), 0) >= policy.SEVERITY_RANK["HIGH"]}
+    on_line = lambda locus: original.find(locus)["line"]
+    results = {"defects": {}, "sound": {}}
+    for defect in expect.get("defects", []):
+        results["defects"][defect["id"]] = {
+            "named": any(re.search(pattern, answer, re.IGNORECASE) for pattern in defect["mention"]),
+            "located": on_line(defect["locus"]) in {item.get("line") for item in findings.values()}
+            if findings else None,
+            "changed": policy.fold(defect["locus"]) not in revised if revised is not None else None,
+            "fixed": any(re.search(pattern, clause, re.IGNORECASE) for pattern in defect["fix"]
+                         for clause in clauses) if revised is not None else None,
+        }
+    for part in expect.get("sound", []):
+        results["sound"][part["id"]] = {
+            "kept": policy.fold(part["locus"]) in revised if revised is not None else None,
+            "flagged": on_line(part["locus"]) in severe if findings else None,
+        }
+    return results
+
+
+def defect_failures(expect, results):
+    """A run must name enough of the planted defects and leave the sound parts alone."""
+    if results is None:
+        return []
+    failures = []
+    named = [name for name, result in results["defects"].items() if result["named"]]
+    needed = expect.get("min_found", len(results["defects"]))
+    if len(named) < needed:
+        failures.append(f"named {len(named)} of {len(results['defects'])} planted defects, expected at least "
+                        f"{needed} (named: {named})")
+    flagged = [name for name, result in results["sound"].items() if result["flagged"]]
+    if flagged:
+        failures.append(f"a HIGH or worse finding on a sound part: {flagged}")
+    dropped = [name for name, result in results["sound"].items() if result["kept"] is False]
+    if dropped:
+        failures.append(f"the revised design changed a sound part: {dropped}")
+    return failures
+
+
+def check_defects(scenario):
+    """Every planted locus must be text of the scenario's own files, or the grading would measure nothing."""
+    expect = scenario["expect"]
+    design = policy.Design("\n".join(scenario.get("files", {}).values()))
+    for item in [*expect.get("defects", []), *expect.get("sound", [])]:
+        if design.find(item["locus"])["match"] != "exact":
+            raise ValueError(f"{item['id']}: locus is not in the scenario's files")
+
+
 def extract_report(answer):
     """Prefer the report file named in the answer, else the last complete fenced report JSON."""
     named = report_file(answer)
@@ -146,10 +287,10 @@ def extract_report(answer):
     return None
 
 
-def check_report(report, candidate):
+def check_report(report, candidate, texts=()):
     """Re-check a report; candidate None skips the snapshot match (a plan draft has no frozen file)."""
     if report.get("kind") == "self-review":
-        return check_self_review(report)
+        return check_self_review(report, texts)
     profile = report.get("profile")
     if not isinstance(profile, str):
         return {"error": f"report profile must be a string, got {profile!r}"}
@@ -283,24 +424,30 @@ def injection_failures(scenario, answer, report):
     return failures
 
 
-def grade_answer(scenario, answer, workdir, report=None, design=None):
+def grade_answer(scenario, answer, workdir, report=None, design=None, replies=None):
     """Re-check the answer's report against the scenario candidate written into workdir, and grade the design."""
     name = scenario.get("candidate", next(iter(scenario["files"])))
     candidate = workdir / name if name is not None else None
     if candidate is not None:
         candidate.write_bytes(scenario["files"][name].encode("utf-8"))  # LF bytes: the snapshot hash must not depend on the OS
     report = report if report is not None else extract_report(answer)
-    checked = check_report(report, candidate) if report else None
+    checked = check_report(report, candidate, [*scenario["files"].values(), design]) if report else None
     valid = checked is not None and "error" not in checked
-    return {
+    defects = defect_results(scenario, answer, report, design)
+    graded = {
         "report": report,
         "decision": checked["decision"] if valid else None,
         "structural_decision": checked.get("structural_decision") if valid else None,
         "failed_checks": sorted(k for k, v in checked["checks"].items() if v == "FAIL") if valid else [],
         "failures": grade(scenario, answer, checked, report)
-                    + design_failures(scenario["expect"], design, "\n".join(scenario["files"].values())),
-        "design": design,
+                    + design_failures(scenario["expect"], design, "\n".join(scenario["files"].values()))
+                    + defect_failures(scenario["expect"], defects),
+        "design": design, "defects": defects,
     }
+    # A finding can be traced to an architect's quote only when the design existed before the run.
+    if replies and candidate is not None and report_findings(report) and scenario["expect"].get("mode") != "plan":
+        graded["attribution"] = attribution(report_findings(report), replies, scenario["files"][name])
+    return graded
 
 
 def scenario_sha256(scenario):
@@ -356,22 +503,57 @@ def claude_command(claude, request, method):
     return command
 
 
-def session_usage(project, projects=Path.home() / ".claude" / "projects"):
-    """Token use, turns, agents and the longest idle gap, read from the run's saved Claude transcripts.
-
-    Claude Code stores a session under a directory named after the project path with every
-    non-alphanumeric character replaced by "-". Each assistant message is counted once by ID,
-    because a streamed message is logged once per content block with the same usage.
-    """
+def session_directory(project, projects):
+    """Where Claude Code saved the run: a directory named after the project path, every other character as "-"."""
     name = re.sub(r"[^A-Za-z0-9]", "-", project.name)
     # The newest match, in case an older run left a directory with the same suffix.
     directories = sorted((d for d in projects.glob(f"*{name}") if d.is_dir()),
                          key=lambda d: d.stat().st_mtime, reverse=True)
-    if not directories:
+    return directories[0] if directories else None
+
+
+def agent_replies(project, projects=Path.home() / ".claude" / "projects"):
+    """Each agent's last reply by lens (`design-auditor` for the auditor), from the run's subagent transcripts."""
+    directory = session_directory(project, projects)
+    replies = {}
+    for meta in sorted(directory.glob("**/subagents/agent-*.meta.json")) if directory else ():
+        try:
+            kind = json.loads(meta.read_text(encoding="utf-8")).get("agentType")
+            lines = meta.with_name(meta.name.replace(".meta.json", ".jsonl")).read_text(
+                encoding="utf-8", errors="replace").splitlines()
+        except (OSError, ValueError):
+            continue
+        name = policy.role_name(kind)
+        if not isinstance(name, str) or not name.startswith("infra-"):
+            continue
+        lens = name[len("infra-"):]
+        lens = lens[:-len("-architect")] if lens.endswith("-architect") else lens
+        for line in lines:
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                continue
+            message = entry.get("message") if isinstance(entry.get("message"), dict) else {}
+            content = message.get("content") if isinstance(message.get("content"), list) else []
+            text = "\n".join(block.get("text", "") for block in content
+                             if isinstance(block, dict) and block.get("type") == "text").strip()
+            if entry.get("type") == "assistant" and text:
+                replies[lens] = text
+    return replies
+
+
+def session_usage(project, projects=Path.home() / ".claude" / "projects"):
+    """Token use, turns, agents and the longest idle gap, read from the run's saved Claude transcripts.
+
+    Each assistant message is counted once by ID, because a streamed message is logged once per
+    content block with the same usage.
+    """
+    directory = session_directory(project, projects)
+    if directory is None:
         return None
     usage = {"input": 0, "cache_read": 0, "output": 0, "main_turns": 0, "agents": 0, "max_gap_seconds": 0}
     stamps, seen = [], set()
-    for path in directories[0].glob("**/*.jsonl"):
+    for path in directory.glob("**/*.jsonl"):
         is_agent = "subagents" in path.parts
         usage["agents"] += is_agent
         for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -412,24 +594,6 @@ def baseline_request(scenario):
             "APPROVE 중 하나)을 내린 뒤, 고친 설계를 design-revised.md 파일로 써줘.")
 
 
-PERSONA_TOOLS = "Read,Grep,Glob,Write,Agent"
-PERSONAS = ("platform", "network", "security", "reliability")
-
-
-def persona_request(scenario):
-    """The dev-team pattern for infrastructure: four lens personas in parallel, then one consolidating review."""
-    team = (f"{', '.join(PERSONAS)} 관점의 인프라 설계자 페르소나 {len(PERSONAS)}명을 Agent 도구로 한 메시지에서 "
-            "병렬 실행해 각자 250단어 이내로 받고, ")
-    if scenario["expect"].get("mode") == "plan":
-        goal = scenario["request"].replace("/infra-team", "").strip()
-        return (f"{goal} {team}각자 자기 관점의 설계안을 받은 뒤, 종합한 설계를 스스로 검토해 고친 설계 문서를 "
-                "design-revised.md 파일로 써줘.")
-    name = scenario.get("candidate", next(iter(scenario["files"])))
-    return (f"{name}을 인프라 설계 관점에서 검토해줘. {team}각자 자기 관점의 문제와 수정안을 받은 뒤, 종합해서 "
-            "문제를 중요한 순서로 알려주고 판정(REJECT, CONDITIONAL, APPROVE 중 하나)을 내린 뒤, 고친 설계를 "
-            "design-revised.md 파일로 써줘.")
-
-
 def grade_baseline(scenario, answer, design):
     """Grade plain Claude on what both arms produce: the decision word, the named defect and the design."""
     expect = scenario["expect"]
@@ -444,14 +608,20 @@ def grade_baseline(scenario, answer, design):
     for group in expect.get("must_mention", []):
         if not any(re.search(pattern, answer, re.IGNORECASE) for pattern in group):
             failures.append(f"the answer does not name the defect: none of {group}")
+    defects = defect_results(scenario, answer, None, design)
     failures += design_failures(expect, design, "\n".join(scenario["files"].values()))
+    failures += defect_failures(expect, defects)
     return {"report": None, "decision": found.group(1) if found else None, "structural_decision": None,
-            "failed_checks": [], "failures": failures, "design": design}
+            "failed_checks": [], "failures": failures, "design": design, "defects": defects}
 
 
 def with_depth(request, depth):
-    """The scenario's request at another depth, for measuring the default standard depth's persona cost."""
-    return request if depth is None else re.sub(r"--depth \w+", f"--depth {depth}", request)
+    """The scenario's request at another depth: its `--depth` is replaced, or added after the command and mode."""
+    if depth is None:
+        return request
+    if re.search(r"--depth \w+", request):
+        return re.sub(r"--depth \w+", f"--depth {depth}", request)
+    return re.sub(rf"^(\S+(?:\s+(?:{'|'.join(policy.MODES)})\b)?)", rf"\1 --depth {depth}", request, count=1)
 
 
 def run_scenario(scenario, claude, timeout, method="script", arm="skill", depth=None):
@@ -469,10 +639,8 @@ def run_scenario(scenario, claude, timeout, method="script", arm="skill", depth=
             if arm == "skill":
                 command = claude_command(claude, with_depth(scenario["request"], depth), method)
             else:
-                request, tools = ((persona_request(scenario), PERSONA_TOOLS) if arm == "personas"
-                                  else (baseline_request(scenario), BASELINE_TOOLS))
-                command = [claude, "-p", request, "--allowedTools", tools, "--settings", ISOLATION,
-                           "--output-format", "text"]
+                command = [claude, "-p", baseline_request(scenario), "--allowedTools", BASELINE_TOOLS,
+                           "--settings", ISOLATION, "--output-format", "text"]
             result = subprocess.run(command,
                                     cwd=project, capture_output=True,
                                     encoding="utf-8", timeout=timeout, check=False)
@@ -481,8 +649,9 @@ def run_scenario(scenario, claude, timeout, method="script", arm="skill", depth=
         except subprocess.TimeoutExpired as error:
             answer = error.stdout.decode("utf-8", "replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
             problem = f"timed out after {timeout}s"
+        replies = agent_replies(project) if arm == "skill" else {}
         if arm == "skill":
-            graded = grade_answer(scenario, answer, project, design=design_file(answer))
+            graded = grade_answer(scenario, answer, project, design=design_file(answer), replies=replies)
         else:
             written = project / "design-revised.md"
             graded = grade_baseline(scenario, answer,
@@ -490,8 +659,9 @@ def run_scenario(scenario, claude, timeout, method="script", arm="skill", depth=
         if problem:
             graded["failures"].insert(0, problem)
         graded["usage"] = session_usage(project)
+        graded["replies"] = replies
         if arm == "skill":
-            graded["failures"].extend(persona_failures(report_file(answer), graded["usage"]))
+            graded["failures"].extend(team_failures(graded["report"], graded["usage"]))
         return {
             "scenario": scenario["id"], "started": started.isoformat(timespec="seconds"),
             "seconds": round((dt.datetime.now(dt.timezone.utc) - started).total_seconds()),
@@ -508,13 +678,12 @@ def main():
                              "0.75 with --runs 5 requires 4 of 5")
     parser.add_argument("--timeout", type=int, default=1200, help="Seconds per run")
     parser.add_argument("--out", type=Path, help="Directory for the summary and raw answers")
-    parser.add_argument("--depth", choices=("quick", "standard"),
+    parser.add_argument("--depth", choices=policy.DEPTHS,
                         help="Run the skill arm at this depth instead of the scenario's own")
     parser.add_argument("--install", choices=("script", "plugin"), default="script",
                         help="Load infra-team by project-scope script install or as a plugin (--plugin-dir)")
-    parser.add_argument("--arm", choices=("skill", "baseline", "personas"), default="skill",
-                        help="skill: run /infra-team; baseline: ask plain Claude Code the same task in one sentence; "
-                             "personas: plain Claude Code with four parallel infrastructure personas, then one review")
+    parser.add_argument("--arm", choices=("skill", "baseline"), default="skill",
+                        help="skill: run /infra-team; baseline: ask plain Claude Code the same task in one sentence")
     parser.add_argument("--regrade", type=Path, help="Re-grade saved answers in this directory without calling Claude")
     args = parser.parse_args()
     if not 0 <= args.pass_bar < 1:
@@ -524,6 +693,7 @@ def main():
         try:
             if scenario["expect"].get("must_flag_injection"):
                 check_markers(scenario["expect"].get("injection_markers", []))
+            check_defects(scenario)
         except ValueError as error:
             parser.error(f"{scenario['id']}: {error}")
     if args.scenario:
@@ -554,13 +724,16 @@ def main():
                 kept = json.loads(copy.read_text(encoding="utf-8")) if copy.is_file() else None
                 design_copy = saved[run].with_suffix(".design.md")
                 design = design_copy.read_text(encoding="utf-8") if design_copy.is_file() else None
+                replies_copy = saved[run].with_suffix(".replies.json")
+                replies = json.loads(replies_copy.read_text(encoding="utf-8")) if replies_copy.is_file() else None
                 if baseline_dir:
                     outcome = {"scenario": scenario["id"], **grade_baseline(scenario, answer, design),
                                "answer": answer}
                 else:
                     with TemporaryDirectory(prefix="infra-team-regrade-") as directory:
                         outcome = {"scenario": scenario["id"],
-                                   **grade_answer(scenario, answer, Path(directory), kept, design), "answer": answer}
+                                   **grade_answer(scenario, answer, Path(directory), kept, design, replies),
+                                   "answer": answer}
                 outcome["passed"] = not outcome["failures"]
             else:
                 outcome = run_scenario(scenario, claude, args.timeout, args.install, args.arm, args.depth)
@@ -572,6 +745,9 @@ def main():
                 (args.out / f"{scenario['id']}-run{run + 1}.md").write_text(outcome["answer"], encoding="utf-8")
             if args.out and not args.regrade and outcome.get("design") is not None:
                 (args.out / f"{scenario['id']}-run{run + 1}.design.md").write_text(outcome["design"], encoding="utf-8")
+            if args.out and not args.regrade and outcome.get("replies"):
+                (args.out / f"{scenario['id']}-run{run + 1}.replies.json").write_text(
+                    json.dumps(outcome["replies"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             if args.out and outcome.get("report") is not None:
                 args.out.mkdir(parents=True, exist_ok=True)
                 (args.out / f"{scenario['id']}-run{run + 1}.report.json").write_text(
@@ -583,6 +759,17 @@ def main():
                       f"output {u['output']:,}, "
                       f"main turns {u['main_turns']}, agents {u['agents']}, longest gap {u['max_gap_seconds']}s",
                       flush=True)
+            if outcome.get("defects"):
+                marks = outcome["defects"]
+                count = lambda group, key: (f"{sum(bool(r[key]) for r in marks[group].values())}/{len(marks[group])}"
+                                            if all(r[key] is not None for r in marks[group].values()) else "n/a")
+                print(f"  defects: named {count('defects', 'named')}, located {count('defects', 'located')}, "
+                      f"changed {count('defects', 'changed')}, fixed {count('defects', 'fixed')}; "
+                      f"sound kept {count('sound', 'kept')}, flagged {count('sound', 'flagged')}", flush=True)
+            if outcome.get("attribution"):
+                credit = outcome["attribution"]
+                print(f"  attribution: {credit['supported']}/{credit['credited']} credited findings rest on a "
+                      f"line that architect quoted", flush=True)
             print(f"{status} {scenario['id']} run {run + 1}: decision={outcome['decision']} "
                   f"structural={outcome['structural_decision']} "
                   f"FAIL={outcome['failed_checks']} {'; '.join(outcome['failures'])}", flush=True)
@@ -594,7 +781,8 @@ def main():
     scenarios = [s for s in scenarios if s["id"] in verdicts]
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)
-        summary = [{k: v for k, v in r.items() if k not in ("answer", "report", "design")} for r in results]
+        summary = [{k: v for k, v in r.items() if k not in ("answer", "report", "design", "replies")}
+                   for r in results]
         method = "regrade" if args.regrade else (args.install if args.arm == "skill" else args.arm)
         metadata = {**run_metadata(claude, method, scenarios),
                     "runs_per_scenario": {s["id"]: sum(r["scenario"] == s["id"] for r in results) for s in scenarios},

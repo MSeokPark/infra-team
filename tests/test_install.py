@@ -44,7 +44,13 @@ class InstallerTests(unittest.TestCase):
                                capture_output=True, encoding="utf-8", check=True)
         selected = json.loads(route.stdout)
         self.assertEqual(selected["coordinator"], "infra-principal-architect")
-        self.assertEqual(selected["parallel"], ["infra-platform-architect"])
+        self.assertEqual(selected["parallel"], [])
+        self.assertIsNone(selected["after_candidate"])
+        route = subprocess.run([*executable, "route", "plan", "--depth", "deep", "--with", "database"],
+                               capture_output=True, encoding="utf-8", check=True)
+        selected = json.loads(route.stdout)
+        self.assertEqual(selected["parallel"], [f"infra-{lens}-architect" for lens in
+                                                ("platform", "network", "security", "reliability", "database")])
         self.assertEqual(selected["after_candidate"], "infra-design-auditor")
 
         candidate = self.root / "draft.md"
@@ -57,16 +63,16 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(review.returncode, 2, review.stderr + review.stdout)
         self.assertEqual(json.loads(review.stdout)["decision"], "CONDITIONAL")
 
-    def test_both_platforms_install_update_uninstall_and_keep_ecc(self):
+    def test_both_platforms_install_update_uninstall_and_keep_other_agents(self):
         for platform, scope, config, skill, suffix in (
             ("claude", "user", ".claude", ".claude/skills/infra-team", ".md"),
             ("codex", "project", ".codex", ".agents/skills/infra-team", ".toml"),
         ):
             with self.subTest(platform=platform):
                 agents = self.root / config / "agents"
-                ecc = agents / f"architect{suffix}"
-                ecc.parent.mkdir(parents=True)
-                ecc.write_bytes(b"ecc-original")
+                other = agents / f"architect{suffix}"
+                other.parent.mkdir(parents=True)
+                other.write_bytes(b"another tool's agent")
                 args = ("--scope", scope)
                 self.run_install("install", platform, *args, "--core-only")
                 self.assertEqual(len(list(agents.glob("infra-*"))), 6)
@@ -88,7 +94,7 @@ class InstallerTests(unittest.TestCase):
                 self.run_install("update", platform, *args, "--core-only")
                 self.assertEqual(len(list(agents.glob("infra-*"))), 6)
                 self.run_install("uninstall", platform, *args)
-                self.assertEqual(ecc.read_bytes(), b"ecc-original")
+                self.assertEqual(other.read_bytes(), b"another tool's agent")
                 self.assertFalse((self.root / skill).exists())
                 self.assertFalse(version.exists())
 
@@ -163,7 +169,7 @@ class InstallerTests(unittest.TestCase):
                 install.apply([(path, None, b"new"), (failure, None, b"stop")], skill)
         self.assertFalse(skill.exists())
 
-    def test_bad_manifest_paths_cannot_target_ecc(self):
+    def test_bad_manifest_paths_cannot_target_other_files(self):
         self.run_install("install")
         config = self.root / ".claude"
         path = config / install.MANIFEST

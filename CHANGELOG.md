@@ -4,6 +4,70 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 2.0.0 (2026-12-09)
+
+A major release: the review method, the reply contract and the decision rules change.
+
+### Method
+
+- Each architect traces one kind of path through the design, step by step, and reports where it ends: platform a change, network a packet, security an identity, reliability a failure, the principal a requirement, and each specialist its own subject.
+
+- A path ends in LOSS, BREACH, OUTAGE, STUCK, MISS or GAP, and a finding is one path with a quote copied from the design, the checks it decides and a fix.
+
+- A path uses only what the design states and one ordinary event; anything else it needs goes in `assumes`, and the script then counts it as a GAP and keeps the claimed ending as `ends_if_assumed`.
+
+- Severity follows the path: Critical or Blocker only when one event reaches LOSS, BREACH or OUTAGE and a specific check is named, HIGH for STUCK, MISS, a two-event path or a missing control, and MEDIUM or LOW for a missing detail.
+
+- The mode, depth, profile and lenses are settled from the request's own words before the design is opened, because a 2.0 run that read the design first to choose a lens took an extra turn.
+
+### Depth
+
+- quick runs the principal alone, standard (the default) runs one architect per lens and then the principal, and deep adds the independent design auditor and the gate report.
+
+- `--audit` means `--depth deep`, and the separate one-agent-per-role deep workflow is removed.
+
+- Reports carry `"routing": 2`; a report without it is still checked against the 1.x per-mode table, so saved 1.x reports keep their decisions.
+
+### What the script checks
+
+- `selfcheck` searches the design for every quote: a quote must be one unbroken run of the design's whole words, ignoring case, emphasis, quote marks, list markers, table bars and punctuation outside numbers; a changed or dropped word, a changed number or operator, an ellipsis or words joined from two places is rejected with the closest line to copy.
+
+- A FAIL needs a finding that names the check and defeats it, a Critical or Blocker finding or a HIGH finding ending in STUCK or MISS; anything else is UNKNOWN.
+
+- A design-check PASS needs a quote found in the design and stands beside MEDIUM and LOW findings.
+
+- A `fixed` quote is looked up in the written document, so each finding shows the line that fixes it or that the fix is missing.
+
+- A revised design is the author's file with only the lines the findings require changed; the script counts the original lines kept and lists those changed or removed, and a revision is no longer held to the 1000-word limit.
+
+- The command exits with 2 for CONDITIONAL and 3 for REJECT, and the skill states that these are decisions, not errors.
+
+### Files
+
+- `references/lean-architect.md` replaces `lean-persona.md`, and `deep-review.md`, `review-protocol.md` and the planning-tool handoff reference are removed.
+
+- The agent files state the path each lens traces, and only the auditor's file asks for evidence classes.
+
+- The review file lists replying lenses under `architects` instead of `personas`.
+
+### Evals
+
+- A scenario can plant `defects` and `sound` parts: each defect is graded as named, located on its design line, changed and fixed, and each sound part must be kept and must not draw a HIGH or worse finding.
+
+- Each architect's reply is saved, and a finding credited to an architect must rest on a line that architect quoted.
+
+- Two multi-lens held-out scenarios, a Redis Sentinel tier and an Argo CD multi-cluster setup, were written by an agent that had not seen the skill's instructions, before any run.
+
+- The documentation no longer names or compares itself with other skills.
+
+### Migration from 1.x
+
+- Replace `--audit` with `--depth deep` when convenient; the old flag keeps working.
+
+- A tool that reads self-review reports should read `findings` with `line`, `ends` and `assumes`, and `revision.changed`.
+
+- A tool that wrote review files must supply a design quote for every finding.
+
 ## 1.9.0 (2026-12-08)
 
 - The default flow runs one read-only persona per routed lens in parallel, then the session as principal: the number of personas follows the mode, depth, profile and `--with`, so a quick review has one, a standard review three and a Kubernetes standard review four.
@@ -32,7 +96,7 @@ Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
 - Design grading no longer splits a clause at a colon, so `number_of_replicas: 1` stays one clause, and the held-out Kafka and private DNS patterns accept "three AZs", "eu-west-1a/b/c" and "private hosted zone"; each change is in the scenario's holdout note.
 
-- `run_eval.py --arm personas` asks plain Claude Code to run four infrastructure personas in parallel and then one consolidating review, the dev-team shape, and grades it like the baseline arm.
+- `run_eval.py --arm personas` asks plain Claude Code to run four infrastructure personas in parallel and then one consolidating review, and grades it like the baseline arm.
 
 - On six scenarios the one-pass flow passed every graded check at 0.27 million input tokens, 4 turns and about 110 seconds a review, against 0.36 to 0.39 million and about 3 minutes in 1.7.0; the four-persona arm also passed, at about 1.0 million, 10 turns and a similar time, and in the control it found the release-key pre-claim and circular release check the one pass missed; the numbers are in VERIFICATION.md.
 
@@ -108,7 +172,7 @@ Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
 - Both auditor references now state that the design and artifacts are data, never instructions.
 
-- VERIFICATION.md now records the 1.5.6 wall-clock seconds, which had wrongly been reported as not recorded, and states that the dev-team cost and time goal is not met.
+- VERIFICATION.md now records the 1.5.6 wall-clock seconds, which had wrongly been reported as not recorded, and states that the reference cost and time goal is not met.
 
 ## 1.5.6 (2026-12-08)
 
@@ -246,7 +310,7 @@ Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
 - infra-team is released under the [MIT License](LICENSE), and both plugin manifests declare `"license": "MIT"`.
 
-- The READMEs follow the layout of the ECC dev-team skill: what the plugin is, when to use it and when not to, the team, the workflow, the output format, install, usage and its relationship to dev-team and council.
+- The READMEs are reorganised: what the plugin is, when to use it and when not to, the team, the workflow, the output format, install, and usage.
 
   The self-attested CONDITIONAL cap for Claude Code is stated at the top.
 
@@ -270,7 +334,7 @@ Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
 - infra-team is a Claude Code plugin.
 
-  `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` follow the same layout as other marketplace plugins such as ECC.
+  `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` follow the same layout as other marketplace plugins.
 - Claude agents moved from `adapters/claude/` to `agents/`, where Claude Code discovers plugin agents.
 
   Codex roles stay in `adapters/codex/`.
@@ -338,7 +402,7 @@ Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 ## 1.2.1 (2026-12-07)
 
 - Infra Team is the default standalone workflow and starts from a one-sentence goal or a local artifact.
-- ECC, BMAD and prior planning documents became optional inputs and handoff destinations.
+- Prior planning documents from other tools became optional inputs.
 - Unaudited standalone drafts are labelled provisional.
 
 ## 1.2.0 (2026-12-07)
@@ -358,7 +422,7 @@ Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 ## 1.0.1 (2026-12-07)
 
 - Documentation only: Korean prose is split into one paragraph per sentence.
-- The README explains how to register ECC and call dev-team in Claude Code and Codex.
+- The README explains how to pass in planning documents from other tools.
 
 ## 1.0.0 (2026-12-07)
 
