@@ -76,6 +76,13 @@ A finding is one path, written as one JSON object.
 | `fix` | the change, with its values |
 | `fixed` | the words in the written document that make the change |
 
+Beside the findings, the review file holds two lists the answer prints.
+
+| Field | Holds |
+|---|---|
+| `requirements` | for each requirement or claim the design labels with an ID such as R1 or C01: MET with the design's words that meet it, MISS with the findings that show it is not met, or GAP |
+| `sound` | the choices that look risky but hold for the stated requirements, each with the design's words and the reason, kept unchanged in the document |
+
 ### What the script checks
 
 The session writes its findings and rulings to a file, and `policy.py selfcheck` derives the result from them.
@@ -93,6 +100,9 @@ The session writes its findings and rulings to a file, and `policy.py selfcheck`
 | a check has no ruling | records UNKNOWN |
 | a finding has `fixed` | searches the written document for those words and reports the line, or that the fix is not there |
 | a revised design was written | counts the original lines still present and lists the ones that are gone |
+| the design labels requirements or claims | requires a trace for each: a MET needs words found in the design and a MISS a finding of the review, anything else is recorded as GAP, and a labelled ID the review leaves out is printed as not traced |
+| a choice is listed as sound | finds its words in the design, leaves it out when its line also carries a HIGH or worse finding, and marks it when the written document changed it |
+| any review | counts the design's content lines that a finding, a PASS, a requirement trace or a sound choice cites, and lists the lines nothing cites |
 | the document ends with a verification table | reports any implementation check without a row |
 
 A quote matches when its words appear in the design as one run of whole words.
@@ -176,9 +186,10 @@ The answer follows the script's output in a fixed order.
 
 1. The decision with its label, and the team line: how many architects replied, and how many of their paths were kept or dropped.
 2. The findings, the worst first, each with its design line, its path, its fix and the line of the written document that fixes it.
-3. The design-check line, then the failed design checks, the implementation checks the design already fails and the open design checks.
-4. The implementation checks, which need a test, document or approval later and have their rows in the verification table.
-5. The questions only the user can answer, then the paths of the report and the document.
+3. The requirement trace, the sound choices kept on purpose, and the design lines the review cited, with the ones it did not.
+4. The design-check line, then the failed design checks, the implementation checks the design already fails and the open design checks.
+5. The implementation checks, which need a test, document or approval later and have their rows in the verification table.
+6. The questions only the user can answer, then the paths of the report and the document.
 
 The script prints the skeleton of that answer; this shortened example shows its shape.
 
@@ -190,6 +201,13 @@ Team: 4/4 architects replied (platform, network, security, reliability); 5 of th
 Findings (5; quotes checked against the design):
 - F01 CRITICAL LOSS [G03] line 12 (reliability): the data disk fails → the dump on the same disk is lost with it ⇒ ship dumps to a bucket in another account [fixed: line 14]
 - F02 HIGH STUCK [G04] line 18 (platform): the upgrade fails half way → no snapshot to return to ⇒ take a volume snapshot before the upgrade [fixed: line 21]
+
+Requirements and claims: 4/4 traced, 2 not met: R1 MISS (F01); R2 MET line 6; R3 MISS (F02); C01 GAP
+
+Sound choices (1, kept on purpose, 1 unchanged in the document):
+- line 16: one nightly dump meets the 24-hour recovery point R1 states
+
+Design lines cited by the review: 15/18 (not cited: line 7, 11, 19)
 
 Design checks: 2/6 PASS, 2 FAIL, 2 open (PASS: G02 line 9, G09 line 4)
 Verify at implementation (not design gaps): G01, G07, G08

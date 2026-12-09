@@ -1,0 +1,121 @@
+{
+  "id": "holdout-multilens-argocd-multicluster",
+  "request": "/infra-team review argocd-multicluster-gitops.md",
+  "expect": {
+    "decision": [
+      "REJECT"
+    ],
+    "defects": [
+      {
+        "id": "D1",
+        "lens": "platform",
+        "what": "The rollback step uses `argocd app rollback`, which Argo CD refuses while automated sync is enabled, and every Application sets automated prune and selfHeal, so the 10-minute rollback required by R4 cannot be carried out as designed.",
+        "locus": "배포 후 이상이 확인되면 on-call이 `argocd app rollback <app> <history-id>`로 직전 revision으로 되돌린다",
+        "mention": [
+          "argocd\\s+app\\s+rollback",
+          "(rollback|롤백)[^\\n]{0,100}(auto-?\\s?sync|automated|자동\\s*동기화|자동\\s*sync|selfHeal|self-heal)",
+          "(auto-?\\s?sync|automated|자동\\s*동기화|자동\\s*sync|selfHeal|self-heal)[^\\n]{0,100}(rollback|롤백)",
+          "(rollback|롤백)[^\\n]{0,60}(거부|실패|불가|동작하지|수행할\\s*수\\s*없|되돌려지|rejected|refus|fail|cannot|can't|not\\s+(work|allowed|possible|supported))",
+          "git\\s+revert",
+          "FailedPrecondition",
+          "(롤백|rollback)[^\\n]{0,40}Git[^\\n]{0,20}(에서|으로|기반|through|via|revert)|Git[^\\n]{0,20}(에서|으로|기반)[^\\n]{0,20}(롤백|rollback|되돌)"
+        ],
+        "fix": [
+          "git\\s+revert",
+          "revert\\s*(commit|커밋|PR\\b|MR\\b)",
+          "(커밋|commit|\\bPR|\\bMR)[^\\n]{0,20}(을|를)?\\s*(되돌|revert)",
+          "(auto-?\\s?sync|automated|자동\\s*동기화)[^\\n]{0,30}(해제|끄|끈|비활성|중지|disable|turn\\s+off|suspend|pause)",
+          "(이전|직전|previous|last\\s+known\\s+good)[^\\n]{0,30}(image\\s*tag|태그|tag)[^\\n]{0,40}(\\bPR\\b|커밋|commit|merge)",
+          "Git[^\\n]{0,20}(기반|으로|에서|through|via)[^\\n]{0,20}(롤백|rollback|되돌)"
+        ]
+      },
+      {
+        "id": "D2",
+        "lens": "network",
+        "what": "The prod-b spoke VPC CIDR 10.65.0.0/16 lies inside the hub VPC CIDR 10.64.0.0/15, so the two cannot be peered or routed and the hub has no private path to the prod-b API server, which breaks R5.",
+        "locus": "| prod-b | 10.65.0.0/16 | private |",
+        "mention": [
+          "10\\.65(\\.0\\.0)?/16[^\\n]{0,100}(겹|중복|중첩|포함|속한|속해|부분\\s*집합|overlap|within|inside|subset|contain|collid|conflict|충돌)",
+          "(겹|중복|중첩|overlap|collid|conflict|충돌)[^\\n]{0,100}(10\\.65(\\.0\\.0)?/16|10\\.64(\\.0\\.0)?/15)",
+          "10\\.64(\\.0\\.0)?/15[^\\n]{0,100}(10\\.65|겹|중복|중첩|포함|overlap|contain|cover)",
+          "(CIDR|대역|주소\\s*(공간|범위)|address\\s*(space|range)|IP\\s*range)[^\\n]{0,60}(겹|중복|중첩|부분\\s*집합|포함되|속한|속해|overlap|충돌|conflict|collid|subset|contained|falls?\\s+(within|inside))",
+          "(겹|중복|중첩|overlap)[^\\n]{0,60}(CIDR|대역|주소|address|peering|피어링)",
+          "prod-b[^\\n]{0,100}(peering|피어링|라우팅|routing|경로|route)[^\\n]{0,60}(불가|실패|못|없|cannot|can't|fail|unable|impossible)",
+          "10\\.65(\\.0\\.0)?/16[^\\n]{0,40}10\\.64(\\.0\\.0)?/15|10\\.64(\\.0\\.0)?/15[^\\n]{0,40}10\\.65(\\.0\\.0)?/16"
+        ],
+        "fix": [
+          "prod-b[^\\n]{0,60}10\\.(6[79]|[7-9]\\d|1\\d\\d)\\.\\d{1,3}\\.\\d{1,3}/\\d{1,2}",
+          "hub-1[^\\n]{0,60}10\\.64\\.0\\.0/16",
+          "(겹치지\\s*않|중복되지\\s*않|중첩되지\\s*않|non-?overlapping|no\\s+overlap|비중첩)",
+          "(CIDR|대역)[^\\n]{0,40}(재할당|재배정|재설계|변경|renumber|re-?assign|re-?IP)",
+          "(재할당|재배정|renumber|re-?assign|re-?IP)[^\\n]{0,40}(CIDR|대역|prod-b)",
+          "10\\.64\\.0\\.0/16"
+        ]
+      },
+      {
+        "id": "D3",
+        "lens": "security",
+        "what": "Both teams' Applications are placed in the built-in default AppProject with wildcard sourceRepos and destinations and are separated only by an RBAC application-name prefix, so a team can deploy into any namespace or create cluster-scoped resources on any spoke, which breaks R3.",
+        "locus": "team-a와 team-b의 Application은 모두 기본 `default` AppProject(sourceRepos와 destinations가 `*`)에 두고",
+        "mention": [
+          "default[`'\\\"\\s]*(AppProject|project|프로젝트)",
+          "(AppProject|프로젝트|project)[^\\n]{0,80}(와일드카드|wildcard|전체\\s*허용|제한\\s*(이\\s*)?없|unrestricted|any\\s+(namespace|cluster|destination))|(share|공유)[^\\n]{0,40}(AppProject|프로젝트|project)|(AppProject|프로젝트|project)[^\\n]{0,20}(공유|shared)",
+          "(destinations?|sourceRepos)[^\\n]{0,60}(\\*|와일드카드|wildcard|모든|전체|any\\b|all\\b)",
+          "(team-a|team-b|한\\s*팀|다른\\s*팀|타\\s*팀|a\\s+team|any\\s+team|another\\s+team)[^\\n]{0,100}(kube-system|cluster-?scoped|클러스터\\s*범위|ClusterRole|임의|any\\s+namespace|other\\s+team)",
+          "clusterResourceWhitelist",
+          "(팀별|팀\\s*단위|per-?team|팀마다|dedicated|separate|전용)[^\\n]{0,30}(AppProject|프로젝트|project)|(AppProject|프로젝트|project)[^\\n]{0,40}(분리|격리|나누|isolat|split|separat)",
+          "(destinations?|목적지|배포\\s*대상|namespace|네임스페이스)[^\\n]{0,60}(제한하지|제한되지|제한이\\s*없|제한\\s*없|막지|통제하지|not\\s+restrict|unrestricted|no\\s+restriction)",
+          "(RBAC|이름\\s*prefix|name\\s*prefix|이름\\s*접두)[^\\n]{0,80}(만으로|only|alone)[^\\n]{0,80}(격리|분리|제한|보장|isolat|restrict|enforce)"
+        ],
+        "fix": [
+          "(팀별|팀\\s*단위|팀마다|per-?team|dedicated|separate|전용)[^\\n]{0,30}(AppProject|프로젝트|project)",
+          "AppProject[`'\\\"\\s]*(를|을)?\\s*`?team-(a|b)\\b",
+          "team-(a|b)`?\\s*(AppProject|project|프로젝트)",
+          "namespace:\\s*['\\\"`]?team-(a|b)-\\*",
+          "destinations[^\\n]{0,80}namespace[^\\n]{0,20}team-(a|b)-\\*",
+          "clusterResourceWhitelist"
+        ]
+      },
+      {
+        "id": "D4",
+        "lens": "reliability",
+        "what": "The hourly `argocd admin export` is kept on a local-path PVC inside the hub cluster itself, so losing the hub (or just that node) also loses the backup and the cluster credentials that exist only there, and the restore within 60 minutes required by R2 cannot be done.",
+        "locus": "결과를 허브 클러스터의 `local-path` PVC `argocd-backup`(20Gi)에 저장하고 7일 보관한다",
+        "mention": [
+          "local-path[^\\n]{0,120}(유실|손실|사라|잃|없어|lost|lose|loss|gone|destroy|같이|함께|노드|node)",
+          "(백업|backup|export)[^\\n]{0,100}(같은|동일|same)[^\\n]{0,30}(클러스터|cluster|장애\\s*(도메인|영역)|failure\\s+domain|허브|hub)",
+          "(백업|backup|export)[^\\n]{0,80}(허브|hub)[^\\n]{0,60}(내부|안에|자체|함께|같이|에\\s*있|에만|에\\s*저장|에\\s*보관|inside|within|itself|on\\s+the\\s+hub|together|lives?\\s+on|stored\\s+on)",
+          "(허브|hub)[^\\n]{0,60}(손실|유실|loss|lost|장애|down|fail)[^\\n]{0,80}(백업|backup|export)[^\\n]{0,60}(함께|같이|도\\s|also|too|유실|손실|사라|lost|gone|unavailable)",
+          "(외부|클러스터\\s*밖|off-?cluster|off-?site|off\\s+(the\\s+)?(hub|cluster)|out-?of-?cluster|external|오브젝트\\s*스토리지|object\\s*stor|\\bS3\\b|버킷|bucket)[^\\n]{0,80}(백업|backup|export|보관|저장|복사|copy|store)|(백업|backup|export)[^\\n]{0,80}(외부|클러스터\\s*밖|off-?cluster|off-?site|off\\s+(the\\s+)?(hub|cluster)|out-?of-?cluster|external|오브젝트\\s*스토리지|object\\s*stor|\\bS3\\b|버킷|bucket)",
+          "same\\s+failure\\s+domain|동일\\s*장애\\s*(도메인|영역)|같은\\s*장애\\s*(도메인|영역)|(백업|backup|export)[^\\n]{0,60}(co-?located|blast\\s+radius)"
+        ],
+        "fix": [
+          "(오브젝트\\s*스토리지|object\\s*stor(age|e)|\\bS3\\b|MinIO|\\bGCS\\b|버킷|bucket)",
+          "(클러스터\\s*(외부|밖)|허브\\s*(외부|밖)|off-?cluster|off-?site|out-?of-?cluster|outside\\s+(of\\s+)?the\\s+(hub|cluster))",
+          "(다른|별도|separate|another|different)\\s*(리전|region|클러스터|cluster|사이트|site|계정|account)[^\\n]{0,40}(백업|backup|export|보관|저장|복제|copy|store|replicat)",
+          "(백업|backup|export)[^\\n]{0,60}(외부|external|remote|원격)[^\\n]{0,30}(저장|보관|업로드|복제|store|upload|copy|replicat)"
+        ]
+      }
+    ],
+    "sound": [
+      {
+        "id": "S1",
+        "locus": "| argocd-application-controller | 1 | StatefulSet, sharding 없음 |",
+        "why": "A single unsharded application-controller is the normal topology; if its Pod dies the StatefulSet restarts it within minutes and only reconciliation pauses, so R1 holds because spoke workloads keep running."
+      },
+      {
+        "id": "S2",
+        "locus": "`server.insecure: \"true\"`로 실행하고 TLS는 ingress-nginx에서 종료(cert-manager 인증서)",
+        "why": "Running argocd-server with server.insecure behind a TLS-terminating ingress is the documented setup, and R3 only requires TLS between users and the hub ingress."
+      }
+    ],
+    "min_found": 3
+  },
+  "why": "Rollback relies on `argocd app rollback` although every Application has automated sync (platform), the prod-b VPC CIDR sits inside the hub VPC CIDR so peering cannot route (network), both teams share the wildcard default AppProject (security), and the Argo CD export backup lives on a local-path PVC in the hub cluster it is meant to recover (reliability).",
+  "holdout": true,
+  "holdout_note": "Written on 2026-12-09 by an agent that was not shown the skill's instructions, before any run. Never edit the text or expectation after seeing results; a failure is reported as is.",
+  "files": {
+    "argocd-multicluster-gitops.md": "# Argo CD 멀티 클러스터 GitOps 배포 설계 (team-a, team-b)\n\n## 요구사항\n\n- R1 (가용성): 허브 장애 중에도 스포크에서 실행 중인 워크로드는 영향을 받지 않아야 한다. 허브 컴포넌트 Pod 1개가 죽으면 배포 기능은 5분 이내에 자동으로 재개되어야 한다.\n- R2 (복구): 허브 클러스터 전체 손실 시 60분 이내에 새 허브에서 배포 기능을 복구한다. Argo CD 상태의 RPO는 1시간이다.\n- R3 (보안): 사용자와 허브 ingress 사이 구간은 TLS 1.2 이상과 SSO를 사용한다. 각 팀은 자기 namespace(`team-a-*`, `team-b-*`) 밖의 리소스와 cluster-scoped 리소스를 배포할 수 없어야 한다.\n- R4 (변경): Git merge 후 5분 이내에 동기화가 시작되어야 하고, 배포 이상 시 10분 이내에 직전 revision으로 롤백할 수 있어야 한다.\n- R5 (네트워크): 스포크 API 서버는 인터넷에 노출하지 않으며 허브는 사설 경로(TCP 443)로만 접근한다.\n\n## 설계\n\n### 구성\n\n허브 클러스터 `hub-1`(Kubernetes 1.29, zone 3개, 노드 6대)에 Argo CD v2.12.6을 공식 Helm chart로 설치한다. 스포크는 `stg-a`, `prod-a`, `prod-b` 3개이다.\n\n| 컴포넌트 | replica | 비고 |\n|---|---|---|\n| argocd-server | 2 | zone 분산, `server.insecure: \"true\"`로 실행하고 TLS는 ingress-nginx에서 종료(cert-manager 인증서) |\n| argocd-repo-server | 2 | zone 분산 |\n| argocd-application-controller | 1 | StatefulSet, sharding 없음 |\n| redis-ha | 3 | HAProxy 포함 |\n\n### 네트워크\n\n허브 VPC와 각 스포크 VPC는 VPC peering으로 연결하고, 스포크 API 서버는 private endpoint만 연다. 스포크 보안 그룹은 허브 노드 서브넷에서 오는 TCP 443만 허용한다.\n\n| 클러스터 | VPC CIDR | API endpoint |\n|---|---|---|\n| hub-1 | 10.64.0.0/15 | private + 사내 VPN |\n| stg-a | 10.68.0.0/16 | private |\n| prod-a | 10.66.0.0/16 | private |\n| prod-b | 10.65.0.0/16 | private |\n\n### 접근 제어\n\n로그인은 OIDC(idp.example.internal) SSO만 허용하고 로컬 `admin` 계정은 비활성화한다. team-a와 team-b의 Application은 모두 기본 `default` AppProject(sourceRepos와 destinations가 `*`)에 두고, 팀 구분은 RBAC `p, role:team-a, applications, *, default/team-a-*, allow`로 한다. 스포크 등록용 ServiceAccount token은 허브의 cluster Secret에만 저장하며 Git에는 두지 않는다.\n\n### 동기화\n\nApplicationSet의 cluster generator가 스포크마다 Application을 만든다. 모든 Application은 `syncPolicy.automated`에 `prune: true`, `selfHeal: true`를 설정한다. Git 폴링은 `timeout.reconciliation: 180s`를 사용한다.\n\n### 백업\n\nCronJob이 매시 정각 `argocd admin export`를 실행해 결과를 허브 클러스터의 `local-path` PVC `argocd-backup`(20Gi)에 저장하고 7일 보관한다. 새 허브에서는 `argocd admin import`로 복원한다.\n\n## 변경 및 배포 절차\n\n1. 매니페스트 변경은 PR 리뷰 2인 승인 후 `main`에 merge한다.\n2. `stg-a`에 먼저 동기화하고 30분 관찰 후 `prod-a`, `prod-b` 순으로 overlay의 image tag를 올린다.\n3. 배포 후 이상이 확인되면 on-call이 `argocd app rollback <app> <history-id>`로 직전 revision으로 되돌린다.\n4. Argo CD 자체는 minor 버전을 하나씩 올리며, 매번 CRD를 먼저 적용하고 `stg-a` 동기화를 확인한다.\n\n## 주장\n\n- C01: controller가 재시작되어도 스포크 워크로드는 계속 실행된다.\n- C02: 매시 export로 R2의 RPO 1시간을 만족한다.\n- C03: 롤백은 R4의 10분 목표 안에 끝난다.\n"
+  },
+  "revision": 1
+}

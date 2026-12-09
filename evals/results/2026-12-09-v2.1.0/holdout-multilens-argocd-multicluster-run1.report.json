@@ -1,0 +1,764 @@
+{
+  "kind": "self-review",
+  "version": 2,
+  "mode": "review",
+  "depth": "standard",
+  "profile": "kubernetes",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "team": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "architects": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "design_sha256": "022b28af2b77c6af6ee8cf182ee3eeaccab519da60d65c0bfd77696ceaefe457",
+  "document_sha256": "8e09d7b5229275d01f8f422c5bf4649ce9d7afeeeb5a0adca87655e602eb025a",
+  "decision": "REJECT",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "FAIL",
+    "G03": "FAIL",
+    "G04": "FAIL",
+    "G05": "FAIL",
+    "G06": "FAIL",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "FAIL",
+    "G10": "FAIL",
+    "P-K8S-01": "UNKNOWN",
+    "P-K8S-02": "FAIL",
+    "P-K8S-03": "FAIL"
+  },
+  "reasons": {
+    "G01": "스포크 버전과 지원 매트릭스 문서가 없음, 2.12와 1.29는 지원 종료로 보임",
+    "G02": "F01 Critical BREACH",
+    "G03": "F02 백업이 허브와 같은 장애 도메인",
+    "G04": "F04 automated sync와 rollback 충돌",
+    "G05": "F03 노드 장애 시 controller 재생성 안 됨",
+    "G06": "F01 팀 격리 실패, F05 CIDR 중첩",
+    "G07": "C01~C03 근거 시험 결과 없음",
+    "G08": "외부 변경 승인 기록 없음",
+    "G09": "F05 R5 prod-b 경로 없음",
+    "G10": "Critical F01, F02, F03",
+    "P-K8S-01": "스포크 Kubernetes, CNI, CSI 버전 미기재",
+    "P-K8S-02": "F01 이름 기반 RBAC만 있음",
+    "P-K8S-03": "F02, F03 데이터·제어 복구 실패, PDB 없음"
+  },
+  "lines": {},
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10",
+      "P-K8S-01",
+      "P-K8S-02",
+      "P-K8S-03"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": {
+    "F01": {
+      "by": [
+        "network",
+        "security",
+        "platform"
+      ],
+      "ends": "BREACH",
+      "severity": "CRITICAL",
+      "checks": [
+        "G02",
+        "G06",
+        "P-K8S-02"
+      ],
+      "quote": "기본 `default` AppProject(sourceRepos와 destinations가 `*`)",
+      "line": 37,
+      "match": "exact",
+      "path": "team-a 사용자가 이름 team-a-x인 Application의 destination을 kube-system/team-b-*로 지정 -> RBAC는 이름만 검사, project는 * 허용 -> R3 위반",
+      "fix": "팀별 AppProject: destinations team-a-*, clusterResourceWhitelist [], sourceRepos 팀 repo, RBAC team-a/*, default project 비움",
+      "fixed_line": 52
+    },
+    "F02": {
+      "by": [
+        "platform",
+        "network",
+        "security",
+        "reliability"
+      ],
+      "ends": "LOSS",
+      "severity": "CRITICAL",
+      "checks": [
+        "G03",
+        "P-K8S-03"
+      ],
+      "quote": "허브 클러스터의 `local-path` PVC `argocd-backup`(20Gi)에 저장하고 7일 보관한다",
+      "line": 45,
+      "match": "exact",
+      "path": "hub-1 전체 손실 또는 백업 노드 교체 -> 노드 로컬 export도 소멸 -> import 원본 없음 -> R2 RTO/RPO 미충족",
+      "fix": "export를 허브 밖 object storage(별도 계정, versioning, KMS, 7일)에 저장, 업로드 실패 알림",
+      "fixed_line": 62
+    },
+    "F03": {
+      "by": [
+        "reliability"
+      ],
+      "ends": "OUTAGE",
+      "severity": "CRITICAL",
+      "checks": [
+        "G05",
+        "P-K8S-03"
+      ],
+      "quote": "StatefulSet, sharding 없음",
+      "line": 21,
+      "match": "exact",
+      "path": "controller Pod가 있는 노드 장애 -> StatefulSet은 이전 Pod 삭제 확인 전 재생성 안 함 -> 배포 기능 5분 초과 중단, R1 위반",
+      "fix": "toleration 30초 + NotReady 60초 시 out-of-service taint 자동 부착으로 강제 정리, PDB 추가",
+      "fixed_line": 32
+    },
+    "F04": {
+      "by": [
+        "platform",
+        "reliability"
+      ],
+      "ends": "STUCK",
+      "severity": "HIGH",
+      "checks": [
+        "G04"
+      ],
+      "quote": "`argocd app rollback <app> <history-id>`로 직전 revision으로 되돌린다",
+      "line": 51,
+      "match": "exact",
+      "path": "배포 이상 -> automated sync 켜진 app은 rollback 거부 -> R4 10분 롤백(C03) 불가",
+      "fix": "롤백 절차를 git revert PR merge 후 argocd app sync로 변경, 긴급 승인 경로 정의",
+      "fixed_line": 69
+    },
+    "F05": {
+      "by": [
+        "network",
+        "security"
+      ],
+      "ends": "MISS",
+      "severity": "HIGH",
+      "checks": [
+        "G06",
+        "G09"
+      ],
+      "quote": "| hub-1 | 10.64.0.0/15 |",
+      "line": 30,
+      "match": "exact",
+      "path": "허브-prod-b peering 생성 -> 10.64.0.0/15가 prod-b 10.65.0.0/16 포함 -> peering 불가 -> R5 prod-b 사설 경로 없음",
+      "fix": "허브 VPC를 10.64.0.0/16으로 축소하거나 prod-b를 겹치지 않는 대역으로 재할당",
+      "fixed_line": 43
+    },
+    "F06": {
+      "by": [
+        "platform"
+      ],
+      "ends": "GAP",
+      "severity": "HIGH",
+      "checks": [
+        "G04"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "Argo CD minor 업그레이드 실패 -> 허브가 모든 스포크를 reconcile, 되돌리기 절차 없음 -> 끝을 알 수 없음",
+      "fix": "업그레이드 전 export 1회, 실패 시 이전 chart와 CRD 재적용 후 import",
+      "assumes": "업그레이드 롤백 절차 미기재",
+      "fixed_line": 71
+    },
+    "F07": {
+      "by": [
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "HIGH",
+      "checks": [
+        "G02"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "스포크 등록 SA 권한, token rotation, audit log 미기재 -> token 탈취 시 피해 범위를 판단할 수 없음",
+      "fix": "SA를 팀 namespace Role로 제한, 90일 rotation, audit log 외부 90일 보관",
+      "assumes": "SA 권한 범위 미기재",
+      "fixed_line": 53
+    },
+    "F08": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "HIGH",
+      "checks": [
+        "G05"
+      ],
+      "quote": "ApplicationSet의 cluster generator가 스포크마다 Application을 만든다",
+      "line": 41,
+      "match": "exact",
+      "path": "cluster Secret 라벨 변경이나 generator 수정 실수 -> Application 삭제 -> 기본 cascade로 스포크 워크로드 삭제 -> R1 위반",
+      "fix": "ApplicationSet syncPolicy.preserveResourcesOnDeletion: true",
+      "assumes": "변경 실수(두 번째 사건)",
+      "ends_if_assumed": "OUTAGE",
+      "fixed_line": 58
+    },
+    "F09": {
+      "by": [
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G02"
+      ],
+      "quote": "`argocd admin export`를 실행해",
+      "line": 45,
+      "match": "exact",
+      "path": "export에 cluster Secret token과 repo 자격 증명이 포함 -> 백업 저장소를 읽는 주체가 모든 스포크 자격 증명 획득",
+      "fix": "백업 KMS 암호화, CronJob 쓰기 전용, 읽기는 복구 담당자만",
+      "assumes": "백업 접근 주체 미기재",
+      "fixed_line": 62
+    },
+    "F10": {
+      "by": [
+        "network"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G06"
+      ],
+      "quote": "스포크 보안 그룹은 허브 노드 서브넷에서 오는 TCP 443만 허용한다",
+      "line": 26,
+      "match": "exact",
+      "path": "새 허브를 다른 서브넷에 생성 -> 스포크 보안 그룹이 거부 -> R2 60분 지연; 허브 egress·DNS도 미기재",
+      "fix": "egress를 Git/IdP/스포크 443으로 한정, private DNS zone 연결, DR 서브넷 대역 명시",
+      "assumes": "DR 허브 서브넷 미정",
+      "fixed_line": 48
+    },
+    "F11": {
+      "by": [
+        "reliability"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G03"
+      ],
+      "quote": "새 허브에서는 `argocd admin import`로 복원한다",
+      "line": 45,
+      "match": "exact",
+      "path": "복원 리허설 기록 없음 -> 60분 RTO 근거 없음",
+      "fix": "분기마다 새 허브 import 리허설, 소요 시간 기록",
+      "fixed_line": 63
+    }
+  },
+  "dropped": [
+    {
+      "by": "platform",
+      "what": "controller StatefulSet 1개는 Pod가 죽으면 재생성되므로 SOUND",
+      "why": "Pod 프로세스 장애에는 맞지만 노드 장애 시 StatefulSet은 이전 Pod 삭제 전 재생성하지 않으므로 reliability의 F03을 택함"
+    },
+    {
+      "by": "security",
+      "what": "G01 FAIL 성격의 EOL 판단(2.12, K8s 1.29)",
+      "why": "구현 검사이므로 지원 문서 확인 전 UNKNOWN으로 두고 검증표에 기록"
+    }
+  ],
+  "requirements": {
+    "R1": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F03",
+        "F08"
+      ],
+      "defined": 5
+    },
+    "R2": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F02",
+        "F10",
+        "F11"
+      ],
+      "defined": 6
+    },
+    "R3": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F01"
+      ],
+      "defined": 7
+    },
+    "R4": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F04"
+      ],
+      "defined": 8
+    },
+    "R5": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F05"
+      ],
+      "defined": 9
+    },
+    "C01": {
+      "status": "MET",
+      "line": 56,
+      "findings": [],
+      "defined": 56
+    },
+    "C02": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F02"
+      ],
+      "defined": 57
+    },
+    "C03": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F04"
+      ],
+      "defined": 58
+    }
+  },
+  "untraced": [],
+  "sound": [
+    {
+      "line": 19,
+      "why": "R3는 사용자와 ingress 사이 구간만 TLS를 요구하고 ingress-nginx 기본값이 TLS 1.2/1.3",
+      "kept": true
+    }
+  ],
+  "examined": {
+    "of": 27,
+    "cited": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      19,
+      21,
+      26,
+      30,
+      37,
+      41,
+      45,
+      51,
+      56,
+      57,
+      58
+    ],
+    "not_cited": [
+      15,
+      17,
+      20,
+      22,
+      28,
+      31,
+      32,
+      33,
+      49,
+      50,
+      52
+    ]
+  },
+  "persistent_data": true,
+  "verification": {
+    "needed": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ],
+    "missing": []
+  },
+  "revision": {
+    "kept": 35,
+    "of": 39,
+    "changed": [
+      30,
+      37,
+      45,
+      51
+    ]
+  },
+  "notes": [
+    "F08: the path to OUTAGE assumes what the design does not state, counted as a GAP",
+    "sound 2: line 41 also carries F08, which is HIGH or worse, so it is not listed as sound",
+    "sound 3: line 37 also carries F01, which is HIGH or worse, so it is not listed as sound"
+  ],
+  "review": {
+    "architects": [
+      "platform",
+      "network",
+      "security",
+      "reliability"
+    ],
+    "persistent_data": true,
+    "findings": {
+      "F01": {
+        "by": [
+          "network",
+          "security",
+          "platform"
+        ],
+        "ends": "BREACH",
+        "severity": "CRITICAL",
+        "checks": [
+          "G02",
+          "G06",
+          "P-K8S-02"
+        ],
+        "quote": "기본 `default` AppProject(sourceRepos와 destinations가 `*`)",
+        "path": "team-a 사용자가 이름 team-a-x인 Application의 destination을 kube-system/team-b-*로 지정 -> RBAC는 이름만 검사, project는 * 허용 -> R3 위반",
+        "assumes": "",
+        "fix": "팀별 AppProject: destinations team-a-*, clusterResourceWhitelist [], sourceRepos 팀 repo, RBAC team-a/*, default project 비움",
+        "fixed": "team-a와 team-b의 Application은 팀별 AppProject `team-a`, `team-b`에 둔다"
+      },
+      "F02": {
+        "by": [
+          "platform",
+          "network",
+          "security",
+          "reliability"
+        ],
+        "ends": "LOSS",
+        "severity": "CRITICAL",
+        "checks": [
+          "G03",
+          "P-K8S-03"
+        ],
+        "quote": "허브 클러스터의 `local-path` PVC `argocd-backup`(20Gi)에 저장하고 7일 보관한다",
+        "path": "hub-1 전체 손실 또는 백업 노드 교체 -> 노드 로컬 export도 소멸 -> import 원본 없음 -> R2 RTO/RPO 미충족",
+        "assumes": "",
+        "fix": "export를 허브 밖 object storage(별도 계정, versioning, KMS, 7일)에 저장, 업로드 실패 알림",
+        "fixed": "허브 밖 object storage 버킷(별도 계정, versioning, KMS 암호화, CronJob에는 쓰기 전용 권한)에 저장하고 7일 보관한다"
+      },
+      "F03": {
+        "by": [
+          "reliability"
+        ],
+        "ends": "OUTAGE",
+        "severity": "CRITICAL",
+        "checks": [
+          "G05",
+          "P-K8S-03"
+        ],
+        "quote": "StatefulSet, sharding 없음",
+        "path": "controller Pod가 있는 노드 장애 -> StatefulSet은 이전 Pod 삭제 확인 전 재생성 안 함 -> 배포 기능 5분 초과 중단, R1 위반",
+        "assumes": "",
+        "fix": "toleration 30초 + NotReady 60초 시 out-of-service taint 자동 부착으로 강제 정리, PDB 추가",
+        "fixed": "`node.kubernetes.io/out-of-service:NoExecute` taint를 붙여 Pod를 강제 정리하고 다른 노드에서 재생성"
+      },
+      "F04": {
+        "by": [
+          "platform",
+          "reliability"
+        ],
+        "ends": "STUCK",
+        "severity": "HIGH",
+        "checks": [
+          "G04"
+        ],
+        "quote": "`argocd app rollback <app> <history-id>`로 직전 revision으로 되돌린다",
+        "path": "배포 이상 -> automated sync 켜진 app은 rollback 거부 -> R4 10분 롤백(C03) 불가",
+        "assumes": "",
+        "fix": "롤백 절차를 git revert PR merge 후 argocd app sync로 변경, 긴급 승인 경로 정의",
+        "fixed": "on-call이 문제 commit을 `git revert`하는 PR을 올려 merge하고 `argocd app sync <app>`으로 즉시 동기화한다"
+      },
+      "F05": {
+        "by": [
+          "network",
+          "security"
+        ],
+        "ends": "MISS",
+        "severity": "HIGH",
+        "checks": [
+          "G06",
+          "G09"
+        ],
+        "quote": "| hub-1 | 10.64.0.0/15 |",
+        "path": "허브-prod-b peering 생성 -> 10.64.0.0/15가 prod-b 10.65.0.0/16 포함 -> peering 불가 -> R5 prod-b 사설 경로 없음",
+        "assumes": "",
+        "fix": "허브 VPC를 10.64.0.0/16으로 축소하거나 prod-b를 겹치지 않는 대역으로 재할당",
+        "fixed": "10.64.0.0/16 (prod-b와 겹치지 않도록 /15에서 축소)"
+      },
+      "F06": {
+        "by": [
+          "platform"
+        ],
+        "ends": "GAP",
+        "severity": "HIGH",
+        "checks": [
+          "G04"
+        ],
+        "quote": "",
+        "path": "Argo CD minor 업그레이드 실패 -> 허브가 모든 스포크를 reconcile, 되돌리기 절차 없음 -> 끝을 알 수 없음",
+        "assumes": "업그레이드 롤백 절차 미기재",
+        "fix": "업그레이드 전 export 1회, 실패 시 이전 chart와 CRD 재적용 후 import",
+        "fixed": "업그레이드 전에 `argocd admin export`를 1회 실행해 두고"
+      },
+      "F07": {
+        "by": [
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "HIGH",
+        "checks": [
+          "G02"
+        ],
+        "quote": "",
+        "path": "스포크 등록 SA 권한, token rotation, audit log 미기재 -> token 탈취 시 피해 범위를 판단할 수 없음",
+        "assumes": "SA 권한 범위 미기재",
+        "fix": "SA를 팀 namespace Role로 제한, 90일 rotation, audit log 외부 90일 보관",
+        "fixed": "스포크 등록용 ServiceAccount는 cluster-admin이 아니라 팀 namespace의 Role과 namespace 조회 권한만 가지며"
+      },
+      "F08": {
+        "by": [
+          "principal"
+        ],
+        "ends": "OUTAGE",
+        "severity": "HIGH",
+        "checks": [
+          "G05"
+        ],
+        "quote": "ApplicationSet의 cluster generator가 스포크마다 Application을 만든다",
+        "path": "cluster Secret 라벨 변경이나 generator 수정 실수 -> Application 삭제 -> 기본 cascade로 스포크 워크로드 삭제 -> R1 위반",
+        "assumes": "변경 실수(두 번째 사건)",
+        "fix": "ApplicationSet syncPolicy.preserveResourcesOnDeletion: true",
+        "fixed": "`syncPolicy.preserveResourcesOnDeletion: true`를 두어"
+      },
+      "F09": {
+        "by": [
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G02"
+        ],
+        "quote": "`argocd admin export`를 실행해",
+        "path": "export에 cluster Secret token과 repo 자격 증명이 포함 -> 백업 저장소를 읽는 주체가 모든 스포크 자격 증명 획득",
+        "assumes": "백업 접근 주체 미기재",
+        "fix": "백업 KMS 암호화, CronJob 쓰기 전용, 읽기는 복구 담당자만",
+        "fixed": "KMS 암호화, CronJob에는 쓰기 전용 권한"
+      },
+      "F10": {
+        "by": [
+          "network"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G06"
+        ],
+        "quote": "스포크 보안 그룹은 허브 노드 서브넷에서 오는 TCP 443만 허용한다",
+        "path": "새 허브를 다른 서브넷에 생성 -> 스포크 보안 그룹이 거부 -> R2 60분 지연; 허브 egress·DNS도 미기재",
+        "assumes": "DR 허브 서브넷 미정",
+        "fix": "egress를 Git/IdP/스포크 443으로 한정, private DNS zone 연결, DR 서브넷 대역 명시",
+        "fixed": "DR 허브는 `hub-1`과 같은 허브 노드 서브넷 대역에 만들며"
+      },
+      "F11": {
+        "by": [
+          "reliability"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G03"
+        ],
+        "quote": "새 허브에서는 `argocd admin import`로 복원한다",
+        "path": "복원 리허설 기록 없음 -> 60분 RTO 근거 없음",
+        "assumes": "",
+        "fix": "분기마다 새 허브 import 리허설, 소요 시간 기록",
+        "fixed": "분기마다 새 허브에 import하는 복원 리허설을 하고"
+      }
+    },
+    "dropped": [
+      {
+        "by": "platform",
+        "what": "controller StatefulSet 1개는 Pod가 죽으면 재생성되므로 SOUND",
+        "why": "Pod 프로세스 장애에는 맞지만 노드 장애 시 StatefulSet은 이전 Pod 삭제 전 재생성하지 않으므로 reliability의 F03을 택함"
+      },
+      {
+        "by": "security",
+        "what": "G01 FAIL 성격의 EOL 판단(2.12, K8s 1.29)",
+        "why": "구현 검사이므로 지원 문서 확인 전 UNKNOWN으로 두고 검증표에 기록"
+      }
+    ],
+    "requirements": {
+      "R1": {
+        "status": "MISS",
+        "quote": "controller가 재시작되어도 스포크 워크로드는 계속 실행된다",
+        "findings": [
+          "F03",
+          "F08"
+        ]
+      },
+      "R2": {
+        "status": "MISS",
+        "quote": "새 허브에서는 `argocd admin import`로 복원한다",
+        "findings": [
+          "F02",
+          "F10",
+          "F11"
+        ]
+      },
+      "R3": {
+        "status": "MISS",
+        "quote": "TLS는 ingress-nginx에서 종료",
+        "findings": [
+          "F01"
+        ]
+      },
+      "R4": {
+        "status": "MISS",
+        "quote": "`timeout.reconciliation: 180s`",
+        "findings": [
+          "F04"
+        ]
+      },
+      "R5": {
+        "status": "MISS",
+        "quote": "스포크 API 서버는 private endpoint만 연다",
+        "findings": [
+          "F05"
+        ]
+      },
+      "C01": {
+        "status": "MET",
+        "quote": "controller가 재시작되어도 스포크 워크로드는 계속 실행된다",
+        "findings": []
+      },
+      "C02": {
+        "status": "MISS",
+        "quote": "매시 export로 R2의 RPO 1시간을 만족한다",
+        "findings": [
+          "F02"
+        ]
+      },
+      "C03": {
+        "status": "MISS",
+        "quote": "롤백은 R4의 10분 목표 안에 끝난다",
+        "findings": [
+          "F04"
+        ]
+      }
+    },
+    "sound": [
+      {
+        "quote": "`server.insecure: \"true\"`로 실행하고 TLS는 ingress-nginx에서 종료",
+        "why": "R3는 사용자와 ingress 사이 구간만 TLS를 요구하고 ingress-nginx 기본값이 TLS 1.2/1.3"
+      },
+      {
+        "quote": "`timeout.reconciliation: 180s`",
+        "why": "기본 jitter를 더해도 merge 후 5분 안에 sync 시작"
+      },
+      {
+        "quote": "로컬 `admin` 계정은 비활성화한다",
+        "why": "SSO만 남겨 R3 인증 요구를 충족"
+      }
+    ],
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "quote": "Argo CD v2.12.6",
+        "reason": "스포크 버전과 지원 매트릭스 문서가 없음, 2.12와 1.29는 지원 종료로 보임"
+      },
+      "G02": {
+        "status": "FAIL",
+        "quote": "기본 `default` AppProject(sourceRepos와 destinations가 `*`)",
+        "reason": "F01 Critical BREACH"
+      },
+      "G03": {
+        "status": "FAIL",
+        "quote": "허브 클러스터의 `local-path` PVC `argocd-backup`(20Gi)에 저장하고 7일 보관한다",
+        "reason": "F02 백업이 허브와 같은 장애 도메인"
+      },
+      "G04": {
+        "status": "FAIL",
+        "quote": "`argocd app rollback <app> <history-id>`로 직전 revision으로 되돌린다",
+        "reason": "F04 automated sync와 rollback 충돌"
+      },
+      "G05": {
+        "status": "FAIL",
+        "quote": "StatefulSet, sharding 없음",
+        "reason": "F03 노드 장애 시 controller 재생성 안 됨"
+      },
+      "G06": {
+        "status": "FAIL",
+        "quote": "기본 `default` AppProject(sourceRepos와 destinations가 `*`)",
+        "reason": "F01 팀 격리 실패, F05 CIDR 중첩"
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "C01~C03 근거 시험 결과 없음"
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "quote": "PR 리뷰 2인 승인 후",
+        "reason": "외부 변경 승인 기록 없음"
+      },
+      "G09": {
+        "status": "FAIL",
+        "quote": "| hub-1 | 10.64.0.0/15 |",
+        "reason": "F05 R5 prod-b 경로 없음"
+      },
+      "G10": {
+        "status": "FAIL",
+        "quote": "",
+        "reason": "Critical F01, F02, F03"
+      },
+      "P-K8S-01": {
+        "status": "UNKNOWN",
+        "quote": "Kubernetes 1.29",
+        "reason": "스포크 Kubernetes, CNI, CSI 버전 미기재"
+      },
+      "P-K8S-02": {
+        "status": "FAIL",
+        "quote": "default/team-a-*, allow",
+        "reason": "F01 이름 기반 RBAC만 있음"
+      },
+      "P-K8S-03": {
+        "status": "FAIL",
+        "quote": "허브 클러스터의 `local-path` PVC",
+        "reason": "F02, F03 데이터·제어 복구 실패, PDB 없음"
+      }
+    }
+  }
+}

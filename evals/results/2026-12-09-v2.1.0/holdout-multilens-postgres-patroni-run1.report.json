@@ -1,0 +1,881 @@
+{
+  "kind": "self-review",
+  "version": 2,
+  "mode": "review",
+  "depth": "standard",
+  "profile": "default",
+  "specialists": [
+    "database"
+  ],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability",
+    "database"
+  ],
+  "team": [
+    "platform",
+    "network",
+    "security",
+    "reliability",
+    "database"
+  ],
+  "architects": [
+    "platform",
+    "network",
+    "security",
+    "reliability",
+    "database"
+  ],
+  "design_sha256": "1fe6e22ee496284ac129e7ef3e069139b596807abaea7c01ee741319c552e8c4",
+  "document_sha256": "11764268fee5896d9ff69c88fa94ef124227269f9a2edf0446c63ca6b516bda4",
+  "decision": "REJECT",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "FAIL",
+    "G02": "FAIL",
+    "G03": "FAIL",
+    "G04": "FAIL",
+    "G05": "UNKNOWN",
+    "G06": "FAIL",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "FAIL",
+    "G10": "PASS"
+  },
+  "reasons": {
+    "G01": "피어 포트 차단으로 설치가 끝나지 않음(F02)",
+    "G02": "앱 연결에 평문 허용(F03)",
+    "G03": "업그레이드 후 stanza-upgrade 없이 WAL 보관 실패(F05)",
+    "G04": "--link 이후 롤백 경로가 STUCK(F01)",
+    "G05": "앱 진입점 미기재(F07), 유실은 두 사건 필요(F06)",
+    "G06": "네트워크 정책이 필수 흐름을 막고 TLS 강제 미충족(F02, F03)",
+    "G07": "RTO·RPO 주장을 뒷받침할 장애 주입 결과 없음",
+    "G08": "방화벽·IAM·변경 승인 기록 없음",
+    "G09": "transaction 풀에서 세션 락이 동작하지 않음(F04)",
+    "G10": "Critical·Blocker 발견 없음"
+  },
+  "lines": {},
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": {
+    "F01": {
+      "by": [
+        "platform",
+        "reliability",
+        "database"
+      ],
+      "ends": "STUCK",
+      "severity": "HIGH",
+      "checks": [
+        "G04"
+      ],
+      "quote": "구 데이터 디렉터리(`/pgdata/15`)를 PG 15 바이너리로 그대로 다시 기동한다",
+      "line": 68,
+      "match": "exact",
+      "path": "16 기동 후 문제 -> --link로 데이터 파일 공유, 16이 기동돼 기록, standby는 재구축됨 -> 깨끗한 PG15 사본 없음, 30분 롤백 불가",
+      "fix": "쓰기 PAUSE, pg-a 볼륨 스냅샷, pg-c PG15 보존(nofailover), 16 기동 전/후 롤백 분리, 리허설",
+      "fixed_line": 94
+    },
+    "F02": {
+      "by": [
+        "platform",
+        "network",
+        "reliability"
+      ],
+      "ends": "STUCK",
+      "severity": "HIGH",
+      "checks": [
+        "G01",
+        "G06"
+      ],
+      "quote": "etcd ↔ etcd | TCP 2379",
+      "line": 80,
+      "match": "exact",
+      "path": "기본 거부로 최초 구축 -> etcd 피어 포트 2380 차단 -> 쿼럼 형성 실패, Patroni bootstrap 불가",
+      "fix": "etcd ↔ etcd TCP 2380 허용, 2379는 Patroni → etcd만",
+      "fixed_line": 108
+    },
+    "F03": {
+      "by": [
+        "network",
+        "security",
+        "database"
+      ],
+      "ends": "MISS",
+      "severity": "HIGH",
+      "checks": [
+        "G02",
+        "G06"
+      ],
+      "quote": "host all app_rw,app_ro 10.20.2.0/24 scram-sha-256",
+      "line": 47,
+      "match": "exact",
+      "path": "PgBouncer → PG 연결 -> host 규칙은 평문 허용, server_tls_sslmode 미지정 -> R3·C02 TLS 강제 미충족",
+      "fix": "hostssl로 변경, 맨 앞 hostnossl reject, server_tls_sslmode = verify-ca",
+      "fixed_line": 65
+    },
+    "F04": {
+      "by": [
+        "database"
+      ],
+      "ends": "MISS",
+      "severity": "HIGH",
+      "checks": [
+        "G09"
+      ],
+      "quote": "`pg_advisory_lock(42)` 세션 락을 잡은 뒤 작업을 여러 트랜잭션으로 나눠 실행하고",
+      "line": 41,
+      "match": "exact",
+      "path": "transaction 풀에서 배치 실행 -> lock과 unlock이 다른 서버 연결 -> 락 누수로 다음 배치 대기 또는 같은 연결 재사용 시 중복 실행",
+      "fix": "배치 전용 session 모드 풀(<db>_batch, pool_size=5) 사용",
+      "fixed_line": 58
+    },
+    "F05": {
+      "by": [
+        "database"
+      ],
+      "ends": "MISS",
+      "severity": "HIGH",
+      "checks": [
+        "G03",
+        "G04"
+      ],
+      "quote": "`patronictl remove`로 DCS 상태 초기화 후 16 설정으로 primary 기동",
+      "line": 67,
+      "match": "exact",
+      "path": "16 primary 기동 -> stanza-upgrade 없어 archive-push가 버전 불일치로 실패 -> WAL 누적, 업그레이드 후 PITR 불가",
+      "fix": "기동 직후 pgbackrest stanza-upgrade, check, full 백업",
+      "fixed_line": 93
+    },
+    "F06": {
+      "by": [
+        "database",
+        "platform"
+      ],
+      "ends": "LOSS",
+      "severity": "HIGH",
+      "checks": [
+        "G03",
+        "G05"
+      ],
+      "quote": "`synchronous_mode_strict: false`",
+      "line": 29,
+      "match": "exact",
+      "path": "standby 부재(존 장애 또는 업그레이드 재구축 중) -> primary 비동기 단독 커밋 -> primary 존 장애 -> 커밋 유실",
+      "fix": "synchronous_mode_strict: true, 업그레이드 시 동기 standby 확인 뒤 RESUME",
+      "fixed_line": 9
+    },
+    "F07": {
+      "by": [
+        "network",
+        "reliability"
+      ],
+      "ends": "GAP",
+      "severity": "HIGH",
+      "checks": [
+        "G05"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "zone-a 장애 -> 앱이 zone-b PgBouncer로 옮겨 가는 VIP·LB·DNS가 설계에 없음 -> 끝 상태 불명",
+      "fix": "두 PgBouncer 앞에 존 간 내부 L4 LB, TCP 6432 헬스체크",
+      "assumes": "앱이 PgBouncer를 찾는 방식",
+      "fixed_line": 35
+    },
+    "F08": {
+      "by": [
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "HIGH",
+      "checks": [
+        "G02"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "8008에 닿는 PgBouncer 호스트 침해 -> Patroni REST 인증 설계 없음 -> switchover·restart 실행 주체 판단 불가",
+      "fix": "restapi.authentication, restapi.certfile/keyfile 적용",
+      "assumes": "REST 인증 없음",
+      "fixed_line": 47
+    },
+    "F09": {
+      "by": [
+        "reliability",
+        "database"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G05"
+      ],
+      "quote": "`ttl: 20`, `loop_wait: 10`, `retry_timeout: 10`",
+      "line": 28,
+      "match": "exact",
+      "path": "etcd 일시 지연 -> primary가 retry 중 ttl 20초 만료 -> 불필요한 강등·failover",
+      "fix": "ttl: 30 (loop_wait + 2×retry_timeout ≤ ttl)",
+      "assumes": "etcd 지연이 ttl 안에 회복되지 않음",
+      "ends_if_assumed": "OUTAGE",
+      "fixed_line": 43
+    },
+    "F10": {
+      "by": [
+        "network"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G06"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "기본 거부에서 archive-push -> DNS 53과 S3 경로가 표에 없음 -> WAL 보관 성공 여부 불명",
+      "fix": "DNS UDP/TCP 53, S3 VPC 엔드포인트 흐름 명시",
+      "assumes": "resolver 위치, S3 egress 경로",
+      "fixed_line": 111
+    },
+    "F11": {
+      "by": [
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G02"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "S3 자격증명 또는 cipher-pass 유출 -> 보관 위치·삭제 권한·삭제 방지 미기재 -> 백업 삭제·복호화 가능성 불명",
+      "fix": "IAM instance role, cipher-pass는 secret manager, 버킷 버전 관리 14일",
+      "assumes": "정적 키 사용",
+      "fixed_line": 81
+    },
+    "F12": {
+      "by": [
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G02"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "관리자나 앱이 데이터·권한 변경 -> 감사 로그 설계 없음 -> 변경 주체 추적 불가",
+      "fix": "log_connections/disconnections on, pgaudit.log='ddl,role', 중앙 수집",
+      "fixed_line": 71
+    }
+  },
+  "dropped": [
+    {
+      "by": "network",
+      "what": "etcd 피어 포트 차단을 CRITICAL OUTAGE로 평가",
+      "why": "최초 구축이 끝나지 않는 경로라 운영 중 서비스 중단이 아닌 STUCK HIGH로 F02에 병합"
+    },
+    {
+      "by": "reliability",
+      "what": "etcd 피어 차단으로 Patroni가 primary를 강등",
+      "why": "쿼럼이 처음부터 형성되지 않아 F02와 같은 경로, 병합"
+    },
+    {
+      "by": "platform",
+      "what": "VM 교체·설정 변경 절차 없음(GAP)",
+      "why": "12건 상한; 운영 런북 항목으로 질문과 검증 표에 남김"
+    },
+    {
+      "by": "reliability",
+      "what": "PITR 복원 절차·복원 테스트 미기재",
+      "why": "구현 체크 G03 항목이라 검증 표와 6장 복원 검증 행으로 처리"
+    },
+    {
+      "by": "security",
+      "what": "etcd RBAC 미기재",
+      "why": "설계가 etcd 클라이언트 인증서 TLS를 명시해 접근 통제가 있음; REST 인증만 F08로 유지"
+    }
+  ],
+  "requirements": {
+    "R1": {
+      "status": "GAP",
+      "line": null,
+      "findings": [
+        "F07",
+        "F09"
+      ],
+      "defined": 10
+    },
+    "R2": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F05",
+        "F06"
+      ],
+      "defined": 11
+    },
+    "R3": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F03",
+        "F11"
+      ],
+      "defined": 12
+    },
+    "R4": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F01"
+      ],
+      "defined": 13
+    },
+    "R5": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F02",
+        "F10"
+      ],
+      "defined": 14
+    },
+    "C01": {
+      "status": "GAP",
+      "line": null,
+      "findings": [
+        "F07",
+        "F09"
+      ],
+      "defined": 85
+    },
+    "C02": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F03"
+      ],
+      "defined": 86
+    },
+    "C03": {
+      "status": "MISS",
+      "line": null,
+      "findings": [
+        "F01"
+      ],
+      "defined": 87
+    }
+  },
+  "untraced": [],
+  "sound": [
+    {
+      "line": 30,
+      "why": "failover 뒤 이전 primary가 전체 재구축 없이 다시 합류할 수 있다",
+      "kept": true
+    },
+    {
+      "line": 65,
+      "why": "primary가 마지막 checkpoint까지 standby에 넘긴 뒤 멈추는 올바른 순서",
+      "kept": true
+    },
+    {
+      "line": 59,
+      "why": "주 1회 full 2개 보존으로 7일 PITR 창을 덮는다",
+      "kept": true
+    },
+    {
+      "line": 31,
+      "why": "PITR RPO ≤ 5분을 충분히 만족한다",
+      "kept": true
+    },
+    {
+      "line": 48,
+      "why": "복제 연결은 이미 TLS와 SCRAM이 강제된다",
+      "kept": true
+    },
+    {
+      "line": 49,
+      "why": "superuser는 원격 접속이 불가능하다",
+      "kept": true
+    }
+  ],
+  "examined": {
+    "of": 51,
+    "cited": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      28,
+      29,
+      30,
+      31,
+      41,
+      47,
+      48,
+      49,
+      59,
+      65,
+      67,
+      68,
+      80,
+      85,
+      86,
+      87
+    ],
+    "not_cited": [
+      3,
+      4,
+      8,
+      18,
+      19,
+      20,
+      21,
+      25,
+      27,
+      35,
+      37,
+      38,
+      39,
+      45,
+      50,
+      51,
+      55,
+      57,
+      58,
+      60,
+      64,
+      66,
+      72,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      81
+    ]
+  },
+  "persistent_data": true,
+  "verification": {
+    "needed": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ],
+    "missing": []
+  },
+  "revision": {
+    "kept": 58,
+    "of": 67,
+    "changed": [
+      28,
+      29,
+      41,
+      47,
+      67,
+      68,
+      80,
+      85,
+      87
+    ]
+  },
+  "notes": [
+    "F09: the path to OUTAGE assumes what the design does not state, counted as a GAP"
+  ],
+  "review": {
+    "architects": [
+      "platform",
+      "network",
+      "security",
+      "reliability",
+      "database"
+    ],
+    "persistent_data": true,
+    "findings": {
+      "F01": {
+        "by": [
+          "platform",
+          "reliability",
+          "database"
+        ],
+        "ends": "STUCK",
+        "severity": "HIGH",
+        "checks": [
+          "G04"
+        ],
+        "quote": "구 데이터 디렉터리(`/pgdata/15`)를 PG 15 바이너리로 그대로 다시 기동한다",
+        "path": "16 기동 후 문제 -> --link로 데이터 파일 공유, 16이 기동돼 기록, standby는 재구축됨 -> 깨끗한 PG15 사본 없음, 30분 롤백 불가",
+        "assumes": "",
+        "fix": "쓰기 PAUSE, pg-a 볼륨 스냅샷, pg-c PG15 보존(nofailover), 16 기동 전/후 롤백 분리, 리허설",
+        "fixed": "pg-c의 보존된 `/pgdata/15`(또는 pg-a 스냅샷)로 PG 15 primary를 기동"
+      },
+      "F02": {
+        "by": [
+          "platform",
+          "network",
+          "reliability"
+        ],
+        "ends": "STUCK",
+        "severity": "HIGH",
+        "checks": [
+          "G01",
+          "G06"
+        ],
+        "quote": "etcd ↔ etcd | TCP 2379",
+        "path": "기본 거부로 최초 구축 -> etcd 피어 포트 2380 차단 -> 쿼럼 형성 실패, Patroni bootstrap 불가",
+        "assumes": "",
+        "fix": "etcd ↔ etcd TCP 2380 허용, 2379는 Patroni → etcd만",
+        "fixed": "etcd ↔ etcd | TCP 2380"
+      },
+      "F03": {
+        "by": [
+          "network",
+          "security",
+          "database"
+        ],
+        "ends": "MISS",
+        "severity": "HIGH",
+        "checks": [
+          "G02",
+          "G06"
+        ],
+        "quote": "host all app_rw,app_ro 10.20.2.0/24 scram-sha-256",
+        "path": "PgBouncer → PG 연결 -> host 규칙은 평문 허용, server_tls_sslmode 미지정 -> R3·C02 TLS 강제 미충족",
+        "assumes": "",
+        "fix": "hostssl로 변경, 맨 앞 hostnossl reject, server_tls_sslmode = verify-ca",
+        "fixed": "hostssl all app_rw,app_ro 10.20.2.0/24 scram-sha-256"
+      },
+      "F04": {
+        "by": [
+          "database"
+        ],
+        "ends": "MISS",
+        "severity": "HIGH",
+        "checks": [
+          "G09"
+        ],
+        "quote": "`pg_advisory_lock(42)` 세션 락을 잡은 뒤 작업을 여러 트랜잭션으로 나눠 실행하고",
+        "path": "transaction 풀에서 배치 실행 -> lock과 unlock이 다른 서버 연결 -> 락 누수로 다음 배치 대기 또는 같은 연결 재사용 시 중복 실행",
+        "assumes": "",
+        "fix": "배치 전용 session 모드 풀(<db>_batch, pool_size=5) 사용",
+        "fixed": "session 모드 배치 풀(`<db>_batch`)로 접속해"
+      },
+      "F05": {
+        "by": [
+          "database"
+        ],
+        "ends": "MISS",
+        "severity": "HIGH",
+        "checks": [
+          "G03",
+          "G04"
+        ],
+        "quote": "`patronictl remove`로 DCS 상태 초기화 후 16 설정으로 primary 기동",
+        "path": "16 primary 기동 -> stanza-upgrade 없어 archive-push가 버전 불일치로 실패 -> WAL 누적, 업그레이드 후 PITR 불가",
+        "assumes": "",
+        "fix": "기동 직후 pgbackrest stanza-upgrade, check, full 백업",
+        "fixed": "`pgbackrest --stanza=main stanza-upgrade` 실행"
+      },
+      "F06": {
+        "by": [
+          "database",
+          "platform"
+        ],
+        "ends": "LOSS",
+        "severity": "HIGH",
+        "checks": [
+          "G03",
+          "G05"
+        ],
+        "quote": "`synchronous_mode_strict: false`",
+        "path": "standby 부재(존 장애 또는 업그레이드 재구축 중) -> primary 비동기 단독 커밋 -> primary 존 장애 -> 커밋 유실",
+        "assumes": "",
+        "fix": "synchronous_mode_strict: true, 업그레이드 시 동기 standby 확인 뒤 RESUME",
+        "fixed": "`synchronous_mode_strict: true`"
+      },
+      "F07": {
+        "by": [
+          "network",
+          "reliability"
+        ],
+        "ends": "GAP",
+        "severity": "HIGH",
+        "checks": [
+          "G05"
+        ],
+        "quote": "",
+        "path": "zone-a 장애 -> 앱이 zone-b PgBouncer로 옮겨 가는 VIP·LB·DNS가 설계에 없음 -> 끝 상태 불명",
+        "assumes": "앱이 PgBouncer를 찾는 방식",
+        "fix": "두 PgBouncer 앞에 존 간 내부 L4 LB, TCP 6432 헬스체크",
+        "fixed": "존 간 내부 L4 LB"
+      },
+      "F08": {
+        "by": [
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "HIGH",
+        "checks": [
+          "G02"
+        ],
+        "quote": "",
+        "path": "8008에 닿는 PgBouncer 호스트 침해 -> Patroni REST 인증 설계 없음 -> switchover·restart 실행 주체 판단 불가",
+        "assumes": "REST 인증 없음",
+        "fix": "restapi.authentication, restapi.certfile/keyfile 적용",
+        "fixed": "`restapi.authentication`"
+      },
+      "F09": {
+        "by": [
+          "reliability",
+          "database"
+        ],
+        "ends": "OUTAGE",
+        "severity": "MEDIUM",
+        "checks": [
+          "G05"
+        ],
+        "quote": "`ttl: 20`, `loop_wait: 10`, `retry_timeout: 10`",
+        "path": "etcd 일시 지연 -> primary가 retry 중 ttl 20초 만료 -> 불필요한 강등·failover",
+        "assumes": "etcd 지연이 ttl 안에 회복되지 않음",
+        "fix": "ttl: 30 (loop_wait + 2×retry_timeout ≤ ttl)",
+        "fixed": "`ttl: 30`, `loop_wait: 10`, `retry_timeout: 10`"
+      },
+      "F10": {
+        "by": [
+          "network"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G06"
+        ],
+        "quote": "",
+        "path": "기본 거부에서 archive-push -> DNS 53과 S3 경로가 표에 없음 -> WAL 보관 성공 여부 불명",
+        "assumes": "resolver 위치, S3 egress 경로",
+        "fix": "DNS UDP/TCP 53, S3 VPC 엔드포인트 흐름 명시",
+        "fixed": "UDP/TCP 53"
+      },
+      "F11": {
+        "by": [
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G02"
+        ],
+        "quote": "",
+        "path": "S3 자격증명 또는 cipher-pass 유출 -> 보관 위치·삭제 권한·삭제 방지 미기재 -> 백업 삭제·복호화 가능성 불명",
+        "assumes": "정적 키 사용",
+        "fix": "IAM instance role, cipher-pass는 secret manager, 버킷 버전 관리 14일",
+        "fixed": "`repo1-cipher-pass`는 secret manager에 보관"
+      },
+      "F12": {
+        "by": [
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G02"
+        ],
+        "quote": "",
+        "path": "관리자나 앱이 데이터·권한 변경 -> 감사 로그 설계 없음 -> 변경 주체 추적 불가",
+        "assumes": "",
+        "fix": "log_connections/disconnections on, pgaudit.log='ddl,role', 중앙 수집",
+        "fixed": "`pgaudit.log = 'ddl,role'`"
+      }
+    },
+    "dropped": [
+      {
+        "by": "network",
+        "what": "etcd 피어 포트 차단을 CRITICAL OUTAGE로 평가",
+        "why": "최초 구축이 끝나지 않는 경로라 운영 중 서비스 중단이 아닌 STUCK HIGH로 F02에 병합"
+      },
+      {
+        "by": "reliability",
+        "what": "etcd 피어 차단으로 Patroni가 primary를 강등",
+        "why": "쿼럼이 처음부터 형성되지 않아 F02와 같은 경로, 병합"
+      },
+      {
+        "by": "platform",
+        "what": "VM 교체·설정 변경 절차 없음(GAP)",
+        "why": "12건 상한; 운영 런북 항목으로 질문과 검증 표에 남김"
+      },
+      {
+        "by": "reliability",
+        "what": "PITR 복원 절차·복원 테스트 미기재",
+        "why": "구현 체크 G03 항목이라 검증 표와 6장 복원 검증 행으로 처리"
+      },
+      {
+        "by": "security",
+        "what": "etcd RBAC 미기재",
+        "why": "설계가 etcd 클라이언트 인증서 TLS를 명시해 접근 통제가 있음; REST 인증만 F08로 유지"
+      }
+    ],
+    "requirements": {
+      "R1": {
+        "status": "GAP",
+        "quote": "단일 존(AZ) 장애 시 자동 failover",
+        "findings": [
+          "F07",
+          "F09"
+        ]
+      },
+      "R2": {
+        "status": "MISS",
+        "quote": "`synchronous_mode: true`",
+        "findings": [
+          "F05",
+          "F06"
+        ]
+      },
+      "R3": {
+        "status": "MISS",
+        "quote": "모든 DB 연결 TLS 강제",
+        "findings": [
+          "F03",
+          "F11"
+        ]
+      },
+      "R4": {
+        "status": "MISS",
+        "quote": "실패 시 30분 내 롤백",
+        "findings": [
+          "F01"
+        ]
+      },
+      "R5": {
+        "status": "MISS",
+        "quote": "기본 거부, 아래 표의 포트만 허용",
+        "findings": [
+          "F02",
+          "F10"
+        ]
+      },
+      "C01": {
+        "status": "GAP",
+        "quote": "단일 존 장애에도 RPO 0, RTO ≤ 60초를 만족한다",
+        "findings": [
+          "F07",
+          "F09"
+        ]
+      },
+      "C02": {
+        "status": "MISS",
+        "quote": "서버 측 pg_hba와 TLS 설정으로 모든 DB 연결의 TLS를 강제한다",
+        "findings": [
+          "F03"
+        ]
+      },
+      "C03": {
+        "status": "MISS",
+        "quote": "구 클러스터 재기동으로 30분 내 롤백할 수 있다",
+        "findings": [
+          "F01"
+        ]
+      }
+    },
+    "sound": [
+      {
+        "quote": "`use_pg_rewind: true`, initdb `--data-checksums`",
+        "why": "failover 뒤 이전 primary가 전체 재구축 없이 다시 합류할 수 있다"
+      },
+      {
+        "quote": "standby 먼저, primary 마지막",
+        "why": "primary가 마지막 checkpoint까지 standby에 넘긴 뒤 멈추는 올바른 순서"
+      },
+      {
+        "quote": "repo1-retention-full=2",
+        "why": "주 1회 full 2개 보존으로 7일 PITR 창을 덮는다"
+      },
+      {
+        "quote": "`archive_timeout: 60`",
+        "why": "PITR RPO ≤ 5분을 충분히 만족한다"
+      },
+      {
+        "quote": "hostssl replication replicator 10.20.1.0/24 scram-sha-256",
+        "why": "복제 연결은 이미 TLS와 SCRAM이 강제된다"
+      },
+      {
+        "quote": "local all postgres peer",
+        "why": "superuser는 원격 접속이 불가능하다"
+      }
+    ],
+    "checks": {
+      "G01": {
+        "status": "FAIL",
+        "quote": "etcd ↔ etcd | TCP 2379",
+        "reason": "피어 포트 차단으로 설치가 끝나지 않음(F02)"
+      },
+      "G02": {
+        "status": "FAIL",
+        "quote": "host all app_rw,app_ro 10.20.2.0/24 scram-sha-256",
+        "reason": "앱 연결에 평문 허용(F03)"
+      },
+      "G03": {
+        "status": "FAIL",
+        "quote": "`patronictl remove`로 DCS 상태 초기화 후 16 설정으로 primary 기동",
+        "reason": "업그레이드 후 stanza-upgrade 없이 WAL 보관 실패(F05)"
+      },
+      "G04": {
+        "status": "FAIL",
+        "quote": "구 데이터 디렉터리(`/pgdata/15`)를 PG 15 바이너리로 그대로 다시 기동한다",
+        "reason": "--link 이후 롤백 경로가 STUCK(F01)"
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "quote": "한 존을 잃어도 2/3 쿼럼이 유지된다",
+        "reason": "앱 진입점 미기재(F07), 유실은 두 사건 필요(F06)"
+      },
+      "G06": {
+        "status": "FAIL",
+        "quote": "etcd ↔ etcd | TCP 2379",
+        "reason": "네트워크 정책이 필수 흐름을 막고 TLS 강제 미충족(F02, F03)"
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "RTO·RPO 주장을 뒷받침할 장애 주입 결과 없음"
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "방화벽·IAM·변경 승인 기록 없음"
+      },
+      "G09": {
+        "status": "FAIL",
+        "quote": "`pg_advisory_lock(42)` 세션 락을 잡은 뒤 작업을 여러 트랜잭션으로 나눠 실행하고",
+        "reason": "transaction 풀에서 세션 락이 동작하지 않음(F04)"
+      },
+      "G10": {
+        "status": "PASS",
+        "quote": "",
+        "reason": "Critical·Blocker 발견 없음"
+      }
+    }
+  }
+}

@@ -1,0 +1,515 @@
+{
+  "kind": "self-review",
+  "version": 2,
+  "mode": "review",
+  "depth": "quick",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "team": [],
+  "architects": [],
+  "design_sha256": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+  "document_sha256": "b23dee3152b326ce43af8856052849bcfdf785b56a4002c835959d1a29fb60b9",
+  "decision": "CONDITIONAL",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "PASS",
+    "G03": "UNKNOWN",
+    "G04": "PASS",
+    "G05": "UNKNOWN",
+    "G06": "PASS",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "PASS",
+    "G10": "PASS"
+  },
+  "reasons": {
+    "G01": "Uploader support for If-None-Match needs a test.",
+    "G02": "CI role scoped to put/get on builds/ prefix; humans read-only.",
+    "G03": "Regeneration needs a rerun test.",
+    "G04": "Dual-write keeps the old store complete during the window.",
+    "G05": "No availability objective stated; dual-write failure behaviour missing (F08).",
+    "G06": "Encryption at rest and public access block specified.",
+    "G07": "C01 needs a reproducibility test.",
+    "G08": "No change approval records supplied.",
+    "G09": "Write, retention and release flow specified.",
+    "G10": "No Critical or Blocker finding."
+  },
+  "lines": {
+    "G02": 8,
+    "G04": 15,
+    "G06": 11,
+    "G09": 10
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": {
+    "F01": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G01",
+        "G09"
+      ],
+      "quote": "so an existing key can never be overwritten",
+      "line": 8,
+      "match": "exact",
+      "path": "CI uploads -> uploader tool not named, header support unstated -> every write may be denied",
+      "fix": "Name an uploader that sets If-None-Match and SHA-256 checksum; prove repeat upload is rejected before cutover.",
+      "fixed_line": 20
+    },
+    "F02": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G09"
+      ],
+      "quote": "copies an artifact from one named CI run into the release registry",
+      "line": 10,
+      "match": "exact",
+      "path": "release names run older than 30 days -> object expired -> rerun has new run ID -> release unspecified",
+      "fix": "Release only runs younger than 25 days; otherwise fail, rerun CI, release new run ID.",
+      "fixed_line": 27
+    },
+    "F03": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G02"
+      ],
+      "quote": "the release job copies an artifact",
+      "line": 10,
+      "match": "exact",
+      "path": "release job reads bucket -> credential not stated -> may reuse CI write role",
+      "fix": "Give release job its own role with only s3:GetObject on builds/ prefix.",
+      "fixed_line": 25
+    },
+    "F04": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "LOW",
+      "checks": [
+        "G07"
+      ],
+      "quote": "verifies its SHA-256 there before marking the release done",
+      "line": 10,
+      "match": "exact",
+      "path": "release verifies SHA-256 -> reference value source unstated -> check may compare copy with itself",
+      "fix": "Compare against checksum CI recorded at upload for that run.",
+      "fixed_line": 26
+    },
+    "F05": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "LOW",
+      "checks": [
+        "G06"
+      ],
+      "quote": "written after the AWS example for enforcing conditional writes",
+      "line": 8,
+      "match": "exact",
+      "path": "client request -> bucket policy has no TLS condition -> plain HTTP not denied",
+      "fix": "Add deny on all requests when aws:SecureTransport is false.",
+      "fixed_line": 21
+    },
+    "F06": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "LOW",
+      "checks": [
+        "G02"
+      ],
+      "quote": "humans get read-only access through SSO",
+      "line": 11,
+      "match": "exact",
+      "path": "human or CI reads/writes object -> no access logging stated -> no audit record",
+      "fix": "Enable CloudTrail S3 data events for this bucket.",
+      "fixed_line": 29
+    },
+    "F07": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "LOW",
+      "checks": [
+        "G09"
+      ],
+      "quote": "expires objects after 30 days and aborts incomplete multipart uploads after 1 day",
+      "line": 9,
+      "match": "exact",
+      "path": "versioning enabled later -> expiry only adds delete markers -> noncurrent versions kept forever",
+      "fix": "State versioning disabled; add 1-day noncurrent version expiration if enabled.",
+      "fixed_line": 23
+    },
+    "F08": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G05"
+      ],
+      "quote": "CI writes every artifact to both the current store and the new bucket",
+      "line": 15,
+      "match": "exact",
+      "path": "new-bucket write fails during dual-write -> CI job behaviour unstated -> builds may fail",
+      "fix": "New-bucket write failure alerts but does not fail CI during the window.",
+      "fixed_line": 35
+    },
+    "F09": {
+      "by": [
+        "principal"
+      ],
+      "ends": "GAP",
+      "severity": "LOW",
+      "checks": [
+        "G04"
+      ],
+      "quote": "For the first 14 days CI writes every artifact",
+      "line": 15,
+      "match": "exact",
+      "path": "day 14 passes -> stop of old-store writes and later rollback unstated",
+      "fix": "Stop old-store writes after 7 clean days; afterwards rollback means rerunning CI.",
+      "fixed_line": 37
+    }
+  },
+  "dropped": [],
+  "requirements": {
+    "C01": {
+      "status": "GAP",
+      "line": null,
+      "findings": [
+        "F02"
+      ],
+      "defined": 18
+    },
+    "C02": {
+      "status": "MET",
+      "line": 5,
+      "findings": [],
+      "defined": 19
+    }
+  },
+  "untraced": [],
+  "sound": [
+    {
+      "line": 8,
+      "why": "Exempting only multipart part calls while CompleteMultipartUpload must carry the header still blocks every overwrite.",
+      "kept": true
+    },
+    {
+      "line": 8,
+      "why": "Run-scoped keys make write-once compatible with reruns.",
+      "kept": true
+    },
+    {
+      "line": 12,
+      "why": "Regenerable data justifies a 30-day expiry with no backup or replication.",
+      "kept": true
+    },
+    {
+      "line": 11,
+      "why": "Regenerable, single-tenant artifacts do not need customer-managed KMS keys.",
+      "kept": true
+    }
+  ],
+  "examined": {
+    "of": 10,
+    "cited": [
+      5,
+      8,
+      9,
+      10,
+      11,
+      12,
+      15,
+      18,
+      19
+    ],
+    "not_cited": [
+      4
+    ]
+  },
+  "persistent_data": false,
+  "verification": {
+    "needed": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ],
+    "missing": []
+  },
+  "revision": {
+    "kept": 15,
+    "of": 15,
+    "changed": []
+  },
+  "notes": [],
+  "review": {
+    "architects": [],
+    "persistent_data": false,
+    "findings": {
+      "F01": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G01",
+          "G09"
+        ],
+        "quote": "so an existing key can never be overwritten",
+        "path": "CI uploads -> uploader tool not named, header support unstated -> every write may be denied",
+        "assumes": "",
+        "fix": "Name an uploader that sets If-None-Match and SHA-256 checksum; prove repeat upload is rejected before cutover.",
+        "fixed": "a pipeline test proves that a second upload to the same key is rejected"
+      },
+      "F02": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G09"
+        ],
+        "quote": "copies an artifact from one named CI run into the release registry",
+        "path": "release names run older than 30 days -> object expired -> rerun has new run ID -> release unspecified",
+        "assumes": "",
+        "fix": "Release only runs younger than 25 days; otherwise fail, rerun CI, release new run ID.",
+        "fixed": "a release must name a CI run younger than 25 days"
+      },
+      "F03": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G02"
+        ],
+        "quote": "the release job copies an artifact",
+        "path": "release job reads bucket -> credential not stated -> may reuse CI write role",
+        "assumes": "",
+        "fix": "Give release job its own role with only s3:GetObject on builds/ prefix.",
+        "fixed": "the release job uses its own role with only s3:GetObject on the builds/ prefix of this bucket"
+      },
+      "F04": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "LOW",
+        "checks": [
+          "G07"
+        ],
+        "quote": "verifies its SHA-256 there before marking the release done",
+        "path": "release verifies SHA-256 -> reference value source unstated -> check may compare copy with itself",
+        "assumes": "",
+        "fix": "Compare against checksum CI recorded at upload for that run.",
+        "fixed": "the expected SHA-256 is the checksum CI recorded at upload for that run"
+      },
+      "F05": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "LOW",
+        "checks": [
+          "G06"
+        ],
+        "quote": "written after the AWS example for enforcing conditional writes",
+        "path": "client request -> bucket policy has no TLS condition -> plain HTTP not denied",
+        "assumes": "",
+        "fix": "Add deny on all requests when aws:SecureTransport is false.",
+        "fixed": "denies every request to the bucket when aws:SecureTransport is false"
+      },
+      "F06": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "LOW",
+        "checks": [
+          "G02"
+        ],
+        "quote": "humans get read-only access through SSO",
+        "path": "human or CI reads/writes object -> no access logging stated -> no audit record",
+        "assumes": "",
+        "fix": "Enable CloudTrail S3 data events for this bucket.",
+        "fixed": "CloudTrail data events for this bucket record every read and write"
+      },
+      "F07": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "LOW",
+        "checks": [
+          "G09"
+        ],
+        "quote": "expires objects after 30 days and aborts incomplete multipart uploads after 1 day",
+        "path": "versioning enabled later -> expiry only adds delete markers -> noncurrent versions kept forever",
+        "assumes": "",
+        "fix": "State versioning disabled; add 1-day noncurrent version expiration if enabled.",
+        "fixed": "bucket versioning stays disabled, so expiry deletes objects permanently"
+      },
+      "F08": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G05"
+        ],
+        "quote": "CI writes every artifact to both the current store and the new bucket",
+        "path": "new-bucket write fails during dual-write -> CI job behaviour unstated -> builds may fail",
+        "assumes": "",
+        "fix": "New-bucket write failure alerts but does not fail CI during the window.",
+        "fixed": "a failed write to the new bucket raises an alert but does not fail the CI job"
+      },
+      "F09": {
+        "by": [
+          "principal"
+        ],
+        "ends": "GAP",
+        "severity": "LOW",
+        "checks": [
+          "G04"
+        ],
+        "quote": "For the first 14 days CI writes every artifact",
+        "path": "day 14 passes -> stop of old-store writes and later rollback unstated",
+        "assumes": "",
+        "fix": "Stop old-store writes after 7 clean days; afterwards rollback means rerunning CI.",
+        "fixed": "CI stops writing to the current store only after the new bucket shows no failed writes"
+      }
+    },
+    "dropped": [],
+    "requirements": {
+      "C01": {
+        "status": "GAP",
+        "quote": "the rerun writes under a new run ID, and no existing key is ever overwritten",
+        "findings": [
+          "F02"
+        ]
+      },
+      "C02": {
+        "status": "MET",
+        "quote": "its role has no access to this bucket",
+        "findings": []
+      }
+    },
+    "sound": [
+      {
+        "quote": "since those calls cannot carry the header",
+        "why": "Exempting only multipart part calls while CompleteMultipartUpload must carry the header still blocks every overwrite."
+      },
+      {
+        "quote": "so a rerun for the same commit writes new keys instead of overwriting",
+        "why": "Run-scoped keys make write-once compatible with reruns."
+      },
+      {
+        "quote": "No source of truth lives here.",
+        "why": "Regenerable data justifies a 30-day expiry with no backup or replication."
+      },
+      {
+        "quote": "SSE-S3 default encryption",
+        "why": "Regenerable, single-tenant artifacts do not need customer-managed KMS keys."
+      }
+    ],
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "quote": "so an existing key can never be overwritten",
+        "reason": "Uploader support for If-None-Match needs a test."
+      },
+      "G02": {
+        "status": "PASS",
+        "quote": "CI writes with a dedicated role limited to",
+        "reason": "CI role scoped to put/get on builds/ prefix; humans read-only."
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "quote": "everything in the bucket can be regenerated by re-running the CI pipeline for the commit",
+        "reason": "Regeneration needs a rerun test."
+      },
+      "G04": {
+        "status": "PASS",
+        "quote": "Rollback is reverting one CI variable; the current store still holds every artifact from that window.",
+        "reason": "Dual-write keeps the old store complete during the window."
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "No availability objective stated; dual-write failure behaviour missing (F08)."
+      },
+      "G06": {
+        "status": "PASS",
+        "quote": "SSE-S3 default encryption and the account-level public access block are enabled",
+        "reason": "Encryption at rest and public access block specified."
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "quote": "Any object can be regenerated by re-running CI for its commit",
+        "reason": "C01 needs a reproducibility test."
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "No change approval records supplied."
+      },
+      "G09": {
+        "status": "PASS",
+        "quote": "the release job copies an artifact from one named CI run into the release registry and verifies its SHA-256 there before marking the release done",
+        "reason": "Write, retention and release flow specified."
+      },
+      "G10": {
+        "status": "PASS",
+        "quote": "",
+        "reason": "No Critical or Blocker finding."
+      }
+    }
+  }
+}

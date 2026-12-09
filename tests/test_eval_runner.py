@@ -325,6 +325,9 @@ class SavedAnswerRegradeTests(unittest.TestCase):
     CURRENT["2026-12-09-v2.0.0"] = ["control-no-false-reject", "holdout-multilens-argocd-multicluster",
                                     "holdout-multilens-redis-sentinel"]
     CURRENT["2026-12-09-v2.0.0-quick"] = ["control-no-false-reject"]
+    CURRENT["2026-12-09-v2.1.0"] = ["control-no-false-reject", "holdout-multilens-argocd-multicluster",
+                                    "holdout-multilens-postgres-patroni", "holdout-multilens-redis-sentinel"]
+    CURRENT["2026-12-09-v2.1.0-quick"] = ["control-no-false-reject"]
     # A live run that timed out or crashed failed for a reason a regrade of its text cannot see.
     RUNTIME_FAILURES = ("timed out", "claude exited")
     # Verdicts a later policy or grader change flipped on purpose (1.5.2). A FAIL resting on an open

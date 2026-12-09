@@ -4,7 +4,7 @@ description: Read-only infrastructure design and design review for Claude Code a
 argument-hint: "[plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>] <goal or artifact>"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Infra Team

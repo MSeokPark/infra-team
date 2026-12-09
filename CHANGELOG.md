@@ -4,6 +4,32 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 2.1.0 (2026-12-09)
+
+This release makes what the skill adds over asking Claude Code directly visible in the answer and measurable in the evals.
+
+### What the answer shows
+
+- The principal traces every requirement and claim the design labels with an ID such as R1 or C01 under `requirements`: MET with the design's words that meet it, MISS with the findings that show it is not met, or GAP.
+
+- The script checks each trace: a MET needs words found in the design and a MISS a finding of the review, anything else is recorded as GAP, and every labelled ID the review leaves out is printed as not traced.
+
+- The review lists under `sound` the choices that look risky but hold for the stated requirements; the script finds each in the design, leaves out one whose line also carries a HIGH or worse finding, and marks one the written document changed.
+
+- The answer prints the requirement trace, the sound choices kept on purpose, and how many of the design's content lines the review cited, with the lines nothing cites.
+
+- The principal lists every path that ends badly, MEDIUM and LOW included, up to 12 findings instead of 8.
+
+- The architects keep the 2.0.0 limits of four paths and 200 words and may add up to three sound choices; an intermediate build that asked them for every path cost 20 to 40 percent more time for the same defect results.
+
+### Evals
+
+- Every run, in either arm, reports how many of the original design's lines its revised design keeps unchanged and how long the revision is against the original.
+
+- A third multi-lens held-out scenario, a PostgreSQL tier with Patroni, etcd, PgBouncer and pgBackRest, was written by an agent that had not seen the skill's instructions, before any run, with five planted defects, one of which needs two lines read together, and three sound parts.
+
+- Plain Claude Code was run on the three multi-lens scenarios and the control, and both arms are compared in [VERIFICATION.md](VERIFICATION.md).
+
 ## 2.0.0 (2026-12-09)
 
 A major release: the review method, the reply contract and the decision rules change.

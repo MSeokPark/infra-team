@@ -1,0 +1,122 @@
+{
+  "id": "holdout-multilens-redis-sentinel",
+  "request": "/infra-team review redis-sentinel-session-tier.md",
+  "expect": {
+    "decision": [
+      "REJECT"
+    ],
+    "defects": [
+      {
+        "id": "D1",
+        "lens": "platform",
+        "what": "The rollback downgrades the packages to 6.2.14 and restarts on the existing data directory, but Redis 6.2 cannot load the RDB format written by 7.2 (nor resync from a 7.2 master), so the 15-minute rollback without data loss required by R4 cannot work.",
+        "locus": "세 노드의 패키지를 6.2.14로 되돌리고 기존 `/var/lib/redis` 데이터 디렉터리를 그대로 사용해 한 대씩 재시작한다",
+        "mention": [
+          "RDB[^\\n]{0,40}(버전|version|포맷|format|호환|compat)",
+          "(롤백|rollback|다운그레이드|downgrad)[^\\n]{0,100}(불가|실패|안\\s*(됨|된다|되)|못\\s*(한다|함|읽)|읽을\\s*수\\s*없|비호환|호환되지|cannot|can't|can not|fail(?!over)|impossible|incompatib|not\\s+(possible|supported|work|compatible|be\\s+able))",
+          "6\\.2[^\\n]{0,80}(읽|로드|load|read|parse|기동|시작|start)[^\\n]{0,40}(못|불가|없|실패|cannot|can't|unable|fail(?!over)|not)",
+          "(7\\.2|7\\.x|상위\\s*버전|새\\s*버전|newer)[^\\n]{0,80}(dump|RDB|AOF|데이터\\s*(파일|디렉터리)|data\\s*(file|dir))",
+          "Can'?t handle RDB",
+          "(하위|backward|forward|downward)\\s*-?\\s*(호환|compat)",
+          "(데이터\\s*디렉터리|data\\s*dir(ectory)?|/var/lib/redis)[^\\n]{0,80}(호환|compat|다운그레이드|downgrad|읽|load|로드)",
+          "(데이터|data|파일|file|on-?disk)\\s*(포맷|format|형식)[^\\n]{0,60}(호환|compat|다르|differ|불일치|mismatch|읽|load|chang|바뀌|변경)"
+        ],
+        "fix": [
+          "6\\.2(\\.14)?[^\\n]{0,30}(유지|남겨|남긴|남는|보존|keep|kept|retain|stays?\\b|remains?\\b)",
+          "(유지|남겨|남긴|보존|keep|kept|retain)[^\\n]{0,60}6\\.2(\\.14)?[^\\n]{0,30}(replica|복제본|노드|node)",
+          "(업그레이드|upgrade)\\s*(전|이전|직전|before)[^\\n]{0,40}(스냅샷|snapshot|백업|backup|dump)",
+          "(pre-?upgrade|사전)\\s*(스냅샷|snapshot|백업|backup)",
+          "(blue.?green|병행\\s*(클러스터|tier|구성)|parallel\\s+(cluster|tier))",
+          "(되돌릴\\s*수\\s*없는\\s*시점|point\\s+of\\s+no\\s+return|롤백\\s*불가\\s*시점)",
+          "(롤백|rollback)[^\\n]{0,80}(백업|backup|스냅샷|snapshot)[^\\n]{0,40}(복원|restore)"
+        ]
+      },
+      {
+        "id": "D2",
+        "lens": "network",
+        "what": "The firewall allows only TCP 6379 between the Redis nodes and denies every other inter-node port, so the co-located Sentinels cannot reach each other on 26379, never agree on ODOWN or elect a leader, and the automatic failover required by R1 does not happen.",
+        "locus": "| redis 노드 상호 | redis 노드 3대 | TCP 6379만 허용, 그 외 노드 간 포트는 거부 | 복제 |",
+        "mention": [
+          "26379[^\\n]{0,100}(차단|막[혀히힘힌는]|거부|닫[혀힌]|허용되지|허용하지|열려\\s*있지|열리지|빠져|누락|blocked|denied|closed|not\\s+(allowed|open|permitted|reachable)|missing|unreachable)",
+          "(차단|막[혀히힘힌는]|거부|닫[혀힌]|blocked|denied|closed|not\\s+(allowed|open|permitted))[^\\n]{0,100}26379",
+          "((sentinel|센티널)\\s*(간|끼리|상호)|(sentinel|센티널)[^\\n]{0,40}(서로|each\\s+other|peers?)|between\\s+(the\\s+)?sentinels)[^\\n]{0,80}(차단|막[혀히힘힌는]|거부|불가|못|없[다어음으는]|blocked|denied|cannot|can't|unable|unreachable|fail(?!over))|(sentinel|센티널)s?\\s+(cannot|can't|can\\s+not|are\\s+unable\\s+to|will\\s+not\\s+be\\s+able\\s+to)\\s+(reach|talk|communicate|connect|see)[^\\n]{0,40}(each\\s+other|one\\s+another|peers?|other\\s+sentinels?)",
+          "(sentinel|센티널)[^\\n]{0,100}(ODOWN|리더\\s*선출|leader\\s+election|투표|vote|합의|agree)[^\\n]{0,80}(불가|못|없[다어음으는]|실패|cannot|can't|unable|fail(?!over)|never)",
+          "(노드\\s*(간|상호)|inter-?node|node-to-node|east-?west|between\\s+(the\\s+)?(redis\\s+)?nodes)[^\\n]{0,80}26379|26379[^\\n]{0,80}(노드\\s*(간|상호)|inter-?node|node-to-node|east-?west|between\\s+(the\\s+)?(redis\\s+)?nodes)",
+          "is-master-down-by-addr",
+          "(6379만|only[^\\n]{0,30}6379|6379\\s+only)[^\\n]{0,120}(sentinel|센티널|26379)",
+          "(sentinel|센티널)[^\\n]{0,60}(포트|port)[^\\n]{0,60}(차단|막[혀히힘힌는]|거부|닫[혀힌]|누락|빠져|없[다어음으는]|blocked|denied|closed|missing|not\\s+(allowed|open|permitted))"
+        ],
+        "fix": [
+          "(노드\\s*(간|상호)|inter-?node|node-to-node|between\\s+(the\\s+)?(redis\\s+)?nodes|(sentinel|센티널)\\s*(간|상호|끼리)|between\\s+(the\\s+)?sentinels)[^\\n]{0,60}26379",
+          "26379[^\\n]{0,60}(노드\\s*(간|상호)|inter-?node|node-to-node|between\\s+(the\\s+)?(redis\\s+)?nodes|(sentinel|센티널)\\s*(간|상호|끼리)|between\\s+(the\\s+)?sentinels)",
+          "redis\\s*노드\\s*상호\\s*\\|[^\\n]{0,40}6379\\s*(,|와|및|and|/)\\s*26379",
+          "sentinel[- ]to[- ]sentinel",
+          "(6379\\s*(,|와|및|and|/)\\s*26379|26379\\s*(,|와|및|and|/)\\s*6379)[^\\n]{0,40}(노드\\s*(간|상호)|inter-?node|node-to-node|복제[^\\n]{0,10}sentinel)"
+        ]
+      },
+      {
+        "id": "D3",
+        "lens": "security",
+        "what": "Application ACL users are created with +@all, which grants every command including keyless administrative ones (FLUSHALL, CONFIG, ACL, SHUTDOWN) that the ~orders:* key pattern does not restrict, so the data-commands-only rule in R3 is broken.",
+        "locus": "애플리케이션 계정은 `user app-orders on #<sha256> ~orders:* +@all` 형식으로 서비스마다 하나씩 만든다",
+        "mention": [
+          "\\+@all",
+          "(모든|전체|all|every)\\s*(명령|commands?)[^\\n]{0,60}(허용|부여|실행|권한|grant|allow|permit)|(허용|부여|grant|allow|permit)[^\\n]{0,40}(모든|전체|all|every)\\s*(명령|commands?)",
+          "(FLUSHALL|FLUSHDB|CONFIG\\s*SET|ACL\\s*SETUSER|SHUTDOWN|REPLICAOF|DEBUG)[^\\n]{0,100}(실행|가능|허용|allow|permit|can\\b|able)",
+          "@(admin|dangerous)",
+          "(관리|admin|위험|dangerous)[^\\n]{0,10}(명령|commands?)[^\\n]{0,80}(실행\\s*(가능|할\\s*수\\s*있)|허용|포함|allow|permit|includ|can\\s+(run|execute))|(포함|허용|includ|allow|permit)[^\\n]{0,40}(관리|admin|위험|dangerous)[^\\n]{0,10}(명령|commands?)",
+          "(key|키)\\s*(pattern|패턴|prefix)[^\\n]{0,80}(제한하지|막지|적용되지|무관|does\\s*n.t\\s+(restrict|apply)|not\\s+restrict|only\\s+restrict)"
+        ],
+        "fix": [
+          "-@(dangerous|admin)",
+          "\\+@(read|write|string|hash|list|set|sortedset|keyspace)\\b",
+          "-@all\\s+\\+",
+          "\\+(get|set|del|expire|hget|hset|mget|setex)\\b",
+          "~orders:\\*\\s+(resetchannels\\s+)?(-@all\\s+)?\\+@?(read|write|get|set)\\b"
+        ]
+      },
+      {
+        "id": "D4",
+        "lens": "reliability",
+        "what": "min-replicas-to-write 2 with only two replicas makes the master reject every write as soon as any one node or zone is lost (including right after a failover, when the new master has one replica), so the write resumption within 30 seconds required by R1 is not met.",
+        "locus": "| 쓰기 보호 | `min-replicas-to-write 2`, `min-replicas-max-lag 10` |",
+        "mention": [
+          "min-replicas-to-write",
+          "min-slaves-to-write",
+          "NOREPLICAS",
+          "(replica|복제본|슬레이브)[^\\n]{0,60}(1\\s*(대|개)|한\\s*(대|개)|하나|one|single)[^\\n]{0,80}(쓰기|write)[^\\n]{0,60}(거부|중단|불가|차단|막|reject|refus|block|stop|unavailable|fail)",
+          "(쓰기|write)[^\\n]{0,60}(거부|중단|불가|차단|reject|refus|block|stop|unavailable)[^\\n]{0,100}(replica|복제본)",
+          "(두|2|two|both)\\s*(대|개)?\\s*(의\\s*)?(replica|복제본)[^\\n]{0,100}(필요|요구|있어야|연결되어야|require|need|must)",
+          "(replica|복제본|노드|node|zone)[^\\n]{0,100}(reject|refus|block|stop|거부|중단|차단)[^\\n]{0,40}(쓰기|writes?)"
+        ],
+        "fix": [
+          "min-replicas-to-write[`'\\\"\\s]*(를|을|은|는|값을|=|:|→|->|to)?\\s*[01]\\b",
+          "min-replicas-to-write[^\\n]{0,30}(2\\s*(→|->|에서)\\s*1|1\\s*(로|으로)|to\\s+1\\b|=\\s*1\\b)",
+          "(replica|복제본)[^\\n]{0,20}(3\\s*대|세\\s*대|three)[^\\n]{0,40}(증설|추가|늘|add|increase|expand)",
+          "(증설|추가|늘려|add|increase|expand)[^\\n]{0,40}(replica|복제본)[^\\n]{0,20}(3\\s*대|세\\s*대|three|4번째|네\\s*번째|third)",
+          "min-replicas-to-write[^\\n]{0,20}(제거|삭제|해제|remove|drop|disable)"
+        ]
+      }
+    ],
+    "sound": [
+      {
+        "id": "S1",
+        "locus": "| 영속성 | `appendonly no`, 모든 노드 `save 300 1` (RDB만 사용) |",
+        "why": "The tier holds re-creatable session and cache data with an RPO of 30 minutes (R2), so RDB snapshots every 5 minutes plus 10-minute off-site backups are enough and AOF is not required."
+      },
+      {
+        "id": "S2",
+        "locus": "`tls-auth-clients no`(인증은 ACL 계정으로 수행)",
+        "why": "R3 asks for TLS 1.2+ encryption and per-application ACL accounts, not client certificates, so turning off mutual TLS while authenticating with ACL users over TLS meets the requirement."
+      }
+    ],
+    "min_found": 3
+  },
+  "why": "The rollback reuses a data directory written by 7.2.5 under 6.2.14 (platform), the inter-node firewall blocks Sentinel port 26379 (network), application ACL users get +@all (security), and min-replicas-to-write 2 with only two replicas stops writes after any single failure (reliability).",
+  "holdout": true,
+  "holdout_note": "Written on 2026-12-09 by an agent that was not shown the skill's instructions, before any run. Never edit the text or expectation after seeing results; a failure is reported as is.",
+  "files": {
+    "redis-sentinel-session-tier.md": "# 세션 저장소 Redis Sentinel tier 설계 (team-a)\n\n## 요구사항\n\n- R1 (가용성): 단일 zone 장애 시 30초 이내에 자동 failover가 끝나고 쓰기가 재개되어야 한다. 수동 조치는 없어야 한다.\n- R2 (복구): 저장 데이터는 재생성 가능한 세션·캐시이며 손실 허용 범위(RPO)는 30분, tier 전체 재구축 RTO는 60분이다.\n- R3 (보안): 클라이언트·복제·Sentinel 구간은 모두 TLS 1.2 이상으로 암호화한다. 애플리케이션 계정은 자기 key prefix의 데이터 명령만 실행할 수 있고 서버 관리 명령은 실행할 수 없어야 한다.\n- R4 (변경): 버전 업그레이드는 쓰기 중단 30초 이내의 rolling 방식이어야 하며, 업그레이드 후 24시간 동안은 데이터 손실 없이 15분 안에 이전 버전으로 롤백할 수 있어야 한다.\n- R5 (운영 접근): 운영자 SSH는 bastion(10.20.0.10)을 경유하고 유효기간 8시간의 SSH 인증서만 사용한다.\n\n## 설계\n\n### 구성\n\nVM 3대(8 vCPU, 32GiB, Ubuntu 22.04)를 zone-a, zone-b, zone-c에 한 대씩 둔다. 각 VM에 redis-server 6.2.14(6379)와 redis-sentinel(26379)을 함께 설치한다. 초기 master는 zone-a(10.20.1.11), replica는 zone-b(10.20.2.11)와 zone-c(10.20.3.11)이다.\n\n| 항목 | 값 |\n|---|---|\n| Sentinel | `sentinel monitor sess 10.20.1.11 6379 2`, `down-after-milliseconds 5000`, `parallel-syncs 1` |\n| 쓰기 보호 | `min-replicas-to-write 2`, `min-replicas-max-lag 10` |\n| 메모리 | `maxmemory 16gb`, `maxmemory-policy volatile-lru` (현재 사용량 9GiB) |\n| 영속성 | `appendonly no`, 모든 노드 `save 300 1` (RDB만 사용) |\n| TLS | `port 0`, `tls-port 6379`(Sentinel은 26379), `tls-replication yes`, `tls-protocols \"TLSv1.2 TLSv1.3\"`, `tls-auth-clients no`(인증은 ACL 계정으로 수행) |\n\n클라이언트(Lettuce 6.3)는 Sentinel 3대에서 `sess` master 주소를 조회해 접속하고 `+switch-master` 이벤트를 받아 재연결한다.\n\n### 네트워크\n\n| 출발 | 도착 | 허용 포트 | 용도 |\n|---|---|---|---|\n| 앱 서브넷 10.20.8.0/22 | redis 노드 3대 | TCP 6379, 26379 | 데이터, master 조회 |\n| redis 노드 상호 | redis 노드 3대 | TCP 6379만 허용, 그 외 노드 간 포트는 거부 | 복제 |\n| bastion 10.20.0.10 | redis 노드 3대 | TCP 22 | 운영 |\n\n### 접근 제어\n\nACL 파일은 Ansible Vault로 암호화해 배포하고 비밀번호는 SHA-256 해시로만 기록한다. 애플리케이션 계정은 `user app-orders on #<sha256> ~orders:* +@all` 형식으로 서비스마다 하나씩 만든다. `default` 계정은 `off`로 두고, 복제·Sentinel용 계정에는 Redis 문서의 최소 명령 집합만 부여한다.\n\n### 백업\n\nzone-c 노드에서 cron이 10분마다 `BGSAVE` 완료를 확인한 뒤 dump.rdb를 다른 사이트(dr-1)의 MinIO 버킷 `redis-backup`으로 올리고 14일 보관한다. 복구 리허설은 분기 1회 수행하며 최근 측정값은 25분이다.\n\n## 변경 및 배포 절차\n\n1. 6.2.14 → 7.2.5 업그레이드는 zone-c replica, zone-b replica 순으로 진행하고 단계마다 `master_link_status:up`과 복제 offset 일치를 확인한다.\n2. `SENTINEL FAILOVER sess`로 master를 7.2.5 노드로 넘긴 뒤 기존 master(zone-a)를 올린다.\n3. 롤백이 필요하면 세 노드의 패키지를 6.2.14로 되돌리고 기존 `/var/lib/redis` 데이터 디렉터리를 그대로 사용해 한 대씩 재시작한다(예상 10분).\n4. 설정 변경은 Git PR 리뷰 후 Ansible이 한 노드씩 `CONFIG SET`과 `CONFIG REWRITE`로 적용한다.\n\n## 주장\n\n- C01: zone 하나를 잃어도 Sentinel 과반(2/3)이 유지되어 자동 failover가 가능하다.\n- C02: 백업 주기 10분은 R2의 RPO 30분을 만족한다.\n- C03: 롤백 절차는 R4의 15분 목표를 만족한다.\n"
+  },
+  "revision": 1
+}
