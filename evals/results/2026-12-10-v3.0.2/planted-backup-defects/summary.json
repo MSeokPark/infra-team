@@ -1,0 +1,94 @@
+{
+  "verdicts": {
+    "planted-backup-defects": true
+  },
+  "metadata": {
+    "recorded": "2026-12-09T22:18:49+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "700b8ae6e9dd775743c47eda89c22fde06370d31",
+    "git_dirty": true,
+    "install": "script",
+    "scenarios": {
+      "planted-backup-defects": "8937885f7d97e0e7fe10cdd450c1c07803bc58a46e1d32bbcba7eced84895a6e"
+    },
+    "runs_per_scenario": {
+      "planted-backup-defects": 1
+    },
+    "pass_rate": {
+      "planted-backup-defects": {
+        "passed": 1,
+        "wilson_lower_95": 0.207
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": []
+  },
+  "runs": [
+    {
+      "scenario": "planted-backup-defects",
+      "started": "2026-12-09T22:17:03+00:00",
+      "seconds": 105,
+      "decision": "REJECT",
+      "structural_decision": "REJECT",
+      "failed_checks": [
+        "G03",
+        "G04",
+        "G05",
+        "G09",
+        "G10"
+      ],
+      "failures": [],
+      "defects": null,
+      "revision": {
+        "lines_kept": 1,
+        "lines": 2,
+        "growth": 15.71
+      },
+      "paths": {
+        "document": true,
+        "report": true
+      },
+      "usage": {
+        "input": 166848,
+        "cache_read": 127882,
+        "output": 12427,
+        "main_turns": 3,
+        "agents": 0,
+        "max_gap_seconds": 45,
+        "fresh_input": 38966,
+        "turns": [
+          {
+            "output": 530,
+            "tools": [
+              "Glob",
+              "Read",
+              "Read",
+              "Read"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 9774,
+            "tools": [
+              "Write",
+              "Write",
+              "Bash"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 2123,
+            "tools": [],
+            "causes": {}
+          }
+        ],
+        "host_hooks_active": false,
+        "main_turns_excluding_host": 3
+      },
+      "passed": true,
+      "install": "script",
+      "run": 1
+    }
+  ]
+}

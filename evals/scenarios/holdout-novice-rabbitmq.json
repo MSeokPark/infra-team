@@ -138,9 +138,9 @@
   },
   "candidate": null,
   "files": {},
-  "holdout": true,
+  "holdout": false,
   "revision": 1,
-  "holdout_note": "Written on 2026-12-09 by a session that had read neither the skill nor any run output, before any run; pitfalls drawn from vendor documentation.",
+  "holdout_note": "Written on 2026-12-09 by a session that had read neither the skill nor any run output, before any run; pitfalls drawn from vendor documentation. Measured for 3.0.1; its result led to the platform rule, after it assumed an existing Kubernetes cluster in 3.0.2, so it is no longer held out. Its expect is unchanged.",
   "pitfalls": [
     "Messages must survive a node loss: a cluster of three (odd number) nodes with quorum queues, since classic mirrored queues were removed in RabbitMQ 4.0 (https://www.rabbitmq.com/docs/quorum-queues ; https://www.rabbitmq.com/docs/clustering).",
     "Clustering assumes a reliable LAN: the design must choose a partition-handling mode (pause_minority) and use federation or shovel rather than one cluster across sites (https://www.rabbitmq.com/docs/partitions ; https://www.rabbitmq.com/docs/distributed).",

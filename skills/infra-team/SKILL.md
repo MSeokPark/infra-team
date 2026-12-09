@@ -4,7 +4,7 @@ description: Infrastructure design and design review for Claude Code and Codex, 
 argument-hint: "<goal in one sentence, or a design file> [plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.0.1"
+  version: "3.0.2"
 ---
 
 # Infra Team
@@ -100,7 +100,7 @@ Never use a relative `scripts/` path: the working directory is the user's projec
 
      Tell each architect only: read and follow `<skill-dir>/references/lean-architect.md` as the `<lens>` architect, the mode, the profile file's path, and the design file's absolute path.
 
-     Without a design file, give every architect the same shared baseline instead: the goal and your first-cut design in at most ten lines (stack and versions, topology, size, data store, what is exposed), the smallest that meets the scale you assume, plus the requirements file's path if there is one.
+     Without a design file, give every architect the same shared baseline instead: the goal and your first-cut design in at most ten lines (platform, stack and versions, topology, size, data store, what is exposed, and the stage it builds), where the platform is what the request names or the resources it gives, otherwise the simplest that runs the product, such as one VM or Docker Compose, never an assumed existing Kubernetes cluster, cloud account or identity provider, and the stage is stage 1, the smallest setup to try it with redundancy left for later, when the request is a test, a first try or gives no scale or availability need, otherwise stage 2, production, plus the requirements file's path if there is one.
 
      Never send an architect another architect's reply, and at quick without `--with` start none.
    - At deep, also start one fresh `infra-design-auditor` agent in that message, told to read and follow `<skill-dir>/references/lean-auditor.md` and the profile file and to write `<scratch>/audit.json`, with the mode, profile, requirements and the design file's path; with only a goal, start it in the message that writes your document, on that document.
@@ -136,6 +136,7 @@ Never use a relative `scripts/` path: the working directory is the user's projec
    - Then copy the block the script printed, from its first line to its last (the check record line, or the line before the JSON when the report was piped), unchanged: do not translate, reorder, shorten or add to it, and do not reprint the JSON files.
    - The check record stays in the scratch directory on purpose: say nothing about it, and only if the document itself went there, add one sentence saying that directory can be cleared, so the user should copy the document.
    - When the user later answers the questions in the same session, update the document this run wrote, in place (it is this run's own file, not the user's), say which lines changed, and offer `/infra-team review <document>`.
+   - When the user later asks in the same session for the next stage, such as moving a trial to production, write that stage into the same document in place, keeping the earlier stage's build order as it was, say which sections changed, and offer `/infra-team review <document>`.
    - A self-review is never an approval, and a Claude Code gate report is self-attested and capped at CONDITIONAL: never present APPROVE.
 
      At deep, the printed block is the gate report: copy it the same way up to its `Report:` line, then add the questions only the user can answer and the full path of your document.

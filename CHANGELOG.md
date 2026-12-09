@@ -4,6 +4,54 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.0.2 (2026-12-10)
+
+A patch release that fits the design to what the user has and what it is for: a vague or trial request gets the smallest setup that runs, with the path to production and the security steps written down, and the README describes how to use the plugin.
+
+### Plans
+
+- The platform comes from what the request names or the resources it gives; when it names none, the design uses the simplest platform that runs the product, such as one VM or Docker Compose, asks about it with that default, and says what changes on Kubernetes or a managed service, never assuming an existing cluster, cloud account or identity provider.
+
+- Every plan has a stage table: stage 1 a trial, stage 2 production with redundancy, backup copies off the host and monitoring, stage 3 growth, each with its sizes and when to move on.
+
+- A test, a first try or a request with no scale or availability need builds stage 1, says what it leaves out on purpose, such as redundancy, and the risk that leaves; a production request builds stage 2.
+
+- Stage 1 keeps only the controls a trial needs, so one person can build it in a day, and its build order ends with a minimal configuration to start from.
+
+- A security table lists each risk at the stage it builds, what blocks it now and what to add at which stage.
+
+- Stage names follow the user's language.
+
+- Asked in the same session for the next stage, the skill writes it into the same document in place.
+
+### Answers
+
+- A new block, later stages and security steps, lists what the next stages and the security table add, and when.
+
+- Pitfalls found in an option the design rejected are not listed, and each pitfall and decision is listed once.
+
+- A question asks about a value the team assumed as a default, never as if the user had given it.
+
+- The list of open checks is now called 확인 필요 사항 (to confirm); in a plan it shows only what the team itself left open, in plain words, without check names.
+
+- The plan status line says it is a self-review without counting architects or paths.
+
+- The section of risks designed out is called 설계에 미리 반영한 위험 (risks already designed out).
+
+### Documentation
+
+- The README describes actual use: what to ask, what you get, with a real answer, how to answer the questions, move to the next stage or review an existing design, the modes and options, install and update; the comparison with Claude Code without the skill and the measurements are in [VERIFICATION.md](VERIFICATION.md).
+
+### CI
+
+- The macOS jobs run on the Intel image, because jobs on the arm64 `macos-latest` runners waited for a runner until GitHub cancelled them, which marked the main-branch runs after 3.0.0 and 3.0.1 as failed; every job also stops after 30 minutes.
+
+### Evals
+
+- Three new held-out one-sentence plan requests, written by a session that had read neither the skill nor any run output: a wiki to try first, Nexus on only two VMs, and a production VPN for 300 staff; each checks the platform fit, the stages and the security path.
+
+- The object-storage, central-logging and RabbitMQ requests are no longer held out, because their 3.0.1 result led to rules in this release; their expectations are unchanged.
+
 ## 3.0.1 (2026-12-10)
 
 A patch release from a cold reading of the 3.0.0 measurement: what the blind judges found missing from one-sentence plans becomes a rule, and the plan answer stops pointing a newcomer at a file they cannot use.

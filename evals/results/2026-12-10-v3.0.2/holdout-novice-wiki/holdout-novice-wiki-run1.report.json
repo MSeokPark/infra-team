@@ -1,0 +1,593 @@
+{
+  "kind": "self-review",
+  "version": 2,
+  "mode": "plan",
+  "depth": "standard",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "team": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "architects": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "design_sha256": "6caf55899d98b9d2cab64c986fdb54d986418ae5e93ecf3156a5c2611bfecf01",
+  "document_sha256": null,
+  "decision": "CONDITIONAL",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "PASS",
+    "G03": "UNKNOWN",
+    "G04": "PASS",
+    "G05": "UNKNOWN",
+    "G06": "PASS",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "UNKNOWN",
+    "G10": "PASS"
+  },
+  "reasons": {
+    "G01": "",
+    "G02": "SSH, 비밀값 권한, 가입 정책이 구체적으로 정해져 있음",
+    "G03": "",
+    "G04": "업그레이드 전 dump와 이전 digest로 롤백, 잃는 쓰기도 명시",
+    "G05": "가용성 목표가 사용자 확인 전 가정값",
+    "G06": "수신 출발지, 관리 포트, egress 허용 목록과 막는 위치가 명시됨",
+    "G07": "",
+    "G08": "",
+    "G09": "명시된 기능 요구가 없어 규모만 가정",
+    "G10": ""
+  },
+  "lines": {
+    "G02": 59,
+    "G04": 88,
+    "G06": 68
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": {
+    "F01": {
+      "by": [
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G02"
+      ],
+      "quote": "Wiki.js 2.5 로컬 인증의 TFA 지원은 설치한 버전에서 확인",
+      "line": 62,
+      "match": "exact",
+      "path": "관리자 비밀번호 유출 -> 설치한 버전에 2단계 인증이 없으면 비밀번호만으로 전체 페이지 변경 가능",
+      "fix": "설치 직후 관리 화면에서 2단계 인증 지원을 확인하고, 없으면 관리자 접속을 VPN과 관리자 IP로 더 좁힘",
+      "assumes": "설치한 Wiki.js 2.5 빌드가 로컬 계정 2단계 인증을 지원하지 않는 경우"
+    },
+    "F02": {
+      "by": [
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G02"
+      ],
+      "quote": "Wiki.js 2.x에는 감사 로그가 없으므로",
+      "line": 63,
+      "match": "exact",
+      "path": "일반 사용자 계정 탈취 -> 페이지 열람 -> 앱 수준 기록이 없어 누가 무엇을 읽었는지 Caddy 로그 URL로만 추정",
+      "fix": "시범 위키에는 기밀 문서를 올리지 않고, 열람 추적이 필요해지면 stage 2에서 SSO와 IdP 로그를 붙임",
+      "assumes": "누가 어떤 페이지를 읽었는지까지 추적해야 하는 경우"
+    }
+  },
+  "dropped": [
+    {
+      "by": "platform,reliability",
+      "what": "업그레이드 후 이전 이미지로 롤백 시 스키마 불일치",
+      "why": "업그레이드 직전 dump와 이전 digest로 복원하도록 문서에 넣음",
+      "fixed_line": 88
+    },
+    {
+      "by": "platform,security",
+      "what": "움직이는 이미지 태그로 다른 버전 재배포",
+      "why": "digest 고정",
+      "fixed_line": 35
+    },
+    {
+      "by": "platform,reliability",
+      "what": "VM 유실 시 compose, 비밀값, 내부 CA 키 유실",
+      "why": "설정과 Caddy 데이터도 함께 백업",
+      "fixed_line": 91
+    },
+    {
+      "by": "platform,reliability",
+      "what": "Docker 로그 누적으로 디스크 포화",
+      "why": "로그 rotation과 디스크 경보",
+      "fixed_line": 40
+    },
+    {
+      "by": "network",
+      "what": "egress 제어 없음",
+      "why": "egress 허용 목록 외 차단",
+      "fixed_line": 51
+    },
+    {
+      "by": "network,security",
+      "what": "Docker publish 포트가 ufw를 우회해 외부 노출",
+      "why": "출발지 제한을 DOCKER-USER 체인과 경계 방화벽에 둠",
+      "fixed_line": 54
+    },
+    {
+      "by": "network,security",
+      "what": "내부 인증서 경고 상시화와 MITM",
+      "why": "루트 CA를 단말에 배포",
+      "fixed_line": 78
+    },
+    {
+      "by": "security",
+      "what": "관리자 계정 탈취 후 기록 없음",
+      "why": "Caddy와 SSH 로그를 별도 호스트에 90일 보관",
+      "fixed_line": 63
+    },
+    {
+      "by": "security",
+      "what": "VM 침해 후 백업 삭제",
+      "why": "삭제 권한 없는 백업 계정",
+      "fixed_line": 64
+    },
+    {
+      "by": "reliability",
+      "what": "복원 리허설이 없어 복구 시간 불명",
+      "why": "월 1회 복원 리허설",
+      "fixed_line": 93
+    },
+    {
+      "by": "reliability",
+      "what": "백업 실패나 디스크 포화를 아무도 모름",
+      "why": "메일 경보",
+      "fixed_line": 92
+    }
+  ],
+  "decisions": [
+    {
+      "what": "사내망 VM 1대에 Docker Compose로 Wiki.js 2.5, PostgreSQL 16, Caddy 2를 올림",
+      "line": 5
+    },
+    {
+      "what": "이미지는 digest로 고정",
+      "line": 35
+    },
+    {
+      "what": "접속은 사내와 VPN 대역에서 443으로만",
+      "line": 68
+    },
+    {
+      "what": "로그인은 로컬 계정, 자가 가입 끔",
+      "line": 24
+    },
+    {
+      "what": "매일 02:00 DB와 설정을 다른 호스트로 백업, 7일 보관",
+      "line": 39
+    },
+    {
+      "what": "인증서는 Caddy 내부 CA, 루트 CA를 단말에 배포",
+      "line": 25
+    }
+  ],
+  "next_steps": [
+    {
+      "what": "stage 2: 사내 IdP로 OIDC SSO",
+      "line": 15
+    },
+    {
+      "what": "stage 2: VM 스냅샷이나 standby VM, 외부 저장소 백업 사본",
+      "line": 15
+    },
+    {
+      "what": "stage 2: 모니터링과 알림 시스템, 업그레이드용 staging VM",
+      "line": 15
+    },
+    {
+      "what": "stage 2: 사내 CA로 인증서 통일",
+      "line": 70
+    },
+    {
+      "what": "stage 3: 위키 2대와 PostgreSQL 복제",
+      "line": 16
+    },
+    {
+      "what": "stage 3: 내부 레지스트리 미러와 이미지 스캔",
+      "line": 72
+    }
+  ],
+  "questions": [
+    {
+      "ask": "위키를 올릴 VM을 사내망에 받을 수 있나요, 아니면 Kubernetes나 클라우드를 써야 하나요?",
+      "default": "사내망 VM 1대에 Docker Compose",
+      "if_not": "Kubernetes면 Helm 차트, 클라우드면 관리형 PostgreSQL로 바뀝니다"
+    },
+    {
+      "ask": "VM이 죽었을 때 하루치 편집 유실과 반나절 중단을 시범 기간에 받아들일 수 있나요?",
+      "default": "최대 24시간 편집 유실, 4시간 안에 복구",
+      "if_not": "백업 주기를 늘리거나 stage 2의 스냅샷이나 standby를 먼저 넣습니다"
+    },
+    {
+      "ask": "사내 IdP(Azure AD, Google Workspace, Keycloak 등)가 있나요?",
+      "default": "로컬 계정, SSO는 stage 2",
+      "if_not": "있으면 stage 1부터 OIDC로 로그인합니다"
+    },
+    {
+      "ask": "사내 CA나 단말에 루트 CA를 배포할 수단(GPO, MDM)이 있나요?",
+      "default": "Caddy 내부 CA를 GPO나 MDM으로 배포",
+      "if_not": "배포 수단이 없으면 사내 CA 인증서를 받거나 사용자에게 수동 설치를 안내해야 합니다"
+    },
+    {
+      "ask": "시범 위키에 기밀 문서를 올려도 되나요?",
+      "default": "기밀 문서는 올리지 않음",
+      "if_not": "열람 기록과 페이지 권한 설계를 먼저 해야 합니다"
+    }
+  ],
+  "requirements": {},
+  "untraced": [],
+  "sound": [
+    {
+      "line": 14,
+      "why": "가용성 목표가 없는 50명 이하 시범에는 단일 VM으로 충분하고, 백업이 다른 호스트에 있어 VM과 함께 잃지 않음"
+    },
+    {
+      "line": 49,
+      "why": "DB가 호스트에 열리지 않아 외부 경로가 없음"
+    }
+  ],
+  "examined": {
+    "of": 80,
+    "cited": [
+      14,
+      49,
+      59,
+      62,
+      63,
+      68,
+      88
+    ],
+    "not_cited": [
+      5,
+      6,
+      7,
+      8,
+      12,
+      15,
+      16,
+      20,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      33,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      44,
+      46,
+      47,
+      48,
+      50,
+      51,
+      53,
+      54,
+      55,
+      60,
+      61,
+      64,
+      66,
+      69,
+      70,
+      71,
+      72,
+      76,
+      78,
+      79,
+      80,
+      81,
+      85,
+      86,
+      87,
+      90,
+      91,
+      92,
+      93,
+      97,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      111,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122
+    ]
+  },
+  "persistent_data": true,
+  "verification": {
+    "needed": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ],
+    "missing": []
+  },
+  "revision": null,
+  "notes": [],
+  "review": {
+    "architects": [
+      "platform",
+      "network",
+      "security",
+      "reliability"
+    ],
+    "persistent_data": true,
+    "findings": {
+      "F01": {
+        "by": [
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G02"
+        ],
+        "quote": "Wiki.js 2.5 로컬 인증의 TFA 지원은 설치한 버전에서 확인",
+        "path": "관리자 비밀번호 유출 -> 설치한 버전에 2단계 인증이 없으면 비밀번호만으로 전체 페이지 변경 가능",
+        "assumes": "설치한 Wiki.js 2.5 빌드가 로컬 계정 2단계 인증을 지원하지 않는 경우",
+        "fix": "설치 직후 관리 화면에서 2단계 인증 지원을 확인하고, 없으면 관리자 접속을 VPN과 관리자 IP로 더 좁힘"
+      },
+      "F02": {
+        "by": [
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G02"
+        ],
+        "quote": "Wiki.js 2.x에는 감사 로그가 없으므로",
+        "path": "일반 사용자 계정 탈취 -> 페이지 열람 -> 앱 수준 기록이 없어 누가 무엇을 읽었는지 Caddy 로그 URL로만 추정",
+        "assumes": "누가 어떤 페이지를 읽었는지까지 추적해야 하는 경우",
+        "fix": "시범 위키에는 기밀 문서를 올리지 않고, 열람 추적이 필요해지면 stage 2에서 SSO와 IdP 로그를 붙임"
+      }
+    },
+    "dropped": [
+      {
+        "by": "platform,reliability",
+        "what": "업그레이드 후 이전 이미지로 롤백 시 스키마 불일치",
+        "why": "업그레이드 직전 dump와 이전 digest로 복원하도록 문서에 넣음",
+        "fixed": "롤백은 이전 digest로 되돌리고 1번 dump로 DB를 복원한다"
+      },
+      {
+        "by": "platform,security",
+        "what": "움직이는 이미지 태그로 다른 버전 재배포",
+        "why": "digest 고정",
+        "fixed": "이미지는 `@sha256` digest로 고정"
+      },
+      {
+        "by": "platform,reliability",
+        "what": "VM 유실 시 compose, 비밀값, 내부 CA 키 유실",
+        "why": "설정과 Caddy 데이터도 함께 백업",
+        "fixed": "Caddy `/data`(내부 CA 키 포함)를 암호화해 백업 호스트로 보낸다"
+      },
+      {
+        "by": "platform,reliability",
+        "what": "Docker 로그 누적으로 디스크 포화",
+        "why": "로그 rotation과 디스크 경보",
+        "fixed": "Docker 로그 `max-size=10m`, `max-file=3`"
+      },
+      {
+        "by": "network",
+        "what": "egress 제어 없음",
+        "why": "egress 허용 목록 외 차단",
+        "fixed": "그 외 egress 차단"
+      },
+      {
+        "by": "network,security",
+        "what": "Docker publish 포트가 ufw를 우회해 외부 노출",
+        "why": "출발지 제한을 DOCKER-USER 체인과 경계 방화벽에 둠",
+        "fixed": "Docker가 publish한 포트는 ufw 규칙을 우회하므로"
+      },
+      {
+        "by": "network,security",
+        "what": "내부 인증서 경고 상시화와 MITM",
+        "why": "루트 CA를 단말에 배포",
+        "fixed": "루트 CA를 GPO/MDM으로 신뢰 저장소에 배포"
+      },
+      {
+        "by": "security",
+        "what": "관리자 계정 탈취 후 기록 없음",
+        "why": "Caddy와 SSH 로그를 별도 호스트에 90일 보관",
+        "fixed": "Caddy access log와 `/var/log/auth.log`를 백업 호스트로 보내 90일 보관한다"
+      },
+      {
+        "by": "security",
+        "what": "VM 침해 후 백업 삭제",
+        "why": "삭제 권한 없는 백업 계정",
+        "fixed": "백업 계정은 백업 호스트에서 쓰기만 되고 지우지 못하게 한다"
+      },
+      {
+        "by": "reliability",
+        "what": "복원 리허설이 없어 복구 시간 불명",
+        "why": "월 1회 복원 리허설",
+        "fixed": "월 1회 다른 VM에 복원 리허설을 하고 걸린 시간을 기록한다"
+      },
+      {
+        "by": "reliability",
+        "what": "백업 실패나 디스크 포화를 아무도 모름",
+        "why": "메일 경보",
+        "fixed": "실패하거나 디스크 사용률 80%를 넘으면 메일 경보"
+      }
+    ],
+    "decisions": [
+      {
+        "what": "사내망 VM 1대에 Docker Compose로 Wiki.js 2.5, PostgreSQL 16, Caddy 2를 올림",
+        "quote": "Docker Compose로 Wiki.js 2.5 + PostgreSQL 16 + Caddy 2를 올린다"
+      },
+      {
+        "what": "이미지는 digest로 고정",
+        "quote": "이미지는 `@sha256` digest로 고정"
+      },
+      {
+        "what": "접속은 사내와 VPN 대역에서 443으로만",
+        "quote": "443은 사내·VPN 대역만 허용"
+      },
+      {
+        "what": "로그인은 로컬 계정, 자가 가입 끔",
+        "quote": "Wiki.js 로컬 계정, 자가 가입 끔"
+      },
+      {
+        "what": "매일 02:00 DB와 설정을 다른 호스트로 백업, 7일 보관",
+        "quote": "매일 02:00 pg_dump + 설정 파일 백업, 7일 보관"
+      },
+      {
+        "what": "인증서는 Caddy 내부 CA, 루트 CA를 단말에 배포",
+        "quote": "Caddy `tls internal` 루트 CA를 단말에 배포"
+      }
+    ],
+    "next_steps": [
+      {
+        "what": "stage 2: 사내 IdP로 OIDC SSO",
+        "quote": "사내 IdP OIDC SSO"
+      },
+      {
+        "what": "stage 2: VM 스냅샷이나 standby VM, 외부 저장소 백업 사본",
+        "quote": "VM 스냅샷 또는 standby VM, 백업 사본 2곳(외부 저장소 포함)"
+      },
+      {
+        "what": "stage 2: 모니터링과 알림 시스템, 업그레이드용 staging VM",
+        "quote": "모니터링·알림 시스템, 업그레이드용 staging VM"
+      },
+      {
+        "what": "stage 2: 사내 CA로 인증서 통일",
+        "quote": "stage 2: 사내 CA로 통일"
+      },
+      {
+        "what": "stage 3: 위키 2대와 PostgreSQL 복제",
+        "quote": "로드밸런서 + Wiki.js 2대, PostgreSQL 복제와 failover"
+      },
+      {
+        "what": "stage 3: 내부 레지스트리 미러와 이미지 스캔",
+        "quote": "stage 3: 내부 레지스트리 미러와 이미지 스캔"
+      }
+    ],
+    "questions": [
+      {
+        "ask": "위키를 올릴 VM을 사내망에 받을 수 있나요, 아니면 Kubernetes나 클라우드를 써야 하나요?",
+        "default": "사내망 VM 1대에 Docker Compose",
+        "if_not": "Kubernetes면 Helm 차트, 클라우드면 관리형 PostgreSQL로 바뀝니다"
+      },
+      {
+        "ask": "VM이 죽었을 때 하루치 편집 유실과 반나절 중단을 시범 기간에 받아들일 수 있나요?",
+        "default": "최대 24시간 편집 유실, 4시간 안에 복구",
+        "if_not": "백업 주기를 늘리거나 stage 2의 스냅샷이나 standby를 먼저 넣습니다"
+      },
+      {
+        "ask": "사내 IdP(Azure AD, Google Workspace, Keycloak 등)가 있나요?",
+        "default": "로컬 계정, SSO는 stage 2",
+        "if_not": "있으면 stage 1부터 OIDC로 로그인합니다"
+      },
+      {
+        "ask": "사내 CA나 단말에 루트 CA를 배포할 수단(GPO, MDM)이 있나요?",
+        "default": "Caddy 내부 CA를 GPO나 MDM으로 배포",
+        "if_not": "배포 수단이 없으면 사내 CA 인증서를 받거나 사용자에게 수동 설치를 안내해야 합니다"
+      },
+      {
+        "ask": "시범 위키에 기밀 문서를 올려도 되나요?",
+        "default": "기밀 문서는 올리지 않음",
+        "if_not": "열람 기록과 페이지 권한 설계를 먼저 해야 합니다"
+      }
+    ],
+    "requirements": {},
+    "sound": [
+      {
+        "quote": "VM 1대, Compose, 로컬 계정, 야간 pg_dump를 다른 호스트로",
+        "why": "가용성 목표가 없는 50명 이하 시범에는 단일 VM으로 충분하고, 백업이 다른 호스트에 있어 VM과 함께 잃지 않음"
+      },
+      {
+        "quote": "5432/tcp (Compose 내부망)",
+        "why": "DB가 호스트에 열리지 않아 외부 경로가 없음"
+      }
+    ],
+    "checks": {
+      "G02": {
+        "status": "PASS",
+        "quote": "SSH는 키 인증만, `AllowGroups wiki-admins`, docker 그룹에는 관리자만 넣는다",
+        "reason": "SSH, 비밀값 권한, 가입 정책이 구체적으로 정해져 있음"
+      },
+      "G04": {
+        "status": "PASS",
+        "quote": "롤백은 이전 digest로 되돌리고 1번 dump로 DB를 복원한다",
+        "reason": "업그레이드 전 dump와 이전 digest로 롤백, 잃는 쓰기도 명시"
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "quote": "업무 시간 내 4시간 (가정 요구 RTO)",
+        "reason": "가용성 목표가 사용자 확인 전 가정값"
+      },
+      "G06": {
+        "status": "PASS",
+        "quote": "443은 사내·VPN 대역만 허용",
+        "reason": "수신 출발지, 관리 포트, egress 허용 목록과 막는 위치가 명시됨"
+      },
+      "G09": {
+        "status": "UNKNOWN",
+        "quote": "시범 사용자 20~50명",
+        "reason": "명시된 기능 요구가 없어 규모만 가정"
+      }
+    }
+  }
+}

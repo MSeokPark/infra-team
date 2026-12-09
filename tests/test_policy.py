@@ -407,7 +407,13 @@ class LeanFlowTests(unittest.TestCase):
         principal = " ".join(texts["principal"].split())
         self.assertIn("how the people and systems that use it connect", principal)
         self.assertIn("which writes a rollback to a backup or snapshot loses", principal)
-        self.assertIn("smallest design that meets the scale it assumes", principal)
+        # A vague or trial request builds stage 1 on the simplest platform, and later stages stay a path.
+        self.assertIn("Build stage 1 when the request says it is a test, a first try or a proof of concept", principal)
+        self.assertIn("do not assume an existing Kubernetes cluster", principal)
+        self.assertIn("a security table (each risk at the stage it builds", principal)
+        self.assertIn("a path through an option the document rejected is not listed", principal)
+        self.assertIn("never as if the user had given it", principal)
+        self.assertIn("give a change that only a later stage needs", " ".join(texts["architect"].split()))
         self.assertEqual(set(policy.ROLE_PATHS), set(policy.ROLE_LENS))
         for role in policy.EXTRA_ROLES:
             for name in ("principal", "architect"):
@@ -1027,24 +1033,35 @@ class LeanFlowTests(unittest.TestCase):
             ends="LOSS", severity="MEDIUM", checks=["G03"], quote="restored monthly",
             path="a bad backup -> found only at the monthly restore", fix="verify each backup daily"))
         del review["checks"]["G10"]
+        review["checks"]["G02"] = {"status": "UNKNOWN", "reason": "the recovery time, to confirm with the DBA"}
         review["dropped"] = [
             {"by": "reliability", "what": "dumps on the data disk", "why": "the document ships them off the host",
              "fixed": "pgBackRest to object storage in another account"},
             {"by": "network", "what": "a VIP on one node", "why": "the document uses no VIP", "fixed": "keepalived"},
-            {"by": "security", "what": "a public listener", "why": "not applicable"}]
+            {"by": "security", "what": "a public listener", "why": "not applicable"},
+            {"by": "network", "what": "Dumps on the data disk", "why": "the same path found twice",
+             "fixed": "pgBackRest to object storage in another account"}]
         review["decisions"] = [{"what": "PostgreSQL 16 with Patroni on three VMs", "quote": "Patroni on three VMs"},
-                               {"what": "nightly backups", "quote": "words that are not there"}]
+                               {"what": "nightly backups", "quote": "words that are not there"},
+                               "postgresql 16 with patroni on three vms"]
+        review["next_steps"] = ["Stage 2: a standby in a second rack when the data passes 200 GB",
+                                {"what": "Security: TLS between the app and the database", "quote": "Backups: pgBackRest"}, 7]
         review["questions"] = [{"ask": "How large is the data?", "default": "under 500 GB",
                                 "if_not": "bigger disks and a longer restore"}]
         review["architects"] = ["reliability", "network", "security"]
         report = self.check(review, mode="plan", depth="standard", design=document)
         self.assertEqual((report["checks"]["G10"], report["decision"]), ("PASS", "CONDITIONAL"))
         self.assertFalse([note for note in report["notes"] if note.startswith("G10")])  # derived, not adjusted
-        self.assertEqual([d.get("fixed_line") for d in report["dropped"]], [5, None, None])
+        self.assertEqual([d.get("fixed_line") for d in report["dropped"]], [5, None, None, 5])
         self.assertNotIn("fixed_line", report["dropped"][2])
         self.assertIn("dropped 2: the words in `fixed` are not in the document", report["notes"])
+        # A decision given twice is kept once; next steps are read like decisions, plain strings included.
         self.assertEqual(report["decisions"], [{"what": "PostgreSQL 16 with Patroni on three VMs", "line": 4},
                                                {"what": "nightly backups", "line": None}])
+        self.assertEqual(report["next_steps"], [
+            {"what": "Stage 2: a standby in a second rack when the data passes 200 GB", "line": None},
+            {"what": "Security: TLS between the app and the database", "line": 5}])
+        self.assertIn("next step 3: needs `what`, ignored", report["notes"])
         paths = {"document": "/work/db-design.md", "report": "/scratch/report.json"}
         text = policy.render_self(report, "ko", paths)
         lines = text.splitlines()
@@ -1052,7 +1069,17 @@ class LeanFlowTests(unittest.TestCase):
         self.assertEqual(lines[-1], "검사 기록: /scratch/report.json")
         self.assertIn("`/infra-team review /work/db-design.md`", text)
         # Only the path whose countermeasure words were found is shown as designed out.
-        self.assertLess(text.index("### 구성 요약"), text.index("### 검토 팀이 미리 잡아 문서에 반영한 것 (1)"))
+        self.assertLess(text.index("### 구성 요약"), text.index("### 설계에 미리 반영한 위험 (1)"))
+        self.assertNotIn("검토 팀", text)
+        # What is left to confirm reads in plain words, without the check names.
+        # Only what the team left open; a PASS the script set to UNKNOWN for a missing quote stays in the record.
+        self.assertIn("### 확인 필요 사항 (1)\n- the recovery time, to confirm with the DBA\n", text)
+        self.assertNotIn("- specified", text)
+        self.assertNotIn("최소 권한 및 보안 설정", text)
+        # Questions come before the later stages and security steps, and those before the risks left.
+        self.assertLess(text.index("### 정해 주셔야 할 것"), text.index("### 다음 단계와 보안 강화 (2)"))
+        self.assertLess(text.index("### 다음 단계와 보안 강화 (2)"), text.index("### 남은 위험"))
+        self.assertIn("- Security: TLS between the app and the database\n", text)
         self.assertNotIn("a VIP on one node", text)
         # The summary reads plainly; the decisions' lines stay in the record.
         self.assertIn("- PostgreSQL 16 with Patroni on three VMs\n- nightly backups\n", text)
@@ -1064,7 +1091,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("- #1 중간 · 데이터 손실: a bad backup → found only at the monthly restore ⇒ verify each backup "
                       "daily\n", text)
         # The status line says in plain words what the check was and was not, without the breakdown or notes.
-        self.assertIn("팀 검토(아키텍트 3명이 경로 4개 추적): 자체 검토이며 독립 감사나 승인이 아님 (CONDITIONAL)\n",
+        self.assertIn("팀 자체 검토이며 독립 감사나 승인이 아님 (CONDITIONAL)\n",
                       text)
         self.assertNotIn("조정된 판정", text)
         self.assertNotIn("CONDITIONAL:", text)  # a plan opens with the design, not a verdict

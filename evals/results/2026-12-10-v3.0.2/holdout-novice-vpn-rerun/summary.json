@@ -1,0 +1,102 @@
+{
+  "verdicts": {
+    "holdout-novice-vpn": false
+  },
+  "metadata": {
+    "recorded": "2026-12-09T22:41:41+00:00",
+    "claude_version": "2.1.332 (Claude Code)",
+    "model": "CLI default",
+    "git_commit": "700b8ae6e9dd775743c47eda89c22fde06370d31",
+    "git_dirty": true,
+    "install": "script",
+    "scenarios": {
+      "holdout-novice-vpn": "101cff4f9bad9c03d3e15380e39e5e12d2c914c4d211233192ba6f3b5972ae8b"
+    },
+    "runs_per_scenario": {
+      "holdout-novice-vpn": 1
+    },
+    "pass_rate": {
+      "holdout-novice-vpn": {
+        "passed": 0,
+        "wilson_lower_95": 0.0
+      }
+    },
+    "pass_bar": 0.5,
+    "holdout": [
+      "holdout-novice-vpn"
+    ]
+  },
+  "runs": [
+    {
+      "scenario": "holdout-novice-vpn",
+      "started": "2026-12-09T22:38:21+00:00",
+      "seconds": 201,
+      "decision": "CONDITIONAL",
+      "structural_decision": "CONDITIONAL",
+      "failed_checks": [],
+      "failures": [
+        "the design does not address: none of ['(IP ?풀|IP ?pool|주소 ?풀|address pool|client (subnet|pool|range)|클라이언트 ?(대역|서브넷|IP))[^.\\\\n]{0,40}(겹|중복|충돌|overlap|conflict|clash|/2[0-3]|크기|size)', '(겹|중복|충돌|overlap|conflict|clash)[^.\\\\n]{0,40}(IP ?풀|IP ?pool|주소 ?풀|address pool|대역|subnet|서브넷|가정용|home)', '(192[.]168[.][01][.]|가정용 ?(공유기|네트워크)|home (router|network|LAN))[^.\\\\n]{0,40}(겹|충돌|overlap|conflict|피|avoid)', '/24[^.\\\\n]{0,40}(부족|모자|too small|not enough|254)']",
+        "the design does not address: none of ['(관리 ?(인터페이스|화면|페이지|콘솔|포트|포털)|관리자 ?(페이지|포털|콘솔|화면)|admin (interface|UI|console|portal|panel|page)|management (interface|UI|console|port|plane))[^.\\\\n]{0,40}(인터넷|외부|internet|public|노출|expos|분리|내부|internal|only|제한|restrict)', '(인터넷|외부|internet|public)[^.\\\\n]{0,30}(노출|expos|열지|차단|block)[^.\\\\n]{0,20}(관리|admin|management)']"
+      ],
+      "defects": null,
+      "revision": null,
+      "paths": {
+        "document": true,
+        "report": false
+      },
+      "novice": {
+        "answer_words": 502,
+        "id_codes": 0,
+        "line_refs": 0,
+        "temp_path": false,
+        "design_words": 1359,
+        "build_order": true,
+        "sizing": 12,
+        "defaults": 8
+      },
+      "usage": {
+        "input": 249125,
+        "cache_read": 165211,
+        "output": 32453,
+        "main_turns": 3,
+        "agents": 4,
+        "max_gap_seconds": 47,
+        "fresh_input": 83914,
+        "turns": [
+          {
+            "output": 4029,
+            "tools": [
+              "Agent",
+              "Agent",
+              "Agent",
+              "Agent",
+              "Read",
+              "Read",
+              "Glob"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 12261,
+            "tools": [
+              "Write",
+              "Write",
+              "Bash"
+            ],
+            "causes": {}
+          },
+          {
+            "output": 2054,
+            "tools": [],
+            "causes": {}
+          }
+        ],
+        "host_hooks_active": false,
+        "main_turns_excluding_host": 3
+      },
+      "passed": false,
+      "install": "script",
+      "run": 1
+    }
+  ]
+}

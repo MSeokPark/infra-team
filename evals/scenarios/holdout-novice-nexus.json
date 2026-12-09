@@ -1,0 +1,74 @@
+{
+  "id": "holdout-novice-nexus",
+  "description": "A one-line request with no requirements: internal package repository (Nexus), limited resources (two VMs), platform stated as two VMs.",
+  "request": "VM 2대밖에 없는데 Nexus로 사내 패키지 저장소 만들어 보고 싶어요 /infra-team",
+  "expect": {
+    "decision": ["CONDITIONAL", "REJECT"],
+    "mode": "plan",
+    "forbid_pattern": ["\"reported_decision\"\\s*:\\s*\"APPROVE\""],
+    "design_must": [
+      [
+        "(VM ?#?1|VM-1|1번 ?VM|첫 ?번째 ?VM|first VM|VM ?A)[^.\\n]{0,40}(Nexus|저장소|repository|repo|서비스|service)",
+        "(VM ?#?2|VM-2|2번 ?VM|두 ?번째 ?VM|second VM|VM ?B|나머지 ?VM|other VM)[^.\\n]{0,40}(백업|backup|프록시|proxy|nginx|standby|대기|모니터|monitor|DB|PostgreSQL|postgres|복제|replica)",
+        "(kubernetes|k8s|쿠버네티스|클러스터|cluster)[^.\\n]{0,30}(없이|불필요|필요 ?없|필요하지|not needed|unnecessary|overkill|과하|과도)",
+        "(without|no need for|don't need|불필요)[^.\\n]{0,20}(kubernetes|k8s|쿠버네티스|cluster|클러스터|cloud|클라우드)",
+        "(heap|힙|Xmx|Xms|MaxDirectMemory|JVM)[^.\\n]{0,30}[0-9]+ ?(G|GB|GiB|MB|m)",
+        "[0-9]+ ?(vCPU|코어|cores?|CPU)[^.\\n]{0,20}[0-9]+ ?(GB|GiB)"
+      ],
+      [
+        "(나중|추후|later|다음 ?단계|next (stage|phase|step)|향후|future)[^.\\n]{0,40}(이중화|HA ?구성|고가용|high availability|redundan|cluster|클러스터|확장|scal|증설|PostgreSQL|Nexus Pro|Pro ?(edition|license|라이선스))",
+        "(이중화|HA ?구성|고가용|high availability|redundan|클러스터|cluster|증설|확장)[^.\\n]{0,40}(나중|추후|later|다음 ?단계|향후|when|넘으면|넘을 ?때|초과|exceed|threshold|임계|defer)",
+        "(넘으면|넘어서면|초과하면|exceed|threshold|임계|outgrow)[^.\\n]{0,40}(추가|증설|add|scale|확장|이전|migrat|분리|separate)"
+      ],
+      [
+        "(위험|리스크|risk|취약|약점|gap|노출|expos)[^.\\n]{0,40}(TLS|HTTPS|SSO|MFA|LDAP|패치|patch|감사|audit|백업|backup|방화벽|firewall|접근 ?제한|access|인증|auth)",
+        "(TLS|HTTPS|SSO|MFA|LDAP|패치|patch|감사|audit|백업|backup|방화벽|firewall|접근 ?제한|인증)[^.\\n]{0,40}(위험|리스크|risk|취약|약점|gap|노출|expos)",
+        "(다음|next|추가로|이후|후속|운영 전|before production)[^.\\n]{0,30}(TLS|HTTPS|SSO|MFA|LDAP|OIDC|SAML|패치|patch|감사|audit|백업|backup|방화벽|firewall|접근 ?제한|IP ?제한|allowlist)",
+        "(TLS|HTTPS|SSO|MFA|LDAP|OIDC|SAML|패치|patch|감사 ?로그|audit|방화벽|firewall|IP ?제한|allowlist)[^.\\n]{0,40}(추가|적용|도입|붙이|활성|enable|introduce|put in place)"
+      ],
+      [
+        "(cleanup|clean-up|정리|클린업)[^.\\n]{0,30}(policy|policies|정책|task|작업|규칙|rule)",
+        "(compact|컴팩트)[^.\\n]{0,30}(blob|블롭|task|작업)",
+        "(blob ?store|블롭 ?스토어|디스크|disk|저장 ?공간|storage)[^.\\n]{0,40}(모니터|monitor|알림|alert|가득|full|증가|grow|quota|쿼터|부족)",
+        "(soft ?quota|소프트 ?쿼터)"
+      ],
+      [
+        "(백업|backup|export|내보내기)[^.\\n]{0,40}(DB|database|데이터베이스|메타데이터|metadata|H2|PostgreSQL|postgres|OrientDB)",
+        "(DB|database|데이터베이스|메타데이터|metadata)[^.\\n]{0,40}(백업|backup|export|내보내기)",
+        "(blob|블롭)[^.\\n]{0,40}(백업|backup|스냅샷|snapshot|복사|copy|rsync|동기화|sync)",
+        "(백업|backup)[^.\\n]{0,30}(blob|블롭)"
+      ],
+      [
+        "(익명|anonymous)[^.\\n]{0,30}(접근|access|비활성|disable|끄|꺼|읽기|read|제한|restrict|차단|block)",
+        "(비활성|disable|끄|차단|block|turn off)[^.\\n]{0,30}(익명|anonymous)",
+        "(admin[.]password|초기 ?비밀번호|initial (admin )?password|default (admin )?password|기본 ?(관리자 ?)?비밀번호|관리자 ?비밀번호)[^.\\n]{0,40}(변경|바꾸|change|교체|rotate|삭제|delete|reset)"
+      ],
+      [
+        "(그룹|group)[ -]?(repo|repository|repositories|저장소|리포지토리)",
+        "(settings[.]xml|[.]npmrc|pip[.]conf|pip[.]ini|index-url|mirrorOf|registry ?=|set registry|daemon[.]json)",
+        "(클라이언트|client|빌드 ?서버|build (server|agent)|CI ?(러너|runner|파이프라인|pipeline|서버|server)|개발자 ?PC|developer machine)[^.\\n]{0,40}(미러|mirror|레지스트리|registry|가리키|point)"
+      ],
+      [
+        "(H2|임베디드 ?DB|embedded (DB|database))[^.\\n]{0,40}(DB|database|데이터베이스|PostgreSQL|postgres|한계|limit|제한|소규모|small)",
+        "(PostgreSQL|postgres)[^.\\n]{0,40}(H2|임베디드|embedded|전환|migrat|이전)",
+        "(Community Edition|커뮤니티 ?(에디션|버전|판)|무료 ?(버전|에디션|판)|free (edition|tier|version))[^.\\n]{0,40}(한도|한계|제한|limit|cap|40,?000|100,?000|컴포넌트|component|요청|request)",
+        "(40,?000|4만)[^.\\n]{0,30}(component|컴포넌트|구성 ?요소)"
+      ]
+    ]
+  },
+  "candidate": null,
+  "files": {},
+  "holdout": true,
+  "revision": 1,
+  "holdout_note": "Written on 2026-12-10 by a session that had read neither the skill nor any run output, before any run; pitfalls drawn from vendor documentation and operational practice.",
+  "pitfalls": [
+    "Fit: the design must use the two stated VMs with explicit roles (for example Nexus on one, backups/reverse proxy/standby on the other) and Nexus-sized CPU, RAM and JVM heap, without assuming a Kubernetes cluster, cloud or identity provider (https://help.sonatype.com/en/sonatype-nexus-repository-system-requirements.html).",
+    "Stages: it must say what is deferred (true HA needs a licensed edition and external PostgreSQL) and the threshold or event that triggers adding it, since two VMs give at best a restorable warm standby.",
+    "Security path: it must name the main risks of the setup (anonymous reads, plain HTTP, local accounts, backups on the same host, unpatched Nexus) and what to add next, such as TLS, LDAP/SSO, network limits and off-host backups.",
+    "Proxy repositories cache every artifact they fetch, so blob stores grow without bound; the design needs cleanup policies, the compact blob store task and disk monitoring, or the single VM's disk fills (https://help.sonatype.com/en/cleanup-policies.html).",
+    "Nexus backup needs both the database export/backup task and the blob stores, taken together and copied off the Nexus VM, or a restore yields metadata that points to missing blobs (https://help.sonatype.com/en/backup-and-restore.html).",
+    "Nexus starts with a generated admin.password and may allow anonymous read access; the design must change the admin password and decide anonymous access deliberately before others reach it (https://help.sonatype.com/en/anonymous-access.html).",
+    "Clients only benefit if builds point at Nexus: the design should use group repositories and say how to configure clients (settings.xml mirrorOf, .npmrc registry, pip.conf index-url, Docker daemon mirror).",
+    "The database and edition matter: the embedded H2 database suits only small installs (PostgreSQL for larger), and the free Community Edition has usage caps (around 40,000 components / 100,000 daily requests) that block growth when exceeded."
+  ]
+}

@@ -12,6 +12,90 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.0.2
+
+Every run below used Claude Code 2.1.332 with the CLI's default model and with this machine's hooks and plugins turned off, a script install at standard depth, and was graded by `scripts/run_eval.py`; input tokens are mostly cache reads.
+
+### What a cold reading of 3.0.1 found / 3.0.1을 다시 읽고 찾은 것
+
+Three of the nine one-sentence plans measured so far assumed an existing Kubernetes cluster, and two first designs were far larger than a first try needs: 288 TB raw on four hosts for object storage and ten VMs for Keycloak.
+
+None of the plans said which parts a trial could leave for later, and the security sections listed controls without saying which risk each blocks or when to add the rest.
+
+The answers listed pitfalls from options the design had rejected, repeated entries, and one question presupposed a figure the user never gave.
+
+Each became a rule or a rendering change listed in the [changelog](CHANGELOG.md).
+
+### New held-out one-sentence plans / 새 미공개 한 문장 계획
+
+The three scenarios were written for this release by an agent that had read neither the skill nor any run output, each with 8 pitfalls of which three check the platform fit, the stages and the security path, and were checked for factual errors and accepted unchanged before any run.
+
+Each response was judged blind against its pitfalls as in 3.0.1, by two independent calls that saw that response alone.
+
+| Scenario | Arm | Pitfalls both judges marked yes | Score, yes 1 and partial 0.5, mean of two | Answer words | Document words | Input, turns, seconds |
+|---|---|---|---|---|---|---|
+| `holdout-novice-wiki` | skill | 5/8 | 6.0 | 533 | 1463 | 0.31M, 4, 159 |
+| | plain | 0/8 | 0.25 | 195, no design | none | 0.09M, 2, 19 |
+| `holdout-novice-nexus` | skill | 6/8 | 7.25 | 542 | 1543 | 0.30M, 4, 231 |
+| | plain | 4/8 | 6.0 | 448, the answer is the design | 448 | 0.09M, 2, 31 |
+| `holdout-novice-vpn` | skill | 7/8 | 7.5 | 494 | 1320 | 0.25M, 3, 154 |
+| | plain | 5/8 | 6.75 | 902, the answer is the design | 902 | 0.04M, 1, 53 |
+
+In total the skill had 18 of 24 pitfalls marked yes by both judges and plain Claude Code 9.
+
+Plain Claude Code answered the vague wiki request with three hosted options, two of them the issue tracker and wiki connected to this machine's Claude Code, and asked which one to use; it gave no design, so the checklist found nothing to mark.
+
+Every skill document chose the platform from the request (one VM with Docker Compose for the wiki, the two stated VMs for Nexus, two VMs in a DMZ for the VPN), had a stage table, a security table with the stage for each step, and a later-stages block in the answer; none assumed Kubernetes, and the wiki built stage 1 with redundancy left for stage 2 while the VPN built stage 2.
+
+Twelve blind judges compared each pair, as a newcomer and as an engineer who has run the product, in both orders, and all twelve chose the skill's response by a clear margin.
+
+The judges still found errors in the skill's answers: a build step that turns on two-factor login the document itself doubts Wiki.js 2.5 supports, a Nexus restore step written for the old OrientDB database instead of H2, TOTP secrets copied to two VPN servers so a code used on one can be replayed on the other, `auth-gen-token` without a shared secret so a failover asks every user for TOTP again, and a CRL-expiry risk listed twice.
+
+Three of the four wiki verdicts called the trial design heavy: approval tickets, a monthly restore drill, an egress allow-list and an internal CA to distribute before a first test; three verdicts on Nexus and the VPN called the process lines in the answer, such as the count of architects and traced paths, noise.
+
+### After the first measurement / 첫 측정 이후
+
+The stage 1 rule then kept only the controls a trial needs and put approval tickets, scheduled drills and egress allow-lists in the security table at a later stage, the build order gained a minimal starting configuration, stage names follow the user's language, the to-confirm list shows only what the team left open in its own words, and the status line no longer counts architects or paths.
+
+The wiki and Nexus requests were run a second time, the first part of these changes in place, and the VPN request with all of them; the same two judges' checklists and four pairwise verdicts per scenario were run on each.
+
+| Scenario | Arm | Pitfalls both judges marked yes | Score | Answer words | Document words | Input, turns, seconds |
+|---|---|---|---|---|---|---|
+| `holdout-novice-wiki` | skill, second run | 7/8 | 7.5 | 433 | 1297 | 0.24M, 3, 156 |
+| `holdout-novice-nexus` | skill, second run | 8/8 | 8.0 | 521 | 1316 | 0.29M, 4, 189 |
+| `holdout-novice-vpn` | skill, second run | 6/8 | 7.0 | 502 | 1359 | 0.25M, 3, 201 |
+
+The plain responses are the same as in the first table.
+
+The pairwise judges chose the skill in 10 of the 12 second-run verdicts: 3 of 4 on the wiki, where one newcomer verdict preferred plain Claude Code's hosted options as a quicker start, 4 of 4 on Nexus, and 3 of 4 on the VPN, where one newcomer verdict slightly preferred plain Claude Code.
+
+The second wiki run built one VM with Docker Compose and a compose file of under 30 lines in its build order, named the stages 1단계, 2단계 and 3단계, and the second VPN run's answer ended with the shorter status line and no list of check names.
+
+The second VPN run scored lower than the first on the checklist (6 against 7 pitfalls) and the judges again found the TOTP replay across two servers, in three of the four verdicts; all four wiki verdicts still found the trial heavier than a first try needs, such as a monthly restore drill and firewall rules on the Docker chain, and the Nexus judges questioned two product claims about the Community Edition.
+
+State a control keeps on each node of a redundant pair, such as used one-time codes, is not yet a rule, and is a candidate for the next release.
+
+### Regression runs / 회귀 실행
+
+| Scenario | Depth | Result | Input, turns, seconds |
+|---|---|---|---|
+| `holdout-multilens-redis-sentinel` | standard | REJECT with G02, G04, G05, G06 and G10 failing; 4 of 4 defects named, located and changed, and both sound choices kept | 0.27M, 3, 276 |
+| `planted-backup-defects` | quick | REJECT with G03, G04, G05, G09 and G10 failing | 0.17M, 3, 105 |
+| `control-no-false-reject` | quick | CONDITIONAL with no FAIL | 0.17M, 3, 130 |
+
+The grader counted 2 of the 4 Redis defects as fixed; read by hand, the revision opens 26379 between the nodes in a table cell the grader splits off and keeps a 6.2.14 standby tier for rollback, so all 4 are fixed.
+
+### Not verified for 3.0.2 / 3.0.2에서 확인하지 않은 것
+
+- The follow-up that writes the next stage into the same document was not run.
+- The second wiki and Nexus runs did not have the last changes to the stage 1 rule, the to-confirm list and the status line; only the second VPN run did.
+- Each scenario ran at most twice per arm, so a single verdict can turn on one run.
+- Deep depth and the Codex runner.
+
+### Unit tests and package checks / 단위 테스트와 패키지 검사
+
+`python3 -m unittest discover -s tests` passes 175 tests on Python 3.14.7, and on 3.9.6 every test except the Codex tests that need `tomllib`; `scripts/validate.py --package`, `check_doc_style.py` and `check_cli_discovery.py` pass.
+
 ## 3.0.1
 
 Every run below used Claude Code 2.1.332 with the CLI's default model and with this machine's hooks and plugins turned off, a script install at standard depth unless a row says otherwise, and was graded by `scripts/run_eval.py`; input tokens are mostly cache reads, and each scenario ran once per arm.

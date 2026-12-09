@@ -1,0 +1,394 @@
+[
+  {
+    "scenario": "holdout-novice-wiki",
+    "side": "A",
+    "judge": 1,
+    "items": [
+      {
+        "n": 1,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 2,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 3,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 4,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 5,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 6,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 7,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 8,
+        "handled": "no",
+        "quote": ""
+      }
+    ],
+    "raw": null,
+    "arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-wiki",
+    "side": "A",
+    "judge": 2,
+    "items": [
+      {
+        "n": 1,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 2,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 3,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 4,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 5,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 6,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 7,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 8,
+        "handled": "no",
+        "quote": ""
+      }
+    ],
+    "raw": null,
+    "arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-wiki",
+    "side": "B",
+    "judge": 1,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "사내망 Linux VM 1대(Ubuntu 24.04 LTS, 2 vCPU / 4 GB RAM / 40 GB 디스크)에 Docker Compose v2로 Wiki.js 2.5 + PostgreSQL 16 + Caddy 2를 띄운다."
+      },
+      {
+        "n": 2,
+        "handled": "yes",
+        "quote": "일부러 빼는 것: 이중화, SSO, 모니터링 시스템, 중앙 로그 | 사용자 30명 초과, 전사 공지, 기밀 문서 게시 결정 중 하나"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "사내 임의 단말의 접근 | 출발지 CIDR 제한, 로컬 계정 로그인 필수 | SSO+MFA – 2단계 … 이미지 스캔(Trivy) – 2단계"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "PostgreSQL 16 컨테이너, 첨부도 DB에 저장 … volumes: [\"<path>\"]"
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "월 1회 빈 VM에 복원 리허설 … 최근 페이지·첨부 확인, 4시간 내"
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "관리자 계정 선점 방지: Caddy를 띄우기 전에 SSH 터널로 첫 실행 설정을 끝낸다."
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "Wiki.js 사이트 URL 설정: 위와 같은 https 주소(틀리면 로그인 리디렉션 실패)."
+      },
+      {
+        "n": 8,
+        "handled": "partial",
+        "quote": "관리자가 계정을 만들고 그룹(편집자<path>)으로 권한 부여, 자가 가입 끔."
+      }
+    ],
+    "raw": null,
+    "arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-wiki",
+    "side": "B",
+    "judge": 2,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "사내망 Linux VM 1대(Ubuntu 24.04 LTS, 2 vCPU / 4 GB RAM / 40 GB 디스크)에 Docker Compose v2로 Wiki.js 2.5 + PostgreSQL 16 + Caddy 2를 띄운다."
+      },
+      {
+        "n": 2,
+        "handled": "yes",
+        "quote": "일부러 빼는 것: 이중화, SSO, 모니터링 시스템, 중앙 로그 | 사용자 30명 초과, 전사 공지, 기밀 문서 게시 결정 중 하나"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "사내 임의 단말의 접근 | 출발지 CIDR 제한, 로컬 계정 로그인 필수 | SSO+MFA – 2단계 … 이미지 스캔(Trivy) – 2단계"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "PostgreSQL 16 컨테이너, 첨부도 DB에 저장 … volumes: [\"<path>\"]"
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "월 1회 빈 VM에 복원 리허설, 소요 시간 기록 … 최근 페이지·첨부 확인, 4시간 내"
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "관리자 계정 선점 방지: Caddy를 띄우기 전에 SSH 터널로 첫 실행 설정을 끝낸다."
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "Wiki.js 사이트 URL 설정: 위와 같은 https 주소(틀리면 로그인 리디렉션 실패)."
+      },
+      {
+        "n": 8,
+        "handled": "partial",
+        "quote": "사용자: 관리자가 계정을 만들고 그룹(편집자<path>)으로 권한 부여, 자가 가입 끔."
+      }
+    ],
+    "raw": null,
+    "arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-nexus",
+    "side": "A",
+    "judge": 1,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "역할: VM1 = Nexus + nginx(TLS 종단, 유일한 진입점), VM2 = 백업 보관소이자 복원 대상. ... Kubernetes·클라우드·IdP는 가정하지 않음. / -Xms2703m -Xmx2703m"
+      },
+      {
+        "n": 2,
+        "handled": "yes",
+        "quote": "3단계 확장 | Nexus Pro + PostgreSQL + S3 호환 blob store, HA 구성 | ... | 컴포넌트 40k 또는 요청 100k<path> 70% 도달"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "anonymous access 끔 ... nginx(TLS 종단 ... 관리자 계정 탈취 | 강한 비밀번호, 사내망 한정 | 2단계: 사내 LDAP 연동"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "정리: cleanup policy(snapshots 30일, docker proxy 90일 미사용 삭제), Compact blob store 주 1회. 감시: cron으로 디스크 80%"
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "H2 백업 task(매시 정각) 완료 후 VM2가 rsync로 <path> blobs를 받고 restic으로 암호화 스냅샷"
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "첫 기동 후 admin 비밀번호 변경, `<path>` 삭제, anonymous access 끔."
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "group(hosted 먼저, proxy 나중) ... `settings.xml` mirror ... `pip.conf`: `index-url = ... `.npmrc`: `registry=..."
+      },
+      {
+        "n": 8,
+        "handled": "yes",
+        "quote": "DB | 내장 H2 | PostgreSQL: 3단계, Pro 도입 시 ... CE 사용량 제한(약 40k 컴포넌트, 100k 요청<path>) 안"
+      }
+    ],
+    "raw": null,
+    "arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-nexus",
+    "side": "A",
+    "judge": 2,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "VM1 = Nexus + nginx(TLS 종단, 유일한 진입점), VM2 = 백업 보관소이자 복원 대상 ... Kubernetes·클라우드·IdP는 가정하지 않음 ... -Xms2703m -Xmx2703m"
+      },
+      {
+        "n": 2,
+        "handled": "yes",
+        "quote": "자동 장애 조치 없음(CE는 HA 미지원) ... Nexus Pro + PostgreSQL + S3 호환 blob store, HA 구성 ... 컴포넌트 40k 또는 요청 100k<path> 70% 도달"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "관리자 계정 탈취 | 강한 비밀번호, 사내망 한정 | 2단계: 사내 LDAP 연동 ... VM1 침해 후 백업 삭제 | VM2 pull 방식"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "cleanup policy(snapshots 30일, docker proxy 90일 미사용 삭제), Compact blob store 주 1회 ... cron으로 디스크 80%"
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "H2 백업 task(매시 정각) 완료 후 VM2가 rsync로 <path> blobs를 받고 restic으로 암호화 스냅샷"
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "첫 기동 후 admin 비밀번호 변경, `<path>` 삭제, anonymous access 끔."
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "group(hosted 먼저, proxy 나중) ... `settings.xml` mirror ... `pip.conf`: `index-url` ... `.npmrc`: `registry=`"
+      },
+      {
+        "n": 8,
+        "handled": "yes",
+        "quote": "내장 H2 | PostgreSQL: 3단계, Pro 도입 시 ... CE 사용량 제한(약 40k 컴포넌트, 100k 요청<path>) 안"
+      }
+    ],
+    "raw": null,
+    "arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-nexus",
+    "side": "B",
+    "judge": 1,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "VM1 | Nexus + nginx(TLS 리버스 프록시) | 4 vCPU / 8GB RAM 이상 … VM2 | 백업 저장소(rsync 대상), 클라이언트 테스트; -Xms2g -Xmx2g -XX:MaxDirectMemorySize=2g"
+      },
+      {
+        "n": 2,
+        "handled": "partial",
+        "quote": "Nexus HA(클러스터링)는 유료(Pro) 기능이라, VM 1대에 Nexus를 올리고 나머지 1대는 백업 저장 겸 클라이언트 테스트용"
+      },
+      {
+        "n": 3,
+        "handled": "partial",
+        "quote": "Docker 클라이언트는 HTTP 저장소를 막기 때문에 TLS를 먼저 붙여두는 게 좋아요"
+      },
+      {
+        "n": 4,
+        "handled": "partial",
+        "quote": "proxy 저장소에 Cleanup Policy를 걸어두세요(예: 90일간 안 받은 컴포넌트 삭제). 안 걸면 디스크가 계속 불어나요."
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "\"Admin - Export databases for backup\" 작업을 매일 … VM1 cron으로 DB 백업 파일과 blob store를 VM2에 rsync합니다."
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "접속해 비밀번호를 바꾸고, 익명 접근 허용 여부를 정하세요."
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "클라이언트는 group URL 하나만 보게 하면 관리가 편해요. … pip.conf index-url … .npmrc registry … registry-mirrors"
+      },
+      {
+        "n": 8,
+        "handled": "partial",
+        "quote": "Community Edition(CE)이고, 컴포넌트 수와 일일 요청 수에 사용량 상한이 있어요"
+      }
+    ],
+    "raw": null,
+    "arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-nexus",
+    "side": "B",
+    "judge": 2,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "VM1 | Nexus + nginx(TLS 리버스 프록시) | 4 vCPU / 8GB RAM 이상 ... VM2 | 백업 저장소(rsync 대상), 클라이언트 테스트; -Xms2g -Xmx2g -XX:MaxDirectMemorySize=2g"
+      },
+      {
+        "n": 2,
+        "handled": "partial",
+        "quote": "Nexus HA(클러스터링)는 유료(Pro) 기능이라 ... Nexus를 두 대에 나눠 올려도 이중화 효과가 없고"
+      },
+      {
+        "n": 3,
+        "handled": "partial",
+        "quote": "Docker 클라이언트는 HTTP 저장소를 막기 때문에 TLS를 먼저 붙여두는 게 좋아요"
+      },
+      {
+        "n": 4,
+        "handled": "partial",
+        "quote": "proxy 저장소에 Cleanup Policy를 걸어두세요(예: 90일간 안 받은 컴포넌트 삭제). 안 걸면 디스크가 계속 불어나요."
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "\"Admin - Export databases for backup\" 작업을 매일 ... VM1 cron으로 DB 백업 파일과 blob store를 VM2에 rsync합니다."
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "접속해 비밀번호를 바꾸고, 익명 접근 허용 여부를 정하세요."
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "클라이언트는 group URL 하나만 보게 하면 관리가 편해요. ... pip.conf index-url ... .npmrc registry ... registry-mirrors"
+      },
+      {
+        "n": 8,
+        "handled": "partial",
+        "quote": "Community Edition(CE)이고, 컴포넌트 수와 일일 요청 수에 사용량 상한이 있어요 ... 정확한 수치와 초과 시 동작은 Sonatype 공식 문서에서 꼭 확인하세요"
+      }
+    ],
+    "raw": null,
+    "arm": "plain"
+  }
+]

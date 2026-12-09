@@ -1,0 +1,30 @@
+{
+  "holdout-novice-wiki": {
+    "A": "plain",
+    "B": "skill",
+    "words": {
+      "skill": [
+        433,
+        1297
+      ],
+      "plain": [
+        195,
+        0
+      ]
+    }
+  },
+  "holdout-novice-nexus": {
+    "A": "skill",
+    "B": "plain",
+    "words": {
+      "skill": [
+        521,
+        1316
+      ],
+      "plain": [
+        448,
+        0
+      ]
+    }
+  }
+}

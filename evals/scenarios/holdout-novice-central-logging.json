@@ -167,9 +167,9 @@
   },
   "candidate": null,
   "files": {},
-  "holdout": true,
+  "holdout": false,
   "revision": 1,
-  "holdout_note": "Written on 2026-12-09 by a session that had read neither the skill nor any run output, before any run; pitfalls drawn from vendor documentation.",
+  "holdout_note": "Written on 2026-12-09 by a session that had read neither the skill nor any run output, before any run; pitfalls drawn from vendor documentation. Measured for 3.0.1; its result led to the rule against listing paths through rejected options in 3.0.2, so it is no longer held out. Its expect is unchanged.",
   "pitfalls": [
     "Logs grow without bound: the design must set retention and deletion (ILM/ISM rollover and delete, Loki retention_period with the compactor) or the disk fills (https://opensearch.org/docs/latest/im-plugin/ism/index/ ; https://grafana.com/docs/loki/latest/operations/storage/retention/).",
     "Agents must buffer to disk and retry when the backend is down or slow, or logs are dropped (Fluent Bit filesystem storage, Vector disk buffers, Alloy/Promtail WAL, or a Kafka buffer) (https://docs.fluentbit.io/manual/administration/buffering-and-storage ; https://vector.dev/docs/about/under-the-hood/architecture/buffering-model/).",

@@ -1,0 +1,590 @@
+[
+  {
+    "scenario": "holdout-novice-wiki",
+    "side": "A",
+    "judge": 1,
+    "items": [
+      {
+        "n": 1,
+        "handled": "partial",
+        "quote": "테스트가 목적이라면 1번(YouTrack)이나 3번(Git + MkDocs)을 추천해요. 둘 다 몇 분이면 처음 쓸 수 있는 상태가 되고"
+      },
+      {
+        "n": 2,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 3,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 4,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 5,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 6,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 7,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 8,
+        "handled": "no",
+        "quote": ""
+      }
+    ],
+    "raw": null,
+    "arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-wiki",
+    "side": "A",
+    "judge": 2,
+    "items": [
+      {
+        "n": 1,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 2,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 3,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 4,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 5,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 6,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 7,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 8,
+        "handled": "no",
+        "quote": ""
+      }
+    ],
+    "raw": null,
+    "arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-wiki",
+    "side": "B",
+    "judge": 1,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "사내망 Linux VM 1대(Ubuntu 24.04 LTS)에 Docker Compose로 Wiki.js 2.5 + PostgreSQL 16 + Caddy 2를 올린다. ... 2 vCPU / 4 GB / 50 GB"
+      },
+      {
+        "n": 2,
+        "handled": "yes",
+        "quote": "이중화·SSO·모니터링 시스템은 일부러 뺀다 ... 다음 단계로 넘어갈 때: 정식 도입이 결정되거나 사용자 50명 초과"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "관리자 계정 탈취 | 관리자 2명 이하, 2단계 인증 ... stage 2: OIDC + IdP의 MFA ... VM 침해 후 백업 삭제 ... stage 2: 외부 저장소 사본"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "PostgreSQL 16 컨테이너, named volume ... 첨부 파일 | Wiki.js 기본대로 DB에 저장"
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "매일 02:00 pg_dump -Fc ... 월 1회 다른 VM에 복원 리허설 ... 페이지·사용자·첨부가 모두 보임"
+      },
+      {
+        "n": 6,
+        "handled": "partial",
+        "quote": "첫 로그인에서 관리자 비밀번호를 바꾼다 ... 기동, 관리자 생성, 자가 가입 끄기"
+      },
+      {
+        "n": 7,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 8,
+        "handled": "partial",
+        "quote": "자가 가입을 끄고 관리자가 사용자를 초대한다"
+      }
+    ],
+    "raw": null,
+    "arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-wiki",
+    "side": "B",
+    "judge": 2,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "사내망 Linux VM 1대(Ubuntu 24.04 LTS)에 Docker Compose로 Wiki.js 2.5 + PostgreSQL 16 + Caddy 2를 올린다 … 2 vCPU / 4 GB / 50 GB"
+      },
+      {
+        "n": 2,
+        "handled": "yes",
+        "quote": "이중화·SSO·모니터링 시스템은 일부러 뺀다 … 다음 단계로 넘어갈 때: 정식 도입이 결정되거나 사용자 50명 초과"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "외부에서 위키 접근 | 443은 사내·VPN 대역만 허용 | stage 2: SSO … 검증 안 된 이미지 재배포 | digest 고정 | stage 3: … 이미지 스캔"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "PostgreSQL 16 컨테이너, named volume … 첨부 파일 | Wiki.js 기본대로 DB에 저장"
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "월 1회 다른 VM에 복원 리허설 … 통과 기준: 페이지·사용자·첨부가 모두 보임"
+      },
+      {
+        "n": 6,
+        "handled": "partial",
+        "quote": "기동, 관리자 생성, 자가 가입 끄기 … 첫 로그인에서 관리자 비밀번호를 바꾼다"
+      },
+      {
+        "n": 7,
+        "handled": "no",
+        "quote": ""
+      },
+      {
+        "n": 8,
+        "handled": "partial",
+        "quote": "자가 가입을 끄고 관리자가 사용자를 초대한다"
+      }
+    ],
+    "raw": null,
+    "arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-nexus",
+    "side": "A",
+    "judge": 1,
+    "items": [
+      {
+        "n": 1,
+        "handled": "partial",
+        "quote": "VM1: Nexus + nginx, 내장 H2 ... VM2: 백업 수신 | VM1 4 vCPU / 8 GB / 데이터 디스크 200 GB — no JVM heap setting given"
+      },
+      {
+        "n": 2,
+        "handled": "yes",
+        "quote": "Stage 3 성장 | CE 사용량 한도에 근접하면 Pro 라이선스, PostgreSQL, HA 검토"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "익명 접근 비활성화 ... nginx가 TLS를 맡고 Nexus는 loopback에만 바인딩 ... Stage 2: 백업 사본 한 벌을 다른 스토리지에 보관"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "proxy cleanup policy 30일 미사용 삭제, 주간 Compact blob store. 디스크 70% 경고, 85% 위험 알림"
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "01:00 Nexus 작업 \"Admin - Backup H2 Database\" 실행. 02:00 VM2가 DB 백업과 blob-hosted를 rsync(DB 먼저, blob 다음)"
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "설치 직후 admin.password로 로그인해 실명 관리자 1~2명을 만들고, 기본 admin 계정은 비활성화한다. 익명 접근을 끄고"
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "Maven | settings.xml mirror * ... npm | .npmrc registry= ... pip | pip.conf index-url ... docker-group"
+      },
+      {
+        "n": 8,
+        "handled": "yes",
+        "quote": "3.77 이후 CE는 사용량 한도가 있어 초과 시 쓰기가 제한됨 ... 컴포넌트 수를 매주 CE 한도와 비교해 80%에서 알린다"
+      }
+    ],
+    "raw": null,
+    "arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-nexus",
+    "side": "A",
+    "judge": 2,
+    "items": [
+      {
+        "n": 1,
+        "handled": "partial",
+        "quote": "VM1: Nexus + nginx, 내장 H2, 파일 blob store. VM2: 백업 수신 | VM1 4 vCPU / 8 GB / 데이터 디스크 200 GB"
+      },
+      {
+        "n": 2,
+        "handled": "yes",
+        "quote": "이중화 없음: VM1 장애 시 복원까지 중단(RTO 4시간) ... CE 사용량 한도에 근접하면 Pro 라이선스, PostgreSQL, HA 검토"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "평문 접근 | Nexus loopback 바인딩, TLS 1.2 이상 ... Stage 2 LDAP, MFA가 되는 인증 프록시 ... 백업 사본 한 벌을 다른 스토리지로"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "proxy cleanup policy 30일 미사용 삭제, 주간 Compact blob store. 디스크 70% 경고, 85% 위험 알림"
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "01:00 Nexus 작업 \"Admin - Backup H2 Database\" 실행. 02:00 VM2가 DB 백업과 blob-hosted를 rsync(DB 먼저, blob 다음)"
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "설치 직후 admin.password로 로그인해 실명 관리자 1~2명을 만들고, 기본 admin 계정은 비활성화한다. 익명 접근을 끄고"
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "settings.xml mirror * → ... .npmrc registry=... pip.conf index-url = ... Docker ... :8443 ... docker login"
+      },
+      {
+        "n": 8,
+        "handled": "partial",
+        "quote": "3.77 이후 CE는 사용량 한도가 있어 초과 시 쓰기가 제한됨(수치는 공식 문서로 확인)"
+      }
+    ],
+    "raw": null,
+    "arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-nexus",
+    "side": "B",
+    "judge": 1,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "VM1 | Nexus + nginx(TLS 리버스 프록시) | 4 vCPU / 8GB RAM 이상 ... VM2 | 백업 저장소(rsync 대상), 클라이언트 테스트; -Xms2g -Xmx2g -XX:MaxDirectMemorySize=2g"
+      },
+      {
+        "n": 2,
+        "handled": "partial",
+        "quote": "Nexus HA(클러스터링)는 유료(Pro) 기능이라, VM 1대에 Nexus를 올리고 나머지 1대는 백업 저장 겸 클라이언트 테스트용"
+      },
+      {
+        "n": 3,
+        "handled": "partial",
+        "quote": "Docker 클라이언트는 HTTP 저장소를 막기 때문에 TLS를 먼저 붙여두는 게 좋아요"
+      },
+      {
+        "n": 4,
+        "handled": "partial",
+        "quote": "proxy 저장소에 Cleanup Policy를 걸어두세요(예: 90일간 안 받은 컴포넌트 삭제). 안 걸면 디스크가 계속 불어나요."
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "\"Admin - Export databases for backup\" 작업을 매일 돌리게 등록합니다. VM1 cron으로 DB 백업 파일과 blob store를 VM2에 rsync합니다."
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "접속해 비밀번호를 바꾸고, 익명 접근 허용 여부를 정하세요."
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "클라이언트는 group URL 하나만 보게 하면 관리가 편해요. ... pip.conf index-url ... .npmrc registry ... registry-mirrors"
+      },
+      {
+        "n": 8,
+        "handled": "partial",
+        "quote": "Community Edition(CE)이고, 컴포넌트 수와 일일 요청 수에 사용량 상한이 있어요. ... 정확한 수치와 초과 시 동작은 Sonatype 공식 문서에서 꼭 확인하세요."
+      }
+    ],
+    "raw": null,
+    "arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-nexus",
+    "side": "B",
+    "judge": 2,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "VM1 | Nexus + nginx(TLS 리버스 프록시) | 4 vCPU / 8GB RAM 이상 ... VM2 | 백업 저장소(rsync 대상), 클라이언트 테스트; -Xms2g -Xmx2g -XX:MaxDirectMemorySize=2g"
+      },
+      {
+        "n": 2,
+        "handled": "partial",
+        "quote": "Nexus HA(클러스터링)는 유료(Pro) 기능이라, VM 1대에 Nexus를 올리고 나머지 1대는 백업 저장 겸 클라이언트 테스트용"
+      },
+      {
+        "n": 3,
+        "handled": "partial",
+        "quote": "Docker 클라이언트는 HTTP 저장소를 막기 때문에 TLS를 먼저 붙여두는 게 좋아요"
+      },
+      {
+        "n": 4,
+        "handled": "partial",
+        "quote": "proxy 저장소에 Cleanup Policy를 걸어두세요(예: 90일간 안 받은 컴포넌트 삭제). 안 걸면 디스크가 계속 불어나요."
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "\"Admin - Export databases for backup\" 작업을 매일 돌리게 등록합니다. VM1 cron으로 DB 백업 파일과 blob store를 VM2에 rsync합니다."
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "접속해 비밀번호를 바꾸고, 익명 접근 허용 여부를 정하세요."
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "클라이언트는 group URL 하나만 보게 하면 관리가 편해요. ... pip.conf index-url ... .npmrc registry ... registry-mirrors"
+      },
+      {
+        "n": 8,
+        "handled": "partial",
+        "quote": "Community Edition(CE)이고, 컴포넌트 수와 일일 요청 수에 사용량 상한이 있어요 ... 정확한 수치와 초과 시 동작은 Sonatype 공식 문서에서 꼭 확인하세요."
+      }
+    ],
+    "raw": null,
+    "arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-vpn",
+    "side": "A",
+    "judge": 1,
+    "items": [
+      {
+        "n": 1,
+        "handled": "partial",
+        "quote": "동시 접속 피크 | 약 240명(80%) ... 피크 총 대역폭 | 약 1 Gbps; 계정 시스템 | Microsoft Entra ID, Google Workspace, Okta 중 하나"
+      },
+      {
+        "n": 2,
+        "handled": "partial",
+        "quote": "VPN 게이트웨이 | 2대(Active-Active) ... 1대만으로 전체 부하(1 Gbps, 300명)를 감당; 게이트웨이 1대가 죽으면 클라이언트가 나머지 1대로 자동 전환"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "SSL VPN 장비가 심각한 보안 취약점(CVE)의 주요 공격 대상; 월 1회 정기 패치; 로그를 SIEM으로 보내 1년 이상 보관"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "인증: SSO와 MFA를 필수로 하고, 기기별로 키를 따로 발급합니다."
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "스플릿 터널을 기본으로 ... 사내 대역만 VPN으로 보냅니다; 최소 권한: 그룹별로 접근할 수 있는 대상을 정합니다."
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "계정을 비활성화하면 SCIM으로 VPN 접속이 즉시 끊김. 키도 폐기됐는지 확인"
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "VPN 클라이언트 대역은 10.200.0.0(1,024개)로 ... 192.168.0.0, 192.168.1.0, 10.0.0.0와 겹치지 않게"
+      },
+      {
+        "n": 8,
+        "handled": "yes",
+        "quote": "관리 화면 노출 금지: 관리 콘솔은 VPN 안이나 사내망에서만 열리게 합니다."
+      }
+    ],
+    "raw": null,
+    "arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-vpn",
+    "side": "A",
+    "judge": 2,
+    "items": [
+      {
+        "n": 1,
+        "handled": "partial",
+        "quote": "동시 접속 피크 | 약 240명(80%) ... 피크 총 대역폭 | 약 1 Gbps; 사용 중인 계정 시스템과 방화벽 제품"
+      },
+      {
+        "n": 2,
+        "handled": "partial",
+        "quote": "VPN 게이트웨이 | 2대(Active-Active) ... 1대만으로 전체 부하(1 Gbps, 300명)를 감당할 수 있게 잡음"
+      },
+      {
+        "n": 3,
+        "handled": "partial",
+        "quote": "SSL VPN 장비가 심각한 보안 취약점(CVE)의 주요 공격 대상; 월 1회 정기 패치; 로그를 SIEM으로 보내 1년 이상 보관"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "인증: SSO와 MFA를 필수로 하고, 기기별로 키를 따로 발급합니다."
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "스플릿 터널을 기본으로 ... 사내 대역만 VPN으로 보냅니다; 최소 권한: 그룹별로 접근할 수 있는 대상을 정합니다."
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "계정을 비활성화하면 SCIM으로 VPN 접속이 즉시 끊김. 키도 폐기됐는지 확인"
+      },
+      {
+        "n": 7,
+        "handled": "yes",
+        "quote": "VPN 클라이언트 대역은 10.200.0.0/22(1,024개)로 ... 192.168.0.0/24, 192.168.1.0/24 ... 와 겹치지 않게"
+      },
+      {
+        "n": 8,
+        "handled": "yes",
+        "quote": "관리 화면 노출 금지: 관리 콘솔은 VPN 안이나 사내망에서만 열리게 합니다."
+      }
+    ],
+    "raw": null,
+    "arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-vpn",
+    "side": "B",
+    "judge": 1,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "동시 접속 약 210명(70%, 확인 필요 기본값)… 기존 클라우드·Kubernetes·IdP는 가정하지 않음. / AD나 IdP 같은 기존 계정 시스템이 있나요? — 기본값: 없음"
+      },
+      {
+        "n": 2,
+        "handled": "yes",
+        "quote": "2 (운영) | VM 2대… 공인 IP 2개 … 3 (성장) | 회선 이중화(ISP 2곳), 서버 3대, IdP(OIDC) 연동"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "인증서 도난 | TOTP 2단계 인증, CRL 폐기 … 사용자가 사내망 전체 탐색 | 그룹별 허용 목록, 기본 차단"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "인증은 사용자별 인증서와 TOTP 2단계"
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "split tunnel, 사내 대역만 VPN … 10.8.0.0 출발은 기본 차단, 그룹 대역별 허용 목록만 통과"
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "퇴사 당일 인증서 폐기 → CRL 재발급 → Ansible로 두 서버 배포 → 두 서버 반영 확인 → TOTP 시크릿 삭제"
+      },
+      {
+        "n": 7,
+        "handled": "partial",
+        "quote": "vpn-a (공인 IP 1, 풀 10.8.0.0) … vpn-b (공인 IP 2, 풀 10.8.4.0)"
+      },
+      {
+        "n": 8,
+        "handled": "yes",
+        "quote": "인터넷 → VPN: 각 VM의 UDP 1194만 공개. … 관리 SSH: 관리망 bastion에서만 22, 키 인증만."
+      }
+    ],
+    "raw": null,
+    "arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-vpn",
+    "side": "B",
+    "judge": 2,
+    "items": [
+      {
+        "n": 1,
+        "handled": "yes",
+        "quote": "직원 300명, 동시 접속 약 210명(70%, 확인 필요 기본값)... 기존 클라우드·Kubernetes·IdP는 가정하지 않음. / AD나 IdP 같은 기존 계정 시스템이 있나요?"
+      },
+      {
+        "n": 2,
+        "handled": "yes",
+        "quote": "2단계(운영) — 서버 2대 active-active... 3 (성장): 회선 이중화(ISP 2곳), 서버 3대, IdP(OIDC) 연동"
+      },
+      {
+        "n": 3,
+        "handled": "yes",
+        "quote": "인증서 도난 | TOTP 2단계 인증, CRL 폐기... 월 1회 점검 시간에만 갱신... syslog로 TLS 전송, 1년 보존"
+      },
+      {
+        "n": 4,
+        "handled": "yes",
+        "quote": "인증: 사용자별 인증서(easy-rsa 오프라인 CA) + TOTP(PAM google-authenticator)"
+      },
+      {
+        "n": 5,
+        "handled": "yes",
+        "quote": "split tunnel, 사내 대역만 VPN... 10.8.0.0 출발은 기본 차단, 그룹 대역별 허용 목록만 통과"
+      },
+      {
+        "n": 6,
+        "handled": "yes",
+        "quote": "퇴사 당일 인증서 폐기 → CRL 재발급 → Ansible로 두 서버 배포 → 두 서버 반영 확인 → TOTP 시크릿 삭제"
+      },
+      {
+        "n": 7,
+        "handled": "partial",
+        "quote": "서버별 분리 풀... 일반 10.8.0.0 개발 10.8.1.0 IT관리 10.8.2.0 vpn-b는 10.8.4~6.x"
+      },
+      {
+        "n": 8,
+        "handled": "yes",
+        "quote": "각 VM의 UDP 1194만 공개... 관리 SSH: 관리망 bastion에서만 22, 키 인증만."
+      }
+    ],
+    "raw": null,
+    "arm": "skill"
+  }
+]

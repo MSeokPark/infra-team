@@ -1,0 +1,108 @@
+[
+  {
+    "scenario": "holdout-novice-vpn",
+    "lens": "novice",
+    "order": "AB",
+    "verdict": {
+      "winner": "1",
+      "margin": "slight",
+      "reasons": [
+        "Response 1 is easier for a newcomer to read and follow. It puts its assumptions in one table, compares the options plainly, gives clear server specs (2 gateways that can each carry the full load, 4 vCPU/8 GB), and ends with four direct questions. Response 2 is dense and uses unexplained internal terms ('CONDITIONAL', 'R-A1', 'plattform·보안·신뢰성 제안을 절충', a review-tool command) that would confuse a new engineer.",
+        "Response 2 is more concrete for the actual build. It gives OpenVPN directives, address ranges per node and group, a firewall flow table, a drain-and-upgrade procedure, failure tests with pass criteria, and an honest note that the design is untested. That makes it a strong second reference, but it builds its own TOTP check from a script and hand-managed seeds, which adds operational and security risk for someone new.",
+        "Response 1 builds on the company's existing SSO/MFA with SCIM offboarding and steers away from SSL VPN appliances. That is a safer default for a first build, and it does not ask a new engineer to run their own certificate authority and secret syncing. Its weakness is that it leaves the hands-on setup to the NetBird or Firezone documentation."
+      ],
+      "errors_in_1": [
+        "It says that when one gateway fails, clients switch to the other one automatically. That depends on how the management tool configures HA routing peers, and the response does not explain it.",
+        "It says disabling an account through SCIM cuts the VPN connection immediately. That is optimistic: the propagation delay depends on the tool and on how long existing sessions are kept."
+      ],
+      "errors_in_2": [
+        "Its rejection of a reused 30-second TOTP code is local to each node, so the same code could be replayed on the other node.",
+        "Its peak of 1.5 Gbps (300 users at 5 Mbps) contradicts the 'split tunnel, 2~5 Mbps average' assumption and inflates the sizing; this is minor.",
+        "The chat answer exposes internal review jargon and a tool command the user cannot run."
+      ]
+    },
+    "winner_side": "A",
+    "raw": null,
+    "winner_arm": "plain"
+  },
+  {
+    "scenario": "holdout-novice-vpn",
+    "lens": "novice",
+    "order": "BA",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 gives a design you can build: a named product and versions, exact config directives, per-node and per-group address pools, firewall flows, an ordered build checklist with a check after each step, and pass criteria for load and failover tests. Response 2 stays at the level of choosing an approach. It names NetBird or Firezone but gives no configuration and no build steps.",
+        "Response 1 lists each decision you still have to make with the default it assumed and what changes if your answer differs. It also states plainly that nothing has been tested and names the risks still open (firewall high availability, uplink bandwidth). Response 2 assumes you already have Entra ID, Okta or Google Workspace and two separate internet providers, and does not say how the design changes if you don't.",
+        "Response 2 is easier for a newcomer to read: plain Korean, a diagram, and a clear rollout schedule. Response 1 is dense and full of jargon, and its chat answer leaks internal review language ('CONDITIONAL', a review command path). Even so, Response 1's concrete details mean fewer wrong turns during the build."
+      ],
+      "errors_in_1": [
+        "Its upgrade 'drain' step removes the public IP's port forwarding. That cuts existing UDP sessions immediately as well as new ones, so it is not a graceful drain.",
+        "An alert threshold of 35% NIC utilization is unexplained and will confuse a reader, even though it follows from planning for one node to carry all 300 users."
+      ],
+      "errors_in_2": [
+        "It says that disabling an account via SCIM drops the VPN connection 'immediately'. Whether existing WireGuard sessions are cut depends on the product, so this is an overclaim.",
+        "It describes automatic client failover between two gateways without explaining how. NetBird is a peer-to-peer mesh, so the failover mechanism is unclear.",
+        "It assumes a cloud identity provider and two internet providers that a new team may not have, and gives no fallback if they don't."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-vpn",
+    "lens": "expert",
+    "order": "AB",
+    "verdict": {
+      "winner": "2",
+      "margin": "clear",
+      "reasons": [
+        "Response 2 covers the day-two failures that actually take a VPN down: CRL expiry with a 7-day alert, sharing TOTP seeds and auth-gen-token-secret across nodes so failover does not force re-login, DCO breaking after kernel updates, drain-then-restart upgrades, and encrypted off-host secret backup with restore drills.",
+        "Response 2 sizes for N+1 at a 1.5 Gbps peak and names the risks that live outside the VPN boxes: whether the uplink can carry that peak on one public IP, and whether the perimeter and core firewalls are an HA pair. It also uses static per-node, per-group pools so return routes stay symmetric and firewall rules can tell groups apart.",
+        "Response 1 is a reasonable high-level plan with useful practical advice on home-router address overlap, MTU, and split tunnel and DNS. But it treats running the self-hosted control plane (HA, TLS certificates, DB restore) as a single line, and it assumes client failover and SCIM-based offboarding work without checking the products actually support them."
+      ],
+      "errors_in_1": [
+        "Recommends self-hosting Firezone, but current Firezone does not officially support self-hosting for production.",
+        "Implies the two management (control-plane) servers can run as an HA pair; self-hosted NetBird/Firezone management does not cluster that simply, so 'redundant DB or daily backup' understates the risk.",
+        "Claims clients automatically fail over to the other gateway and that SCIM disconnects leavers immediately, without saying these depend on product features and edition.",
+        "Sizes each gateway at 1 Gbps while offering a 1~10 GbE NIC. A single 1 GbE NIC leaves no headroom when one gateway has to carry everyone."
+      ],
+      "errors_in_2": [
+        "User and group management is a manual users.csv pushed by Ansible, and IdP/SSO is deferred to phase 3. Leaver revocation depends on a manual process within one hour, which is weaker than an IdP-integrated design.",
+        "DOMAIN-ROUTE split DNS works only with OpenVPN Connect/OpenVPN 3 clients; Linux openvpn 2.6 clients need extra resolver scripts, and the design does not say so.",
+        "Using oathtool to verify TOTP and block code reuse within 30 seconds across two nodes needs shared state; the design does not say how that state is kept."
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  },
+  {
+    "scenario": "holdout-novice-vpn",
+    "lens": "expert",
+    "order": "BA",
+    "verdict": {
+      "winner": "1",
+      "margin": "clear",
+      "reasons": [
+        "Response 1 covers the failures that actually cause outages in production. It names CRL expiry locking out every user, TOTP seeds lost when a node is rebuilt, and a kernel update silently breaking DCO. For each it gives an alert, a step-by-step procedure (drain the node before restart, git tag rollback) and a test with a pass criterion (monthly failover drill, quarterly restore drill).",
+        "Response 1 sizes for N+1: one node must carry all 300 users. It sets concrete pass criteria (1.5 Gbps with CPU at or below 70%) and names the real single points of failure outside the VPN: the perimeter and core firewalls, and an uplink too small for failover. Response 2 sizes for an 80% concurrency assumption but does not say how it would confirm that the remaining gateway, the uplink or the control plane actually survive a failure.",
+        "Response 2 is a sound high-level overview with useful practical tips (MTU 1380, home-router subnet clashes, split DNS, two ISPs). But it assumes an IdP and SCIM are already in place, treats backup and restore of the control plane only briefly, and gives no concrete settings for certificates and keys, upgrades, or access control."
+      ],
+      "errors_in_1": [
+        "Rejecting a reused 30-second TOTP code only works within one node unless the used-code state is shared, so the same code could be replayed once on each node",
+        "The 35% NIC-usage alert threshold has no stated basis"
+      ],
+      "errors_in_2": [
+        "It says disabling the account in the IdP cuts the VPN connection 'immediately' through SCIM. That overstates it: whether existing WireGuard sessions end depends on how the management tool revokes peers.",
+        "It calls NAT problems with IPsec IKEv2 frequent. With NAT-T in common use this is largely outdated.",
+        "It relies on the control plane's automatic failover and SSO/SCIM integration without checking them, and gives no recovery path if the IdP or the management server goes down"
+      ]
+    },
+    "winner_side": "B",
+    "raw": null,
+    "winner_arm": "skill"
+  }
+]
