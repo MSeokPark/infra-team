@@ -18,6 +18,22 @@ from pathlib import Path
 from uuid import UUID
 
 SKILL = Path(__file__).resolve().parents[1]
+
+
+# A check reason that ends in the `asked` marker, alone or after a note: a question already asks it.
+ASKED = re.compile(r"(?:^|[\s(`])asked[\s).`]*$")
+
+
+def skill_version():
+    """The version in SKILL.md's front matter, or "unknown" when the file cannot be read."""
+    try:
+        for line in (SKILL / "SKILL.md").read_text(encoding="utf-8").splitlines():
+            if line.strip().startswith("version:"):
+                return line.split(":", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    return "unknown"
+
 SELF_ATTESTED_BLOCKER = "Self-attested schema 1 report: structural checks only, approval requires a schema 2 runtime receipt"
 EXIT_CODES = {"APPROVE": 0, "CONDITIONAL": 2, "REJECT": 3}
 EXIT_MISMATCH = 1
@@ -876,7 +892,8 @@ SELF_FILE = (
     '"findings": ["F01"]}}, '
     '"sound": [{"quote": "words copied from the design", "why": "why this choice is right as written"}], '
     '"checks": {"G02": {"status": "PASS|FAIL|UNKNOWN", "quote": "words copied from the design", '
-    '"reason": "one line; for UNKNOWN, what is left to confirm and who confirms it, in plain words"}}}'
+    '"reason": "one line; for UNKNOWN, what is left to confirm and who confirms it, in plain words, or `asked` '
+    'when a question already asks it"}}}'
 )
 GROUND_MIN = 8  # a quote needs this many characters besides spaces
 GROUND_HINT = 0.4  # below this share the closest line is no help to the writer
@@ -929,12 +946,15 @@ PRODUCT_RULE = ("Before relying on a product feature, check that the edition and
                 "or self-signed CA says how every client, such as nodes, runners and browsers, gets that CA into "
                 "its trust store; a service other systems need to start or recover, such as secrets, identity, "
                 "DNS, a registry or a CA, does not need those systems for its own start, or the design says how "
-                "both start from cold.")
+                "both start from cold; when two or more nodes serve the same users, the design says how state each "
+                "node keeps is shared or what a switch to the other node allows, such as used one-time codes, "
+                "rate limits, sessions, tokens and locks.")
 PLAIN_RULE = ("Write `path`, `fix`, `open`, `what`, `why`, decisions and questions in the user's language as plain "
               "sentences the user reads unchanged: the script prints them as they are, so use no check, finding "
               "or requirement IDs in them; list at most 5 questions, the most consequential first, and never ask "
               "again under `questions` what a finding's `open` already asks; ask about a value you assumed as your "
-              "default, never as if the user had given it.")
+              "default, never as if the user had given it; write a finding's `open` as a question too, with the "
+              "default the document uses.")
 BREADTH_RULE = ("List every path that ends badly, MEDIUM and LOW included, from the architects and your own "
                 "reading: a long design deserves the full list, because a review that stops at the worst few leaves "
                 "the rest for production to find.")
@@ -968,7 +988,8 @@ STAGE_RULE = ("Build stage 1 when the request says it is a test, a first try or 
               "changed default passwords, a backup off the host and one restore test before real use, so one person "
               "can build it in a day, and the security table puts the rest, such as approval tickets, scheduled "
               "restore drills and egress allow-lists, at the stage that adds it; describe the other stages as the "
-              "path, and say in stage 1 what it leaves out on purpose and the risk that leaves; write the stage "
+              "path, and for each part stage 1 does not have yet, such as redundancy, say the stage that adds it and "
+              "the risk until then, never calling it left out on purpose or deliberately excluded; write the stage "
               "names in the user's language, never as English words inside another language.")
 PLATFORM_RULE = ("Take the platform from what the request names or the resources it gives; when it names none, do not "
                  "assume an existing Kubernetes cluster, cloud account, identity provider or secrets store, use the "
@@ -979,7 +1000,7 @@ PLATFORM_RULE = ("Take the platform from what the request names or the resources
 MODE_DOCUMENTS = {
     "plan": ("<topic>-design.md", "the design, in this order: a summary with the platform, the scale it "
              "assumes and the stage it builds; a stage table (stage 1, the smallest setup to try it, saying "
-             "what it leaves out on purpose, such as redundancy; stage 2, production, adding redundancy, backup "
+             "what it does not have yet, such as redundancy, and the stage that adds it; stage 2, production, adding redundancy, backup "
              "copies off the host and monitoring; stage 3, growth; each with its sizes and when to move on); one "
              "table of assumptions and open decisions (item, default used, what changes otherwise), the platform "
              "among them, with any requirement ID you made up marked as assumed; the decisions with their "
@@ -988,7 +1009,8 @@ MODE_DOCUMENTS = {
              "builds, what blocks it now, and what to add at which stage); how the people and systems that use "
              "it connect, with the settings each needs, such as client types, redirect rules and token lifetimes "
              "for an identity provider; day-two operations (upgrade order and rollback, saying which writes a "
-             "rollback to a backup or snapshot loses, and backup and restore); a failure and test table (event, "
+             "rollback to a backup or snapshot loses, backup and restore, and for each scheduled job, such as a "
+             "collector, a backup or a sync, the alert when it has not succeeded on time); a failure and test table (event, "
              "what happens, loss and time, the test and the result that passes); and the build order of the "
              "stage it builds, each step with when it is done, and for stage 1 the minimal configuration to "
              "start from, such as a compose file or the settings file, in at most 30 lines"),
@@ -1897,8 +1919,8 @@ LABELS = {
         "next_steps": "Later stages and security steps",
         "not_yet": "To confirm", "more": "and {n} more, all in the document",
         "next": "Next: answer the questions above and the document is updated; after editing it yourself, run "
-                "`/infra-team review {path}`.",
-        "next_review": "Next: after editing the document, run `/infra-team review {path}`.",
+                "`{cmd} review {path}`.",
+        "next_review": "Next: after editing the document, run `{cmd} review {path}`.",
         "unconfirmed": "{u} not found in the document", "impl_failed": "already failed by a finding: {names}",
         "line": "line {n}", "changed": "changed in the document", "assumes": "assumes",
         "columns": ("#", "Original", "What breaks", "Fix", "Revision"),
@@ -1933,9 +1955,9 @@ LABELS = {
         "summary": "구성 요약", "pitfalls": "설계에 미리 반영한 위험", "risks": "남은 위험",
         "next_steps": "다음 단계와 보안 강화",
         "not_yet": "확인 필요 사항", "more": "외 {n}건도 모두 문서에 반영됨",
-        "next": "다음 단계: 위 질문에 답하면 문서를 고친다. 직접 고친 뒤에는 `/infra-team review {path}`로 다시 "
+        "next": "다음 단계: 위 질문에 답하면 문서를 고친다. 직접 고친 뒤에는 `{cmd} review {path}`로 다시 "
                 "검토한다.",
-        "next_review": "다음 단계: 문서를 고친 뒤 `/infra-team review {path}`로 다시 검토한다.",
+        "next_review": "다음 단계: 문서를 고친 뒤 `{cmd} review {path}`로 다시 검토한다.",
         "unconfirmed": "{u}개는 문서에서 대책 문구를 찾지 못함", "impl_failed": "지적으로 이미 실패: {names}",
         "line": "{n}행", "changed": "문서에서 바뀜", "assumes": "가정",
         "columns": ("#", "원문", "무엇이 깨지나", "고칠 내용", "개정본"),
@@ -2118,11 +2140,8 @@ def _render_review(report, labels, paths):
     deciding = sum(bool(f.get("open")) for f in findings.values())
     if deciding:
         parts.append(labels["decide"].format(n=deciding))
-    if report["notes"]:
-        parts.append(labels["notes"].format(n=len(report["notes"])))
     lines += ["", " · ".join(parts)]
-    if paths.get("report"):
-        lines.append(labels["report"].format(path=paths["report"]))
+    # The check record stays in the scratch directory: the answer names only the user's own document.
     return "\n".join(lines)
 
 
@@ -2166,7 +2185,8 @@ def _render_plan(report, labels, paths):
     named = {c for f in findings.values() for c in f["checks"]}
     # Only what the team itself left open: a PASS the script set to UNKNOWN for a missing quote stays in the record.
     claimed = {c for c, r in (report.get("review", {}).get("checks") or {}).items()
-               if isinstance(r, dict) and r.get("status") == "UNKNOWN"}
+               if isinstance(r, dict) and r.get("status") == "UNKNOWN"
+               and not ASKED.search(fold(str(r.get("reason") or "")))}
     gaps = [f"- {_cell(report['reasons'].get(c) or _check_name(c, labels, catalog))}"
             for c in report["stages"]["design"]
             if report["checks"][c] == "UNKNOWN" and c not in named and c in claimed]
@@ -2180,9 +2200,9 @@ def _render_plan(report, labels, paths):
     # A newcomer reads the plan: who traced how many paths and the script's notes stay in the record.
     lines += ["", labels["plan_status"].format(decision=report["decision"])]
     if paths.get("document"):
-        lines.append(labels["next" if asked else "next_review"].format(path=paths["document"]))
-    if paths.get("report"):
-        lines.append(labels["report"].format(path=paths["report"]))
+        # A blank line keeps Markdown from joining the next step onto the status line.
+        lines += ["", labels["next" if asked else "next_review"].format(path=paths["document"],
+                                                                       cmd=paths.get("command") or "/infra-team")]
     return "\n".join(lines)
 
 
@@ -2216,7 +2236,7 @@ def run_selfcheck(args):
     piped = str(args.input) == "-"
     document = None if piped else (args.revised or args.design)
     paths = {"document": str(document.resolve()) if document else None,
-             "report": None if args.save == "-" else str(Path(args.save).resolve())}
+             "report": None if args.save == "-" else str(Path(args.save).resolve()), "command": args.invoked}
     if args.save != "-":
         write_atomic(Path(args.save), (json.dumps(report, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
     print(render_self(report, args.lang, paths))
@@ -2306,6 +2326,9 @@ def main():
         command.add_argument("--design", type=Path, help="The design the findings quote")
         command.add_argument("--revised", type=Path, help="The document written from that design, if any")
         command.add_argument("--save", required=True, help="Report path, or - to print the report and write nothing")
+        command.add_argument("--command", dest="invoked", default="/infra-team",
+                             help="The command as the user typed it, for the next step, such as /infra-team:infra-team")
+    commands.add_parser("version", help="Print the skill version and the Python that runs it")
     fingerprint = commands.add_parser("hash")
     fingerprint.add_argument("candidate", type=Path)
     args = parser.parse_args()
@@ -2317,6 +2340,9 @@ def main():
             return run_assemble(args)
         elif args.command == "selfcheck":
             return run_selfcheck(args)
+        elif args.command == "version":
+            print(f"infra-team {skill_version()} · Python {sys.version.split()[0]}")
+            return 0 if sys.version_info >= (3, 9) else 1
         elif args.command == "hash":
             print(file_digest(args.candidate))
             return 0

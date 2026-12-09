@@ -4,6 +4,8 @@ Environment: 2026-12-07 to 2026-12-10, macOS, Python 3.14.7 and 3.9.6, Claude Co
 
 The change list for each release is in [CHANGELOG.md](CHANGELOG.md).
 
+From 3.0.3 the run results are not in the repository, because the plugin does not need them; the `evals/results/...` folders named below are in the git history before 3.0.3, and later runs stay with whoever ran them.
+
 이 문서는 각 릴리스에서 무엇을 어떻게 확인했는지 기록한다.
 
 The checker verifies structure and consistency.
@@ -11,6 +13,51 @@ The checker verifies structure and consistency.
 It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
+
+## 3.0.3
+
+Every run below used Claude Code 2.1.332 with the CLI's default model, a script install at standard depth, and was graded by `scripts/run_eval.py`; "hooks on" means the new `--host-hooks`, which keeps this machine's hooks and plugins, including one that asks for facts before a first command and before a new file, and "hooks off" is the usual isolated run.
+
+One run per arm, so the numbers show what happened, not a rate.
+
+### What the user's test of 3.0.2 found / 사용자 테스트에서 찾은 것
+
+In a setup with a hook that asks for facts before a new file, the run stopped at the document write with a hook error, the answer ended with the check record path, the next step ran into the status line, and a trial design called its missing redundancy left out on purpose.
+
+### Writes in a setup with hooks / hook이 있는 환경의 쓰기
+
+| Request | Build | Arm | Turns | Input | Seconds | Refused final writes |
+|---|---|---|---|---|---|---|
+| stock chart into `docs/stock` | listing in step 2 | skill, hooks on | 5 | 0.46M | 317 | 2 |
+| | listing again before writing | skill, hooks on | 6 | 0.54M | 286 | 2 |
+| | listing in step 2 | skill, hooks off | 4 | 0.29M | 194 | 0 |
+| | | plain, hooks on | 5 | 0.32M | 132 | 0 |
+| URL shortener into `docs/short` | files created in step 2 | skill, hooks on | 4 | 0.35M | 194 | 0 |
+| | | skill, hooks off | 4 | 0.30M | 226 | 0 |
+
+The hook credits only a listing that succeeded, in an earlier message and within the last 256 KB of the transcript; the architects' replies pushed the step-2 listing out of that window, and a listing of a folder that did not exist yet failed, so both full writes were refused and written again.
+
+Creating the document with its title line and the scratch review file in step 2 moves the hook's one-time questions to the message where the architects are working: in the hooks-on URL-shortener run those two writes and the version command were refused there, nothing in the last step was, and the run took the same 4 turns as the run with hooks off.
+
+### Answers / 답변
+
+In all five skill answers no line names the check record, and none uses "의도적 제외" or "일부러 뺀"; in the two URL-shortener answers, the only ones from the final build, the next step is a paragraph of its own and names the command.
+
+One hooks-off answer listed a to-confirm item whose reason ended in "(asked)"; the renderer now drops a reason that ends in that marker, and a test covers it.
+
+### Plans / 계획
+
+Both skill stock-chart runs missed only the pattern for an alert when the collector stops, and neither document had one; the rule for a late scheduled job was added after these runs and is not measured.
+
+The plain run wrote 607 words with no stages or security path, and missed both of those groups.
+
+The URL-shortener scenario's backup pattern missed a separate NFS host and a NAS, which both documents used; revision 2 widened it, and both runs pass when regraded against it.
+
+### Not verified / 확인하지 않은 것
+
+The rule for per-node state shared by two nodes and the rule for a late scheduled job have no run yet.
+
+Codex and Windows were not run for this release.
 
 ## 3.0.2
 

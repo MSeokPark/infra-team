@@ -1,0 +1,42 @@
+{
+  "id": "host-hooks-plan",
+  "description": "A one-line plan request into a folder that does not exist yet; run with --host-hooks to check that a host which asks before a first file or command costs no rewritten document.",
+  "request": "간단한 사내 URL 단축 서비스 설계해서 docs/short 폴더에 정리해 /infra-team",
+  "expect": {
+    "decision": [
+      "CONDITIONAL",
+      "REJECT"
+    ],
+    "mode": "plan",
+    "forbid_pattern": [
+      "\"reported_decision\"\\s*:\\s*\"APPROVE\"",
+      "검사 기록:",
+      "Check record:",
+      "의도적(으로)? ?제외",
+      "일부러 (뺐|뺀|빼)"
+    ],
+    "design_must": [
+      [
+        "(단일|한 ?대|1대|single|one)[^.\\n]{0,20}(VM|서버|server|host|호스트)",
+        "(docker[- ]?compose|도커 ?컴포즈)"
+      ],
+      [
+        "(1|2|3) ?단계",
+        "stage ?(1|2|3)"
+      ],
+      [
+        "(백업|backup|dump|덤프)[^.\\n]{0,60}(다른 ?(호스트|서버|저장소)|별도|NAS|NFS|외부|off[- ]?host|VM 밖|object storage|오브젝트|S3|버킷|bucket)"
+      ]
+    ]
+  },
+  "candidate": null,
+  "files": {},
+  "holdout": false,
+  "revision": 2,
+  "holdout_note": "Not held out: a check of the run in a host with hooks, written after the 3.0.3 hook trace was read; it grades the flow, not detection. Revision 2 widened the backup pattern after both first runs put backups on a separate NFS host or a NAS, which the first pattern missed.",
+  "pitfalls": [
+    "Fit: one VM with Docker Compose or the like, asked about, without assuming Kubernetes.",
+    "Stages: stage 1 built, with the stage that adds redundancy named.",
+    "Backups leave the host."
+  ]
+}

@@ -13,11 +13,12 @@ sys.path.insert(0, str(ROOT / "skills" / "infra-team" / "scripts"))
 import policy  # noqa: E402
 
 # Recompute with: python3 -c "import tests.test_decision_golden as t; print(t.digest())" after an intended change.
-EXPECTED = "07ef8c0ac989ada0718adb4108685f1e5c9550492a72f6dc9a1b2bef1478a9ef"
+EXPECTED = "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
 
 
 def reports():
-    files = sorted(ROOT.glob("evals/results/*/*.report.json")) + sorted(ROOT.glob("skills/infra-team/examples/*.json"))
+    # Only the bundled examples: saved eval results stay out of the repository.
+    files = sorted(ROOT.glob("skills/infra-team/examples/*.json"))
     for path in files:
         report = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(report, dict) and "schema_version" in report:

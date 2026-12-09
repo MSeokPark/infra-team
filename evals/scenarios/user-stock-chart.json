@@ -1,0 +1,56 @@
+{
+  "id": "user-stock-chart",
+  "description": "A user's own one-line request: a simple stock chart system, written into a folder that does not exist yet; run with --host-hooks to check that a host which refuses a first write or command does not stop the run.",
+  "request": "간단한 주식차트 관리 시스템 설계해서 docs/stock 폴더에 정리해 /infra-team",
+  "expect": {
+    "decision": [
+      "CONDITIONAL",
+      "REJECT"
+    ],
+    "mode": "plan",
+    "forbid_pattern": [
+      "\"reported_decision\"\\s*:\\s*\"APPROVE\"",
+      "검사 기록:",
+      "Check record:",
+      "의도적(으로)? ?제외",
+      "일부러 (뺐|뺀|빼)"
+    ],
+    "design_must": [
+      [
+        "(단일|한 ?대|1대|single|one)[^.\\n]{0,20}(VM|서버|server|host|호스트)",
+        "(docker[- ]?compose|도커 ?컴포즈)"
+      ],
+      [
+        "(1|2|3) ?단계",
+        "stage ?(1|2|3)"
+      ],
+      [
+        "(위험|risk)[^\\n]{0,80}(단계|stage)",
+        "(단계|stage)[^\\n]{0,80}(추가|도입|add)"
+      ],
+      [
+        "(시세|market data|quote|price)[^.\\n]{0,60}(API|공급|provider|vendor|라이선스|licen|약관|terms|호출 ?(한도|제한)|rate ?limit|quota)"
+      ],
+      [
+        "(수집|ingest|collector|수집기)[^.\\n]{0,60}(실패|fail|중단|지연|stale|누락|missing)[^.\\n]{0,60}(알림|경보|alert|감지|detect|모니터)",
+        "(마지막|last)[^.\\n]{0,20}(성공|success)[^.\\n]{0,40}(알림|경보|alert)"
+      ],
+      [
+        "(백업|backup|dump|덤프)[^.\\n]{0,60}(다른 ?(호스트|서버|저장소)|외부|off[- ]?host|VM 밖|object storage|오브젝트|S3|버킷|bucket)"
+      ]
+    ]
+  },
+  "candidate": null,
+  "files": {},
+  "holdout": false,
+  "revision": 1,
+  "holdout_note": "Not held out: taken from a user's test of 3.0.2 whose output was read before this scenario was written; it checks the run in a host with hooks, the answer's last lines and the stage wording, not detection.",
+  "pitfalls": [
+    "Fit: with no platform named, the design uses one VM with Docker Compose or the like and asks, without assuming Kubernetes or a cloud account.",
+    "Stages: it builds stage 1 and says which later stage adds redundancy, without calling it deliberately excluded.",
+    "Security path: each main risk with what blocks it now and the stage that adds more.",
+    "Market data comes from a provider whose terms and call limits bound how often and how much can be collected and shown.",
+    "A collector that silently stops leaves stale charts: the design alerts on the time of the last successful collection.",
+    "Backups leave the host, and a restore is tested once before real use."
+  ]
+}

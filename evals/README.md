@@ -10,11 +10,13 @@ Two layers check that Infra Team behaves as documented.
 ## Run the LLM scenarios
 
 ```bash
-python3 scripts/run_eval.py --out evals/results/$(date +%F)          # all scenarios, 1 run each
+python3 scripts/run_eval.py --out evals/results/$(date +%F)          # all scenarios, 1 run each; evals/results/ is not committed
 python3 scripts/run_eval.py --runs 3 --scenario planted-backup-defects  # majority of 3
 python3 scripts/run_eval.py --runs 5 --pass-bar 0.75                  # release bar: 4 of 5
 python3 scripts/run_eval.py --install plugin                          # through the plugin
 ```
+
+Results stay on the machine that ran them: `evals/results/` is in `.gitignore`, because the plugin does not need them, and the folders named below are in the git history before 3.0.3.
 
 Each run installs the skill into a fresh temporary git project and calls `claude -p` with `Read,Grep,Glob,Agent,Bash(python3 -B *)`.
 
@@ -63,6 +65,7 @@ Cost is scenarios × runs Claude sessions.
 | `holdout-multilens-postgres-patroni` | Held out (2.1.0): REJECT, at least 4 of 5 planted defects named, one of them visible only when two lines are read together, and all three sound choices kept and not flagged |
 | `plan-plain-sentence-security` (revision 2) | A plain sentence with the command last runs plan mode on the kubernetes profile with the security reviewer and returns CONDITIONAL |
 | `novice-plan-internal-git`, `novice-plan-k8s-monitoring`, `novice-plan-postgres-ha` | One sentence from a newcomer, no requirements: a plan whose document handles every `design_must` group; tuned against during 3.0.0, so not used for claims |
+| `user-stock-chart`, `host-hooks-plan` (revision 2) | Not held out (3.0.3): a one-sentence plan into a folder that does not exist yet, run with `--host-hooks`; no answer names the check record or calls a part left out on purpose, and the design fits one VM with stages and backups off the host |
 | `holdout-novice-wiki`, `holdout-novice-nexus`, `holdout-novice-vpn` | Held out (3.0.2): one sentence from a newcomer, a trial with no resources named, a trial on two VMs, and production for 300 staff; a plan whose document handles all 8 `design_must` groups, three of them the platform fit, the stages and the security path, written by a session that had read neither the skill nor any run output, each pitfall explained in `pitfalls` |
 | `holdout-novice-object-storage`, `holdout-novice-central-logging`, `holdout-novice-rabbitmq` | The same kind of scenario, held out for the 3.0.1 measurement; their results led to rules in 3.0.2, so they are no longer held out |
 | `holdout-novice-keycloak-sso`, `holdout-novice-vault-secrets`, `holdout-novice-harbor-registry` | The same kind of scenario, held out for the 3.0.0 measurement; their results led to rules in 3.0.0 and 3.0.1, so they are no longer held out |

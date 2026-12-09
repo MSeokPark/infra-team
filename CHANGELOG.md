@@ -4,6 +4,44 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.0.3 (2026-12-10)
+
+A patch release from a user's own test of 3.0.2: a host that asks for facts before a first write or command no longer stops a run, and the answer ends with what the user needs and nothing else.
+
+### Runs in more setups
+
+- The first message of the trace runs the new `policy.py version`, which confirms the Python the script needs before the architects spend minutes, and creates the document with its title line and the scratch review file, so any question a hook or a permission prompt asks before a first file or command comes up while the architects work; the full writes in the last step then go through without being refused and rewritten.
+
+- When a host still refuses a call and asks for facts, the skill gives them in one line and repeats only the refused calls, not every file it wrote.
+
+- The next step names the command as the user typed it, such as `/infra-team:infra-team`, through the new `--command` option.
+
+### Answers
+
+- No answer names the check record; it stays in the scratch directory.
+
+- The next step is its own paragraph, so Markdown no longer joins it to the status line.
+
+- A finding's open point is asked as a question with the default the document uses, and an open check a question already asks is not listed again in the to-confirm list.
+
+- What stage 1 does not have yet is said with the stage that adds it, never as left out on purpose or deliberately excluded.
+
+### Plans
+
+- Day-two operations give each scheduled job, such as a collector, a backup or a sync, the alert when it has not succeeded on time.
+
+- When two or more nodes serve the same users, the design says how state each node keeps, such as used one-time codes, rate limits, sessions and locks, is shared or what a switch to the other node allows.
+
+### Evals
+
+- `run_eval.py --host-hooks` keeps this machine's hooks and plugins on, to measure a run in a user's own setup.
+
+- A scenario from the user's stock-chart request checks the run with hooks, the answer's last lines and the stage wording.
+
+- A second scenario, `host-hooks-plan`, asks for a plan into a folder that does not exist yet, the case a host with a write check refused in 3.0.2.
+
+- Run results are no longer in the repository: `evals/results/` is ignored, the tests that regrade saved runs skip without it, and the decision golden test uses only the bundled examples.
+
 ## 3.0.2 (2026-12-10)
 
 A patch release that fits the design to what the user has and what it is for: a vague or trial request gets the smallest setup that runs, with the path to production and the security steps written down, and the README describes how to use the plugin.

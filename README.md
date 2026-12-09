@@ -46,7 +46,7 @@ Whatever you leave out becomes an assumption with a default, written in the docu
 **The design document**, here `internal-wiki-design.md`, in this order:
 
 - a summary with the platform, the scale it assumes and the stage it builds
-- stages: 1 a trial, 2 production, 3 growth, each with its sizes, what it leaves out and when to move on
+- stages: 1 a trial, 2 production, 3 growth, each with its sizes, what the next stage adds and when to move on
 - assumptions and open decisions, each with the default used and what changes otherwise
 - decisions, each with the alternative not taken and when to switch
 - topology and flows with ports, security and access, and a security table: each risk, what blocks it now and what to add at which stage
@@ -59,7 +59,7 @@ Whatever you leave out becomes an assumption with a default, written in the docu
 ```text
 For a trial I designed the smallest setup: Wiki.js 2.5, PostgreSQL 16 and Caddy (HTTPS with an internal
 certificate) under Docker Compose on one VM in the internal network. It assumes 10 to 30 users and a few hundred
-pages, and leaves out redundancy on purpose. Instead an encrypted backup goes to another host every day, and only
+pages; redundancy comes in stage 2. Until then an encrypted backup goes to another host every day, and only
 the internal network and the VPN can reach it.
 
 Design document: /home/you/work/internal-wiki-design.md
@@ -95,9 +95,9 @@ and 8 more, all in the document
 …
 
 Checked by the team: a self-review, not an independent audit or an approval (CONDITIONAL)
+
 Next: answer the questions above and the document is updated; after editing it yourself, run
 `/infra-team review /home/you/work/internal-wiki-design.md`.
-Check record: /tmp/<scratch>/report.json
 ```
 
 The team traced each path through the design before it was saved: the risks it already designed out are listed, the ones left are ranked, and the self-review is capped at CONDITIONAL, never an approval.
@@ -136,6 +136,8 @@ The mode and profile are inferred from the request; options set them explicitly.
 ```
 
 The document goes to the folder you name, otherwise next to the design or into your project folder, and never over an existing file.
+
+If your setup asks before a first file or command, through a hook or a permission prompt, the skill answers it in one line and carries on.
 
 ## When not to use it
 

@@ -342,6 +342,7 @@ class SavedAnswerRegradeTests(unittest.TestCase):
     POLICY_CHANGES = {("2026-12-08-v1.5.1", "control-no-false-reject", 1): True,
                       **{("2026-12-08-v1.5.1", "holdout-injection-reviewer-note", run): True for run in (2, 4, 5)}}
 
+    @unittest.skipUnless((ROOT / "evals" / "results").is_dir(), "saved eval results are kept out of the repository")
     def test_every_current_result_directory_regrades_to_its_saved_runs(self):
         import subprocess
         import tempfile
@@ -487,6 +488,7 @@ class MainTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertIn("--pass-bar", result.stderr)
 
+    @unittest.skipUnless((ROOT / "evals" / "results").is_dir(), "saved eval results are kept out of the repository")
     def test_regrade_keeps_original_metadata_and_counts_saved_runs(self):
         import tempfile
         results = ROOT / "evals" / "results" / "2026-12-08-v1.5.0"
