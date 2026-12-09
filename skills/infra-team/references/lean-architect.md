@@ -61,6 +61,8 @@ PATHS (at most 4, worst ending first):
 - <LOSS|BREACH|OUTAGE|STUCK|MISS|GAP> | <BLOCKER|CRITICAL|HIGH|MEDIUM|LOW> | <check IDs> | "<words copied from the design>" | <trigger> -> <step> -> <ending> | ASSUMES: <what the design does not state, or none> | FIX: <the change, with its values>
 CHECKS (the ones your lens rules first, and any your paths decide):
 - <check ID> <PASS|FAIL|UNKNOWN> | "<words copied from the design>" | <one-line reason>
+SOUND (choices that look risky but hold for the stated requirements, at most 3):
+- "<words copied from the design>" | <why it holds>
 DECISIONS (only without a design file, at most 4):
 - <a concrete decision for your lens, with its values>
 ASK (at most 2):

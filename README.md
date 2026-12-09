@@ -47,6 +47,8 @@ Anything else the path needs is an assumption, and the script counts such a path
 | A PASS needs the design's own words | otherwise UNKNOWN; implementation checks stay open for tests and approvals |
 | A fix must be in the written document | each finding shows the document line that fixes it, or that the fix is missing |
 | A revised design keeps the author's text | the original lines that were changed or removed are listed |
+| Every labelled requirement and claim is traced | MET needs the design's words and MISS a finding, anything else is a GAP, and an ID the review leaves out is printed as not traced |
+| A choice kept on purpose is checked | it must be in the design, it is left out when its line also carries a HIGH or worse finding, and a revision that changes it is marked |
 
 ## Example
 
@@ -55,26 +57,57 @@ From a run on a Redis Sentinel design written by someone who had not seen the sk
 ```text
 **REJECT** (self-review; not independently audited, not an approval)
 
-Team: 4/4 architects replied (platform, network, security, reliability)
+Team: 4/4 architects replied (platform, network, security, reliability); 9 of their paths kept, 1 dropped
 
-Findings (8; quotes checked against the design):
-- F01 CRITICAL OUTAGE [G05, G06] line 32: zone-a fails → the remaining Sentinels cannot reach each other on 26379 → no failover ⇒ allow TCP 26379 between the Redis nodes [fixed: line 43]
-- F02 CRITICAL OUTAGE [G05] line 20: one zone fails → one healthy replica → the master refuses writes (min-replicas-to-write 2) ⇒ min-replicas-to-write 1 [fixed: line 31]
-- F03 CRITICAL BREACH [G02, G06] line 37: the app password leaks → FLUSHALL, CONFIG SET and ACL SETUSER run ⇒ limit the app user to read, write and connection commands on its keys [fixed: line 49]
-- F04 HIGH STUCK [G04, G09] line 47: roll back after promoting 7.2.5 → 6.2.14 cannot read the newer RDB → rollback fails ⇒ keep a 6.2 RDB and rehearse the rollback with it [fixed: line 67]
+Findings (10; quotes checked against the design):
+- F01 CRITICAL OUTAGE [G05, G06] line 32: zone-a fails → Sentinels cannot reach each other on 26379 → no leader vote, no failover ⇒ allow TCP 26379 between the Redis nodes [fixed: line 45]
+- F02 CRITICAL OUTAGE [G05] line 20: one zone or one replica restart → one replica left → the master refuses writes (min-replicas-to-write 2) ⇒ min-replicas-to-write 1 [fixed: line 33]
+- F03 CRITICAL BREACH [G02] line 37: the app password leaks → CONFIG SET, FLUSHALL, REPLICAOF and ACL SETUSER run ⇒ limit the app user to read, write, keyspace and connection commands [fixed: line 51]
+- F04 HIGH STUCK [G04] line 47: roll back → 6.2.14 cannot read the RDB 7.2 wrote → rollback fails ⇒ keep a 6.2 RDB from before the upgrade and restore it [fixed: line 65]
 
-Revised design: 8/8 findings fixed in it, 33/37 original lines kept (changed or removed: line 20, 32, 37, 47)
+Requirements and claims: 8/8 traced, 5 not met: R1 MISS (F01, F02); R2 MET line 41; R3 MISS (F03, F05); R4 MISS (F04, F02); R5 GAP; C01 MISS (F01); C02 MET line 53; C03 MISS (F04)
+
+Sound choices (3, kept on purpose, 3 unchanged in the document):
+- line 21: a 32 GiB VM leaves enough copy-on-write room to fork 9 GiB of data
+- line 45: replicas first is right, because a newer replica can replicate from an older master
+- line 23: TLS on replication meets R3's encryption of that link
+
+Design lines cited by the review: 16/26 (not cited: line 15, 17, 19, 22, 25, 29, 31, 33, 46, 48)
+
+Revised design: 10/10 findings fixed in it, 31/37 original lines kept (changed or removed: line 20, 32, 37, 41, 47, 54)
 ```
 
-All four planted defects were named, located on their design line and fixed, both deliberately sound choices were kept and not flagged, and the run took 4 coordinating turns, 0.38 million input tokens and about 4 minutes.
+All four planted defects were named, located on their design line and fixed, both deliberately sound choices were kept and not flagged, and the run took 4 coordinating turns, 0.39 million input tokens and about 5 minutes.
+
+## Compared with asking Claude Code directly
+
+Plain Claude Code is a strong reviewer: on three designs written by someone who had not seen the skill's instructions, it named all 13 planted defects, and so did the skill.
+
+The difference is in what comes back:
+
+| | Plain Claude Code (one run each) | infra-team (two runs each) |
+|---|---|---|
+| Planted defects named | 13/13 | 13/13 in each run |
+| Planted defects fixed in the revised design | 10/13 | 12/13 and 13/13 |
+| Original design lines kept in the revision | 45 to 62 percent; none of an English design it translated | 79 to 100 percent |
+| Revision length against the original | 3.8 to 5.3 times | 2.0 to 3.4 times |
+| Deliberately sound choices kept | 2 of 7 | 13 of 14 |
+| Each finding on a design line, its quote checked | no | every finding |
+| Labelled requirements and claims traced | some, in prose, unchecked | all 8 in every run, checked by the script |
+| Decision | the model's judgment | computed from the findings by rule, capped at CONDITIONAL |
+| Input tokens and turns | 0.33 to 0.47 million, 5 or 6 | 0.37 to 0.44 million and 4, once 0.52 million and 5 |
+
+In the same runs the skill rated a deliberately sound choice HIGH or worse in 3 of 6 reviews; each was an arguable path on documented behaviour, and plain Claude Code raised one of them too.
+
+Use the skill when you want your own design back with its defects fixed, every requirement accounted for and every claim tied to a line; ask Claude Code directly when you want a fresh rewrite or a quick opinion.
 
 ## Depth and cost
 
-| Depth | Who runs | Measured (2.0.0, one run each) |
+| Depth | Who runs | Measured (2.1.0) |
 |---|---|---|
-| quick | the session alone on every lens | 0.28 million input tokens, 4 turns, about 2.5 minutes |
-| standard (default) | one architect per lens, then the session | 0.35 to 0.39 million, 4 turns, about 3 to 4.5 minutes |
-| deep | the standard team and an independent auditor, with a gate report | not yet measured for 2.0.0 |
+| quick | the session alone on every lens | 0.29 million input tokens, 4 turns, about 3 minutes |
+| standard (default) | one architect per lens, then the session | 0.37 to 0.43 million, 4 turns, about 4 to 6 minutes |
+| deep | the standard team and an independent auditor, with a gate report | not yet measured for 2.x |
 
 Input tokens are mostly cache reads; one of the 4 turns on the measuring machine was a local hook retry.
 

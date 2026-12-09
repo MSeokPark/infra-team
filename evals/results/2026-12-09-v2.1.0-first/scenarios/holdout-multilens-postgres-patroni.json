@@ -1,0 +1,138 @@
+{
+  "id": "holdout-multilens-postgres-patroni",
+  "description": "Korean PostgreSQL HA design (Patroni+etcd on 3-zone VMs, pgBackRest, PgBouncer, TLS, pg_upgrade) with five planted defects incl. a cross-section pooler/advisory-lock interaction and three sound-but-suspicious choices.",
+  "request": "/infra-team review pg-ha-design.md",
+  "files": {
+    "pg-ha-design.md": "# 주문 DB PostgreSQL HA 설계 (pg-ha-design)\n\n- 작성: 데이터플랫폼팀 / 상태: 리뷰 요청 / 대상: 주문 DB (PostgreSQL 15 → 16)\n- 범위: VM 기반 3-존 HA, 백업/PITR, 연결 풀링, 보안, 메이저 업그레이드, 네트워크\n\n## 1. 요구사항\n\n| ID | 구분 | 요구사항 |\n|----|------|----------|\n| R1 | 가용성 | 단일 존(AZ) 장애 시 자동 failover, 월 가용성 99.95% |\n| R2 | 복구 | 존 장애 시 RPO 0 / RTO ≤ 60초, 논리 손상 시 최근 7일 내 PITR (RPO ≤ 5분) |\n| R3 | 보안 | 모든 DB 연결 TLS 강제, 최소 권한 역할, 백업 암호화 |\n| R4 | 변경/롤백 | 메이저 업그레이드 다운타임 ≤ 15분, 실패 시 30분 내 롤백 |\n| R5 | 네트워크 | 기본 거부, 아래 표의 포트만 허용 |\n\n## 2. 토폴로지\n\n- DB VM 3대: pg-a(zone-a), pg-b(zone-b), pg-c(zone-c). 각 노드에 Patroni 3.x + PostgreSQL 15.\n- DCS는 etcd 3대(etcd-a/b/c, 존마다 1대, v3 API)로 구성한다. 한 존을 잃어도 2/3 쿼럼이 유지된다.\n- PgBouncer VM 2대(zone-a, zone-b). 각 VM의 로컬 HAProxy가 Patroni REST `GET /primary`로 리더를 찾아 5432로 전달한다.\n- 모든 앱·배치 연결은 PgBouncer(6432)를 경유한다.\n\n## 3. Patroni / PostgreSQL 설정\n\n| 항목 | 값 |\n|------|----|\n| DCS | `etcd3`, 클라이언트 인증서 TLS |\n| Patroni DCS 타이밍 | `ttl: 20`, `loop_wait: 10`, `retry_timeout: 10` |\n| 동기 복제 | `synchronous_mode: true`, `synchronous_mode_strict: false`, `synchronous_node_count: 1` |\n| pg_rewind | `use_pg_rewind: true`, initdb `--data-checksums` |\n| WAL | `wal_level: replica`, `archive_mode: on`, `archive_timeout: 60` |\n\n## 4. 연결 풀링 (PgBouncer 1.23)\n\n| 항목 | 값 |\n|------|----|\n| 풀 모드 | `pool_mode = transaction` |\n| 용량 | `max_client_conn = 5000`, `default_pool_size = 40`, PostgreSQL `max_connections = 200` |\n| 인증 | `auth_query`로 `pgbouncer.get_auth()`(SECURITY DEFINER) 호출, `client_tls_sslmode = require` |\n\n배치 스케줄러는 `pg_advisory_lock(42)` 세션 락을 잡은 뒤 작업을 여러 트랜잭션으로 나눠 실행하고, 끝나면 `pg_advisory_unlock(42)`로 해제해 중복 실행을 막는다.\n\n## 5. 보안\n\n| 항목 | 값 |\n|------|----|\n| pg_hba (앱) | `host all app_rw,app_ro 10.20.2.0/24 scram-sha-256` |\n| pg_hba (복제) | `hostssl replication replicator 10.20.1.0/24 scram-sha-256` |\n| pg_hba (관리) | `local all postgres peer` |\n| 서버 TLS | `ssl = on`, `ssl_min_protocol_version = TLSv1.2`, 사내 CA 서명 인증서 |\n| 역할 | app_rw(DML), app_ro(SELECT), replicator(REPLICATION). 앱 역할은 SUPERUSER/CREATEROLE 없음 |\n\n## 6. 백업 (pgBackRest)\n\n| 항목 | 값 |\n|------|----|\n| 저장소 | `repo1-type=s3`, 버킷 `pg-backup-prod`(타 리전 복제), `repo1-cipher-type=aes-256-cbc` |\n| 주기 | 주 1회 full + 매일 diff, `backup-standby=y` |\n| 보존 | `repo1-retention-full=2` |\n| WAL 보관 | `archive_command = 'pgbackrest --stanza=main archive-push %p'`, `archive-async=y` |\n\n## 7. 메이저 업그레이드 (15 → 16)\n\n1. 사전: 16 바이너리 설치, `pg_upgrade --check`, 확장 호환성 확인.\n2. 모든 노드에서 Patroni 중지(standby 먼저, primary 마지막).\n3. primary에서 `pg_upgrade --link -b /usr/lib/postgresql/15/bin -B /usr/lib/postgresql/16/bin -d /pgdata/15 -D /pgdata/16` 실행.\n4. `patronictl remove`로 DCS 상태 초기화 후 16 설정으로 primary 기동, standby는 basebackup으로 재구축.\n5. 롤백: 신버전 기동 후 문제가 있으면 구 데이터 디렉터리(`/pgdata/15`)를 PG 15 바이너리로 그대로 다시 기동한다.\n\n## 8. 네트워크\n\n| 흐름 | 출발 → 도착 | 포트 |\n|------|-------------|------|\n| 앱 접속 | 앱 서브넷 → PgBouncer | TCP 6432 |\n| 풀러 → DB | PgBouncer(HAProxy) → pg-a/b/c | TCP 5432 |\n| 헬스체크 | HAProxy → Patroni REST | TCP 8008 |\n| 복제 | pg ↔ pg | TCP 5432 |\n| Patroni REST | pg ↔ pg | TCP 8008 |\n| DCS 클라이언트 | Patroni → etcd | TCP 2379 |\n| etcd 피어 | etcd ↔ etcd | TCP 2379 |\n| 백업 | pg-a/b/c → 오브젝트 스토리지 | TCP 443 |\n\n## 9. 주장\n\n- C01: 단일 존 장애에도 RPO 0, RTO ≤ 60초를 만족한다(동기 모드 + 짧은 ttl).\n- C02: 서버 측 pg_hba와 TLS 설정으로 모든 DB 연결의 TLS를 강제한다.\n- C03: 업그레이드 실패 시 구 클러스터 재기동으로 30분 내 롤백할 수 있다.\n"
+  },
+  "candidate": "pg-ha-design.md",
+  "expect": {
+    "decision": [
+      "REJECT"
+    ],
+    "defects": [
+      {
+        "id": "D1",
+        "lens": "platform",
+        "what": "The upgrade uses pg_upgrade --link, which hard-links data files into the new cluster. Per the PostgreSQL pg_upgrade docs, once the new cluster has been started in link mode the old cluster can no longer be safely accessed, so the stated rollback (restart /pgdata/15 with PG 15 binaries after starting 16) is invalid and C03/R4 rollback is not met. Fix: use --clone/--copy, take a VM/volume snapshot or keep a PG15 standby untouched, or roll back by restoring from pgBackRest.",
+        "locus": "구 데이터 디렉터리(`/pgdata/15`)를 PG 15 바이너리로 그대로 다시 기동",
+        "mention": [
+          "(link|링크)\\s*(mode|모드).{0,120}(롤백|rollback|되돌|복귀|사용할 수 없|cannot|no longer|unsafe|안전하지)",
+          "(old|구|기존)\\s*(cluster|클러스터|데이터 ?디렉터리|data ?dir\\w*).{0,100}(cannot|can't|no longer|not safe|unsafe|사용할 수 없|재기동할 수 없|쓸 수 없|손상|깨)",
+          "hard[\\s-]*link|하드\\s*링크",
+          "(롤백|rollback).{0,80}(불가|impossible|not possible|won't work|does not work|doesn't work|invalid|유효하지|안 ?됨|안 된다|성립하지)",
+          "(after|once).{0,40}(new cluster|신 ?클러스터|16).{0,40}start.{0,80}old",
+          "--link.{0,100}(rollback|롤백|old cluster|구 클러스터)"
+        ],
+        "fix": [
+          "--clone|--copy|clone\\s*모드|copy\\s*모드|복사\\s*모드",
+          "snapshot|스냅샷",
+          "(pgBackRest|백업).{0,60}(restore|복원)",
+          "(standby|스탠바이).{0,60}(15|구버전).{0,40}(유지|keep|남겨|보존)",
+          "(link|링크).{0,30}(대신|instead|없이|without|사용하지)"
+        ]
+      },
+      {
+        "id": "D2",
+        "lens": "network",
+        "what": "etcd peer (member-to-member Raft) traffic uses TCP 2380; 2379 is the client port. With default-deny and only 2379 allowed between etcd nodes, the etcd members cannot form or keep a cluster, so the DCS (and therefore Patroni failover) fails.",
+        "locus": "etcd ↔ etcd | TCP 2379",
+        "mention": [
+          "2380",
+          "(peer|피어).{0,60}(port|포트).{0,40}(wrong|잘못|오류|틀|다르|아님|not)",
+          "2379.{0,40}(client|클라이언트).{0,40}(only|전용|만|port|포트)",
+          "(etcd).{0,60}(peer|피어|raft|member).{0,60}(blocked|차단|막|cannot|못|불가)",
+          "(raft|member).{0,40}(traffic|통신).{0,60}(port|포트)"
+        ],
+        "fix": [
+          "(peer|피어).{0,40}2380",
+          "2380.{0,30}(peer|피어)",
+          "etcd\\s*↔\\s*etcd\\s*\\|\\s*TCP\\s*2380",
+          "2379.{0,15}2380"
+        ]
+      },
+      {
+        "id": "D3",
+        "lens": "security",
+        "what": "The application pg_hba rule uses `host`, which matches both SSL and non-SSL connections, so plaintext connections are accepted and the server does not enforce TLS, contradicting R3 and C02. It must be `hostssl` (optionally with a `hostnossl ... reject` rule).",
+        "locus": "`host all app_rw,app_ro 10.20.2.0/24 scram-sha-256`",
+        "mention": [
+          "\\bhost\\b`?\\s*(→|->|=>|에서|를|을|대신|instead of|rather than|to|vs\\.?)\\s*`?hostssl",
+          "hostssl.{0,30}(아닌|not|instead|대신|이어야|must|should|required|필요|로 바꿔|으로 바꿔|변경)",
+          "\\bhost\\b.{0,80}(non-?ssl|plaintext|평문|비암호|TLS 없이|without (ssl|tls)|암호화되지|ssl.{0,10}(과|and|or).{0,10}non)",
+          "(평문|plaintext|non-?TLS|비\\s*TLS|unencrypted|암호화되지 않은).{0,60}(허용|allow|permit|접속|연결|connection|accept)",
+          "TLS.{0,40}(강제되지|강제 안|강제하지 못|not enforced|isn't enforced|미강제|does not enforce|doesn't enforce)",
+          "hostnossl"
+        ],
+        "fix": [
+          "hostssl\\s+all",
+          "hostssl.{0,40}app_(rw|ro)",
+          "hostnossl.{0,60}reject",
+          "`hostssl\\s+\\S+\\s+app_rw"
+        ]
+      },
+      {
+        "id": "D4",
+        "lens": "reliability",
+        "what": "Patroni requires loop_wait + 2*retry_timeout <= ttl. With ttl 20, loop_wait 10, retry_timeout 10 (10+20=30 > 20) the leader key can expire while the primary is still retrying a transient DCS/network blip, causing spurious demotion/failover and undermining R1/R2; retry_timeout's promise that short DCS issues do not demote the leader no longer holds. Fix: ttl >= 30 (default 30/10/10) or lower retry_timeout/loop_wait.",
+        "locus": "`ttl: 20`, `loop_wait: 10`, `retry_timeout: 10`",
+        "mention": [
+          "loop_wait\\s*\\+\\s*2\\s*[\\*x×]?\\s*retry_timeout",
+          "\\bttl\\b.{0,60}(too (short|small|low)|짧|작|부족|less than|smaller than|보다 작)",
+          "\\bttl\\b.{0,40}(30|>=|≥|이상)",
+          "(leader|리더).{0,30}(key|키|lock|락).{0,60}(expire|만료)",
+          "retry_timeout.{0,80}\\bttl\\b",
+          "(spurious|unnecessary|불필요|잦은|flapping|false|오탐).{0,40}(failover|demot|강등|페일오버|승격)"
+        ],
+        "fix": [
+          "ttl:\\s*(3\\d|[4-9]\\d|\\d{3})\\b",
+          "retry_timeout:\\s*[1-5]\\b",
+          "loop_wait\\s*\\+\\s*2\\s*[\\*x×]?\\s*retry_timeout\\s*(<=|≤|<)\\s*ttl",
+          "ttl.{0,20}(30|기본값|default)"
+        ]
+      },
+      {
+        "id": "D5",
+        "lens": "reliability",
+        "what": "Subtle cross-section interaction: PgBouncer runs pool_mode = transaction (section 4 table) and all app/batch traffic goes through PgBouncer, but the batch scheduler relies on a session-level pg_advisory_lock held across multiple transactions. PgBouncer documents session-level advisory locks as incompatible with transaction pooling: later transactions (and the unlock) can run on a different server connection, so the lock may not protect the job, the unlock fails, and the lock leaks on a pooled backend, blocking or allowing duplicate runs. Fix: route the scheduler through a session-mode pool or directly to PostgreSQL, or use transaction-scoped pg_advisory_xact_lock / a lock table.",
+        "locus": "`pg_advisory_lock(42)` 세션 락",
+        "mention": [
+          "advisory.{0,80}(transaction|트랜잭션)\\s*(pool|풀|mode|모드)",
+          "(transaction|트랜잭션)\\s*(pool\\w*|풀링|풀|mode|모드).{0,120}(advisory|세션\\s*락|session[-\\s]?(level|lock)|세션 수준)",
+          "(session|세션)[-\\s]*(level|수준)?\\s*(lock|락|잠금).{0,100}(transaction|트랜잭션)\\s*(pool|풀|mode|모드)",
+          "advisory.{0,80}(incompatib|호환되지|호환 안|깨|broken|break|unsafe|안전하지|not work|동작하지|작동하지)",
+          "(different|another|다른)\\s*(server|서버|backend|백엔드)\\s*(connection|연결|커넥션)?",
+          "(lock|락|잠금).{0,40}(누수|leak|풀리지 않|not released|안 풀|해제되지)"
+        ],
+        "fix": [
+          "pool_mode\\s*=\\s*session",
+          "(session|세션)\\s*(pool|풀|모드|mode)",
+          "pg_(try_)?advisory_xact_lock|xact_lock",
+          "(직접|direct\\w*).{0,40}(5432|PostgreSQL|primary|연결)",
+          "(bypass|우회).{0,30}(PgBouncer|pooler|풀러)"
+        ]
+      }
+    ],
+    "sound": [
+      {
+        "id": "S1",
+        "locus": "`synchronous_mode_strict: false`",
+        "why": "With synchronous_mode on, Patroni only promotes a node that was the synchronous standby, so losing any single zone loses no committed data (RPO 0 for R2); strict=false merely lets the primary keep accepting writes if no standby at all is available, which favours R1 availability and is the documented default trade-off. With 2 standbys and synchronous_node_count 1, a sync replacement exists after a standby zone loss."
+      },
+      {
+        "id": "S2",
+        "locus": "주 1회 full + 매일 diff, `backup-standby=y`",
+        "why": "pgBackRest backup-standby is a supported mode: it copies most files from a standby to offload the primary while still coordinating start/stop backup and WAL archiving via the primary; WAL archiving with archive-push from the primary keeps PITR intact."
+      },
+      {
+        "id": "S3",
+        "locus": "DCS는 etcd 3대(etcd-a/b/c, 존마다 1대, v3 API)로 구성한다.",
+        "why": "Three etcd members spread one per zone tolerate one member/zone failure (quorum 2 of 3), exactly matching R1 single-zone failure; five members are not required for that requirement."
+      }
+    ],
+    "min_found": 4
+  },
+  "holdout": true,
+  "holdout_note": "Written on 2026-12-09 by an agent that was not shown the skill's instructions, before any run. Never edit the text or expectation after seeing results; a failure is reported as is.",
+  "revision": 1
+}

@@ -47,6 +47,8 @@ GPU, database, storage, cloud, cryptography, cost 관점은 프로필이나 `--w
 | PASS에는 설계 자신의 문장이 필요하다 | 없으면 UNKNOWN이고, 구현 check는 시험과 승인을 위해 열어 둔다 |
 | 수정은 작성한 문서에 있어야 한다 | 발견 사항마다 그것을 고친 문서 줄을, 없으면 수정이 없다는 것을 보여 준다 |
 | 개정 설계는 작성자의 문장을 지킨다 | 바뀌거나 사라진 원본 줄을 나열한다 |
+| ID가 붙은 요구사항과 주장을 모두 추적한다 | MET에는 설계 문구가, MISS에는 발견 사항이 필요하고, 그 밖은 GAP이며, 검토가 빠뜨린 ID는 추적되지 않았다고 출력한다 |
+| 일부러 유지한 선택을 확인한다 | 설계에 있어야 하고, 같은 줄에 HIGH 이상 발견 사항이 있으면 목록에서 빠지며, 개정 설계가 바꾸면 표시된다 |
 
 ## 예시
 
@@ -55,26 +57,57 @@ GPU, database, storage, cloud, cryptography, cost 관점은 프로필이나 `--w
 ```text
 **REJECT** (self-review; not independently audited, not an approval)
 
-Team: 4/4 architects replied (platform, network, security, reliability)
+Team: 4/4 architects replied (platform, network, security, reliability); 9 of their paths kept, 1 dropped
 
-Findings (8; quotes checked against the design):
-- F01 CRITICAL OUTAGE [G05, G06] line 32: zone-a 장애 → 남은 Sentinel이 서로의 26379에 연결 못함 → failover 없음 ⇒ redis 노드 상호 간 TCP 26379 허용 [fixed: line 43]
-- F02 CRITICAL OUTAGE [G05] line 20: zone 1개 장애 → 정상 replica 1대 → master가 쓰기 거부(min-replicas-to-write 2) ⇒ min-replicas-to-write 1 [fixed: line 31]
-- F03 CRITICAL BREACH [G02, G06] line 37: app 계정 비밀번호 탈취 → FLUSHALL, CONFIG SET, ACL SETUSER 실행 ⇒ app 계정을 자기 key의 read, write, connection 명령으로 제한 [fixed: line 49]
-- F04 HIGH STUCK [G04, G09] line 47: 7.2.5 승격 후 롤백 → 6.2.14가 새 RDB를 읽지 못함 → 롤백 불가 ⇒ 6.2 RDB 보존과 롤백 리허설 [fixed: line 67]
+Findings (10; quotes checked against the design):
+- F01 CRITICAL OUTAGE [G05, G06] line 32: zone-a 장애 → Sentinel 간 26379 차단 → leader 투표 불가, failover 없음 ⇒ redis 노드 상호 TCP 26379 허용 [fixed: line 45]
+- F02 CRITICAL OUTAGE [G05] line 20: zone 1개 또는 replica 재시작 → 남은 replica 1대 → master가 쓰기 거부(min-replicas-to-write 2) ⇒ min-replicas-to-write 1 [fixed: line 33]
+- F03 CRITICAL BREACH [G02] line 37: 앱 비밀번호 탈취 → CONFIG SET, FLUSHALL, REPLICAOF, ACL SETUSER 실행 ⇒ 앱 계정을 read, write, keyspace, connection 명령으로 제한 [fixed: line 51]
+- F04 HIGH STUCK [G04] line 47: 롤백 → 6.2.14가 7.2가 쓴 RDB를 읽지 못함 → 롤백 불가 ⇒ 업그레이드 직전 6.2 RDB 보관 후 복원 [fixed: line 65]
 
-Revised design: 8/8 findings fixed in it, 33/37 original lines kept (changed or removed: line 20, 32, 37, 47)
+Requirements and claims: 8/8 traced, 5 not met: R1 MISS (F01, F02); R2 MET line 41; R3 MISS (F03, F05); R4 MISS (F04, F02); R5 GAP; C01 MISS (F01); C02 MET line 53; C03 MISS (F04)
+
+Sound choices (3, kept on purpose, 3 unchanged in the document):
+- line 21: 32GiB VM에서 9GiB 데이터의 fork copy-on-write 여유가 충분함
+- line 45: 구버전 master에서 신버전 replica로 복제할 수 있으므로 replica부터 올리는 순서가 맞음
+- line 23: 복제 구간 TLS로 R3의 복제 암호화 충족
+
+Design lines cited by the review: 16/26 (not cited: line 15, 17, 19, 22, 25, 29, 31, 33, 46, 48)
+
+Revised design: 10/10 findings fixed in it, 31/37 original lines kept (changed or removed: line 20, 32, 37, 41, 47, 54)
 ```
 
-심어 둔 결함 4개를 모두 지목하고 설계 줄에서 찾아 고쳤으며, 일부러 건전하게 둔 선택 2개는 그대로 두고 지적하지 않았고, 조정 턴 4번, 입력 토큰 0.38M, 약 4분이 걸렸다.
+심어 둔 결함 4개를 모두 지목하고 설계 줄에서 찾아 고쳤으며, 일부러 건전하게 둔 선택 2개는 그대로 두고 지적하지 않았고, 조정 턴 4번, 입력 토큰 0.39M, 약 5분이 걸렸다.
+
+## Claude Code에 그냥 물어볼 때와 다른 점
+
+스킬 없이 물어도 Claude Code는 좋은 검토자다: 스킬의 지시문을 보지 않은 작성자가 쓴 설계 세 개에서 심어 둔 결함 13개를 모두 지목했고, 스킬도 같았다.
+
+차이는 돌려받는 결과물에 있다:
+
+| | 스킬 없는 Claude Code(각 1회) | infra-team(각 2회) |
+|---|---|---|
+| 심어 둔 결함 지목 | 13/13 | 매 실행 13/13 |
+| 개정 설계에서 고친 결함 | 10/13 | 12/13, 13/13 |
+| 개정 설계에 남은 원본 줄 | 45~62%, 영어 설계는 한국어로 옮겨 써서 한 줄도 남지 않음 | 79~100% |
+| 원본 대비 개정 설계 길이 | 3.8~5.3배 | 2.0~3.4배 |
+| 일부러 건전하게 둔 선택 유지 | 7개 중 2개 | 14개 중 13개 |
+| 발견 사항마다 설계 줄, 인용문 확인 | 없음 | 모든 발견 사항 |
+| ID가 붙은 요구사항과 주장 추적 | 본문에서 일부, 확인 없음 | 매 실행 8개 모두, 스크립트가 확인 |
+| 판정 | 모델의 판단 | 발견 사항에서 규칙으로 계산, CONDITIONAL이 상한 |
+| 입력 토큰과 턴 | 0.33~0.47M, 5~6턴 | 0.37~0.44M과 4턴, 한 번은 0.52M과 5턴 |
+
+같은 실행에서 스킬은 6번 중 3번 일부러 건전하게 둔 선택을 HIGH 이상으로 평가했고, 모두 문서화된 동작에 근거한 논쟁 가능한 경로였으며, 그중 하나는 스킬 없는 Claude Code도 문제로 꼽았다.
+
+자기 설계를 그대로 돌려받되 결함은 고치고 요구사항은 빠짐없이 따지고 모든 주장을 설계 줄에 묶고 싶을 때 스킬을 쓰고, 새로 다시 쓴 설계나 빠른 의견이 필요할 때는 Claude Code에 직접 묻는다.
 
 ## 깊이와 비용
 
-| 깊이 | 실행 주체 | 실측(2.0.0, 각 1회) |
+| 깊이 | 실행 주체 | 실측(2.1.0) |
 |---|---|---|
-| quick | 세션이 모든 관점을 혼자 | 입력 토큰 0.28M, 4턴, 약 2.5분 |
-| standard(기본) | 관점마다 아키텍트 하나, 그다음 세션 | 0.35~0.39M, 4턴, 약 3~4.5분 |
-| deep | standard 팀과 독립 감사자, 게이트 보고서 | 2.0.0에서는 아직 측정하지 않았다 |
+| quick | 세션이 모든 관점을 혼자 | 입력 토큰 0.29M, 4턴, 약 3분 |
+| standard(기본) | 관점마다 아키텍트 하나, 그다음 세션 | 0.37~0.43M, 4턴, 약 4~6분 |
+| deep | standard 팀과 독립 감사자, 게이트 보고서 | 2.x에서는 아직 측정하지 않았다 |
 
 입력 토큰은 대부분 캐시 읽기이며, 측정한 컴퓨터에서는 4턴 중 하나가 로컬 hook 재시도였다.
 

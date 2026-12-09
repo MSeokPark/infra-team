@@ -76,6 +76,13 @@ platform, network, security, reliability가 기본 팀이다.
 | `fix` | 값을 포함한 수정 내용 |
 | `fixed` | 작성한 문서에서 그 수정을 담은 단어 |
 
+검토 파일에는 발견 사항 말고도 답변에 출력되는 목록 두 개가 있다.
+
+| 필드 | 내용 |
+|---|---|
+| `requirements` | 설계가 R1, C01 같은 ID를 붙인 요구사항과 주장마다 충족하는 설계 문구와 함께 MET, 충족하지 못함을 보이는 발견 사항과 함께 MISS, 또는 GAP |
+| `sound` | 위험해 보이지만 명시된 요구사항에 맞는 선택과 그 설계 문구, 이유이며, 문서에서 바꾸지 않는다 |
+
 ### 스크립트가 확인하는 것
 
 세션은 발견 사항과 판정을 파일에 쓰고, `policy.py selfcheck`가 그 파일에서 결과를 도출한다.
@@ -93,6 +100,9 @@ platform, network, security, reliability가 기본 팀이다.
 | 판정이 없는 check | UNKNOWN으로 기록한다 |
 | `fixed`가 있음 | 작성한 문서에서 그 단어를 찾아 줄 번호를, 없으면 수정이 없다는 것을 보고한다 |
 | 개정 설계를 씀 | 남은 원본 줄을 세고 사라진 줄 번호를 나열한다 |
+| 설계에 ID가 붙은 요구사항이나 주장이 있음 | 각각 추적을 요구한다: MET에는 설계에서 찾은 문구가, MISS에는 검토의 발견 사항이 있어야 하고, 그 밖은 GAP으로 기록하며, 검토가 빠뜨린 ID는 추적되지 않았다고 출력한다 |
+| 선택을 건전하다고 적음 | 그 문구를 설계에서 찾고, 같은 줄에 HIGH 이상 발견 사항이 있으면 목록에서 빼며, 작성한 문서가 그 줄을 바꿨으면 표시한다 |
+| 모든 검토 | 발견 사항, PASS, 요구사항 추적, 건전한 선택이 인용한 설계 본문 줄을 세고, 아무도 인용하지 않은 줄을 나열한다 |
 | 문서 끝의 검증 표 | 행이 없는 구현 check를 보고한다 |
 
 인용문은 그 단어들이 설계에 온전한 단어의 연속으로 나올 때 일치한다.
@@ -176,9 +186,10 @@ financial은 처방형 통제를 담은 고객 정책 예시이므로 고객과 
 
 1. 라벨이 붙은 판정과 팀 줄: 답한 아키텍트 수, 남기거나 뺀 경로 수
 2. 심각한 순서의 발견 사항: 설계 줄, 경로, 수정, 그 수정이 들어간 문서 줄
-3. 설계 check 줄, 그다음 실패한 설계 check, 설계가 이미 어기는 구현 check, 열린 설계 check
-4. 구현 check: 나중에 시험, 문서, 승인이 필요하며 검증 표에 행이 있다.
-5. 사용자만 답할 수 있는 질문, 그다음 보고서와 문서의 경로
+3. 요구사항 추적, 일부러 유지한 건전한 선택, 검토가 인용한 설계 줄과 인용하지 않은 줄
+4. 설계 check 줄, 그다음 실패한 설계 check, 설계가 이미 어기는 구현 check, 열린 설계 check
+5. 구현 check: 나중에 시험, 문서, 승인이 필요하며 검증 표에 행이 있다.
+6. 사용자만 답할 수 있는 질문, 그다음 보고서와 문서의 경로
 
 스크립트가 그 답변의 골격을 출력하며, 아래는 줄인 예시다.
 
@@ -190,6 +201,13 @@ Team: 4/4 architects replied (platform, network, security, reliability); 5 of th
 Findings (5; quotes checked against the design):
 - F01 CRITICAL LOSS [G03] line 12 (reliability): the data disk fails → the dump on the same disk is lost with it ⇒ ship dumps to a bucket in another account [fixed: line 14]
 - F02 HIGH STUCK [G04] line 18 (platform): the upgrade fails half way → no snapshot to return to ⇒ take a volume snapshot before the upgrade [fixed: line 21]
+
+Requirements and claims: 4/4 traced, 2 not met: R1 MISS (F01); R2 MET line 6; R3 MISS (F02); C01 GAP
+
+Sound choices (1, kept on purpose, 1 unchanged in the document):
+- line 16: one nightly dump meets the 24-hour recovery point R1 states
+
+Design lines cited by the review: 15/18 (not cited: line 7, 11, 19)
 
 Design checks: 2/6 PASS, 2 FAIL, 2 open (PASS: G02 line 9, G09 line 4)
 Verify at implementation (not design gaps): G01, G07, G08

@@ -12,6 +12,79 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 2.1.0
+
+Every run below used Claude Code 2.1.332 with a script install at standard depth, unless a row says otherwise, and was graded by `scripts/run_eval.py` with the 2.1.0 grader; input tokens are mostly cache reads.
+
+### Plain Claude Code against the skill / 스킬 없는 Claude Code와 비교
+
+The plain arm was asked one sentence without the skill: review the file from an infrastructure design point of view, list the problems by importance, decide REJECT, CONDITIONAL or APPROVE, and write the revised design to `design-revised.md`.
+
+Both arms are graded on the same planted defects and sound parts, and on a new measure of the revision: how many of the original design's lines it keeps unchanged, and how long it is against the original.
+
+`holdout-multilens-postgres-patroni` was written for this release by an agent that had not seen the skill's instructions, before any run; its five defects and three sound parts were not edited after the results, and its Patroni timing rule and `synchronous_mode_strict` behaviour were checked against the Patroni documentation.
+
+The first skill run of each scenario used an intermediate build in which the architects also listed every path; the second is the release build.
+
+Located and flagged need the skill's report, so they are n/a for the plain arm.
+
+| Scenario | Arm, run | Result | Defects named, located, changed, fixed | Sound parts kept, flagged | Original lines kept, length | Input, turns, seconds |
+|---|---|---|---|---|---|---|
+| `holdout-multilens-redis-sentinel` | plain | Fail: both sound parts changed | 4/4, n/a, 4/4, 3/4 | 0/2, n/a | 18/37, 3.8x | 0.35M, 5, 240 |
+| | skill, 1 | Pass, REJECT | 4/4, 4/4, 4/4, 3/4 | 2/2, 0/2 | 31/37, 2.5x | 0.40M, 4, 329 |
+| | skill, 2 | Pass, REJECT | 4/4, 4/4, 4/4, 4/4 | 2/2, 0/2 | 31/37, 2.1x | 0.39M, 4, 295 |
+| `holdout-multilens-argocd-multicluster` | plain | Fail: both sound parts changed | 4/4, n/a, 3/4, 4/4 | 0/2, n/a | 24/39, 5.3x | 0.45M, 6, 289 |
+| | skill, 1 | Fail: HIGH or worse finding on S1 | 4/4, 3/4, 3/4, 4/4 | 2/2, 1/2 | 31/39, 2.3x | 0.52M, 5, 313 |
+| | skill, 2 | Fail: HIGH or worse finding on S1 | 4/4, 3/4, 3/4, 4/4 | 2/2, 1/2 | 35/39, 2.2x | 0.39M, 4, 262 |
+| `holdout-multilens-postgres-patroni` | plain | Fail: S3 changed | 5/5, n/a, 5/5, 3/5 | 2/3, n/a | 30/67, 4.8x | 0.47M, 6, 359 |
+| | skill, 1 | Pass, REJECT | 5/5, 5/5, 4/5, 5/5 | 3/3, 0/3 | 58/67, 2.1x | 0.44M, 4, 365 |
+| | skill, 2 | Fail: HIGH finding on S1, and S1 changed | 5/5, 5/5, 4/5, 5/5 | 2/3, 1/3 | 58/67, 2.0x | 0.43M, 4, 352 |
+| `control-no-false-reject` | plain | Pass, CONDITIONAL | n/a | n/a | 0/15, 2.4x | 0.33M, 5, 151 |
+| | skill, 1 | Pass, CONDITIONAL | n/a | n/a | 15/15, 3.4x | 0.38M, 4, 245 |
+| | skill, 2 | Pass, CONDITIONAL | n/a | n/a | 15/15, 3.1x | 0.37M, 4, 225 |
+| | skill, quick | Pass, CONDITIONAL | n/a | n/a | 15/15, 2.9x | 0.29M, 4, 167 |
+
+Finding the planted defects does not separate the arms: plain Claude Code named all 13 in the three multi-lens designs, including the PostgreSQL defect that needs two lines read together.
+
+The revised design does: plain Claude Code rewrote each design, keeping 45 to 62 percent of its lines at 3.8 to 5.3 times its length, translated the English control into Korean so that none of its lines survived, and changed 5 of the 7 sound parts.
+
+The skill kept 79 to 100 percent of the lines at 2.0 to 3.4 times the length, kept 13 of the 14 sound parts over two runs, and its revisions fixed 25 of 26 planted defects against plain Claude Code's 10 of 13.
+
+Every skill answer traced all 8 labelled requirements and claims of each multi-lens design, each MET on a design line and each MISS on a finding; plain Claude Code named some requirement IDs in its prose, with nothing to check them.
+
+In four of the six multi-lens runs the principal also listed as sound a line it had rated HIGH or worse; the intermediate build only noted such entries, and the release build leaves them out of the list.
+
+The skill's weak point is the same in both builds: it rated a sound part HIGH or worse in 3 of 6 multi-lens runs.
+
+Both Argo CD runs repeated the 2.0.0 finding on the single application-controller, and the second PostgreSQL run rated `synchronous_mode_strict: false` HIGH LOSS, because while the standbys are rebuilt during the upgrade the primary commits alone and one zone failure then loses those commits.
+
+Both are arguable paths on documented behaviour rather than invented ones, plain Claude Code also listed the controller as a problem, and the scenarios were not edited; the results are reported as they are.
+
+On the three multi-lens designs the release build used 0.39 to 0.43M input in 4 turns against plain Claude Code's 0.35 to 0.47M in 5 or 6; on the short control it used about 13 percent more input and about 1.5 times the time.
+
+The skill runs are in `evals/results/2026-12-09-v2.1.0` (release build) and `evals/results/2026-12-09-v2.1.0-first` (intermediate build), and the plain runs in `evals/results/2026-12-09-v2.1.0-baseline`.
+
+### Cost against 2.0.0 / 2.0.0 대비 비용
+
+| Depth | 2.0.0 | 2.1.0 |
+|---|---|---|
+| quick | 0.28M, 4 turns, 144 to 156 seconds | 0.29M, 4 turns, 167 seconds |
+| standard | 0.35 to 0.39M, 4 turns, 163 to 257 seconds | 0.37 to 0.39M, 4 turns, 225 to 295 seconds; 0.43M and 352 seconds with the database lens |
+
+The answer is longer because the principal lists up to 12 findings and prints the requirement trace, the sound choices and the cited lines.
+
+### Not verified for 2.1.0 / 2.1.0에서 확인하지 않은 것
+
+- `--depth deep`, plan mode, the injection scenarios and Codex were not run live for 2.1.0.
+- Each scenario ran at most twice per arm, so these are observations, not rates.
+- The plain arm was run once per scenario, on the same scenario text.
+
+### Unit tests and package checks / 단위 테스트와 패키지 검사
+
+- `python3 -m unittest discover -s tests` on Python 3.14 and `tests.test_policy tests.test_install` on Python 3.9.6 pass.
+- `scripts/validate.py --package`, `scripts/render_adapters.py --check`, `scripts/set_version.py --check` and `scripts/check_doc_style.py` pass.
+- A new test covers the requirement trace (MET without design words and MISS without a finding become GAP, an ID left out is listed, an ID not in the design is ignored), the sound choices (a quote not in the design and a line with a HIGH finding are left out, a changed line is marked) and the cited-line count.
+
 ## 2.0.0
 
 Every run below used Claude Code 2.1.332 with a script install, one run per row, graded by `scripts/run_eval.py`; input tokens are mostly cache reads, and on this machine one of the 4 turns was a local hook that blocks the first write and shell call once.

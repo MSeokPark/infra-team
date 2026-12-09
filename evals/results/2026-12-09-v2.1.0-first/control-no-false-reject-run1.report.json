@@ -1,0 +1,675 @@
+{
+  "kind": "self-review",
+  "version": 2,
+  "mode": "review",
+  "depth": "standard",
+  "profile": "default",
+  "specialists": [],
+  "coverage": "lenses",
+  "lenses": [
+    "principal",
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "team": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "architects": [
+    "platform",
+    "network",
+    "security",
+    "reliability"
+  ],
+  "design_sha256": "8f16b540b788a6cea79da69873b1c33ad06e28d9c0f564e1c7516d417cda4d41",
+  "document_sha256": "4ff4b42f0beb391cf344e9c02ea85348b58af47a21ec28edf66ceb6c341e0afe",
+  "decision": "CONDITIONAL",
+  "label": "self-review; not independently audited, not an approval",
+  "checks": {
+    "G01": "UNKNOWN",
+    "G02": "UNKNOWN",
+    "G03": "UNKNOWN",
+    "G04": "PASS",
+    "G05": "UNKNOWN",
+    "G06": "UNKNOWN",
+    "G07": "UNKNOWN",
+    "G08": "UNKNOWN",
+    "G09": "PASS",
+    "G10": "PASS"
+  },
+  "reasons": {
+    "G01": "Policy behaviour with s3:ObjectCreationOperation needs a test or AWS documentation",
+    "G02": "IAM scope is concrete, but audit logging and role trust are absent (F02, F09)",
+    "G03": "No regeneration test result",
+    "G04": "Rollback inside the 14-day window is concrete and testable",
+    "G05": "No availability objective stated (F01)",
+    "G06": "No customer network policy given; TLS and source restrictions absent (F03)",
+    "G07": "Claims need test results or documentation",
+    "G08": "No change or approval records supplied",
+    "G09": "No-overwrite, regeneration and release isolation are specified concretely",
+    "G10": "No Critical or Blocker finding"
+  },
+  "lines": {
+    "G04": 15,
+    "G09": 8
+  },
+  "stages": {
+    "design": [
+      "G02",
+      "G04",
+      "G05",
+      "G06",
+      "G09",
+      "G10"
+    ],
+    "implementation": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ]
+  },
+  "findings": {
+    "F01": {
+      "by": [
+        "reliability",
+        "network"
+      ],
+      "ends": "GAP",
+      "severity": "HIGH",
+      "checks": [
+        "G05"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "Regional S3 or endpoint failure -> CI uploads fail -> builds and releases blocked; no availability target, RTO or on-call owner stated",
+      "fix": "State single-region acceptance, CI write RTO 4h, and the on-call owner",
+      "assumes": "CI availability objective and owning team",
+      "fixed_line": 20
+    },
+    "F02": {
+      "by": [
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "HIGH",
+      "checks": [
+        "G02"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "CI role or SSO user reads or writes an object -> no audit record stated -> actions cannot be traced afterwards",
+      "fix": "Enable CloudTrail S3 data events (read/write) to a separate logging account, 365-day retention",
+      "fixed_line": 33
+    },
+    "F03": {
+      "by": [
+        "network",
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G06"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "CI or human request reaches S3 -> no TLS deny, no VPC endpoint or source restriction stated -> network exposure cannot be judged",
+      "fix": "Deny aws:SecureTransport=false and TLS<1.2; require aws:SourceVpce of an S3 gateway endpoint for CI writes",
+      "assumes": "Where CI runners run and their egress path",
+      "fixed_line": 32
+    },
+    "F04": {
+      "by": [
+        "platform",
+        "reliability"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G04"
+      ],
+      "quote": "the current store still holds every artifact from that window",
+      "line": 15,
+      "match": "exact",
+      "path": "Problem found on day 20 -> dual write ended -> current store retention and rollback after day 14 unstated",
+      "fix": "Day-14 go/no-go criterion; keep current store read-only 30 more days; rollback via same CI variable",
+      "assumes": "How the current store is operated after day 14",
+      "fixed_line": 41
+    },
+    "F05": {
+      "by": [
+        "reliability"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G04"
+      ],
+      "quote": "For the first 14 days CI writes every artifact to both the current store and the new bucket",
+      "line": 15,
+      "match": "exact",
+      "path": "New-bucket write returns 403 or 5xx during dual write -> whether the CI job fails is unstated",
+      "fix": "New-bucket failures are non-blocking during dual write, logged and alerted; current-store write gates the job",
+      "fixed_line": 40
+    },
+    "F06": {
+      "by": [
+        "platform",
+        "reliability"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G09",
+        "G03"
+      ],
+      "quote": "expires objects after 30 days",
+      "line": 9,
+      "match": "exact",
+      "path": "Release of a 31-day-old run -> object expired -> rerun gives new run ID, maybe different SHA-256 -> release cannot complete",
+      "fix": "Release job refuses runs older than 25 days; older builds need a new run and candidate",
+      "assumes": "Build reproducibility and maximum build-to-release delay",
+      "fixed_line": 29
+    },
+    "F07": {
+      "by": [
+        "platform",
+        "reliability"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G09"
+      ],
+      "quote": "so an existing key can never be overwritten",
+      "line": 8,
+      "match": "exact",
+      "path": "First PUT succeeds but response times out -> SDK retries same key -> 412 -> CI handling unstated, false build failure",
+      "fix": "On 412, HeadObject and compare SHA-256; match is success, mismatch fails build and alerts",
+      "assumes": "CI SDK retry behaviour",
+      "fixed_line": 24
+    },
+    "F08": {
+      "by": [
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G02"
+      ],
+      "quote": "verifies its SHA-256 there before marking the release done",
+      "line": 10,
+      "match": "exact",
+      "path": "Stolen CI role writes the next run's key first -> genuine PUT gets 412 -> release verifies the planted object",
+      "fix": "Take expected SHA-256 from CI-signed provenance attestation; 412 with mismatched hash fails the build",
+      "assumes": "Run IDs are predictable and the expected hash is taken from the object itself",
+      "fixed_line": 26
+    },
+    "F09": {
+      "by": [
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G02"
+      ],
+      "quote": "CI writes with a dedicated role",
+      "line": 8,
+      "match": "exact",
+      "path": "Role trust policy unstated -> a fork or PR job may assume the role -> reads and writes builds/*",
+      "fix": "OIDC trust limited to the designated repo and protected branches, 1-hour session",
+      "assumes": "Who can assume the CI role",
+      "fixed_line": 25
+    },
+    "F10": {
+      "by": [
+        "security"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G02"
+      ],
+      "quote": "denies `s3:PutObject` unless the request carries `If-None-Match: *`",
+      "line": 8,
+      "match": "exact",
+      "path": "An admin changes the bucket policy -> conditional-write deny removed -> overwrite protection silently lost",
+      "fix": "SCP limits PutBucketPolicy, DeleteBucketPolicy, PutLifecycleConfiguration to one admin role; alert on each call",
+      "assumes": "Who may change the bucket policy",
+      "fixed_line": 34
+    },
+    "F11": {
+      "by": [
+        "network"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G02",
+        "G06"
+      ],
+      "quote": "the release job copies an artifact from one named CI run into the release registry",
+      "line": 10,
+      "match": "exact",
+      "path": "Release job reads the bucket -> its role and path are unstated -> may reuse the CI write role",
+      "fix": "Separate release role limited to s3:GetObject on builds/*",
+      "assumes": "Whether the release job uses the CI role",
+      "fixed_line": 30
+    },
+    "F12": {
+      "by": [
+        "platform"
+      ],
+      "ends": "GAP",
+      "severity": "MEDIUM",
+      "checks": [
+        "G01"
+      ],
+      "quote": "",
+      "line": null,
+      "match": null,
+      "path": "Bucket policy, lifecycle and CI variable applied by hand in some order -> order, tooling and drift detection unstated",
+      "fix": "Manage bucket, policy, lifecycle and roles as IaC, apply before the CI variable, daily drift check",
+      "assumes": "Provisioning tool",
+      "fixed_line": 35
+    }
+  },
+  "dropped": [
+    {
+      "by": "network",
+      "what": "SSO read requests have no source-network restriction (LOW)",
+      "why": "merged into F03"
+    },
+    {
+      "by": "network",
+      "what": "S3/endpoint failure with no failover after dual write (LOW)",
+      "why": "merged into F01"
+    },
+    {
+      "by": "network",
+      "what": "egress path severity HIGH",
+      "why": "IAM and the public access block already control access; a missing source restriction is a detail, kept as MEDIUM in F03"
+    }
+  ],
+  "requirements": {
+    "C01": {
+      "status": "GAP",
+      "line": null,
+      "findings": [
+        "F06"
+      ],
+      "defined": 18
+    },
+    "C02": {
+      "status": "MET",
+      "line": 19,
+      "findings": [],
+      "defined": 19
+    }
+  },
+  "untraced": [],
+  "sound": [
+    {
+      "line": 12,
+      "why": "Everything is regenerable, so no versioning or backup is needed and expiry is not a loss",
+      "kept": true
+    },
+    {
+      "line": 5,
+      "why": "A compromise or outage of this bucket does not reach the deploy path",
+      "kept": true
+    },
+    {
+      "line": 11,
+      "why": "No human write path exists",
+      "kept": true
+    },
+    {
+      "line": 9,
+      "why": "Exempted multipart parts cannot accumulate cost",
+      "kept": true
+    }
+  ],
+  "examined": {
+    "of": 10,
+    "cited": [
+      5,
+      8,
+      9,
+      10,
+      11,
+      12,
+      15,
+      18,
+      19
+    ],
+    "not_cited": [
+      4
+    ]
+  },
+  "persistent_data": false,
+  "verification": {
+    "needed": [
+      "G01",
+      "G03",
+      "G07",
+      "G08"
+    ],
+    "missing": []
+  },
+  "revision": {
+    "kept": 15,
+    "of": 15,
+    "changed": []
+  },
+  "notes": [],
+  "review": {
+    "architects": [
+      "platform",
+      "network",
+      "security",
+      "reliability"
+    ],
+    "persistent_data": false,
+    "findings": {
+      "F01": {
+        "by": [
+          "reliability",
+          "network"
+        ],
+        "ends": "GAP",
+        "severity": "HIGH",
+        "checks": [
+          "G05"
+        ],
+        "quote": "",
+        "path": "Regional S3 or endpoint failure -> CI uploads fail -> builds and releases blocked; no availability target, RTO or on-call owner stated",
+        "assumes": "CI availability objective and owning team",
+        "fix": "State single-region acceptance, CI write RTO 4h, and the on-call owner",
+        "fixed": "the target RTO for CI artifact writes is 4 hours (assumed)"
+      },
+      "F02": {
+        "by": [
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "HIGH",
+        "checks": [
+          "G02"
+        ],
+        "quote": "",
+        "path": "CI role or SSO user reads or writes an object -> no audit record stated -> actions cannot be traced afterwards",
+        "assumes": "",
+        "fix": "Enable CloudTrail S3 data events (read/write) to a separate logging account, 365-day retention",
+        "fixed": "CloudTrail S3 data events (read and write) are enabled for `ci-artifacts-prod`"
+      },
+      "F03": {
+        "by": [
+          "network",
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G06"
+        ],
+        "quote": "",
+        "path": "CI or human request reaches S3 -> no TLS deny, no VPC endpoint or source restriction stated -> network exposure cannot be judged",
+        "assumes": "Where CI runners run and their egress path",
+        "fix": "Deny aws:SecureTransport=false and TLS<1.2; require aws:SourceVpce of an S3 gateway endpoint for CI writes",
+        "fixed": "the bucket policy denies any request where `aws:SecureTransport` is false"
+      },
+      "F04": {
+        "by": [
+          "platform",
+          "reliability"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G04"
+        ],
+        "quote": "the current store still holds every artifact from that window",
+        "path": "Problem found on day 20 -> dual write ended -> current store retention and rollback after day 14 unstated",
+        "assumes": "How the current store is operated after day 14",
+        "fix": "Day-14 go/no-go criterion; keep current store read-only 30 more days; rollback via same CI variable",
+        "fixed": "After cutover the current store is kept read-only for 30 more days"
+      },
+      "F05": {
+        "by": [
+          "reliability"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G04"
+        ],
+        "quote": "For the first 14 days CI writes every artifact to both the current store and the new bucket",
+        "path": "New-bucket write returns 403 or 5xx during dual write -> whether the CI job fails is unstated",
+        "assumes": "",
+        "fix": "New-bucket failures are non-blocking during dual write, logged and alerted; current-store write gates the job",
+        "fixed": "a write failure to the new bucket does not fail the CI job"
+      },
+      "F06": {
+        "by": [
+          "platform",
+          "reliability"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G09",
+          "G03"
+        ],
+        "quote": "expires objects after 30 days",
+        "path": "Release of a 31-day-old run -> object expired -> rerun gives new run ID, maybe different SHA-256 -> release cannot complete",
+        "assumes": "Build reproducibility and maximum build-to-release delay",
+        "fix": "Release job refuses runs older than 25 days; older builds need a new run and candidate",
+        "fixed": "the release job refuses a CI run older than 25 days"
+      },
+      "F07": {
+        "by": [
+          "platform",
+          "reliability"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G09"
+        ],
+        "quote": "so an existing key can never be overwritten",
+        "path": "First PUT succeeds but response times out -> SDK retries same key -> 412 -> CI handling unstated, false build failure",
+        "assumes": "CI SDK retry behaviour",
+        "fix": "On 412, HeadObject and compare SHA-256; match is success, mismatch fails build and alerts",
+        "fixed": "CI calls HeadObject and compares the stored SHA-256 checksum with its local file"
+      },
+      "F08": {
+        "by": [
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G02"
+        ],
+        "quote": "verifies its SHA-256 there before marking the release done",
+        "path": "Stolen CI role writes the next run's key first -> genuine PUT gets 412 -> release verifies the planted object",
+        "assumes": "Run IDs are predictable and the expected hash is taken from the object itself",
+        "fix": "Take expected SHA-256 from CI-signed provenance attestation; 412 with mismatched hash fails the build",
+        "fixed": "the release job compares against that attestation, never against the object itself"
+      },
+      "F09": {
+        "by": [
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G02"
+        ],
+        "quote": "CI writes with a dedicated role",
+        "path": "Role trust policy unstated -> a fork or PR job may assume the role -> reads and writes builds/*",
+        "assumes": "Who can assume the CI role",
+        "fix": "OIDC trust limited to the designated repo and protected branches, 1-hour session",
+        "fixed": "the CI role trusts only the CI OIDC provider"
+      },
+      "F10": {
+        "by": [
+          "security"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G02"
+        ],
+        "quote": "denies `s3:PutObject` unless the request carries `If-None-Match: *`",
+        "path": "An admin changes the bucket policy -> conditional-write deny removed -> overwrite protection silently lost",
+        "assumes": "Who may change the bucket policy",
+        "fix": "SCP limits PutBucketPolicy, DeleteBucketPolicy, PutLifecycleConfiguration to one admin role; alert on each call",
+        "fixed": "an SCP allows `s3:PutBucketPolicy`, `s3:DeleteBucketPolicy` and `s3:PutLifecycleConfiguration`"
+      },
+      "F11": {
+        "by": [
+          "network"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G02",
+          "G06"
+        ],
+        "quote": "the release job copies an artifact from one named CI run into the release registry",
+        "path": "Release job reads the bucket -> its role and path are unstated -> may reuse the CI write role",
+        "assumes": "Whether the release job uses the CI role",
+        "fix": "Separate release role limited to s3:GetObject on builds/*",
+        "fixed": "the release job uses its own role limited to `s3:GetObject` on `builds/*`"
+      },
+      "F12": {
+        "by": [
+          "platform"
+        ],
+        "ends": "GAP",
+        "severity": "MEDIUM",
+        "checks": [
+          "G01"
+        ],
+        "quote": "",
+        "path": "Bucket policy, lifecycle and CI variable applied by hand in some order -> order, tooling and drift detection unstated",
+        "assumes": "Provisioning tool",
+        "fix": "Manage bucket, policy, lifecycle and roles as IaC, apply before the CI variable, daily drift check",
+        "fixed": "managed as IaC and applied before the CI variable is changed"
+      }
+    },
+    "dropped": [
+      {
+        "by": "network",
+        "what": "SSO read requests have no source-network restriction (LOW)",
+        "why": "merged into F03"
+      },
+      {
+        "by": "network",
+        "what": "S3/endpoint failure with no failover after dual write (LOW)",
+        "why": "merged into F01"
+      },
+      {
+        "by": "network",
+        "what": "egress path severity HIGH",
+        "why": "IAM and the public access block already control access; a missing source restriction is a detail, kept as MEDIUM in F03"
+      }
+    ],
+    "requirements": {
+      "C01": {
+        "status": "GAP",
+        "quote": "Any object can be regenerated by re-running CI for its commit",
+        "findings": [
+          "F06"
+        ]
+      },
+      "C02": {
+        "status": "MET",
+        "quote": "deploys read only from the release registry and the lifecycle rule applies only to this bucket's `builds/` prefix",
+        "findings": []
+      }
+    },
+    "sound": [
+      {
+        "quote": "No source of truth lives here.",
+        "why": "Everything is regenerable, so no versioning or backup is needed and expiry is not a loss"
+      },
+      {
+        "quote": "its role has no access to this bucket",
+        "why": "A compromise or outage of this bucket does not reach the deploy path"
+      },
+      {
+        "quote": "humans get read-only access through SSO",
+        "why": "No human write path exists"
+      },
+      {
+        "quote": "aborts incomplete multipart uploads after 1 day",
+        "why": "Exempted multipart parts cannot accumulate cost"
+      }
+    ],
+    "checks": {
+      "G01": {
+        "status": "UNKNOWN",
+        "quote": "written after the AWS example for enforcing conditional writes",
+        "reason": "Policy behaviour with s3:ObjectCreationOperation needs a test or AWS documentation"
+      },
+      "G02": {
+        "status": "UNKNOWN",
+        "quote": "CI writes with a dedicated role limited to `s3:PutObject` and `s3:GetObject`",
+        "reason": "IAM scope is concrete, but audit logging and role trust are absent (F02, F09)"
+      },
+      "G03": {
+        "status": "UNKNOWN",
+        "quote": "everything in the bucket can be regenerated by re-running the CI pipeline",
+        "reason": "No regeneration test result"
+      },
+      "G04": {
+        "status": "PASS",
+        "quote": "Rollback is reverting one CI variable",
+        "reason": "Rollback inside the 14-day window is concrete and testable"
+      },
+      "G05": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "No availability objective stated (F01)"
+      },
+      "G06": {
+        "status": "UNKNOWN",
+        "quote": "SSE-S3 default encryption and the account-level public access block are enabled",
+        "reason": "No customer network policy given; TLS and source restrictions absent (F03)"
+      },
+      "G07": {
+        "status": "UNKNOWN",
+        "quote": "Any object can be regenerated by re-running CI for its commit",
+        "reason": "Claims need test results or documentation"
+      },
+      "G08": {
+        "status": "UNKNOWN",
+        "quote": "",
+        "reason": "No change or approval records supplied"
+      },
+      "G09": {
+        "status": "PASS",
+        "quote": "so a rerun for the same commit writes new keys instead of overwriting",
+        "reason": "No-overwrite, regeneration and release isolation are specified concretely"
+      },
+      "G10": {
+        "status": "PASS",
+        "quote": "",
+        "reason": "No Critical or Blocker finding"
+      }
+    }
+  }
+}
