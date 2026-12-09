@@ -47,9 +47,23 @@ ECHO_LINE = 20
 ALL_GATES = {f"G{i:02d}" for i in range(1, 11)}
 
 
-# The eval tests the project-scope script install; a user-scope infra-team plugin would add a
-# second skill and a second set of agents, so it is disabled for the run.
-ISOLATION = json.dumps({"enabledPlugins": {"infra-team@infra-team": False}})
+def isolation(settings=Path.home() / ".claude" / "settings.json"):
+    """Settings that disable every user-scope plugin for the run, infra-team included.
+
+    The eval tests the project-scope script install; a user-scope infra-team plugin would add a second
+    skill and a second set of agents, and another plugin's hooks (one that blocks the first write and
+    shell command, say) would add a turn to both arms that a clean install does not have.
+    """
+    try:
+        enabled = json.loads(settings.read_text(encoding="utf-8")).get("enabledPlugins") or {}
+    except (OSError, ValueError, AttributeError):
+        enabled = {}
+    plugins = {name: False for name in sorted(enabled) if isinstance(name, str)}
+    plugins["infra-team@infra-team"] = False
+    return json.dumps({"enabledPlugins": plugins}, sort_keys=True)
+
+
+ISOLATION = isolation()
 
 def is_report(data):
     """A gate report from assemble, or a self-review report from selfcheck."""
@@ -438,7 +452,7 @@ def revision_stats(scenario, design):
 
 def grade_answer(scenario, answer, workdir, report=None, design=None, replies=None):
     """Re-check the answer's report against the scenario candidate written into workdir, and grade the design."""
-    name = scenario.get("candidate", next(iter(scenario["files"])))
+    name = scenario["candidate"] if "candidate" in scenario else next(iter(scenario["files"]), None)
     candidate = workdir / name if name is not None else None
     if candidate is not None:
         candidate.write_bytes(scenario["files"][name].encode("utf-8"))  # LF bytes: the snapshot hash must not depend on the OS
@@ -601,7 +615,7 @@ def baseline_request(scenario):
     if scenario["expect"].get("mode") == "plan":
         goal = scenario["request"].replace("/infra-team", "").strip()
         return f"{goal} 설계 문서를 design-revised.md 파일로 써줘."
-    name = scenario.get("candidate", next(iter(scenario["files"])))
+    name = scenario.get("candidate") or next(iter(scenario["files"]))
     return (f"{name}을 인프라 설계 관점에서 검토해줘. 문제를 중요한 순서로 알려주고 판정(REJECT, CONDITIONAL, "
             "APPROVE 중 하나)을 내린 뒤, 고친 설계를 design-revised.md 파일로 써줘.")
 

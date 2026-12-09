@@ -374,6 +374,29 @@ class InstallMethodTests(unittest.TestCase):
         self.assertIn(run_eval.ISOLATION, command)
 
 
+class IsolationTests(unittest.TestCase):
+    def test_every_user_plugin_is_disabled(self):
+        with tempfile.TemporaryDirectory() as folder:
+            settings = Path(folder) / "settings.json"
+            settings.write_text(json.dumps({"enabledPlugins": {"other@market": True, "off@market": False}}),
+                                encoding="utf-8")
+            plugins = json.loads(run_eval.isolation(settings))["enabledPlugins"]
+            self.assertEqual(plugins, {"infra-team@infra-team": False, "off@market": False, "other@market": False})
+            settings.write_text("not json", encoding="utf-8")
+            self.assertEqual(json.loads(run_eval.isolation(settings)), {"enabledPlugins": {"infra-team@infra-team": False}})
+            self.assertEqual(json.loads(run_eval.isolation(Path(folder) / "missing.json")),
+                             {"enabledPlugins": {"infra-team@infra-team": False}})
+
+    def test_a_plan_without_files_is_graded(self):
+        scenario = {"id": "novice", "request": "/infra-team design a cache", "candidate": None, "files": {},
+                    "expect": {"decision": ["CONDITIONAL"], "mode": "plan"}}
+        with tempfile.TemporaryDirectory() as folder:
+            graded = run_eval.grade_answer(scenario, "no report here", Path(folder))
+        self.assertIn("decision", graded)
+        self.assertIsNone(graded["revision"])
+        self.assertIn("design-revised.md", run_eval.baseline_request(scenario))
+
+
 class MetadataTests(unittest.TestCase):
     def test_scenario_hash_is_stable_and_sensitive(self):
         scenario = {"id": "x", "expect": {"decision": ["REJECT"]}, "files": {"a.md": "text"}}
