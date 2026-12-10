@@ -4,6 +4,34 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.0.8 (2026-12-10)
+
+A patch release from two independent readings of a messenger and a booking design, one as a newcomer and one as a senior engineer, who were told nothing about the skill.
+
+### Plans
+
+- The minimal configuration does what the document says of it: every image pinned as stated, a healthcheck for each service a build step checks, the application on its own database account rather than the superuser's secret, and an init script that creates the accounts and secrets the security section names.
+
+- A placeholder in the configuration says how to get its value.
+
+- Each alert says what sends it, such as a cron script that mails or calls a webhook, and to whom.
+
+- The backup lists every file and secret a restore on a new host needs, and where the backup key is kept off the host.
+
+- Rows of the failure and test table and of the verification table are named after what is tested in plain words, not after a check's name; the script finds a verification row through the words the check's quote copies from it, as well as by the check's name.
+
+- The trigger to move to the next stage lies above the scale the design assumes; when that scale already needs the next stage, stage 1 is a pilot for a named part of it.
+
+- For an application to build, one line names the application stack and says the build order covers the infrastructure while the application is written separately.
+
+- The table specification indexes every foreign key and the column a retention job deletes by, and sizes each table over its retention period.
+
+### Answers
+
+- The review adds each implementation check with words copied from the row that tests it, so plain row names are found and the answer no longer lists rows as missing by a check's name.
+
+- The status line says what the decision means, such as "CONDITIONAL: build this stage if the defaults above and the remaining risks are acceptable".
+
 ## 3.0.7 (2026-12-10)
 
 A patch release from a cold reading of a 3.0.6 answer as a newcomer would see it.
