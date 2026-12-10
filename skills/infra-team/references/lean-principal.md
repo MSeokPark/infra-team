@@ -68,7 +68,7 @@ Build stage 1 when the request says it is a test, a first try or a proof of conc
 
 Take the platform from what the request names or the resources it gives; when it names none, do not assume an existing Kubernetes cluster, cloud account, identity provider or secrets store, use the simplest platform that runs the product, such as one VM with packages or Docker Compose, ask about the platform with that default, and say in the decisions what changes on Kubernetes or a managed service.
 
-With only a goal, list each path through the saved design that the document resolves in `dropped`, once, with `fixed`, the words in the document that block it, keep as findings only the paths that still end badly under the document's own defaults, list the main decisions, at most 6, under `decisions`, and under `next_steps` at most 6 things the later stages and the security table add, each with when; a path through an option the document rejected is not listed.
+With only a goal, list each path through the saved design that the document resolves in `dropped`, once, merging paths that share a cause or a fix into one entry, the paths that would lose or expose the most first, each `why` standing on its own without pointing at another entry, with `fixed`, the words in the document that block it, keep as findings only the paths that still end badly under the document's own defaults, list the main decisions, at most 6, under `decisions`, and under `next_steps` at most 6 things the later stages and the security table add, each with when; a path through an option the document rejected is not listed.
 
 With a design file, a path the revision fixes stays a finding, with `fixed`.
 

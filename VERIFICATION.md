@@ -14,6 +14,33 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.0.7
+
+Every run below used Claude Code 2.1.332 with the CLI's default model, a script install at standard depth and `--host-hooks`, and was graded by `scripts/run_eval.py`; one run each, so the results show what happened, not a rate.
+
+### What a cold reading found / 다시 읽고 찾은 것
+
+No user run of 3.0.4 to 3.0.6 was found, so a 3.0.6 answer for the MariaDB booking request was read as a newcomer would read it.
+
+Of the five designed-out paths the answer showed, two pairs were the same path in other words, one of them ending in "위와 같은 조치로 해결", which means nothing without the line above, and the overlap protection the request turns on was not among the five.
+
+### Runs / 실행
+
+| Build | Turns | Input | Seconds | Designed-out entries | Shown, all different | Block copied |
+|---|---|---|---|---|---|---|
+| 3.0.6 | 4 | 0.36M | about 250 | 16 | 3 of 5 | yes |
+| 3.0.7 | 4 | 0.37M | 281 | 12, shown as 11 | 5 of 5 | yes |
+
+In the 3.0.7 run the principal merged the paths itself and the renderer merged one more that shared a fixing line; the five shown start with outside access through a Docker port, password guessing, a compromised app with database root, a readable backup and an untraceable admin change, each with its own reason.
+
+### Desktop app / 데스크톱 앱
+
+The CLI's switch that moves a running task to the background (`CLAUDE_AUTO_BACKGROUND_TASKS` with a one-second timeout) did not move the architects to the background in a `claude -p` run, so the desktop app's path still cannot be run by `run_eval.py`, and the option was not kept.
+
+### Not verified / 확인하지 않은 것
+
+The desktop app, MySQL, Codex and Windows were not run.
+
 ## 3.0.6
 
 Every run below used Claude Code 2.1.332 with the CLI's default model, a script install at standard depth and `--host-hooks`, and was graded by `scripts/run_eval.py`; one run each, so the results show what happened, not a rate.
