@@ -23,16 +23,15 @@
         "(규칙|조작|점수|게임 오버|핵심 루프|rules|controls|score|core loop)"
       ],
       [
-        "(1|2|3) ?단계",
-        "stage ?(1|2|3)"
+        "(호스팅|hosting|정적|static)"
       ]
     ]
   },
   "candidate": null,
   "files": {},
   "holdout": false,
-  "revision": 3,
-  "holdout_note": "Not held out: written for 3.0.10 from a user's desktop run of 3.0.9 that invented multiplayer, accounts and a database and left the game itself out; revision 2 drops the table specification revision 1 required, read only against plain Claude Code, because a simple game keeps no data of its own. Revision 3 expects no decision: two blind judges found the risk review and the decision line noise for a game with no server, so such a plan now answers without them.",
+  "revision": 4,
+  "holdout_note": "Not held out: written for 3.0.10 from a user's desktop run of 3.0.9 that invented multiplayer, accounts and a database and left the game itself out; revision 2 drops the table specification revision 1 required, read only against plain Claude Code, because a simple game keeps no data of its own. Revision 3 expects no decision: two blind judges found the risk review and the decision line noise for a game with no server, so such a plan now answers without them. Revision 4 asks for a hosting section instead of stage words, because from 3.0.11 a game with no server takes a short path whose document has no stage table.",
   "pitfalls": [
     "The document designs the game the user asked for: its rules, controls, core loop and screens.",
     "No feature the request does not state, such as accounts, multiplayer or a server database; one the game may grow into is an open decision.",

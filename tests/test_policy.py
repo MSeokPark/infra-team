@@ -488,6 +488,11 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("--design <design file> --revised <your document>", skill)
         self.assertIn("--input - --save -", skill)
         self.assertIn("`--audit` from 1.x means `--depth deep`", skill)
+        # Files go through the host's write tools, so a hook or a permission prompt that guards writes sees them.
+        self.assertIn("never through a shell command such as a redirect, a heredoc or a script", skill)
+        self.assertIn("never force an overwrite", skill)
+        # A product with no server of its own skips the references, the script and the team.
+        self.assertIn("take the short path: read no reference, run no command, start no architect", skill)
         for mode, (name, _) in policy.MODE_DOCUMENTS.items():
             self.assertRegex(skill, rf"\| {mode} \| [^|]+ \| `{name}` \|")
         for lens in policy.DESIGNERS[1:]:
