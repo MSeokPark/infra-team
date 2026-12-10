@@ -14,6 +14,61 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.0.10
+
+Every skill run below used Claude Code 2.1.332 with the CLI's default model, a script install and `--host-hooks`, and every plain run asked plain Claude Code the same sentence; graded by `scripts/run_eval.py`.
+
+### The user's desktop run / 사용자의 데스크톱 실행
+
+"간단한 게임 설계해줘" on 3.0.9 in the desktop app took 380 seconds, 10 main turns, 0.81M cached and 0.10M fresh input and 46k output.
+
+The plan invented multiplayer, accounts, a leaderboard, PostgreSQL and Redis, and designed only the servers, saying the game itself was written separately.
+
+The user named another folder while the architects worked, so the final document was a new file the host's hook stopped; the 30k-token write was refused, the selfcheck in the same message failed on the missing file, and the document was written again.
+
+### Plain Claude Code against the skill / 기본 Claude Code와 비교
+
+Two readers told nothing about the tools, one as a newcomer and one as a senior engineer, compared the results blind in two rounds.
+
+| Request | Round | Plain Claude Code | Skill | Readers' choice |
+|---|---|---|---|---|
+| simple game | 1 | 24 s, 43k input | quick: 178 s, 0.28M, a game on static files under a full infrastructure document | plain, both readers |
+| simple game | 2 | same | quick: 96 s, 0.27M, the game designed in full with its numbers, then hosting | plain by the newcomer, the skill narrowly by the senior engineer; both called the risk review and decision line noise for a game with no server |
+| shopping mall | 1 | 27 s, 43k input | quick: 213 s, 0.29M; 3.0.9 standard: 0.45M | the new quick result, both readers; 3.0.9 standard last for the newcomer |
+| shopping mall | 2 | same | quick: 200 s, 0.29M | the skill, clearly, both readers |
+
+Plain Claude Code drew a load balancer, two API servers, a replica, Multi-AZ and later Kafka for the shopping mall, with no deploy, backup or restore plan and a payment race the senior reader named; the skill's result was one VM with guest orders, a conditional stock decrement, off-host backups with a restore drill and least-privilege database accounts.
+
+After round 2 a plan with nothing of its own to run answers without the review:
+
+| Run | Seconds | Input | Output | Turns |
+|---|---|---|---|---|
+| simple game, final | 61 | 0.27M | 5.8k | 4 |
+| shopping mall, final | 128 | 0.28M | 14.7k | 4 |
+
+The final shopping mall holds stock for an unpaid order 48 hours and returns it, and gives every service a restart policy.
+
+Most of the skill's input is the skill and the principal's reference read again each turn; plain Claude Code reads neither, so a plan costs about six times its input.
+
+### Review regression / 검토 회귀
+
+`planted-backup-defects` at quick, five runs each:
+
+| Build | Passed | Availability check (G05) failed as planted |
+|---|---|---|
+| 3.0.9 | 2 of 5 | 4 of 5 |
+| 3.0.10 | 1 of 4 after the plan rule was limited to plans, 0 of 1 before | 2 of 4 after, 0 of 1 before |
+
+The first 3.0.10 run applied the new plan rule to reviews as well; the rule now applies to plans only and says that protections such as a restore test are not features.
+
+Runs on both builds failed when a revised design wrote a restore test as "분기별 복구 시간 측정", which the grader's patterns do not match, and when the availability check stayed open because a restore drill would settle it; the difference in G05 between 4 of 5 and 2 of 4 is within what this many runs can show, and is not settled.
+
+### Not verified / 확인하지 않은 것
+
+The folder change during a run and the one-sentence hook note were not run in the desktop app.
+
+MySQL, Codex and Windows were not run.
+
 ## 3.0.9
 
 ### The first desktop-app run / 첫 데스크톱 앱 실행

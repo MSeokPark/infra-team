@@ -127,7 +127,7 @@ The mode and profile are inferred from the request; options set them explicitly.
 
 | Option | Values |
 |---|---|
-| Depth | `quick` (one pass, about 2 minutes), `standard` (default, a team of architects, 3 to 5 minutes), `deep` (adds an independent auditor) |
+| Depth | `quick` (one pass, about 2 minutes, the default for a plan from a goal in a sentence or two), `standard` (a team of architects, 3 to 5 minutes, the default for reviews, plans from a file and requests for production), `deep` (adds an independent auditor) |
 | Profile | `default`, `air-gapped`, `financial`, `kubernetes`, `ai-infrastructure` |
 | `--with` | `platform`, `network`, `security`, `reliability`, `gpu`, `database`, `storage`, `cloud`, `cryptography`, `cost` |
 

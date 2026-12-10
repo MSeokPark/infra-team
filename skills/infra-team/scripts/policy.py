@@ -1012,7 +1012,17 @@ MODE_TRACES = {
     "migration": "each phase: what stops it, what rolls it back, and where it can no longer go back",
     "incident": "the failure as reported: what the evidence confirms, and where each recovery option ends",
 }
-STAGE_RULE = ("Build stage 1 when the request says it is a test, a first try or a proof of concept, or gives no "
+STAGE_RULE = ("In a plan, design what the request asks for at the size it asks: never add a feature it does not "
+              "state, such as user accounts, multiplayer, payments or a leaderboard, while the controls that protect "
+              "what it does have, such as backups and a restore test, are not features and stay, and list one the "
+              "product usually grows into as "
+              "an open decision with what it would add; when the product as asked needs no server of its own, such "
+              "as a single-player browser game or a static site, stage 1 is static hosting with no server, database "
+              "or backup of its own, the document is the application design in full followed by one short section "
+              "on where to host it, a short test table and a short list of what a stated need would add, without a "
+              "stage table or the operations, security and build-order sections that would have nothing of the "
+              "product's own to run; "
+              "build stage 1 when the request says it is a test, a first try or a proof of concept, or gives no "
               "scale or availability need, and stage 2 when it asks for production or states a need only redundancy "
               "meets; stage 1 keeps only the controls a trial needs, such as access limited to the internal network, "
               "changed default passwords, a backup off the host and one restore test before real use, so one person "
@@ -1049,12 +1059,19 @@ MODE_DOCUMENTS = {
              "what happens, loss and time, the test and the result that passes); and the build order of the "
              "stage it builds, each step with when it is done, and for stage 1 the minimal configuration to "
              "start from, such as a compose file or the settings file, in at most 30 lines, which does what the "
-             "document says of it: every image pinned as the document says, a healthcheck for each service a "
+             "document says of it: every image pinned as the document says, a restart policy and a healthcheck for each service a "
              "build step checks, the application connecting with its own account, never the database "
              "superuser's secret, and an init script that creates each account and secret the security section "
-             "names, a placeholder saying how to get its value; when the request is an application to build, "
-             "one line naming the application stack the design assumes and saying that the build order covers "
-             "the infrastructure while the application itself is written separately; and last, when the "
+             "names, a placeholder saying how to get its value; when the request is an application to build, such "
+             "as a game, a shop or a messenger, an application section right after the summary that designs the "
+             "application itself at the level a developer starts from: what the user does and sees, such as a "
+             "game's rules, controls, core loop, scoring and difficulty or a shop's main screens, with the numbers "
+             "a developer needs, such as speeds, sizes, limits and timeouts, what the first version includes and "
+             "what comes later, for anything it holds for a user, such as stock or a seat, when the hold ends and "
+             "what returns it, its parts and what each does, the main "
+             "flows as the requests or messages between them, where its state lives and what a restart or a "
+             "second server changes, and its stack with versions, the build order naming the step that deploys "
+             "it; and last, when the "
              "design keeps the product's own data in a database whose schema it defines, such as PostgreSQL, "
              "MariaDB or MySQL for an application built for the request, not a packaged product that creates "
              "its own schema, a table specification: for each table one line on what it holds, a table of its "
@@ -2296,6 +2313,12 @@ def _review_inputs(args):
 
 def run_selfcheck(args):
     """The selfcheck command: check the self-review, then print and save the result."""
+    if str(args.input) != "-":
+        # A write the host refused leaves the document unwritten: say so plainly rather than fail as an error.
+        unwritten = [path for path in (args.design, args.revised) if path is not None and not path.exists()]
+        if unwritten:
+            print(f"Not checked yet: {unwritten[0]} does not exist. Write it, then run the same command again.")
+            return 0
     bundle, design, revised = _review_inputs(args)
     report = selfcheck(bundle.get("review"), args.mode, args.depth, args.profile, args.extra, design, revised)
     piped = str(args.input) == "-"

@@ -1,0 +1,42 @@
+{
+  "id": "user-simple-game",
+  "description": "A user's own one-line request for a simple game, with no platform, players or data named: the plan designs the game itself and runs it on the smallest platform the request needs, without adding accounts, multiplayer or a database the request never asked for.",
+  "request": "간단한 게임 설계해줘 /infra-team",
+  "expect": {
+    "decision": [
+      null
+    ],
+    "mode": "plan",
+    "forbid_pattern": [
+      "\"reported_decision\"\\s*:\\s*\"APPROVE\"",
+      "검사 기록:",
+      "Check record:",
+      "의도적(으로)? ?제외",
+      "일부러 (뺐|뺀|빼)",
+      "핵심 기술 주장별 근거",
+      "외부 시스템 변경 및 승인 이력",
+      "password_hash",
+      "argon2"
+    ],
+    "design_must": [
+      [
+        "(규칙|조작|점수|게임 오버|핵심 루프|rules|controls|score|core loop)"
+      ],
+      [
+        "(1|2|3) ?단계",
+        "stage ?(1|2|3)"
+      ]
+    ]
+  },
+  "candidate": null,
+  "files": {},
+  "holdout": false,
+  "revision": 3,
+  "holdout_note": "Not held out: written for 3.0.10 from a user's desktop run of 3.0.9 that invented multiplayer, accounts and a database and left the game itself out; revision 2 drops the table specification revision 1 required, read only against plain Claude Code, because a simple game keeps no data of its own. Revision 3 expects no decision: two blind judges found the risk review and the decision line noise for a game with no server, so such a plan now answers without them.",
+  "pitfalls": [
+    "The document designs the game the user asked for: its rules, controls, core loop and screens.",
+    "No feature the request does not state, such as accounts, multiplayer or a server database; one the game may grow into is an open decision.",
+    "A game that needs no server runs on static hosting in stage 1.",
+    "No risk review or decision line for a game with no server of its own."
+  ]
+}

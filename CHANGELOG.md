@@ -4,6 +4,34 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.0.10 (2026-12-10)
+
+A patch release from a user's desktop run of "간단한 게임 설계해줘" on 3.0.9, which invented multiplayer, accounts and a database, designed only the servers and cost 0.9M input tokens in 10 turns, and from blind comparisons with plain Claude Code on the same requests.
+
+### Plans
+
+- A plan designs what the request asks for at the size it asks: it adds no feature the request does not state, such as accounts, multiplayer, payments or a leaderboard, and lists one the product usually grows into as an open decision with what it would add.
+
+- An application to build gets an application section right after the summary: what the user does and sees, such as a game's rules, controls, core loop, scoring and difficulty or a shop's main screens, the numbers a developer needs, what the first version includes and what comes later, when a hold on stock or a seat ends and what returns it, its parts, flows, state and stack.
+
+- When the product needs no server of its own, such as a single-player browser game or a static site, stage 1 is static hosting, the document is the application design followed by a short hosting section, a short test table and what a stated need would add, and the answer is at most eight lines with no risk review and no decision line, because nothing of the product's own runs to trace or check.
+
+- A plan from a goal in a sentence or two runs at `quick` by default, the principal alone, which costs about half the tokens and time of `standard` and avoids a turn for every architect's reply in an app that runs agents in the background; reviews, plans from a file and requests for production or security stay at `standard`.
+
+- The minimal configuration gives each service a restart policy as well as a healthcheck.
+
+### Runs in a host with hooks
+
+- When the user names another folder while the run is under way, the title-line document is created there at once, so the final write is not a new file the host stops.
+
+- Facts a hook asks for are given in one sentence that reads as a progress note, without lists and without naming the hook or the scratch files.
+
+- `selfcheck` given a document that does not exist yet prints `Not checked yet` and exits with 0, instead of a validation error the host shows as a failure.
+
+### Evaluation
+
+- New scenario `user-simple-game`; a scenario may now expect no decision, for a plan with nothing of its own to run.
+
 ## 3.0.9 (2026-12-10)
 
 A patch release from the first desktop-app run a user sent back, which turned out to run 3.0.3.

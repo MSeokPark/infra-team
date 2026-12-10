@@ -129,8 +129,8 @@ Every ruling the script changed is listed under `notes` in the report.
 
 | Depth | Who runs | Result |
 |---|---|---|
-| quick | the principal alone on every lens, plus any `--with` architect | self-review |
-| standard (default) | one architect per lens: the core four, the profile's and any `--with` | self-review |
+| quick (default for a plan from a goal in a sentence or two) | the principal alone on every lens, plus any `--with` architect | self-review |
+| standard (default otherwise) | one architect per lens: the core four, the profile's and any `--with` | self-review |
 | deep | the standard team and the independent design auditor | gate report on the auditor's own evidence |
 
 At deep, a fresh auditor reads the same design without seeing the review, the rulings or the architects' replies.

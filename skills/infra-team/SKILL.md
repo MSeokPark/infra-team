@@ -4,7 +4,7 @@ description: Infrastructure design and design review for Claude Code and Codex, 
 argument-hint: "<goal in one sentence, or a design file> [plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.0.9"
+  version: "3.0.10"
 ---
 
 # Infra Team
@@ -35,7 +35,9 @@ One sentence is enough, with the command first or last, for example `/infra-team
 
 Infer the mode from the request, and use `review` when nothing else fits.
 
-Default to `standard`.
+Default to `quick` for a plan from a goal in a sentence or two, and to `standard` for every other mode, for a plan given a design or requirements file, and when the request asks for production, a thorough check or a security review; use `deep` only when the user asks for it.
+
+Quick costs about half the tokens and time of standard, and in an app that runs agents in the background it avoids a turn for every architect's reply.
 
 Use the `kubernetes` or `ai-infrastructure` profile when the request is clearly about that platform; otherwise use `default`.
 
@@ -100,7 +102,7 @@ Never use a relative `scripts/` path: the working directory is the user's projec
 
      Tell each architect only: read and follow `<skill-dir>/references/lean-architect.md` as the `<lens>` architect, the mode, the profile file's path, and the design file's absolute path.
 
-     Without a design file, give every architect the same shared baseline instead: the goal and your first-cut design in at most ten lines (platform, stack and versions, topology, size, data store, what is exposed, and the stage it builds), where the platform is what the request names or the resources it gives, otherwise the simplest that runs the product, such as one VM or Docker Compose, never an assumed existing Kubernetes cluster, cloud account or identity provider, and the stage is stage 1, the smallest setup to try it with redundancy left for later, when the request is a test, a first try or gives no scale or availability need, otherwise stage 2, production, plus the requirements file's path if there is one.
+     Without a design file, give every architect the same shared baseline instead: the goal and your first-cut design in at most ten lines (platform, stack and versions, topology, size, data store, what is exposed, and the stage it builds), where the product is what the request states, with no feature added, such as accounts or multiplayer, and the platform is what the request names or the resources it gives, otherwise the simplest that runs that product, such as static hosting when it needs no server, or one VM with Docker Compose, never an assumed existing Kubernetes cluster, cloud account or identity provider, and the stage is stage 1, the smallest setup to try it with redundancy left for later, when the request is a test, a first try or gives no scale or availability need, otherwise stage 2, production, plus the requirements file's path if there is one.
 
      Never send an architect another architect's reply, and at quick without `--with` start none.
 
@@ -109,7 +111,9 @@ Never use a relative `scripts/` path: the working directory is the user's projec
 
      Never send the auditor your review, your rulings or the architects' replies.
    - When the host runs the architects in the background anyway, as an app that reports each one later does, end the message after the one sentence and wait without polling or other calls; on a reply that leaves an architect still running, say nothing and make no call, and go on only when every lens has replied.
-   - When the replies are in, follow `lean-principal.md` and go straight to the next step; if the host refused a call in this step and asked for facts, give them in one line at the start of step 3 and do not repeat the refused call, because step 3 writes both files in full.
+
+     If the user names another folder before step 3, create the title-line document there in the message that answers them, so that step 3 does not write a new file the host has not seen.
+   - When the replies are in, follow `lean-principal.md` and go straight to the next step; if the host refused a call in this step and asked for facts, give them at the start of step 3 in the one sentence described there and do not repeat the refused call, because step 3 writes both files in full.
 3. **Check**
    - In one message, make three calls in this order: write your document to the path from step 1, write your JSON object to `<scratch>/review.json`, then run one command, spelling every path out in full, with no shell variables and no other chained command:
 
@@ -119,7 +123,10 @@ Never use a relative `scripts/` path: the working directory is the user's projec
 
      Pass `--lang ko` when the user writes Korean or the request has no words to tell the language by, otherwise `--lang en`, and `--command` with the command as the user typed it, such as `--command /infra-team:infra-team`, or `--command '$infra-team'` in Codex, so the next step names a command that works.
 
-     If a hook or a permission prompt refuses a call and asks for facts, give them in one line from what you know (the file and its folder, that it is a new file this run creates and replaces none, that the answer names it, and the user's request word for word), then repeat only the refused calls in one message; if writing to the project was refused, write the document to the scratch directory in that message instead.
+     If a hook or a permission prompt refuses a call and asks for facts, give them in one sentence in the user's language that reads as a progress note, such as `새 문서 game-design.md를 만듭니다: 이번 요청("간단한 게임 설계해줘")의 결과물이며 기존 파일을 대체하지 않습니다.`, without lists, without naming the hook or the scratch files, then repeat only the refused calls in one message; if writing to the project was refused, write the document to the scratch directory in that message instead.
+   - When the plan's stage 1 runs no server of its own, such as a single-player browser game or a static site, write only your document in this step, with no `review.json` and no command, because there is nothing of the product's own to trace or check.
+
+     Then answer in at most eight lines in the user's language: what you designed and its main choices, the document's full path, the defaults to confirm as questions, and what a stated need, such as scores saved online, would add, with no risk list and no decision line.
    - At deep, run instead:
 
      `python3 -B "<skill-dir>/scripts/policy.py" assemble <mode> --profile <profile> [--with <lens>] --input <scratch>/review.json --audit <scratch>/audit.json --design <design file> --revised <your document> --audit-run <id> --save <scratch>/report.json`
@@ -128,6 +135,8 @@ Never use a relative `scripts/` path: the working directory is the user's projec
    - The script searches the design for every quote, counts a path that assumes what the design does not state as a GAP and a Critical finding only on a traced loss, breach or outage, turns an unsupported PASS or FAIL into UNKNOWN and derives the decision; `assemble` then rests the gates on the auditor's evidence and counts your Critical finding only when the auditor reaches the same check.
 
      The command exits with 0 once it prints a decision, whatever the decision; only invalid input exits nonzero.
+
+     When it prints `Not checked yet`, the write before it was refused: repeat that write, then the command.
 
      Once it prints a decision, go straight to the answer: never edit the review or the document and run it again for a note, an adjusted ruling or a missing fix.
 
