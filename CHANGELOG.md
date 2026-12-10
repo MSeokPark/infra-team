@@ -4,6 +4,28 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.0.5 (2026-12-10)
+
+A patch release at the user's request: a plan for an application with its own database ends with a table specification.
+
+### Plans
+
+- When the design keeps the product's own data in a database whose schema it defines, such as PostgreSQL, MariaDB or MySQL, the document ends with a table specification: for each table what it holds, its columns (name, type in that database's own types, NULL, key, default, description), its indexes and unique constraints, the rows it expects at the stage it builds, and the personal or secret data it holds with its retention or deletion rule.
+
+- A packaged product that creates its own schema, such as a wiki or a registry, gets no invented table specification.
+
+- The answer's opening sentence says how many tables the specification gives.
+
+### Answers
+
+- The skill copies the script's block without rewording it, and the review is written in plain words of the user's language from the start, such as Korean words rather than English terms like off-host, because one run reworded a terse block and lost the status line.
+
+### Evals
+
+- The grader no longer drops a clause whose negation only names a condition, such as an alert when a collection has no success in ten minutes, which it read as the alert being absent.
+
+- A scenario from the user's messenger request checks the table specification.
+
 ## 3.0.4 (2026-12-10)
 
 A patch release from a user's test of 3.0.3 in the Claude desktop app, where a finished plan showed as an error.

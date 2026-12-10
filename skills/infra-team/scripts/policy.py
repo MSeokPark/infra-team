@@ -953,7 +953,8 @@ PLAIN_RULE = ("Write `path`, `fix`, `open`, `what`, `why`, decisions and questio
               "sentences the user reads unchanged: the script prints them as they are, so use no check, finding "
               "or requirement IDs in them; list at most 5 questions, the most consequential first, and never ask "
               "again under `questions` what a finding's `open` already asks; each question asks one thing in words a "
-              "newcomer knows, such as how much data may be lost rather than RPO; ask about a value you assumed as your "
+              "newcomer knows, such as how much data may be lost rather than RPO, and in a Korean answer Korean words "
+              "rather than English terms such as off-host or presigned URL; ask about a value you assumed as your "
               "default, never as if the user had given it; write a finding's `open` as a question too, with the "
               "default the document uses.")
 BREADTH_RULE = ("List every path that ends badly, MEDIUM and LOW included, from the architects and your own "
@@ -1014,7 +1015,14 @@ MODE_DOCUMENTS = {
              "collector, a backup or a sync, the alert when it has not succeeded on time); a failure and test table (event, "
              "what happens, loss and time, the test and the result that passes); and the build order of the "
              "stage it builds, each step with when it is done, and for stage 1 the minimal configuration to "
-             "start from, such as a compose file or the settings file, in at most 30 lines"),
+             "start from, such as a compose file or the settings file, in at most 30 lines; and last, when the "
+             "design keeps the product's own data in a database whose schema it defines, such as PostgreSQL, "
+             "MariaDB or MySQL for an application built for the request, not a packaged product that creates "
+             "its own schema, a table specification: for each table one line on what it holds, a table of its "
+             "columns (name, type in that database's own types, NULL, key, default, description), its indexes "
+             "and unique constraints, the rows it is expected to hold at the stage it builds, and which personal "
+             "or secret data it holds with the retention or deletion rule that covers it; for a document "
+             "database, the collections and their fields in the same way"),
     "review": ("<design>-revised.md", "the revised design: the design file itself, every line you do not change "
                "copied exactly, a change table at the top (where in the original, the new value, the reason in a "
                "few words, never the original text), each changed or added line ending with (changed) or (added) "

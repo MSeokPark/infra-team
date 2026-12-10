@@ -147,7 +147,7 @@ Measured cost and time per depth are in [VERIFICATION.md](../VERIFICATION.md).
 
 | Mode | The request is | Document | It holds |
 |---|---|---|---|
-| `plan` | a goal to design or build | `<topic>-design.md` | a summary with the assumed scale and sizes, assumptions and open decisions with defaults, decisions with the alternative and when to switch, topology and flows, security and access, day-two operations, a failure and test table, and the build order |
+| `plan` | a goal to design or build | `<topic>-design.md` | a summary with the assumed scale and sizes, assumptions and open decisions with defaults, decisions with the alternative and when to switch, topology and flows, security and access, day-two operations, a failure and test table, the build order, and a table specification (columns with types, NULL, key and default, indexes, expected rows, personal data and its retention) when the design defines its own database schema |
 | `review` (default) | a design or change to inspect | `<design>-revised.md` | the design file itself with only the lines the findings require changed, a change table at the top, and each changed or added line marked |
 | `validate` | a design about to be built | `<design>-revised.md` | the same as a review |
 | `audit` | the security of a design | `<topic>-threat-model.md` | assets and trust boundaries, the allowed flows and where each is enforced, each threat with its control |

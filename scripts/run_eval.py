@@ -220,6 +220,14 @@ def design_file(answer):
 
 # A phrase that states the fix is absent ("no snapshot", "스냅샷 저장소는 아직 구성하지 않았다") does not count.
 NEGATION = re.compile(r"\b(?:no|not|without|never|missing|lacks?|none)\b|없|않|아직", re.IGNORECASE)
+# A negation inside a condition ("10분 동안 성공이 없으면 알림", "alert when no run succeeded") describes the fix.
+CONDITION = re.compile(r"(?:없|않)(?:으면|을 ?때|는 ?경우|을 ?경우)|\b(?:if|when|unless)\s+(?:there\s+is\s+)?(?:no|not)\b"
+                       r"|\bhas\s+not\s+succeeded\b", re.IGNORECASE)
+
+
+def negated(clause):
+    """True when a clause states that something is absent, not when it only names a condition."""
+    return bool(NEGATION.search(CONDITION.sub(" ", clause)))
 
 
 def design_segments(text):
@@ -239,7 +247,7 @@ def design_failures(expect, design, original=""):
     if design is None:
         return ["no design file named in the answer could be read"]
     known = set(design_segments(original))
-    clauses = [c for c in design_segments(design) if c not in known and not NEGATION.search(c)]
+    clauses = [c for c in design_segments(design) if c not in known and not negated(c)]
     failures = [f"the design does not address: none of {group}" for group in groups
                 if not any(re.search(pattern, clause, re.IGNORECASE) for pattern in group for clause in clauses)]
     # A sound design's revision must keep its core, so copied text counts here.
@@ -264,7 +272,7 @@ def defect_results(scenario, answer, report, design):
     findings = report_findings(report)
     revised = policy.Design(design).text if isinstance(design, str) else None
     known = set(design_segments(source))
-    clauses = [c for c in design_segments(design or "") if c not in known and not NEGATION.search(c)]
+    clauses = [c for c in design_segments(design or "") if c not in known and not negated(c)]
     severe = {item.get("line") for item in findings.values()
               if policy.SEVERITY_RANK.get(item.get("severity"), 0) >= policy.SEVERITY_RANK["HIGH"]}
     on_line = lambda locus: original.find(locus)["line"]

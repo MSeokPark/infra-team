@@ -53,6 +53,7 @@ Whatever you leave out becomes an assumption with a default, written in the docu
 - how people and other systems connect, with the settings each needs
 - day-two operations: upgrade and rollback (and what a rollback loses), backup and restore
 - failures and tests with the result that passes, and the build order with a minimal configuration to start from
+- for an application with its own database, such as PostgreSQL or MariaDB, a table specification: each table's columns with types, NULL, key and default, its indexes, the rows it expects and the personal data it holds with its retention rule
 
 **The answer**, from a real run (abridged and translated; the answer itself was in Korean):
 

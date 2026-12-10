@@ -4,7 +4,7 @@ description: Infrastructure design and design review for Claude Code and Codex, 
 argument-hint: "<goal in one sentence, or a design file> [plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.0.4"
+  version: "3.0.5"
 ---
 
 # Infra Team
@@ -135,8 +135,10 @@ Never use a relative `scripts/` path: the working directory is the user's projec
 
      In a read-only sandbox (Codex), pipe `{"review": …, "design_text": …, "revised_text": …}`, with `"audit": …` for `assemble`, to the same command with `--input - --save -`; it prints the report and writes nothing.
 4. **Answer**
-   - Start with one or two plain sentences in the user's language: for a plan, what you designed and the scale it assumes; for a review, what breaks and the change that matters most.
-   - Then copy the block the script printed, from its first line to its last (the line before the JSON when the report was piped), unchanged: do not translate, reorder, shorten or add to it, and do not reprint the JSON files.
+   - Start with one or two plain sentences in the user's language: for a plan, what you designed and the scale it assumes, and how many tables the table specification gives when the document has one; for a review, what breaks and the change that matters most.
+   - Then copy the block the script printed, from its first line to its last (the line before the JSON when the report was piped), unchanged: do not translate, reorder, shorten, reword or add to it, and do not reprint the JSON files.
+
+     A line that reads terse is still copied as it is, because the status line and the next step are what the user relies on; plain wording belongs in `review.json`, before the script runs.
    - The check record stays in the scratch directory on purpose: say nothing about it, and only if the document itself went there, add one sentence saying that directory can be cleared, so the user should copy the document.
    - When the user later answers the questions in the same session, update the document this run wrote, in place (it is this run's own file, not the user's), say which lines changed, and offer `/infra-team review <document>`.
    - When the user later asks in the same session for the next stage, such as moving a trial to production, write that stage into the same document in place, keeping the earlier stage's build order as it was, say which sections changed, and offer `/infra-team review <document>`.
