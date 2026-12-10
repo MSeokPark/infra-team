@@ -421,6 +421,8 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("write a finding's `open` as a question too", principal)
         self.assertIn("or `asked` when a question already asks it", principal)
         self.assertIn("each question asks one thing in words a newcomer knows", principal)
+        self.assertIn("merging paths that share a cause or a fix into one entry, the paths that would lose or expose "
+                      "the most first, each `why` standing on its own", principal)
         self.assertIn("in a Korean answer Korean words rather than English terms such as off-host", principal)
         self.assertIn("a table specification: for each table one line on what it holds, a table of its columns (name, "
                       "type in that database's own types, NULL, key, default, description)", principal)
@@ -1056,6 +1058,9 @@ class LeanFlowTests(unittest.TestCase):
             {"by": "network", "what": "a VIP on one node", "why": "the document uses no VIP", "fixed": "keepalived"},
             {"by": "security", "what": "a public listener", "why": "not applicable"},
             {"by": "network", "what": "Dumps on the data disk", "why": "the same path found twice",
+             "fixed": "pgBackRest to object storage in another account"},
+            # Other words, the same fixing line: one path for the reader, not two.
+            {"by": "security", "what": "a lost host takes the only copy", "why": "as above",
              "fixed": "pgBackRest to object storage in another account"}]
         review["decisions"] = [{"what": "PostgreSQL 16 with Patroni on three VMs", "quote": "Patroni on three VMs"},
                                {"what": "nightly backups", "quote": "words that are not there"},
@@ -1068,7 +1073,7 @@ class LeanFlowTests(unittest.TestCase):
         report = self.check(review, mode="plan", depth="standard", design=document)
         self.assertEqual((report["checks"]["G10"], report["decision"]), ("PASS", "CONDITIONAL"))
         self.assertFalse([note for note in report["notes"] if note.startswith("G10")])  # derived, not adjusted
-        self.assertEqual([d.get("fixed_line") for d in report["dropped"]], [5, None, None, 5])
+        self.assertEqual([d.get("fixed_line") for d in report["dropped"]], [5, None, None, 5, 5])
         self.assertNotIn("fixed_line", report["dropped"][2])
         self.assertIn("dropped 2: the words in `fixed` are not in the document", report["notes"])
         # A decision given twice is kept once; next steps are read like decisions, plain strings included.
@@ -1093,6 +1098,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("`/infra-team:infra-team review /work/db-design.md`", typed)
         # Only the path whose countermeasure words were found is shown as designed out.
         self.assertLess(text.index("### 구성 요약"), text.index("### 설계에 미리 반영한 위험 (1)"))
+        self.assertNotIn("a lost host takes the only copy", text)
         self.assertNotIn("검토 팀", text)
         # What is left to confirm reads in plain words, without the check names.
         # Only what the team left open; a PASS the script set to UNKNOWN for a missing quote stays in the record.

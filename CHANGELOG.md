@@ -4,6 +4,16 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.0.7 (2026-12-10)
+
+A patch release from a cold reading of a 3.0.6 answer as a newcomer would see it.
+
+### Answers
+
+- The designed-out list shows one entry per path: an entry whose fixing line or fix repeats one already listed is not shown again, so the five entries the answer shows are five different paths.
+
+- The principal merges paths that share a cause or a fix into one entry, lists the paths that would lose or expose the most first, and writes each reason so it stands on its own, never as "the same fix as above".
+
 ## 3.0.6 (2026-12-10)
 
 A patch release from a cold re-check of 3.0.5: the cases it left unverified were run, and one stale instruction was fixed.

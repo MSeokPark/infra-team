@@ -1124,7 +1124,8 @@ def lean_principal_text():
              "what your own trace finds before saving, and quote the document you saved.", "",
              STAGE_RULE, "", PLATFORM_RULE, "",
              "With only a goal, list each path through the saved design that the document resolves in `dropped`, "
-             "once, with `fixed`, the words in "
+             "once, merging paths that share a cause or a fix into one entry, the paths that would lose or expose "
+             "the most first, each `why` standing on its own without pointing at another entry, with `fixed`, the words in "
              "the document that block it, keep as findings only the paths that still end badly under the "
              "document's own defaults, list the main decisions, at most 6, under `decisions`, and under `next_steps` "
              "at most 6 things the later stages and the security table add, each with when; a path through "
@@ -2170,8 +2171,10 @@ def _render_plan(report, labels, paths):
     # Only a path whose countermeasure words the script found is shown as designed out.
     resolved, seen = [], set()
     for d in report["dropped"]:
-        if d.get("fixed_line") and fold(d["what"]) not in seen:  # one entry per path, however many lenses found it
-            seen.add(fold(d["what"]))
+        # One entry per path, however many lenses found it: the same words, the same fix or the same fixing line.
+        keys = {fold(d["what"]), "line:" + str(d.get("fixed_line"))} | ({"why:" + fold(d["why"])} if d.get("why") else set())
+        if d.get("fixed_line") and not keys & seen:
+            seen.update(keys)
             resolved.append(d)
     unconfirmed = [d for d in report["dropped"] if "fixed_line" in d and not d["fixed_line"]]
     if resolved:
