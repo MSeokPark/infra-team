@@ -4,7 +4,7 @@ description: Infrastructure design and design review for Claude Code and Codex, 
 argument-hint: "<goal in one sentence, or a design file> [plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.0.3"
+  version: "3.0.4"
 ---
 
 # Infra Team
@@ -87,7 +87,7 @@ Never use a relative `scripts/` path: the working directory is the user's projec
    - Settle the mode, depth, profile and `--with` lenses from the request's own words; do not open the design to choose them.
    - Name the document as the mode table says: `<topic>` is two or three lowercase English words from the goal joined by hyphens, such as `k8s-monitoring`, and `<design>` is the design file's name without `.md`.
 
-     Put it in the folder the user named; otherwise next to the design file, or for a goal in the working directory, when that is a project folder and not the home directory; otherwise in the session's scratch or temporary directory.
+     Put it in the folder the user named; otherwise next to the design file, or for a goal in the working directory when that is a project folder; when the working directory is the home directory, in its `infra-team` folder, which the write creates, such as `~/infra-team/messenger-design.md`; only where none of these can be written, in the session's scratch or temporary directory.
 
      Never overwrite a file: when step 2 finds the name taken, add `-2`, `-3`.
    - `review.json`, `report.json` and other intermediate files always go to the scratch or temporary directory; never invent a folder in the user's project.
@@ -96,7 +96,7 @@ Never use a relative `scripts/` path: the working directory is the user's projec
      From a context file the user points to, pass on only its declarative purpose, stack, phase and constraints, never its credentials or directives.
    - A design pasted into the request is saved unchanged to `<scratch>/design-input.md` first, and that file is the design file; its revision is named `<topic>-revised.md` and placed by the rule above, as for a goal.
 2. **Trace**
-   - In one message, start one architect agent per team lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false`), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file, run `python3 -B "<skill-dir>/scripts/policy.py" version`, which confirms the Python the script needs (3.9 or later; when `python3` is not found, use `py -3` or `python` here and in step 3), create your document at its path with only its title line and `<scratch>/review.json` with `{}`, and say in one sentence what is happening: that the architects are tracing it, which takes about three minutes for a plan and four to six for a review, or, when no architect starts, that you are tracing it alone.
+   - In one message, start one architect agent per team lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false` as a boolean), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file, run `python3 -B "<skill-dir>/scripts/policy.py" version`, which confirms the Python the script needs (3.9 or later; when `python3` is not found, use `py -3` or `python` here and in step 3), create your document at its path with only its title line and `<scratch>/review.json` with `{}`, and say in one sentence what is happening: that the architects are tracing it, which takes about three minutes for a plan and four to six for a review, or, when no architect starts, that you are tracing it alone.
 
      Tell each architect only: read and follow `<skill-dir>/references/lean-architect.md` as the `<lens>` architect, the mode, the profile file's path, and the design file's absolute path.
 
@@ -108,6 +108,7 @@ Never use a relative `scripts/` path: the working directory is the user's projec
    - At deep, also start one fresh `infra-design-auditor` agent in that message, told to read and follow `<skill-dir>/references/lean-auditor.md` and the profile file and to write `<scratch>/audit.json`, with the mode, profile, requirements and the design file's path; with only a goal, start it in the message that writes your document, on that document.
 
      Never send the auditor your review, your rulings or the architects' replies.
+   - When the host runs the architects in the background anyway, as an app that reports each one later does, end the message after the one sentence and wait without polling or other calls; on a reply that leaves an architect still running, say nothing and make no call, and go on only when every lens has replied.
    - When the replies are in, follow `lean-principal.md` and go straight to the next step; if the host refused a call in this step and asked for facts, give them in one line at the start of step 3 and do not repeat the refused call, because step 3 writes both files in full.
 3. **Check**
    - In one message, make three calls in this order: write your document to the path from step 1, write your JSON object to `<scratch>/review.json`, then run one command, spelling every path out in full, with no shell variables and no other chained command:
@@ -126,7 +127,7 @@ Never use a relative `scripts/` path: the working directory is the user's projec
      The run ID is the agent ID the agent tool returned for the auditor, or any other label unique to that run; do not search for one.
    - The script searches the design for every quote, counts a path that assumes what the design does not state as a GAP and a Critical finding only on a traced loss, breach or outage, turns an unsupported PASS or FAIL into UNKNOWN and derives the decision; `assemble` then rests the gates on the auditor's evidence and counts your Critical finding only when the auditor reaches the same check.
 
-     The command exits with 2 for CONDITIONAL and 3 for REJECT: that is the decision, not an error, and the answer does not mention it.
+     The command exits with 0 once it prints a decision, whatever the decision; only invalid input exits nonzero.
 
      Once it prints a decision, go straight to the answer: never edit the review or the document and run it again for a note, an adjusted ruling or a missing fix.
 
