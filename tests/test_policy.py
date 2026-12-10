@@ -1307,3 +1307,24 @@ class LeanFlowTests(unittest.TestCase):
         self.assertEqual(same.returncode, policy.EXIT_ERROR)
         self.assertIn("distinct run IDs", same.stderr)
 
+
+
+class NewerVersionTests(unittest.TestCase):
+    """A session keeps the plugin folder it started with, so an update applies only in a new session."""
+
+    def make(self, root, running, installed):
+        skill = root / "plugins" / "cache" / "infra-team" / "infra-team" / running / "skills" / "infra-team"
+        skill.mkdir(parents=True)
+        (root / "plugins" / "installed_plugins.json").write_text(json.dumps(
+            {"version": 2, "plugins": {"infra-team@infra-team": [{"scope": "user", "version": installed}]}}),
+            encoding="utf-8")
+        return skill
+
+    def test_an_older_session_is_told_a_newer_version_is_installed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(policy.newer_installed(self.make(Path(tmp), "3.0.3", "3.0.10")), "3.0.10")
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(policy.newer_installed(self.make(Path(tmp), "3.0.8", "3.0.8")))
+        # A script install or a repository checkout is not a plugin folder and says nothing.
+        self.assertIsNone(policy.newer_installed(Path(policy.SKILL)))
+        self.assertIn("새 세션에서 실행하면", policy.LABELS["ko"]["newer"])

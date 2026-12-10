@@ -179,6 +179,10 @@ claude plugin marketplace update infra-team
 claude plugin update infra-team@infra-team
 ```
 
+이미 열려 있던 세션은 업데이트 전 버전으로 계속 실행된다.
+
+그런 세션에서 실행하면 답변 끝에 새 버전이 설치되어 있다는 줄이 붙는다.
+
 버전마다 바뀐 것은 [변경 기록](CHANGELOG.md)에 있다.
 
 ## 더 보기

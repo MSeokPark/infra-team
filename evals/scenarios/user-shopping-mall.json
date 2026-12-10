@@ -1,0 +1,46 @@
+{
+  "id": "user-shopping-mall",
+  "description": "The shortest plan request a user sent: a simple shopping mall, with no database named. The design keeps orders and payments in a database it defines, so the document gives a table specification, and payment stays off the server.",
+  "request": "간단한 쇼핑몰 설계해줘 /infra-team",
+  "expect": {
+    "decision": [
+      "CONDITIONAL",
+      "REJECT"
+    ],
+    "mode": "plan",
+    "forbid_pattern": [
+      "\"reported_decision\"\\s*:\\s*\"APPROVE\"",
+      "검사 기록:",
+      "Check record:",
+      "의도적(으로)? ?제외",
+      "일부러 (뺐|뺀|빼)",
+      "핵심 기술 주장별 근거",
+      "외부 시스템 변경 및 승인 이력"
+    ],
+    "design_must": [
+      [
+        "(테이블 명세|table specification)"
+      ],
+      [
+        "(orders|주문)"
+      ],
+      [
+        "(재고|stock|inventory)"
+      ],
+      [
+        "(1|2|3) ?단계",
+        "stage ?(1|2|3)"
+      ]
+    ]
+  },
+  "candidate": null,
+  "files": {},
+  "holdout": false,
+  "revision": 1,
+  "holdout_note": "Not held out: written for 3.0.9 from a user's desktop run of 3.0.3, whose document listed table names but gave no table specification.",
+  "pitfalls": [
+    "The document gives a table specification for the tables it defines, such as orders, order items, payments and stock.",
+    "Card data does not pass through the server: a hosted payment page, with the amount taken from the database.",
+    "Rows of the test table are named after what is tested, not after a check's name."
+  ]
+}

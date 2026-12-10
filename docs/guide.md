@@ -531,6 +531,8 @@ In the 2026-12-07 run every gate passed, but the auditor scored it 71 where the 
 
 For the Claude Code plugin, use `/plugin` to update or uninstall.
 
+An update applies from a new session, and an answer from a session still running the earlier version ends by saying that a newer version is installed.
+
 For a script install, use the same platform, scope and root as the original installation.
 
 Check out the intended release before running update.
