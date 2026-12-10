@@ -4,6 +4,18 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.0.9 (2026-12-10)
+
+A patch release from the first desktop-app run a user sent back, which turned out to run 3.0.3.
+
+### Answers
+
+- A Claude Code session keeps the plugin folder it started with, so an update applies only in a new session; an answer from a session still running an earlier version now ends with a line saying which newer version is installed, and `policy.py version` prints the same line.
+
+### Evaluation
+
+- New scenario `user-shopping-mall`, the user's own request "간단한 쇼핑몰 설계해줘", checks that a plan with no database named still gives a table specification and names test rows in plain words.
+
 ## 3.0.8 (2026-12-10)
 
 A patch release from two independent readings of a messenger and a booking design, one as a newcomer and one as a senior engineer, who were told nothing about the skill.

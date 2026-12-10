@@ -34,6 +34,33 @@ def skill_version():
         pass
     return "unknown"
 
+
+def _version_key(text):
+    return tuple(int(part) for part in text.split(".") if part.isdigit())
+
+
+def newer_installed(skill=None):
+    """A newer infra-team version the host has installed while this session still runs an older one, or None.
+
+    A Claude Code plugin runs from `plugins/cache/<marketplace>/infra-team/<version>/skills/infra-team`, and a
+    session keeps that folder until it restarts, so an update takes effect only in a new session.
+    """
+    skill = Path(skill or SKILL).resolve()
+    parts = skill.parents
+    if len(parts) < 6 or parts[4].name != "cache" or parts[2].name != "infra-team":
+        return None
+    try:
+        records = json.loads((parts[5] / "installed_plugins.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    records = records.get("plugins", records) if isinstance(records, dict) else {}
+    running = _version_key(parts[1].name)
+    newer = [entry.get("version") for key, entries in records.items() if key.split("@")[0] == "infra-team"
+             for entry in (entries if isinstance(entries, list) else [entries])
+             if isinstance(entry, dict) and isinstance(entry.get("version"), str)
+             and _version_key(entry["version"]) > running]
+    return max(newer, key=_version_key) if newer and running else None
+
 SELF_ATTESTED_BLOCKER = "Self-attested schema 1 report: structural checks only, approval requires a schema 2 runtime receipt"
 EXIT_CODES = {"APPROVE": 0, "CONDITIONAL": 2, "REJECT": 3}
 EXIT_MISMATCH = 1
@@ -1929,6 +1956,7 @@ LABELS = {
         "reject": "REJECT: {n} problem(s) break the design as written",
         "conditional": "CONDITIONAL: no single event breaks the design as written; settle the items below first",
         "conditional_first": "CONDITIONAL: fix the {n} item(s) under Fix first before building",
+        "newer": "infra-team {new} is installed, but this session still runs {old}: start a new session to use it.",
         "plan_status": "Checked by the team: a self-review, not an independent audit or an approval "
                        "({decision}: {meaning})",
         "meaning": {"CONDITIONAL": "build this stage if the defaults above and the remaining risks are acceptable",
@@ -1970,6 +1998,7 @@ LABELS = {
         "reject": "REJECT: 이대로 구축하면 깨지는 문제 {n}건",
         "conditional": "CONDITIONAL: 사건 하나로 바로 깨지는 문제는 없음, 아래 항목을 정리한 뒤 진행",
         "conditional_first": "CONDITIONAL: 구축 전에 '먼저 고칠 것' {n}건을 고쳐야 함",
+        "newer": "infra-team {new}이 설치되어 있지만 이 세션은 아직 {old}로 실행 중이다. 새 세션에서 실행하면 새 버전이 적용된다.",
         "plan_status": "팀 자체 검토이며 독립 감사나 승인이 아님 ({decision}: {meaning})",
         "meaning": {"CONDITIONAL": "위 기본값과 남은 위험을 받아들이면 이 단계를 만들어도 된다",
                     "REJECT": "남은 위험 중 손실이나 노출로 끝나는 것을 먼저 고쳐야 한다",
@@ -2247,7 +2276,9 @@ def render_self(report, lang="en", paths=None):
     paths of the document and the report, printed so the answer always names them.
     """
     labels = LABELS.get(lang, LABELS["en"])
-    return (_render_plan if report["mode"] == "plan" else _render_review)(report, labels, paths or {})
+    text = (_render_plan if report["mode"] == "plan" else _render_review)(report, labels, paths or {})
+    newer = newer_installed()
+    return text + "\n\n" + labels["newer"].format(new=newer, old=skill_version()) if newer else text
 
 
 def _review_inputs(args):
@@ -2378,6 +2409,8 @@ def main():
             return run_selfcheck(args)
         elif args.command == "version":
             print(f"infra-team {skill_version()} · Python {sys.version.split()[0]}")
+            if newer_installed():
+                print(LABELS["en"]["newer"].format(new=newer_installed(), old=skill_version()))
             return 0 if sys.version_info >= (3, 9) else 1
         elif args.command == "hash":
             print(file_digest(args.candidate))

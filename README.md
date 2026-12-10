@@ -180,6 +180,10 @@ claude plugin marketplace update infra-team
 claude plugin update infra-team@infra-team
 ```
 
+A session that was already open keeps running the version it started with.
+
+Run there, the answer ends with a line saying that a newer version is installed.
+
 What changed in each version is in the [changelog](CHANGELOG.md).
 
 ## More

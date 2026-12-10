@@ -531,6 +531,8 @@ python3 scripts/codex_review.py examples/synthetic-ready.json --profile default 
 
 Claude Code 플러그인은 `/plugin`으로 업데이트하거나 제거한다.
 
+업데이트는 새 세션부터 적용되고, 이전 버전으로 실행 중인 세션의 답변은 새 버전이 설치되어 있다고 끝에 알려 준다.
+
 스크립트 설치는 원래 설치와 같은 플랫폼, 범위, root를 쓴다.
 
 업데이트 전에 원하는 릴리스를 체크아웃한다.

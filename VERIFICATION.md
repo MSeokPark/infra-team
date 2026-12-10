@@ -14,6 +14,40 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.0.9
+
+### The first desktop-app run / 첫 데스크톱 앱 실행
+
+A user ran "간단한 쇼핑몰 설계해줘" in the Claude desktop app and reported it as a 3.0.8 run; its transcript shows the skill ran from the 3.0.3 plugin folder, because the plugin was updated 47 seconds before the request in a session that was already open.
+
+Its document therefore had no table specification, rows named after checks, an unpinned compose and a status line without its meaning, all of which 3.0.5 to 3.0.8 changed, and the selfcheck showed as an error, which 3.0.4 changed.
+
+It is still the first measurement of the desktop path, which `run_eval.py` cannot reach.
+
+| What | Result |
+|---|---|
+| Architects | ran in the background, as reported, although the skill asked for the foreground |
+| Placeholder writes in step 2 | absorbed the host's first-write refusals; the final writes were not refused |
+| Time from request to answer | 185 seconds, against 250 to 300 in the CLI runs |
+| Main turns | 10, of which 3 only noted that an architect had answered and 1 answered the user's message mid-run |
+| Input | 1.32M, almost all of it cached context read again on each turn |
+
+A test in the desktop app showed that a blocking command does not gather these notices into one turn: the host moves the command to the background when a notice arrives, so the skill cannot remove the extra turns.
+
+### Runs / 실행
+
+Run with Claude Code 2.1.332 and the CLI's default model, a script install at standard depth and `--host-hooks`, graded by `scripts/run_eval.py`; one run, so it shows what happened, not a rate.
+
+| Scenario | Turns | Input | Tables specified | Test rows in plain words |
+|---|---|---|---|---|
+| `user-shopping-mall` | 5 | 0.45M | 7, each with expected rows, personal data, retention and indexes on its foreign keys | yes |
+
+### Not verified / 확인하지 않은 것
+
+The version notice was checked against the plugin folders installed on this machine and by a unit test, not in a desktop session that had an older version open.
+
+The desktop app with 3.0.4 or later, MySQL, Codex and Windows were not run.
+
 ## 3.0.8
 
 Every run below used Claude Code 2.1.332 with the CLI's default model, a script install at standard depth and `--host-hooks`, and was graded by `scripts/run_eval.py`; one run each, so the results show what happened, not a rate.
