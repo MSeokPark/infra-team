@@ -14,6 +14,37 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.0.11
+
+### The user's desktop run / 사용자의 데스크톱 실행
+
+"간단하고 재미있는 게임 설계해줘" on 3.0.10 in the desktop app designed the game the user asked for, a single-player browser game on static hosting, with its rules, numbers, difficulty, first version and later, and tests, and no account, server or decision line; it took 93 seconds including a market search the user asked for mid-run.
+
+After the user's hook refused the first command, the run wrote the document through a shell heredoc with a forced overwrite (`cat >|`) and edited it through a Python one-liner, so the hook that guards new files never saw the document.
+
+`run_eval.py` allows only `python3 -B` in the shell, which is why no eval run could show this; the desktop app allows any command.
+
+It also read the principal's reference and ran the script's version check on a path that never runs the script, and that check drew the hook's first question.
+
+### Runs / 실행
+
+Run with Claude Code 2.1.332 and the CLI's default model, a script install and `--host-hooks`, with no depth forced, so the skill chose it; graded by `scripts/run_eval.py`.
+
+| Scenario | Path | Turns | Input | Output | Seconds | Result |
+|---|---|---|---|---|---|---|
+| `user-simple-game`, 2 runs | short: one write, refused once by the hook, then the answer | 4 | 0.26M | 7k | 64, 65 | pass, 2 of 2 on revision 4 |
+| `user-shopping-mall` | quick, unchanged | 5 | 0.39M | 32k | 267 | pass |
+
+Both game runs wrote the document with the file-writing tool, read no reference and ran no command; without the hook's question the short path is three turns.
+
+The shopping mall split its last two writes over two messages, one turn more than the 3.0.10 run; the path it took is the same as in 3.0.10.
+
+### Not verified / 확인하지 않은 것
+
+The rule against writing through the shell was not exercised in a host that allows any shell command, because `run_eval.py` does not allow one.
+
+The desktop app, MySQL, Codex and Windows were not run.
+
 ## 3.0.10
 
 Every skill run below used Claude Code 2.1.332 with the CLI's default model, a script install and `--host-hooks`, and every plain run asked plain Claude Code the same sentence; graded by `scripts/run_eval.py`.

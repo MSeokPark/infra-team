@@ -4,6 +4,18 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.0.11 (2026-12-11)
+
+A patch release from a user's desktop run of "간단하고 재미있는 게임 설계해줘" on 3.0.10, which designed the game the user asked for but, after a hook refused its first command, wrote the document through a shell heredoc with a forced overwrite.
+
+### Files
+
+- The skill writes and changes files only with the host's file-writing and editing tools, never through a shell redirect, heredoc or script, so that every hook or permission prompt that guards writes sees each file, and it never forces an overwrite.
+
+### Plans
+
+- A plan for a product that runs with no server of its own, such as a single-player browser game, a static site or a calculator, takes a short path decided at the start: no reference read, no command, no architect, only the document written with the file-writing tool and an answer of at most eight lines.
+
 ## 3.0.10 (2026-12-10)
 
 A patch release from a user's desktop run of "간단한 게임 설계해줘" on 3.0.9, which invented multiplayer, accounts and a database, designed only the servers and cost 0.9M input tokens in 10 turns, and from blind comparisons with plain Claude Code on the same requests.
