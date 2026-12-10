@@ -4,6 +4,18 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.0.6 (2026-12-10)
+
+A patch release from a cold re-check of 3.0.5: the cases it left unverified were run, and one stale instruction was fixed.
+
+### Runs in more setups
+
+- When a hook asks for facts before a new file, the skill says it is a new file this run creates and replaces none, instead of citing a folder listing that 3.0.3 removed.
+
+### Evals
+
+- A scenario for a booking system on MariaDB checks that the table specification uses MariaDB's own types and that the design keeps two bookings of one room from overlapping.
+
 ## 3.0.5 (2026-12-10)
 
 A patch release at the user's request: a plan for an application with its own database ends with a table specification.

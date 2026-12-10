@@ -4,7 +4,7 @@ description: Infrastructure design and design review for Claude Code and Codex, 
 argument-hint: "<goal in one sentence, or a design file> [plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.0.5"
+  version: "3.0.6"
 ---
 
 # Infra Team
@@ -119,7 +119,7 @@ Never use a relative `scripts/` path: the working directory is the user's projec
 
      Pass `--lang ko` when the user writes Korean or the request has no words to tell the language by, otherwise `--lang en`, and `--command` with the command as the user typed it, such as `--command /infra-team:infra-team`, or `--command '$infra-team'` in Codex, so the next step names a command that works.
 
-     If a hook or a permission prompt refuses a call and asks for facts, give them in one line from what you know (the file and its folder, that the listing found no file it replaces, that the answer names it, and the user's request word for word), then repeat only the refused calls in one message; if writing to the project was refused, write the document to the scratch directory in that message instead.
+     If a hook or a permission prompt refuses a call and asks for facts, give them in one line from what you know (the file and its folder, that it is a new file this run creates and replaces none, that the answer names it, and the user's request word for word), then repeat only the refused calls in one message; if writing to the project was refused, write the document to the scratch directory in that message instead.
    - At deep, run instead:
 
      `python3 -B "<skill-dir>/scripts/policy.py" assemble <mode> --profile <profile> [--with <lens>] --input <scratch>/review.json --audit <scratch>/audit.json --design <design file> --revised <your document> --audit-run <id> --save <scratch>/report.json`

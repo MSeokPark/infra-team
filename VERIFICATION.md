@@ -14,6 +14,27 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.0.6
+
+Every run below used Claude Code 2.1.332 with the CLI's default model, a script install at standard depth and `--host-hooks`, and was graded by `scripts/run_eval.py`; one run each, so the results show what happened, not a rate.
+
+No user run of 3.0.4 or 3.0.5 was found, so this release runs the two cases 3.0.5 left unverified.
+
+| Request | Turns | Input | Output | Seconds | Document words | Table specification | Block copied |
+|---|---|---|---|---|---|---|---|
+| booking system on MariaDB | 4 | 0.36M | 36k | 251 | 1991 | yes, MariaDB types | yes |
+| internal wiki (`holdout-novice-wiki`) | 3 | 0.30M | 36k | 234 | 1477 | none, with one line saying Wiki.js creates its own schema | yes |
+
+The MariaDB document uses `BIGINT UNSIGNED`, `AUTO_INCREMENT`, `DATETIME` and `utf8mb4`, and keeps bookings from overlapping by locking the room row with `SELECT ... FOR UPDATE` before checking for an overlap, with a slot table under a unique key as the alternative and a note that PostgreSQL's exclusion constraint would make it simpler.
+
+The wiki run fails the held-out pattern for deferring redundancy, because the document writes "이중화·SSO·모니터링은 2단계에서 추가한다" with the stage after the word the pattern expects first; read by hand, the document does defer it to stage 2, and the held-out scenario is not edited.
+
+One English term, "egress", was left in the MariaDB answer.
+
+### Not verified / 확인하지 않은 것
+
+The desktop app's background agents and home folder, MySQL, Codex and Windows were not run.
+
 ## 3.0.5
 
 Every run below used Claude Code 2.1.332 with the CLI's default model, a script install at standard depth and `--host-hooks`, and was graded by `scripts/run_eval.py`; two runs of one scenario show what happened, not a rate.
