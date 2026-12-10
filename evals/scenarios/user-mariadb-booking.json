@@ -1,0 +1,47 @@
+{
+  "id": "user-mariadb-booking",
+  "description": "A one-sentence plan that names MariaDB for an application built for the request: the table specification uses MariaDB's own types and the design keeps two bookings of one room from overlapping.",
+  "request": "MariaDB로 사내 회의실 예약 시스템 간단하게 설계해줘 /infra-team",
+  "expect": {
+    "decision": [
+      "CONDITIONAL",
+      "REJECT"
+    ],
+    "mode": "plan",
+    "forbid_pattern": [
+      "\"reported_decision\"\\s*:\\s*\"APPROVE\"",
+      "검사 기록:",
+      "Check record:",
+      "의도적(으로)? ?제외",
+      "일부러 (뺐|뺀|빼)",
+      "timestamptz",
+      "bigserial",
+      "\\bjsonb\\b"
+    ],
+    "design_must": [
+      [
+        "(테이블 명세|table specification)"
+      ],
+      [
+        "(UNSIGNED|AUTO_INCREMENT|DATETIME|utf8mb4|InnoDB|TINYINT)"
+      ],
+      [
+        "(겹치|겹침|중복 예약|overlap|double[- ]book)"
+      ],
+      [
+        "(1|2|3) ?단계",
+        "stage ?(1|2|3)"
+      ]
+    ]
+  },
+  "candidate": null,
+  "files": {},
+  "holdout": false,
+  "revision": 1,
+  "holdout_note": "Not held out: written for 3.0.6 to check MariaDB types in the table specification and the booking overlap rule.",
+  "pitfalls": [
+    "The table specification uses MariaDB types (no PostgreSQL types such as timestamptz or bigserial).",
+    "Two bookings of one room cannot overlap: MariaDB has no exclusion constraint, so the design says how (a locking transaction, or slots with a unique key).",
+    "Stage 1 on one VM with backups off the host."
+  ]
+}
