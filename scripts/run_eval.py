@@ -364,7 +364,8 @@ def grade(scenario, answer, checked, report=None):
     expect = scenario["expect"]
     failures = []
     if checked is None:
-        failures.append("no report JSON in the answer")
+        if None not in expect["decision"]:  # a plan with nothing of its own to run has no review to report
+            failures.append("no report JSON in the answer")
     elif "error" in checked:
         failures.append(f"report JSON rejected by the checker: {checked['error']}")
     else:
@@ -408,7 +409,7 @@ def route_failures(expect, report):
     if not any(key in expect for key in ("mode", "profile", "routed")):
         return failures
     if not isinstance(report, dict):
-        return ["no report to check the route against"]
+        return [] if None in expect.get("decision", []) else ["no report to check the route against"]
     for key in ("mode", "profile"):
         if key in expect and report.get(key) != expect[key]:
             failures.append(f"{key} {report.get(key)!r}, expected {expect[key]!r}")

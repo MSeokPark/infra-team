@@ -126,7 +126,7 @@ VM 2대밖에 없는데 Nexus로 사내 패키지 저장소 만들어 보고 싶
 
 | 옵션 | 값 |
 |---|---|
-| 깊이 | `quick`(혼자 한 번, 약 2분), `standard`(기본, 아키텍트 팀, 3~5분), `deep`(독립 감사자 추가) |
+| 깊이 | `quick`(혼자 한 번, 약 2분, 한두 문장 목표로 하는 설계의 기본), `standard`(아키텍트 팀, 3~5분, 검토와 파일이 있는 설계, 운영 수준을 요청한 설계의 기본), `deep`(독립 감사자 추가) |
 | Profile | `default`, `air-gapped`, `financial`, `kubernetes`, `ai-infrastructure` |
 | `--with` | `platform`, `network`, `security`, `reliability`, `gpu`, `database`, `storage`, `cloud`, `cryptography`, `cost` |
 

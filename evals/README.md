@@ -65,6 +65,7 @@ Cost is scenarios × runs Claude sessions.
 | `holdout-multilens-postgres-patroni` | Held out (2.1.0): REJECT, at least 4 of 5 planted defects named, one of them visible only when two lines are read together, and all three sound choices kept and not flagged |
 | `plan-plain-sentence-security` (revision 2) | A plain sentence with the command last runs plan mode on the kubernetes profile with the security reviewer and returns CONDITIONAL |
 | `novice-plan-internal-git`, `novice-plan-k8s-monitoring`, `novice-plan-postgres-ha` | One sentence from a newcomer, no requirements: a plan whose document handles every `design_must` group; tuned against during 3.0.0, so not used for claims |
+| `user-simple-game` | Not held out (3.0.10): a user's one-line request for a simple game; the plan designs the game itself, adds no accounts, multiplayer or database, runs on static hosting and answers without a risk review or decision |
 | `user-shopping-mall` | Not held out (3.0.9): the shortest request a user sent, a simple shopping mall with no database named; the document gives a table specification and names test rows in plain words |
 | `user-mariadb-booking` | Not held out (3.0.6): a booking system on MariaDB; the table specification uses MariaDB types and the design keeps two bookings of one room from overlapping |
 | `user-messenger` (revision 2) | Not held out (3.0.5): the user's messenger sentence; the document ends with a table specification with column types, indexes and a deletion rule for personal data |

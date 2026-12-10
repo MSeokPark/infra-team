@@ -408,7 +408,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("how the people and systems that use it connect", principal)
         self.assertIn("which writes a rollback to a backup or snapshot loses", principal)
         # A vague or trial request builds stage 1 on the simplest platform, and later stages stay a path.
-        self.assertIn("Build stage 1 when the request says it is a test, a first try or a proof of concept", principal)
+        self.assertIn("build stage 1 when the request says it is a test, a first try or a proof of concept", principal)
         self.assertIn("do not assume an existing Kubernetes cluster", principal)
         self.assertIn("a security table (each risk at the stage it builds", principal)
         self.assertIn("a path through an option the document rejected is not listed", principal)
@@ -427,7 +427,12 @@ class LeanFlowTests(unittest.TestCase):
                      "each alert with what sends it", "where the backup key is kept off the host",
                      "an index on every foreign key and on the column a retention job deletes by",
                      "the trigger to move on lies above the scale the design assumes",
-                     "the build order covers the infrastructure while the application itself is written separately"):
+                     "an application section right after the summary that designs the application itself",
+                     "never add a feature it does not "
+                     "state", "are not features and stay", "stage 1 is static hosting with no server",
+                     "the document is the application design in full followed by one short section",
+                     "a restart policy and a healthcheck for each service",
+                     "when the hold ends and what returns it", "without a stage table"):
             self.assertIn(rule, principal)
         self.assertIn("merging paths that share a cause or a fix into one entry, the paths that would lose or expose "
                       "the most first, each `why` standing on its own", principal)
