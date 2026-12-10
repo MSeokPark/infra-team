@@ -421,6 +421,14 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("write a finding's `open` as a question too", principal)
         self.assertIn("or `asked` when a question already asks it", principal)
         self.assertIn("each question asks one thing in words a newcomer knows", principal)
+        for rule in ("a healthcheck for each service a build step checks", "never the database superuser's secret",
+                     "an init script that creates each account and secret the security section names",
+                     "each row named after the event in plain words, never after a check's name",
+                     "each alert with what sends it", "where the backup key is kept off the host",
+                     "an index on every foreign key and on the column a retention job deletes by",
+                     "the trigger to move on lies above the scale the design assumes",
+                     "the build order covers the infrastructure while the application itself is written separately"):
+            self.assertIn(rule, principal)
         self.assertIn("merging paths that share a cause or a fix into one entry, the paths that would lose or expose "
                       "the most first, each `why` standing on its own", principal)
         self.assertIn("in a Korean answer Korean words rather than English terms such as off-host", principal)
@@ -995,6 +1003,11 @@ class LeanFlowTests(unittest.TestCase):
             self.assertEqual(named["verification"]["missing"], [])
         shortened = self.check(self.self_review(), mode="plan", design=self.REVISED + "| approvals | tickets | ok |\n")
         self.assertEqual(shortened["verification"]["missing"], ["G08"])
+        # A row named after what is tested is found through the words the check's `quote` copies from it.
+        plain = self.self_review()
+        plain["checks"]["G08"] = {"status": "UNKNOWN", "reason": "built later", "quote": "firewall change ticket opened"}
+        found = self.check(plain, mode="plan", design=self.REVISED + "| firewall change ticket opened | ticket | ok |\n")
+        self.assertEqual(found["verification"]["missing"], [])
 
     def test_labelled_requirements_are_traced_and_sound_choices_kept(self):
         design = ("# Cache\n\n- R1: writes survive the loss of one zone.\n- R2: only the app may connect.\n"
@@ -1090,7 +1103,8 @@ class LeanFlowTests(unittest.TestCase):
         # The check record stays in the scratch directory; the next step is its own paragraph.
         self.assertNotIn("검사 기록", text)
         self.assertNotIn("/scratch/report.json", text)
-        self.assertEqual(lines[-3:], ["팀 자체 검토이며 독립 감사나 승인이 아님 (CONDITIONAL)", "",
+        self.assertEqual(lines[-3:], ["팀 자체 검토이며 독립 감사나 승인이 아님 (CONDITIONAL: 위 기본값과 남은 위험을 "
+                                      "받아들이면 이 단계를 만들어도 된다)", "",
                                       "다음 단계: 위 질문에 답하면 문서를 고친다. 직접 고친 뒤에는 "
                                       "`/infra-team review /work/db-design.md`로 다시 검토한다."])
         # The next step names the command the way the user typed it.
@@ -1120,10 +1134,12 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("- #1 중간 · 데이터 손실: a bad backup → found only at the monthly restore ⇒ verify each backup "
                       "daily\n", text)
         # The status line says in plain words what the check was and was not, without the breakdown or notes.
-        self.assertIn("팀 자체 검토이며 독립 감사나 승인이 아님 (CONDITIONAL)\n",
+        self.assertIn("팀 자체 검토이며 독립 감사나 승인이 아님 (CONDITIONAL: 위 기본값과 남은 위험을 받아들이면 "
+                      "이 단계를 만들어도 된다)\n",
                       text)
         self.assertNotIn("조정된 판정", text)
-        self.assertNotIn("CONDITIONAL:", text)  # a plan opens with the design, not a verdict
+        # A plan opens with the design, not a verdict; the decision and its meaning close the answer.
+        self.assertNotIn("CONDITIONAL:", text.split("팀 자체 검토")[0])
         self.assertIsNone(re.search(r"(?<![\w-])(G\d{2}|P-[A-Z0-9]+-\d{2}|F\d{2})(?![\w-])", text))
         # Every question is shown: the user cannot answer one kept only in a scratch file.
         many = dict(review, questions=[{"ask": f"Question {n}?", "default": "", "if_not": ""} for n in range(7)])

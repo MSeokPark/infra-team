@@ -227,7 +227,7 @@ and 7 more, all in the document
 ### Remaining risks (2)
 - #1 medium · not in the design: an administrator misuses rights → the free edition's audit events are limited → some changes cannot be traced (assumes: the audit policy requires per-action records) ⇒ keep sending application logs to the SIEM, and decide on the paid edition if per-action audit is required
 
-Checked by the team: a self-review, not an independent audit or an approval (CONDITIONAL)
+Checked by the team: a self-review, not an independent audit or an approval (CONDITIONAL: build this stage if the defaults above and the remaining risks are acceptable)
 
 Next: answer the questions above and the document is updated; after editing it yourself, run `/infra-team review /work/infra/internal-git-design.md`.
 ```

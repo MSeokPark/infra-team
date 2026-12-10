@@ -94,7 +94,7 @@ VM 2대밖에 없는데 Nexus로 사내 패키지 저장소 만들어 보고 싶
   1단계에서 감수) ⇒ 2단계에서 다른 물리 호스트에 대기 VM, 목표 RTO 4시간
 …
 
-팀 자체 검토이며 독립 감사나 승인이 아님 (CONDITIONAL)
+팀 자체 검토이며 독립 감사나 승인이 아님 (CONDITIONAL: 위 기본값과 남은 위험을 받아들이면 이 단계를 만들어도 된다)
 
 다음 단계: 위 질문에 답하면 문서를 고친다. 직접 고친 뒤에는 `/infra-team review /home/you/work/internal-wiki-design.md`로 다시 검토한다.
 ```

@@ -14,6 +14,39 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.0.8
+
+Every run below used Claude Code 2.1.332 with the CLI's default model, a script install at standard depth and `--host-hooks`, and was graded by `scripts/run_eval.py`; one run each, so the results show what happened, not a rate.
+
+### What a cold reading found / 다시 읽고 찾은 것
+
+No user run of 3.0.4 to 3.0.7 was found, so a 3.0.7 booking answer and a 3.0.5 messenger answer, with their documents, were given to two readers told nothing about the skill: one reading as a newcomer, one as a senior engineer.
+
+Both readers put the same problem first: the configuration did not do what the document said of it, with an image left unpinned after the document said every image was pinned, no healthcheck behind a build step that waits for every service to be healthy, and the application holding the database superuser's secret while the security section named an account of its own that nothing created.
+
+They also found a stage trigger below the scale the design assumed, check names such as "핵심 기술 주장별 근거" as rows of the test table, "CONDITIONAL" left unexplained, alerts with nothing that sends them, a backup that leaves out the secrets a restore needs, a messages table with no index on a foreign key or on the column its retention job deletes by, and no word that the one-day build covers the infrastructure while the application is written separately.
+
+The architects took 17 to 27 seconds each, so the time of a run is the principal writing the document and the review, not the team.
+
+### Runs / 실행
+
+| Run | Turns | Input | Seconds | Config does what the document says | Test rows in plain words | Rows found |
+|---|---|---|---|---|---|---|
+| messenger | 4 | 0.37M | about 300 | healthchecks, own app account, init script, digests | yes | 4 of 4 |
+| booking, first | 5 | 0.48M | about 300 | healthcheck on the database only | no, check names | 4 of 4 |
+| booking, plain rows | 5 | 0.48M | about 300 | - | yes | 0 of 4 |
+| booking, final | 4 | 0.36M | about 280 | app and database healthchecks, own app and migration accounts, init script, digests | yes | 4 of 4 |
+
+The plain row names first left every row unfound, because the principal was told to leave implementation checks out of the review and so gave no words to find them by, and the answer then told the user that rows named "핵심 기술 주장별 근거" were missing; the principal now adds each implementation check with words from its row.
+
+Every answer ended with the status line and its meaning, and every stage trigger lay above the assumed scale.
+
+### Not verified / 확인하지 않은 것
+
+The nginx service in the final booking run still had no healthcheck.
+
+The desktop app, MySQL, Codex and Windows were not run.
+
 ## 3.0.7
 
 Every run below used Claude Code 2.1.332 with the CLI's default model, a script install at standard depth and `--host-hooks`, and was graded by `scripts/run_eval.py`; one run each, so the results show what happened, not a rate.

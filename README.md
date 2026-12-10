@@ -95,7 +95,8 @@ and 8 more, all in the document
   (assumes: no availability target, accepted in stage 1) ⇒ a standby VM on another physical host in stage 2
 …
 
-Checked by the team: a self-review, not an independent audit or an approval (CONDITIONAL)
+Checked by the team: a self-review, not an independent audit or an approval (CONDITIONAL: build this stage if
+the defaults above and the remaining risks are acceptable)
 
 Next: answer the questions above and the document is updated; after editing it yourself, run
 `/infra-team review /home/you/work/internal-wiki-design.md`.
