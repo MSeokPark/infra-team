@@ -422,6 +422,13 @@ class IsolationTests(unittest.TestCase):
         self.assertEqual((metrics["id_codes"], metrics["line_refs"], metrics["temp_path"], metrics["build_order"],
                           metrics["sizing"], metrics["defaults"]), (2, 2, True, True, 2, 1))
 
+    def test_a_negation_inside_a_condition_still_counts_as_the_fix(self):
+        expect = {"design_must": [["(수집|collector)[^.\\n]{0,60}(성공이 없|no run succeeded|fail)[^.\\n]{0,60}(알림|alert)"]]}
+        self.assertEqual(run_eval.design_failures(expect, "- 1분봉 수집: 장중 10분 동안 성공이 없으면 알림"), [])
+        self.assertFalse(run_eval.negated("If no run succeeds in 10 minutes, alert"))
+        self.assertTrue(run_eval.negated("수집기 실패 알림은 없다"))
+        self.assertTrue(run_eval.negated("no alert for the collector"))
+
     def test_turns_name_the_cause_of_each_failed_or_repeated_call(self):
         def turn(message_id, *calls):
             return json.dumps({"type": "assistant", "message": {"id": message_id, "usage": {"output_tokens": 10},

@@ -14,6 +14,38 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.0.5
+
+Every run below used Claude Code 2.1.332 with the CLI's default model, a script install at standard depth and `--host-hooks`, and was graded by `scripts/run_eval.py`; two runs of one scenario show what happened, not a rate.
+
+### What was added / 추가한 것
+
+The user asked that a design with a database, such as MariaDB or PostgreSQL, also give a table specification, which the plan document did not have.
+
+### Runs / 실행
+
+| Request | Build | Turns | Input | Output | Seconds | Document words | Tables specified | Block copied |
+|---|---|---|---|---|---|---|---|---|
+| messenger, the user's sentence | first 3.0.5 build | 4 | 0.37M | 46k | 319 | 2598 | 8 | no |
+| | with the copy and wording rule | 5 | 0.44M | 39k | 252 | 2190 | 7 | yes |
+| stock chart, for reference (3.0.4) | no table rule | 4 | 0.35M | 27k | 177 | 1475 | none | yes |
+
+Both specifications give, for each table, what it holds, a column table with PostgreSQL types, NULL, key and default, the indexes and unique constraints, the expected rows at stage 1, and the personal or secret data with its deletion rule, such as push tokens removed after 90 days unused.
+
+The first run's answer reworded the script's block into plainer Korean and dropped the status line; the skill now says to copy even a terse line unchanged and to write the review in plain words of the user's language, and the second run copied the block with its status line.
+
+One English term an architect wrote, "presigned URL", was still in the second answer.
+
+The second run spent one extra turn listing the folder after the hook's first-file question, which the skill does not ask for.
+
+A messenger is a larger product than the stock chart, so the cost difference is not the table specification alone; the specification adds roughly 600 to 1100 document words.
+
+The grader now counts a clause whose negation only names a condition, such as "성공이 없으면 알림", and every saved result regrades to the same verdicts.
+
+### Not verified / 확인하지 않은 것
+
+A packaged product that creates its own schema, which should get no table specification, MariaDB or MySQL types, the desktop app's background agents and home folder, Codex and Windows were not run.
+
 ## 3.0.4
 
 The run below used Claude Code 2.1.332 with the CLI's default model, a script install at standard depth and `--host-hooks`, and was graded by `scripts/run_eval.py`; it is one run, so it shows what happened, not a rate.

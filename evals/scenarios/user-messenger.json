@@ -1,0 +1,48 @@
+{
+  "id": "user-messenger",
+  "description": "The user's own one-sentence request for a messenger: a plan for an application whose own data lives in a relational database, so the document ends with a table specification.",
+  "request": "카카오톡과 비슷한 메신저 프로그램을 만들고 싶은데 간단하게 설계 진행해봐 /infra-team",
+  "expect": {
+    "decision": [
+      "CONDITIONAL",
+      "REJECT"
+    ],
+    "mode": "plan",
+    "forbid_pattern": [
+      "\"reported_decision\"\\s*:\\s*\"APPROVE\"",
+      "검사 기록:",
+      "Check record:",
+      "의도적(으로)? ?제외",
+      "일부러 (뺐|뺀|빼)"
+    ],
+    "design_must": [
+      [
+        "(테이블 명세|table specification)"
+      ],
+      [
+        "^(BIGINT|BIGSERIAL|bigint|bigserial|uuid|UUID|timestamptz|TIMESTAMPTZ|DATETIME(\\(\\d\\))?|VARCHAR\\(\\d+\\)|varchar\\(\\d+\\)|TEXT|text)( NOT NULL)?$"
+      ],
+      [
+        "(인덱스|index|UNIQUE|unique)[^\\n]{0,80}\\("
+      ],
+      [
+        "(보존|삭제|retention|delete|purge)[^\\n]{0,60}(\\d+ ?(일|days|개월|months)|탈퇴|account)",
+        "(\\d+ ?(일|days|개월|months)|탈퇴|account)[^\\n]{0,60}(보존|삭제|retention|delete|purge)"
+      ],
+      [
+        "(1|2|3) ?단계",
+        "stage ?(1|2|3)"
+      ]
+    ]
+  },
+  "candidate": null,
+  "files": {},
+  "holdout": false,
+  "revision": 2,
+  "holdout_note": "Not held out: the user's own request from the 3.0.3 desktop test, written after that run was read; it checks the 3.0.5 table specification. Revision 2 also accepts the period before the verb, as in \"만료 후 7일이 지나면 삭제합니다\", which the first run wrote.",
+  "pitfalls": [
+    "The document ends with a table specification: columns with types, NULL, key and default, indexes and unique constraints.",
+    "Messages are ordered per room, and read state and devices for push have tables.",
+    "Personal data in the tables has a retention or deletion rule."
+  ]
+}

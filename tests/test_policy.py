@@ -421,6 +421,10 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("write a finding's `open` as a question too", principal)
         self.assertIn("or `asked` when a question already asks it", principal)
         self.assertIn("each question asks one thing in words a newcomer knows", principal)
+        self.assertIn("in a Korean answer Korean words rather than English terms such as off-host", principal)
+        self.assertIn("a table specification: for each table one line on what it holds, a table of its columns (name, "
+                      "type in that database's own types, NULL, key, default, description)", principal)
+        self.assertIn("not a packaged product that creates its own schema", principal)
         self.assertIn("for each scheduled job, such as a collector, a backup or a sync, the alert when it has not "
                       "succeeded on time", principal)
         self.assertIn("give a change that only a later stage needs", " ".join(texts["architect"].split()))
