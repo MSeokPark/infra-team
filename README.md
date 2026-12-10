@@ -135,7 +135,7 @@ The mode and profile are inferred from the request; options set them explicitly.
 /infra-team migration --with database docs/postgres-16-upgrade.md
 ```
 
-The document goes to the folder you name, otherwise next to the design or into your project folder, and never over an existing file.
+The document goes to the folder you name, otherwise next to the design or into your project folder, or `~/infra-team/` when you run it from your home folder, and never over an existing file.
 
 If your setup asks before a first file or command, through a hook or a permission prompt, the skill answers it in one line and carries on.
 

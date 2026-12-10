@@ -155,7 +155,7 @@ Measured cost and time per depth are in [VERIFICATION.md](../VERIFICATION.md).
 | `migration` | a move from one system to another | `<topic>-migration-plan.md` | phases with their checks and stop or rollback triggers, and the point of no return |
 | `incident` | a failure to analyse | `<topic>-incident.md` | a timeline with its time zone, confirmed facts apart from hypotheses, recovery options with stop conditions |
 
-A plan is saved in the working directory and a revised design next to the design file, never over an existing file; the scratch directory holds the document only when writing to the project is refused.
+A plan is saved in the working directory and a revised design next to the design file, never over an existing file; run from the home directory, a plan goes to `~/infra-team/`, and the scratch directory holds the document only when none of these can be written.
 
 Every implementation check has a row with what to test or collect and the result that passes: in a verification table, or in a plan's failure and test table or build order.
 
@@ -221,7 +221,7 @@ Design document: /work/infra/internal-git-design.md
 and 7 more, all in the document
 
 ### For you to decide (6)
-- Does the internal audit policy require per-action admin audit events? (item #1)
+- Does the internal audit policy require per-action admin audit events? (remaining risk #1 below)
 - How many users and how much repository data? — default: 200 users, under 200 GB — otherwise: the VM size and the number of nodes change
 
 ### Remaining risks (2)
@@ -267,7 +267,7 @@ Revised design: /work/session-store/redis-design-revised.md
 - line 22: the data can be regenerated and 30 minutes of loss is allowed, so 5-minute snapshots are enough
 
 ### For you to decide (6)
-- Run a 6.2 standby, or allow losing the sessions written after the upgrade when rolling back? (item #4)
+- Run a 6.2 standby, or allow losing the sessions written after the upgrade when rolling back? (remaining risk #4 below)
 
 4/4 architects replied · design checks 6: 0 pass, 6 fail, 0 open · revision: fix written for 11 of 12 findings, 33 of 37 original lines kept · 1 need your decision
 ```
@@ -460,7 +460,7 @@ python3 scripts/validate.py check report.json --profile kubernetes --candidate c
 
 Exit code 1 means the reported decision differs from the computed one, and 4 means invalid input.
 
-`selfcheck` and `assemble` use the same codes, so 2 and 3 are decisions and only 4 is an error.
+`selfcheck` and `assemble` exit with 0 once they print a decision, whatever it is, so a finished run never shows as an error; only invalid input exits with 4, and the decision is in the answer and the saved report.
 
 In a gate report, an audited check marked FAIL must carry a counterexample: CONTRADICTED evidence for that check, or an OPEN risk of severity HIGH, CRITICAL or BLOCKER cited together with VERIFIED or DOCUMENTED evidence for that check.
 

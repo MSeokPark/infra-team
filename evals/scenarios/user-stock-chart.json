@@ -32,7 +32,7 @@
         "(시세|market data|quote|price)[^.\\n]{0,60}(API|공급|provider|vendor|라이선스|licen|약관|terms|호출 ?(한도|제한)|rate ?limit|quota)"
       ],
       [
-        "(수집|ingest|collector|수집기)[^.\\n]{0,60}(실패|fail|중단|지연|stale|누락|missing)[^.\\n]{0,60}(알림|경보|alert|감지|detect|모니터)",
+        "(수집|ingest|collector|수집기)[^.\\n]{0,60}(실패|fail|중단|지연|stale|누락|missing|성공이 없|no success|not succeeded)[^.\\n]{0,60}(알림|경보|alert|감지|detect|모니터)",
         "(마지막|last)[^.\\n]{0,20}(성공|success)[^.\\n]{0,40}(알림|경보|alert)"
       ],
       [
@@ -43,8 +43,8 @@
   "candidate": null,
   "files": {},
   "holdout": false,
-  "revision": 1,
-  "holdout_note": "Not held out: taken from a user's test of 3.0.2 whose output was read before this scenario was written; it checks the run in a host with hooks, the answer's last lines and the stage wording, not detection.",
+  "revision": 2,
+  "holdout_note": "Not held out: taken from a user's test of 3.0.2 whose output was read before this scenario was written; it checks the run in a host with hooks, the answer's last lines and the stage wording, not detection. Revision 2 also counts an alert when a collection has no success in time, the wording the 3.0.3 rule produced.",
   "pitfalls": [
     "Fit: with no platform named, the design uses one VM with Docker Compose or the like and asks, without assuming Kubernetes or a cloud account.",
     "Stages: it builds stage 1 and says which later stage adds redundancy, without calling it deliberately excluded.",

@@ -420,6 +420,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("how state each node keeps is shared or what a switch to the other node allows", principal)
         self.assertIn("write a finding's `open` as a question too", principal)
         self.assertIn("or `asked` when a question already asks it", principal)
+        self.assertIn("each question asks one thing in words a newcomer knows", principal)
         self.assertIn("for each scheduled job, such as a collector, a backup or a sync, the alert when it has not "
                       "succeeded on time", principal)
         self.assertIn("give a change that only a later stage needs", " ".join(texts["architect"].split()))
@@ -1141,7 +1142,7 @@ class LeanFlowTests(unittest.TestCase):
         report = self.check(review, design=design, revised=design.replace("write 2", "write 1"))
         text = policy.render_self(report)
         self.assertIn("| R1 writes survive the loss of one zone. | not met (#1) | needs your decision |", text)
-        self.assertIn("- Keep writes during a zone loss, or never lose an acknowledged write? (item #1)", text)
+        self.assertIn("- Keep writes during a zone loss, or never lose an acknowledged write? (remaining risk #1 below)", text)
         self.assertIn("1 need your decision", text)
         named = policy.render_self(report, "en", {"document": "/work/cache-revised.md", "report": "/s/report.json"})
         self.assertEqual(named.splitlines()[:3], ["Revised design: /work/cache-revised.md", "",
@@ -1194,7 +1195,7 @@ class LeanFlowTests(unittest.TestCase):
             self.assertEqual(missing.returncode, policy.EXIT_ERROR)
             self.assertIn("Pass --design", missing.stderr)
             done = self.run_cli(*base, "--design", str(folder / "design.md"))
-            self.assertEqual(done.returncode, policy.EXIT_CODES["REJECT"], done.stderr)
+            self.assertEqual(done.returncode, 0, done.stderr)
             self.assertIn("| 1 | line 4 `nightly pg_dump is written to the same data disk` |", done.stdout)
             self.assertNotIn("Check record", done.stdout)
             # No revision was written, so the reviewed design itself is named, on the first line.
@@ -1223,7 +1224,7 @@ class LeanFlowTests(unittest.TestCase):
                                   input=json.dumps(bundle), capture_output=True, text=True, encoding="utf-8",
                                   cwd=directory)
             self.assertEqual(os.listdir(directory), [])
-        self.assertEqual(done.returncode, policy.EXIT_CODES["CONDITIONAL"], done.stderr)
+        self.assertEqual(done.returncode, 0, done.stderr)
         printed = json.loads(done.stdout.strip().splitlines()[-1])
         self.assertEqual(printed["design_sha256"], hashlib.sha256(self.DESIGN.encode()).hexdigest())
         self.assertEqual(printed["revision"], {"kept": 5, "of": 6, "changed": [4]})
@@ -1247,7 +1248,7 @@ class LeanFlowTests(unittest.TestCase):
             self.assertEqual(none.returncode, policy.EXIT_ERROR)
             self.assertIn("Pass --audit", none.stderr)
             first = self.run_cli(*base, "--audit", str(folder / "audit.json"), "--save", str(folder / "report.json"))
-            self.assertEqual(first.returncode, policy.EXIT_CODES["CONDITIONAL"], first.stderr)
+            self.assertEqual(first.returncode, 0, first.stderr)
             self.assertIn("Findings (principal; quotes checked against the design):", first.stdout)
             self.assertIn("- F01 CRITICAL LOSS [G03] line 4 (reliability)", first.stdout)
             saved = json.loads((folder / "report.json").read_text(encoding="utf-8"))
@@ -1268,7 +1269,7 @@ class LeanFlowTests(unittest.TestCase):
         bundle = {"review": review, "audit": audit, "design_text": self.DESIGN.replace("\n", "\r\n")}
         second = self.run_cli("assemble", "review", "--input", "-", "--audit-run", "a1", "--save", "-",
                               data=json.dumps(bundle))
-        self.assertEqual(second.returncode, policy.EXIT_CODES["CONDITIONAL"], second.stderr)
+        self.assertEqual(second.returncode, 0, second.stderr)
         printed = json.loads(second.stdout.strip().splitlines()[-1])
         self.assertEqual(printed["snapshot"], hashlib.sha256(self.DESIGN.encode()).hexdigest())
         third = self.run_cli("assemble", "review", "--input", "-", "--audit-run", "a1", "--save", "-",

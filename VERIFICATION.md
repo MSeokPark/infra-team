@@ -14,6 +14,39 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.0.4
+
+The run below used Claude Code 2.1.332 with the CLI's default model, a script install at standard depth and `--host-hooks`, and was graded by `scripts/run_eval.py`; it is one run, so it shows what happened, not a rate.
+
+### What the user's test of 3.0.3 found / 사용자 테스트에서 찾은 것
+
+In the Claude desktop app the finished plan showed as `Error: Exit code 2`, because `selfcheck` returned the decision as its exit code and the host shows any nonzero exit as an error.
+
+The app ran the four architects in the background although the skill asked for the foreground, so the run ended a turn and was resumed when their replies came; with a message the user sent during the run, it took 8 turns and 0.65M input.
+
+Run from the home directory, the document went to the session's scratch directory, and the user had to ask for it in another folder.
+
+One question asked two things, the storage for backups and who receives alerts.
+
+### Run with hooks / hook이 있는 실행
+
+| Request | Build | Turns | Input | Seconds | Refused final writes | Selfcheck shown as an error |
+|---|---|---|---|---|---|---|
+| stock chart into `docs/stock` | 3.0.3, listing in step 2 | 5 | 0.46M | 317 | 2 | yes |
+| | 3.0.4 before the question wording change | 4 | 0.35M | 177 | 0 | no |
+
+The answer names no check record and no part left out on purpose, ends with the status line and the next step as its own paragraph, and the document gives the collector and the backup each an alert when it has not succeeded on time.
+
+The grader still marks the collector alert as missing: it drops any clause with a negation, such as "성공이 없으면 알림", so that group cannot pass in Korean; revision 2 of the scenario widened the pattern, which does not change this.
+
+The first question in that answer was a remaining risk's open point, "허용 RPO/RTO가 … 충분한가? (#1번 항목)"; the rule now asks for words a newcomer knows and the reference now reads as the remaining risk below, after this run.
+
+### Not verified / 확인하지 않은 것
+
+`run_eval.py` runs `claude -p`, where agents run in the foreground, so the wait for background architects and the home-directory folder were not run; the user's next test in the desktop app is the check.
+
+The question wording change, Codex and Windows were not run for this release.
+
 ## 3.0.3
 
 Every run below used Claude Code 2.1.332 with the CLI's default model, a script install at standard depth, and was graded by `scripts/run_eval.py`; "hooks on" means the new `--host-hooks`, which keeps this machine's hooks and plugins, including one that asks for facts before a first command and before a new file, and "hooks off" is the usual isolated run.

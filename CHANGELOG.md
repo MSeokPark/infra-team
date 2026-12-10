@@ -4,6 +4,24 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.0.4 (2026-12-10)
+
+A patch release from a user's test of 3.0.3 in the Claude desktop app, where a finished plan showed as an error.
+
+### Runs in more setups
+
+- `selfcheck` and `assemble` exit with 0 once they print a decision, so a finished CONDITIONAL or REJECT run no longer shows as an error; only invalid input exits nonzero, and `check` keeps the decision codes for CI.
+
+- When the host runs the architects in the background, as the desktop app does, the skill waits for every lens without polling or other calls.
+
+- Run from the home directory, a plan is saved in `~/infra-team/` rather than the session's scratch directory, which the user cannot easily find.
+
+### Answers
+
+- Each question asks one thing, in words a newcomer knows, such as how much data may be lost rather than RPO.
+
+- A question that comes from a remaining risk points to it as `remaining risk #1 below`, in the user's language, instead of a bare item number.
+
 ## 3.0.3 (2026-12-10)
 
 A patch release from a user's own test of 3.0.2: a host that asks for facts before a first write or command no longer stops a run, and the answer ends with what the user needs and nothing else.

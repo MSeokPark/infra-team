@@ -952,7 +952,8 @@ PRODUCT_RULE = ("Before relying on a product feature, check that the edition and
 PLAIN_RULE = ("Write `path`, `fix`, `open`, `what`, `why`, decisions and questions in the user's language as plain "
               "sentences the user reads unchanged: the script prints them as they are, so use no check, finding "
               "or requirement IDs in them; list at most 5 questions, the most consequential first, and never ask "
-              "again under `questions` what a finding's `open` already asks; ask about a value you assumed as your "
+              "again under `questions` what a finding's `open` already asks; each question asks one thing in words a "
+              "newcomer knows, such as how much data may be lost rather than RPO; ask about a value you assumed as your "
               "default, never as if the user had given it; write a finding's `open` as a question too, with the "
               "default the document uses.")
 BREADTH_RULE = ("List every path that ends badly, MEDIUM and LOW included, from the architects and your own "
@@ -1929,7 +1930,7 @@ LABELS = {
         "rev_written": "fix written, line {lines}", "rev_absent": "no fix written", "rev_open": "needs your decision",
         "rev_kept": "kept, line {n}", "rev_changed": "words changed",
         "team": "{a}/{t} architects replied", "alone": "principal alone on every lens",
-        "risk_ref": "item #{n}",
+        "risk_ref": "remaining risk #{n} below",
         "checks": "design checks {n}: {p} pass, {f} fail, {u} open",
         "revision": "revision: fix written for {w} of {n} findings, {k} of {o} original lines kept",
         "decide": "{n} need your decision", "notes": "{n} rulings adjusted, listed in the record",
@@ -1966,7 +1967,7 @@ LABELS = {
         "rev_written": "수정 문구 있음, {lines}행", "rev_absent": "수정 문구 없음", "rev_open": "사용자 결정 필요",
         "rev_kept": "유지, {n}행", "rev_changed": "문구 바뀜",
         "team": "아키텍트 {a}/{t}명 응답", "alone": "총괄 혼자 모든 관점 검토",
-        "risk_ref": "#{n}번 항목",
+        "risk_ref": "아래 남은 위험 #{n}",
         "checks": "설계 점검 {n}개: 통과 {p}, 실패 {f}, 미정 {u}",
         "revision": "개정본: 지적 {n}건 중 {w}건 수정 문구 있음, 원문 {o}줄 중 {k}줄 유지",
         "decide": "{n}건은 사용자 결정 필요", "notes": "조정된 판정 {n}건, 검사 기록에 있음",
@@ -2242,7 +2243,9 @@ def run_selfcheck(args):
     print(render_self(report, args.lang, paths))
     if args.save == "-":
         print("\n" + json.dumps(report, ensure_ascii=False))
-    return EXIT_CODES[report["decision"]]
+    # The decision is in the printed answer and the saved report; a nonzero exit would show a finished run
+    # as an error in the host, so only invalid input (EXIT_ERROR) exits nonzero. `check` keeps decision codes.
+    return 0
 
 
 def load_json(path):
@@ -2284,7 +2287,7 @@ def run_assemble(args):
     if result["normalized"]:
         print(f"\nBookkeeping repaired: {len(result['normalized'])} item(s), listed in the report.")
     print(f"\nReport: {saved}" if save is not None else "\n" + json.dumps(saved, ensure_ascii=False))
-    return EXIT_CODES[result["decision"]]
+    return 0
 
 
 def main():
