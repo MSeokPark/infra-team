@@ -14,6 +14,41 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.1.2
+
+### The user's run on 3.1.1 / 사용자 실행 (3.1.1)
+
+The desktop app offers no file-search tool, so the skill listed the named folder with `ls`, then wrote `index.html` and a design document into a new subfolder; the host's hook refused both new files once, and the 42 KB page was written twice: 6 turns, 0.42M input, 46k output, 7 minutes.
+
+Replaying that hook on the run's transcript showed a second cause: when it checks a new file against an earlier folder listing, the message that sends the write is not saved yet, so a listing in the message just before is taken as part of the same message and never counts.
+
+### Same request, desktop conditions / 같은 요청, 데스크톱 조건
+
+`claude -p` with no file-search tool and `ls` allowed, in a folder that already holds `index.html` and two design documents; Claude Code 2.1.332, the CLI's default model, the plugin loaded from the checkout.
+
+| Version | Hooks | Turns | Input | Output | Refused full writes | Files |
+|---|---|---|---|---|---|---|
+| 3.1.1 | host hooks | 8 | 0.61M | 53k | 2 | new subfolder |
+| 3.1.2 | host hooks | 4 | 0.24M | 35k | 0 | `contest.html`, `contest-design.md` in the folder |
+| 3.1.2 | no hooks | 4 | 0.24M | 35k | 0 | the same |
+
+In the run with host hooks only the two one-line files were refused, at 0.7k output tokens.
+
+One hooks-off run before the last wording took 6 turns, writing the page, fixing it with two edits and writing the document in its own message; the rule now asks for every file in one message, checked as it is written, and the rerun took 4 turns.
+
+Wall-clock times of three runs are left out: the computer slept during them.
+
+### Scenarios with host hooks / 시나리오 (호스트 훅)
+
+| Scenario | 3.1.1 | 3.1.2 |
+|---|---|---|
+| `user-marathon-page` | 0.35–0.43M, 5–6 turns | 0.26M, 4 turns, 128 s, PASS |
+| `user-guestbook-app` | 0.58M, 7 turns, 381 s | 0.38M, 5 turns, 376 s, PASS, CONDITIONAL |
+
+### Not verified / 확인하지 않은 것
+
+The desktop app itself, a request that grows an existing build, MySQL, Codex and Windows were not run.
+
 ## 3.1.1
 
 ### Cost against plain Claude Code / 기본 Claude Code 대비 비용

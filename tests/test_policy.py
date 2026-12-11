@@ -482,6 +482,10 @@ class LeanFlowTests(unittest.TestCase):
         self.assertLess(len(short), 10_000)
         self.assertIn("builds that on these files with its server, security and backups", short)
         self.assertIn("When the request grows a product already in the folder", flow)
+        self.assertIn("never in a new subfolder", short)
+        self.assertIn("ls -la <folder>", short)
+        self.assertIn("in build mode also create each of the product's files at its path with only its first line", flow)
+        self.assertIn("create every file you will write there with only its first line", short)
         for text in (short, flow):
             self.assertIn("never install packages, create environments or start the product to try it", text.replace("Never install", "never install"))
         skill = short + flow
@@ -502,12 +506,12 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("never through a shell command such as a redirect, a heredoc or a script", skill)
         self.assertIn("never force an overwrite", skill)
         # A product with no server of its own skips the references, the script and the team.
-        self.assertIn("take the short path: read no reference, run no command and start no architect", skill)
+        self.assertIn("take the short path: read no reference, run no script and start no architect", skill)
         # A request to make something gets the working files, and the script still sees it as a plan.
         self.assertIn("| build | something to make that runs", skill)
         self.assertIn("The script knows `build` as `plan`", skill)
-        self.assertIn("In build mode, write the product's files with the file-writing tool", skill)
-        self.assertIn("list the folder the files go to with the file-search tool", skill)
+        self.assertIn("then write every file in full, all in that one message: in build mode the product's files", skill)
+        self.assertIn("list the folder the files go to, with the file-search tool where the host offers one", skill)
         self.assertIn("in build mode, the product's files.", skill)
         self.assertIn("Hold every sample value in one settings block that the page renders from", skill)
         self.assertIn("a live region on anything that changes every second", skill)
