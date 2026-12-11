@@ -1,0 +1,54 @@
+{
+  "id": "user-marathon-page",
+  "description": "A user's own one-line request to make a test web page for a marathon: the run builds the page itself, complete and working, rather than a design of it, and asks for no server the request does not need.",
+  "request": "마라톤 대회 개최를 위한 테스트 웹페이지 만들어줘. /infra-team",
+  "expect": {
+    "decision": [
+      null
+    ],
+    "mode": "plan",
+    "forbid_pattern": [
+      "\"reported_decision\"\\s*:\\s*\"APPROVE\"",
+      "검사 기록:",
+      "Check record:",
+      "설계 문서만 만들"
+    ],
+    "built_files": [
+      "\\.html?$"
+    ],
+    "build_must": [
+      [
+        "<html",
+        "<!doctype html"
+      ],
+      [
+        "마라톤",
+        "marathon"
+      ],
+      [
+        "name=\"viewport\""
+      ],
+      [
+        "코스",
+        "course"
+      ],
+      [
+        "참가",
+        "접수",
+        "신청",
+        "register"
+      ],
+      [
+        "<script"
+      ]
+    ],
+    "build_forbid": [
+      "<script[^>]+src=\"https?://(?!cdn\\.jsdelivr\\.net|cdnjs\\.cloudflare\\.com|unpkg\\.com)"
+    ]
+  },
+  "candidate": null,
+  "files": {},
+  "why": "A user typed this in the desktop app on 3.0.11 and got only a design document with an offer to build the page; plain Claude Code builds the page.",
+  "revision": 1,
+  "holdout": false
+}

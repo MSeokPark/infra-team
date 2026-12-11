@@ -117,7 +117,8 @@ The mode and profile are inferred from the request; options set them explicitly.
 
 | Mode | The request is | You get |
 |---|---|---|
-| `plan` | a goal to design or build | `<topic>-design.md` |
+| `build` | something to make that runs, such as a web page, an app or a script | the working files, plus `<topic>-design.md` when it runs a server of its own |
+| `plan` | a goal to design | `<topic>-design.md` |
 | `review` (default for a file) | a design or change to inspect | `<design>-revised.md` next to the design |
 | `validate` | a design about to be built | `<design>-revised.md` next to the design |
 | `audit` | the security of a design | `<topic>-threat-model.md` |

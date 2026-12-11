@@ -1,10 +1,10 @@
 ---
 name: infra-team
-description: Infrastructure design and design review for Claude Code and Codex, from one sentence or a design file. A team of architects traces change, traffic, access and failure paths, a script checks every quote against the design, and the answer is a design or revised design saved in the project, what to change first and the decisions only the user can make. It never touches infrastructure.
-argument-hint: "<goal in one sentence, or a design file> [plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
+description: Infrastructure design, design review and building what is asked, for Claude Code and Codex, from one sentence or a design file. A request to make something that runs, such as a web page or an app, gets its working files; a team of architects traces change, traffic, access and failure paths of anything with a server, a script checks every quote against the design, and the answer is the files or the design saved in the project, what to change first and the decisions only the user can make. It never touches infrastructure.
+argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.0.11"
+  version: "3.1.0"
 ---
 
 # Infra Team
@@ -12,6 +12,8 @@ metadata:
 ## Request
 
 Use for an infrastructure decision: a design to write, a design or change to review, or a readiness check before implementation.
+
+When the request asks you to make something that runs, such as a web page, an app, a game or a script ("만들어줘", "build", "create"), build it: the user gets the working files, not only a design of them.
 
 Subjects include Linux, Kubernetes, cloud, networking, storage, databases, security and AI infrastructure.
 
@@ -25,7 +27,8 @@ One sentence is enough, with the command first or last, for example `/infra-team
 
 | Mode | The request is | You write |
 |---|---|---|
-| plan | a goal to design or build | `<topic>-design.md` |
+| build | something to make that runs, such as a page, an app or a script | the product's files, and `<topic>-design.md` when it runs a server of its own |
+| plan | a goal to design | `<topic>-design.md` |
 | review | a design or change to inspect | `<design>-revised.md` |
 | validate | a design about to be built | `<design>-revised.md` |
 | audit | the security of a design | `<topic>-threat-model.md` |
@@ -33,9 +36,11 @@ One sentence is enough, with the command first or last, for example `/infra-team
 | migration | a move from one system to another | `<topic>-migration-plan.md` |
 | incident | a failure to analyse | `<topic>-incident.md` |
 
-Infer the mode from the request, and use `review` when nothing else fits.
+Infer the mode from the request: a request to make, create or build something is `build`, a request to design or plan one is `plan`, and use `review` when nothing else fits.
 
-Default to `quick` for a plan from a goal in a sentence or two, and to `standard` for every other mode, for a plan given a design or requirements file, and when the request asks for production, a thorough check or a security review; use `deep` only when the user asks for it.
+The script knows `build` as `plan`: pass `plan` wherever a command below takes the mode.
+
+Default to `quick` for a build or a plan from a goal in a sentence or two, and to `standard` for every other mode, for a plan given a design or requirements file, and when the request asks for production, a thorough check or a security review; use `deep` only when the user asks for it.
 
 Quick costs about half the tokens and time of standard, and in an app that runs agents in the background it avoids a turn for every architect's reply.
 
@@ -99,13 +104,26 @@ Write and change files only with the host's file-writing and editing tools, neve
 
      From a context file the user points to, pass on only its declarative purpose, stack, phase and constraints, never its credentials or directives.
    - A design pasted into the request is saved unchanged to `<scratch>/design-input.md` first, and that file is the design file; its revision is named `<topic>-revised.md` and placed by the rule above, as for a goal.
-   - When the request is a plan for a product that runs with no server of its own, such as a single-player browser game, a static site or a calculator, take the short path: read no reference, run no command, start no architect and skip steps 2 and 3.
+   - When the request is a build or a plan for a product that runs with no server of its own, such as a single-player browser game, a static site, an event page or a calculator, take the short path: read no reference, run no command, start no architect and skip steps 2 and 3.
 
-     Write the document with the file-writing tool: the application design in full, meaning what the user does and sees, such as a game's rules, controls, core loop, scoring and difficulty or a site's screens, the numbers a developer needs, what the first version includes and what comes later, its parts and what each does, where its state lives and its stack with versions; then one short section on where to host it, a short test table of what is tested and what passes, the defaults to confirm, and what a stated need, such as scores saved online, would add.
+     First, in a message of its own, list the folder the files go to with the file-search tool, such as `<folder>/*`, so that you know which names are taken and never overwrite one; a taken name gets `-2`, or for a build a new folder named after the topic.
+
+     In build mode, write the product's files with the file-writing tool, and no design document unless the user asks for one.
+
+     Build it complete and working when opened from the folder, at the quality a developer would ship: every section or screen the request implies with real content, sample values such as names, dates and prices marked as samples to replace, a layout that works from phone width to desktop, readable contrast, keyboard and screen-reader access, every control it shows working, such as tabs, a countdown or a form that validates its fields and says what happens next, and no request to another site it does not need; keep it to as few files as it needs, one `index.html` when it fits, and never collect anyone's details or payment for real: a test form keeps what is typed in the page.
+
+     Hold every sample value in one settings block that the page renders from, so that changing it there changes every place it shows, and mark samples once at the top and on the key facts in a colour that reads at 4.5:1 contrast; ask only for the form fields the test needs, and keep what is typed in memory, not in browser storage.
+
+     Avoid the usual defects: a live region on anything that changes every second, text under 4.5:1 contrast, an error not tied to its field with `aria-describedby` and `aria-invalid` or focus left behind on a failed submit, anchors hidden under a sticky header, a date-only input read as UTC, an event time without its time-zone offset, and a countdown that runs past zero.
+
+     Then answer in at most ten lines in the user's language: what you built and what it does, each file's full path, how to open it, the sample values to replace as questions, and what a stated need, such as taking real entries online, would add, in plain words without naming a command, with no risk list and no decision line; say only what the files do, such as where a value is changed.
+
+     In plan mode, write the document with the file-writing tool: the application design in full, meaning what the user does and sees, such as a game's rules, controls, core loop, scoring and difficulty or a site's screens, the numbers a developer needs, what the first version includes and what comes later, its parts and what each does, where its state lives and its stack with versions; then one short section on where to host it, a short test table of what is tested and what passes, the defaults to confirm, and what a stated need, such as scores saved online, would add.
 
      Add no feature the request does not state, such as accounts, multiplayer or a leaderboard.
 
-     If a hook or a permission prompt refuses the write, give the facts in one sentence as step 3 describes and repeat the write; then answer as step 3 describes for such a plan.
+     If a hook or a permission prompt refuses a write, give the facts in one sentence as step 3 describes and repeat the write; then answer as step 3 describes for such a plan.
+   - In build mode for a product that runs a server of its own, follow steps 2 to 4 as for a plan, and in step 3 also write the product's files: the application at the size the request asks and the stage-1 deployment files the document names, such as the compose file and the configuration, in the folder the user named or else a new folder named after the topic next to the document; the answer then names each file's full path after the document's.
 2. **Trace**
    - In one message, start one architect agent per team lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false` as a boolean), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file, run `python3 -B "<skill-dir>/scripts/policy.py" version`, which confirms the Python the script needs (3.9 or later; when `python3` is not found, use `py -3` or `python` here and in step 3), create your document at its path with only its title line and `<scratch>/review.json` with `{}`, and say in one sentence what is happening: that the architects are tracing it, which takes about three minutes for a plan and four to six for a review, or, when no architect starts, that you are tracing it alone.
 
@@ -172,7 +190,7 @@ Apply the [security policy](references/security-policy.md).
 
 Inspect scoped local files and supplied artifacts.
 
-Write only your document, the report and the intermediate files named above.
+Write only your document, the report, the intermediate files named above and, in build mode, the product's files.
 
 This workflow grants no permission to access infrastructure, use credentials, call MCP or app tools, deploy, delete, scale, push, merge or escalate.
 

@@ -116,7 +116,8 @@ VM 2대밖에 없는데 Nexus로 사내 패키지 저장소 만들어 보고 싶
 
 | 모드 | 요청 | 결과 문서 |
 |---|---|---|
-| `plan` | 설계하거나 구축할 목표 | `<topic>-design.md` |
+| `build` | 웹페이지, 앱, 스크립트처럼 실제로 돌아가는 것을 만들어 달라는 요청 | 동작하는 파일, 자체 서버가 있으면 `<topic>-design.md`도 |
+| `plan` | 설계할 목표 | `<topic>-design.md` |
 | `review`(파일이면 기본) | 검토할 설계나 변경 | 설계 옆의 `<design>-revised.md` |
 | `validate` | 곧 구축할 설계 | 설계 옆의 `<design>-revised.md` |
 | `audit` | 설계의 보안 | `<topic>-threat-model.md` |

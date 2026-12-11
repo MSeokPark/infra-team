@@ -4,6 +4,23 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.1.0 (2026-12-11)
+
+A minor release from a user's desktop run of "마라톤 대회 개최를 위한 테스트 웹페이지 만들어줘" on 3.0.11, which answered a request to make a page with a design document of the page and an offer to build it.
+
+### Build mode
+
+- A request to make, create or build something that runs, such as a web page, an app, a game or a script, is the new `build` mode, and the user gets the working files.
+- A product with no server of its own takes the short path: the folder is listed first so that no file is overwritten, the files are written complete and working when opened, and the answer says what was built, each file, how to open it and the sample values to replace, with no design document unless asked.
+- The build rule asks for every section the request implies, sample values held in one settings block and marked visibly, a layout from phone to desktop, keyboard and screen-reader access, controls that work, no request to another site and no details kept beyond the page, and names the usual front-end defects to avoid.
+- A product with a server of its own is built with its stage-1 deployment files, and its plan is written and checked as before.
+- `plan` now means a request to design; the script still takes `plan` for both.
+
+### Evaluation
+
+- `run_eval.py` collects the files a run builds, saves them as `<scenario>-run<N>.built.json`, and grades them with `built_files`, `build_must` and `build_forbid`, for both arms and on regrade.
+- New scenarios `user-marathon-page` and `user-guestbook-app`.
+
 ## 3.0.11 (2026-12-11)
 
 A patch release from a user's desktop run of "간단하고 재미있는 게임 설계해줘" on 3.0.10, which designed the game the user asked for but, after a hook refused its first command, wrote the document through a shell heredoc with a forced overwrite.
