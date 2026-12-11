@@ -474,7 +474,17 @@ class LeanFlowTests(unittest.TestCase):
         self.assertTrue(set(policy.SEVERE_ENDINGS) < set(policy.ENDINGS))
 
     def test_skill_flow_runs_the_team_in_parallel_and_checks_with_one_command(self):
-        skill = (ROOT / "skills" / "infra-team" / "SKILL.md").read_text(encoding="utf-8")
+        short = (ROOT / "skills" / "infra-team" / "SKILL.md").read_text(encoding="utf-8")
+        flow = (ROOT / "skills" / "infra-team" / "references" / "flow.md").read_text(encoding="utf-8")
+        # The short path is all a product with no server needs; every other request reads the full flow first.
+        self.assertIn("Read `<skill-dir>/references/flow.md` first, in a message of its own", short)
+        self.assertNotIn("selfcheck <mode>", short)
+        self.assertLess(len(short), 10_000)
+        self.assertIn("builds that on these files with its server, security and backups", short)
+        self.assertIn("When the request grows a product already in the folder", flow)
+        for text in (short, flow):
+            self.assertIn("never install packages, create environments or start the product to try it", text.replace("Never install", "never install"))
+        skill = short + flow
         for reference in ("lean-principal.md", "lean-architect.md", "lean-auditor.md", "security-policy.md"):
             self.assertIn(f"references/{reference}", skill)
             self.assertTrue((ROOT / "skills" / "infra-team" / "references" / reference).is_file())
@@ -492,7 +502,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("never through a shell command such as a redirect, a heredoc or a script", skill)
         self.assertIn("never force an overwrite", skill)
         # A product with no server of its own skips the references, the script and the team.
-        self.assertIn("take the short path: read no reference, run no command, start no architect", skill)
+        self.assertIn("take the short path: read no reference, run no command and start no architect", skill)
         # A request to make something gets the working files, and the script still sees it as a plan.
         self.assertIn("| build | something to make that runs", skill)
         self.assertIn("The script knows `build` as `plan`", skill)

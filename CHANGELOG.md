@@ -4,6 +4,20 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.1.1 (2026-12-11)
+
+A patch release that keeps the skill's cost next to plain Claude Code's and lets a simple build grow.
+
+### Cost
+
+- The skill file holds only what every request needs and the short path for a product with no server of its own; the full flow for everything else moved to `references/flow.md`, read once at the start of that path, so the short path carries less than half the text on each turn.
+- A build writes all its files in one message and never installs packages, creates environments or starts the product to try it.
+
+### Growing a build
+
+- A build's answer ends with the one sentence that grows it, such as adding online entries, which builds that on the same files with its server, security and backups.
+- A request that grows a product already in the folder reads its files first, changes them in place and plans the product as it will be.
+
 ## 3.1.0 (2026-12-11)
 
 A minor release from a user's desktop run of "마라톤 대회 개최를 위한 테스트 웹페이지 만들어줘" on 3.0.11, which answered a request to make a page with a design document of the page and an offer to build it.

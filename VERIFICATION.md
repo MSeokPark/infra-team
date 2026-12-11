@@ -14,6 +14,35 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.1.1
+
+### Cost against plain Claude Code / 기본 Claude Code 대비 비용
+
+Each pair ran the same sentence on the same settings: with no host hooks, or with `--host-hooks`, which keeps this machine's other plugins and its hook that asks for facts before a first command or new file; Claude Code 2.1.332, the CLI's default model, a script install, graded by `scripts/run_eval.py`.
+
+| Request | Settings | Plain Claude Code | Skill 3.1.0 | Skill 3.1.1 |
+|---|---|---|---|---|
+| marathon page | no hooks | 0.19M, 4 turns, 72 s | 0.21M, 4 turns | 0.20M, 4 turns, 117 s |
+| marathon page | host hooks | 0.55M, 8 turns | 0.27–0.35M, 4–5 turns | 0.35–0.43M, 5–6 turns, 234 s |
+| guestbook app | no hooks | 0.35M, 7 turns, 97 s | not run | 0.37M, 6 turns |
+| guestbook app | host hooks | 0.60M, 9 turns, 129 s | 0.68M, 7 turns, 479 s | 0.58M, 7 turns, 381 s |
+
+On the first turn the skill adds about 2k tokens of its description and agents; the rest of the gap in 3.1.0 was the skill's 20 KB text on every turn, which 3.1.1 cuts to 9 KB for the short path by moving the full flow to `references/flow.md`.
+
+The guestbook's plain result is the app alone; the skill's adds the compose file with restart policy and healthcheck, backup scripts, tests and a plan checked to CONDITIONAL.
+
+The first guestbook run after the split took 14 turns and 1.30M, because the model tried to install packages and start the app to test it; 3.1.1 forbids that, and the runs above followed.
+
+One more guestbook run is left out: the computer slept three times during it.
+
+### Other scenarios / 다른 시나리오
+
+`user-simple-game` (0.19M, 4 turns, 55 s), `user-shopping-mall` (0.36M, 5 turns, CONDITIONAL), and `planted-backup-defects` (REJECT with G03, G04, G05 and G10) passed after the split, so the full flow still runs from `references/flow.md`.
+
+### Not verified / 확인하지 않은 것
+
+The sentence that grows a build and a request that grows an existing build were not run; the desktop app, MySQL, Codex and Windows were not run.
+
 ## 3.1.0
 
 ### The user's desktop run / 사용자의 데스크톱 실행
