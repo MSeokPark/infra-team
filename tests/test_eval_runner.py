@@ -32,6 +32,31 @@ class ScenarioFileTests(unittest.TestCase):
                     self.assertTrue(group and all(isinstance(p, str) and p for p in group))
 
 
+class BuildGradingTests(unittest.TestCase):
+    """A build request is graded on the files it made, for both arms."""
+
+    def test_collects_new_files_but_not_markdown_tool_state_or_the_scenario_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory)
+            (project / ".claude").mkdir()
+            (project / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
+            (project / "site").mkdir()
+            (project / "site" / "index.html").write_text("<!doctype html><title>x</title>", encoding="utf-8")
+            (project / "notes.md").write_text("# notes", encoding="utf-8")
+            (project / "given.yaml").write_text("a: 1", encoding="utf-8")
+            built = run_eval.built_files(project, {"files": {"given.yaml": "a: 1"}})
+        self.assertEqual(list(built), ["site/index.html"])
+
+    def test_names_a_missing_file_a_missing_feature_and_a_forbidden_script(self):
+        expect = {"built_files": [r"\.html?$", r"\.css$"], "build_must": [["countdown", "카운트다운"], ["<html"]],
+                  "build_forbid": [r'<script[^>]+src="https?://evil']}
+        built = {"index.html": '<html><script src="https://evil.example/x.js"></script>카운트다운</html>'}
+        failures = run_eval.build_failures(expect, built)
+        self.assertEqual(failures, [r"the run built no file matching \.css$",
+                                    'the built files contain <script[^>]+src="https?://evil'])
+        self.assertEqual(run_eval.build_failures({}, {}), [])
+
+
 class GradingTests(unittest.TestCase):
     scenario = {"expect": {"decision": ["REJECT"], "fail_any": ["G03"]}}
 

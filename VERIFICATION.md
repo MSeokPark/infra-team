@@ -14,6 +14,49 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.1.0
+
+### The user's desktop run / 사용자의 데스크톱 실행
+
+"마라톤 대회 개최를 위한 테스트 웹페이지 만들어줘" on 3.0.11 in the desktop app took the short path in 69 seconds and 4 turns, wrote `marathon-event-design.md` and said the command only writes design documents, offering to build the page afterwards.
+
+The user's first write was refused once by the host's hook that asks for facts before a new file; the host lets a new file through without asking when a search earlier in the same turn found files in its folder, so the build path now lists the folder first.
+
+### Runs / 실행
+
+Run with Claude Code 2.1.332 and the CLI's default model, a script install and `--host-hooks`, with no depth forced; the plain arm asked plain Claude Code the same sentence; graded by `scripts/run_eval.py`.
+
+| Scenario | Arm | Turns | Input | Output | Seconds | Result |
+|---|---|---|---|---|---|---|
+| `user-marathon-page`, run 1 | skill | 5 | 0.35M | 23k | 170 | pass; one write refused by the hook in an empty folder |
+| `user-marathon-page`, run 2 | skill | 4 | 0.27M | 18k | 146 | pass |
+| `user-marathon-page`, after the settings-block and defect rules | skill | 4 | 0.27M | 16k | 131 | pass |
+| `user-marathon-page` | plain | 4 | 0.19M | 9k | 72 | pass |
+| `user-guestbook-app` | skill | 7 | 0.68M | 64k | 479 | pass, CONDITIONAL |
+| `user-guestbook-app` | plain | 7 | 0.35M | 12k | 97 | fail: no compose file, restart policy, healthcheck or backup |
+| `user-simple-game` | skill | 4 | 0.25M | 4k | 46 | pass |
+
+All three marathon pages from the first runs loaded in a browser with no console error; the countdowns ran, the tabs switched, empty submits were refused and filled ones showed a test confirmation.
+
+The skill's guestbook passed its own six tests on Node 26, and both guestbook servers stored and returned an entry over their API.
+
+### Blind comparison / 블라인드 비교
+
+Two readers told nothing about the tools compared the two skill pages and plain Claude Code's page.
+
+| Reader | Plain | Skill run 1 | Skill run 2 |
+|---|---|---|---|
+| newcomer, overall of 10 | 6 | 7 | 8 |
+| senior front-end engineer | last | second | first |
+
+The newcomer found plain Claude Code's page missing directions, the entry period and an emergency contact, with a FAQ pointing to a page and an address field that do not exist; the senior engineer found a live region announcing the countdown every second, button contrast near 3.6:1, details kept in browser storage and errors not tied to their fields.
+
+Against the skill pages they named hard-coded values the answer said were set in one place, sample marks too faint or too many, anchors under the sticky header and a closing line that named a command without saying what it does; the build rule now covers each of these, and the run after it was graded but not judged again.
+
+### Not verified / 확인하지 않은 것
+
+The desktop app, MySQL, Codex and Windows were not run, and the guestbook comparison was graded and smoke-tested but not judged blind.
+
 ## 3.0.11
 
 ### The user's desktop run / 사용자의 데스크톱 실행

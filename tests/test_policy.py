@@ -493,6 +493,14 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("never force an overwrite", skill)
         # A product with no server of its own skips the references, the script and the team.
         self.assertIn("take the short path: read no reference, run no command, start no architect", skill)
+        # A request to make something gets the working files, and the script still sees it as a plan.
+        self.assertIn("| build | something to make that runs", skill)
+        self.assertIn("The script knows `build` as `plan`", skill)
+        self.assertIn("In build mode, write the product's files with the file-writing tool", skill)
+        self.assertIn("list the folder the files go to with the file-search tool", skill)
+        self.assertIn("in build mode, the product's files.", skill)
+        self.assertIn("Hold every sample value in one settings block that the page renders from", skill)
+        self.assertIn("a live region on anything that changes every second", skill)
         for mode, (name, _) in policy.MODE_DOCUMENTS.items():
             self.assertRegex(skill, rf"\| {mode} \| [^|]+ \| `{name}` \|")
         for lens in policy.DESIGNERS[1:]:

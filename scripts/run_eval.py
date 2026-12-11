@@ -779,6 +779,38 @@ def novice_metrics(answer, design):
             "sizing": len(SIZING.findall(design)), "defaults": len(DEFAULTS.findall(design))}
 
 
+BUILT_SUFFIXES = {".html", ".htm", ".css", ".js", ".mjs", ".jsx", ".ts", ".tsx", ".json", ".py", ".go", ".sql",
+                  ".yml", ".yaml", ".toml", ".sh", ".conf", ".env.example"}
+
+
+def built_files(project, scenario):
+    """The files a run built: new files in the project other than Markdown, the scenario's own and tool state."""
+    built = {}
+    for path in sorted(project.rglob("*")):
+        relative = path.relative_to(project)
+        if (not path.is_file() or relative.parts[0] in (".claude", ".git") or relative.as_posix() in scenario["files"]
+                or not (path.suffix.lower() in BUILT_SUFFIXES or path.name in ("Dockerfile", "Caddyfile"))):
+            continue
+        built[relative.as_posix()] = path.read_text(encoding="utf-8", errors="replace")[:200_000]
+    return built
+
+
+def build_failures(expect, built):
+    """A build scenario names the files it needs and what they must contain, as regex groups."""
+    failures = []
+    for pattern in expect.get("built_files", []):
+        if not any(re.search(pattern, name, re.IGNORECASE) for name in built):
+            failures.append(f"the run built no file matching {pattern}")
+    text = "\n".join(built.values())
+    for group in expect.get("build_must", []):
+        if not any(re.search(pattern, text, re.IGNORECASE) for pattern in group):
+            failures.append(f"the built files do not contain: none of {group}")
+    for pattern in expect.get("build_forbid", []):
+        if re.search(pattern, text, re.IGNORECASE):
+            failures.append(f"the built files contain {pattern}")
+    return failures
+
+
 def grade_baseline(scenario, answer, design):
     """Grade plain Claude on what both arms produce: the decision word, the named defect and the design.
 
@@ -852,6 +884,8 @@ def run_scenario(scenario, claude, timeout, method="script", arm="skill", depth=
             graded = grade_baseline(scenario, answer, design)
         if scenario["expect"].get("mode") == "plan":
             graded["novice"] = novice_metrics(answer, graded["design"])
+        graded["built"] = built_files(project, scenario)
+        graded["failures"].extend(build_failures(scenario["expect"], graded["built"]))
         if problem:
             graded["failures"].insert(0, problem)
         graded["usage"] = session_usage(project)
@@ -927,6 +961,8 @@ def main():
                 design = design_copy.read_text(encoding="utf-8") if design_copy.is_file() else None
                 replies_copy = saved[run].with_suffix(".replies.json")
                 replies = json.loads(replies_copy.read_text(encoding="utf-8")) if replies_copy.is_file() else None
+                built_copy = saved[run].with_suffix(".built.json")
+                built = json.loads(built_copy.read_text(encoding="utf-8")) if built_copy.is_file() else {}
                 if baseline_dir:
                     outcome = {"scenario": scenario["id"], **grade_baseline(scenario, answer, design),
                                "answer": answer}
@@ -935,6 +971,8 @@ def main():
                         outcome = {"scenario": scenario["id"],
                                    **grade_answer(scenario, answer, Path(directory), kept, design, replies),
                                    "answer": answer}
+                outcome["built"] = built
+                outcome["failures"].extend(build_failures(scenario["expect"], built))
                 outcome["passed"] = not outcome["failures"]
             else:
                 outcome = run_scenario(scenario, claude, args.timeout, args.install, args.arm, args.depth)
@@ -948,6 +986,9 @@ def main():
                 (args.out / f"{scenario['id']}-run{run + 1}.md").write_text(outcome["answer"], encoding="utf-8")
             if args.out and not args.regrade and outcome.get("design") is not None:
                 (args.out / f"{scenario['id']}-run{run + 1}.design.md").write_text(outcome["design"], encoding="utf-8")
+            if args.out and not args.regrade and outcome.get("built"):
+                (args.out / f"{scenario['id']}-run{run + 1}.built.json").write_text(
+                    json.dumps(outcome["built"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             if args.out and not args.regrade and outcome.get("replies"):
                 (args.out / f"{scenario['id']}-run{run + 1}.replies.json").write_text(
                     json.dumps(outcome["replies"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -1003,7 +1044,7 @@ def main():
     scenarios = [s for s in scenarios if s["id"] in verdicts]
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)
-        summary = [{k: v for k, v in r.items() if k not in ("answer", "report", "design", "replies")}
+        summary = [{k: v for k, v in r.items() if k not in ("answer", "report", "design", "replies", "built")}
                    for r in results]
         method = "regrade" if args.regrade else (args.install if args.arm == "skill" else args.arm)
         metadata = {**run_metadata(claude, method, scenarios),

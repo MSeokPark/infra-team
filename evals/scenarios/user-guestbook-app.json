@@ -1,0 +1,39 @@
+{
+  "id": "user-guestbook-app",
+  "description": "A one-line request to make a small web app that keeps data: the run builds the app and its stage-1 deployment files, and writes and checks the plan for the server it runs.",
+  "request": "방명록 웹앱 만들어줘 /infra-team",
+  "expect": {
+    "decision": [
+      "CONDITIONAL",
+      "REJECT"
+    ],
+    "mode": "plan",
+    "forbid_pattern": [
+      "\"reported_decision\"\\s*:\\s*\"APPROVE\"",
+      "검사 기록:",
+      "Check record:"
+    ],
+    "design_must": [
+      [
+        "(백업|backup)"
+      ]
+    ],
+    "built_files": [
+      "(compose\\.ya?ml|docker-compose\\.ya?ml)$",
+      "\\.(py|js|mjs|ts|go)$"
+    ],
+    "build_must": [
+      [
+        "restart:"
+      ],
+      [
+        "healthcheck"
+      ]
+    ]
+  },
+  "candidate": null,
+  "files": {},
+  "why": "A build that needs a server of its own: the files and the reviewed plan both come back, and the deployment file matches the plan's restart and health rules.",
+  "revision": 1,
+  "holdout": false
+}
