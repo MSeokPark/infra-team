@@ -48,7 +48,7 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
 
      When the request grows a product already in the folder, such as online entries for a page built earlier, read its files first, change them in place keeping what works, and give the plan the product as it will be after the change.
 2. **Trace**
-   - In one message, start one architect agent per team lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false` as a boolean), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file, run `python3 -B "<skill-dir>/scripts/policy.py" version`, which confirms the Python the script needs (3.9 or later; when `python3` is not found, use `py -3` or `python` here and in step 3), create your document at its path with only its title line and `<scratch>/review.json` with `{}`, and say in one sentence what is happening: that the architects are tracing it, which takes about three minutes for a plan and four to six for a review, or, when no architect starts, that you are tracing it alone.
+   - In one message, start one architect agent per team lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false` as a boolean), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file, run `python3 -B "<skill-dir>/scripts/policy.py" version`, which confirms the Python the script needs (3.9 or later; when `python3` is not found, use `py -3` or `python` here and in step 3), create your document at its path with only its title line and `<scratch>/review.json` with `{}`, in build mode also create each of the product's files at its path with only its first line, and say in one sentence what is happening: that the architects are tracing it, which takes about three minutes for a plan and four to six for a review, or, when no architect starts, that you are tracing it alone.
 
      Tell each architect only: read and follow `<skill-dir>/references/lean-architect.md` as the `<lens>` architect, the mode, the profile file's path, and the design file's absolute path.
 
@@ -56,7 +56,7 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
 
      Never send an architect another architect's reply, and at quick without `--with` start none.
 
-     Creating the two files now means any question a hook or a permission prompt asks before a first file or command comes up while the architects work, not after the document is written; if the document's name is taken, the write fails because the file exists, and you create it as `-2` in step 3 instead.
+     Creating these files now means any question a hook or a permission prompt asks before a first file or command comes up while the architects work, not after the document is written; if the document's name is taken, the write fails because the file exists, and you create it as `-2` in step 3 instead.
    - At deep, also start one fresh `infra-design-auditor` agent in that message, told to read and follow `<skill-dir>/references/lean-auditor.md` and the profile file and to write `<scratch>/audit.json`, with the mode, profile, requirements and the design file's path; with only a goal, start it in the message that writes your document, on that document.
 
      Never send the auditor your review, your rulings or the architects' replies.

@@ -4,7 +4,7 @@ description: Infrastructure design, design review and building what is asked, fo
 argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.1.1"
+  version: "3.1.2"
 ---
 
 # Infra Team
@@ -68,15 +68,21 @@ Write and change files only with the host's file-writing and editing tools, neve
 
 ### Short path
 
-When the request is a build or a plan for a product that runs with no server of its own, such as a single-player browser game, a static site, an event page or a calculator, take the short path: read no reference, run no command and start no architect.
+When the request is a build or a plan for a product that runs with no server of its own, such as a single-player browser game, a static site, an event page or a calculator, take the short path: read no reference, run no script and start no architect.
 
-First, in a message of its own, list the folder the files go to with the file-search tool, such as `<folder>/*`, so that you know which names are taken and never overwrite one; a taken name gets `-2`, or for a build a new folder named after the topic.
+First, in one message, list the folder the files go to, with the file-search tool where the host offers one, such as `<folder>/*`, and otherwise with one plain listing such as `ls -la <folder>`, and create every file you will write there with only its first line, such as `<!doctype html>` or the document's title.
 
-In build mode, write the product's files with the file-writing tool, all in one message, and no design document unless the user asks for one.
+Name the files after the topic, such as `contest.html` and `contest-design.md`, in that folder itself and never in a new subfolder; the file-writing tool refuses a name that is taken, which then gets `-2`, so nothing is overwritten.
+
+A host that asks for facts before a new file or a first command then asks about these one-line files, not about the full ones, which a refused write would cost again.
+
+In the next message, give any facts asked for in the one sentence described below, then write every file in full, all in that one message: in build mode the product's files, and the design document only when the user asks for one; in plan mode the document.
+
+Check the logic as you write it, such as each state a countdown or a schedule passes through and every message a form shows, so that nothing needs an edit afterwards; each later edit costs a turn.
 
 Never install packages, create environments or start the product to try it: write it so that it runs the way the answer says, and leave running it to the user.
 
-Build it complete and working when opened from the folder, at the quality a developer would ship: every section or screen the request implies with real content, sample values such as names, dates and prices marked as samples to replace, a layout that works from phone width to desktop, readable contrast, keyboard and screen-reader access, every control it shows working, such as tabs, a countdown or a form that validates its fields and says what happens next, and no request to another site it does not need; keep it to as few files as it needs, one `index.html` when it fits, and never collect anyone's details or payment for real: a test form keeps what is typed in the page.
+Build it complete and working when opened from the folder, at the quality a developer would ship: every section or screen the request implies with real content, sample values such as names, dates and prices marked as samples to replace, a layout that works from phone width to desktop, readable contrast, keyboard and screen-reader access, every control it shows working, such as tabs, a countdown or a form that validates its fields and says what happens next, and no request to another site it does not need; keep it to as few files as it needs, one HTML file when it fits, and never collect anyone's details or payment for real: a test form keeps what is typed in the page.
 
 Hold every sample value in one settings block that the page renders from, so that changing it there changes every place it shows, and mark samples once at the top and on the key facts in a colour that reads at 4.5:1 contrast; ask only for the form fields the test needs, and keep what is typed in memory, not in browser storage.
 

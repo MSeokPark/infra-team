@@ -4,6 +4,18 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.1.2 (2026-12-11)
+
+A patch release from a user's desktop run of a contest page on 3.1.1, where both new files were refused once and written twice.
+
+### Where a build writes
+
+- The short path lists the folder with the host's file-search tool where it has one and otherwise with one plain listing such as `ls -la <folder>`, because the desktop app offers no file-search tool.
+- In the same message it creates every file it will write with only its first line, named after the topic in the folder itself and never in a new subfolder, so that a host that asks for facts before a new file asks about one-line files; the next message writes them in full.
+- A host that checks for a prior folder listing does not count a listing in the message just before a write, because that message is not saved yet when the check runs; the one-line files make the order irrelevant.
+- A build with a server of its own creates each of its files with only its first line while the architects work, for the same reason.
+- A single page is no longer named `index.html` by default, which would clash with another product in the same folder; the file-writing tool refuses a taken name, so nothing is overwritten.
+
 ## 3.1.1 (2026-12-11)
 
 A patch release that keeps the skill's cost next to plain Claude Code's and lets a simple build grow.
