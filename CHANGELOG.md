@@ -4,6 +4,25 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.1.3 (2026-12-12)
+
+A patch release from the first runs of the grow path: adding online entries to a page built earlier.
+
+### Growing a product
+
+- A request that names a folder lists it in the message that reads the flow, as a command of its own, so the first command is a plain listing a host passes, and the steps start knowing what is there; the grow run took 7 turns in place of 9.
+- A grow reads the product's files in the message that opens the trace, creates the one-line files in the next message and changes the existing files with edits, never by writing a whole file again, in the message that writes the new ones in full.
+- The message that creates the one-line files also makes the first, smallest edit to each existing file, so that a host that asks before a first change to a file asks about that small edit; in two runs that question had cost one or two turns after the full edits.
+- A command the host refused while the trace opens is not sent again in a message of its own.
+- A value the page and the server both need, such as an entry period, is set in one place that the other reads, so the user never keeps two copies the same; the first grow run asked the user to keep an entry period and a retention period the same in two files.
+- A build with a server ends its answer with one sentence the user can send to take the next step the document names, and answers to its questions update the product's files with the document.
+
+### Evals
+
+- `user-grow-entries` is new: it starts from a small event page and passes when the run changes that page in place so that it sends entries to a server, adds the server with a compose file that has a restart policy and a healthcheck, and writes and checks a plan that covers backups.
+- A build scenario that gives files gets the editing tool in both arms, and a given file counts as built only when the run changed it.
+- The usage line gives one price-weighted number, with a cache write at 1.25, a cache read at 0.1 and an output token at 5 times a fresh input token, because raw input is mostly cached reads and hides what output costs.
+
 ## 3.1.2 (2026-12-11)
 
 A patch release from a user's desktop run of a contest page on 3.1.1, where both new files were refused once and written twice.

@@ -46,7 +46,11 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
 
      Write the product's files in the same message as the document, and never install packages, create environments or start the product to try it: write it so that it runs the way the answer says, and leave running it to the user.
 
-     When the request grows a product already in the folder, such as online entries for a page built earlier, read its files first, change them in place keeping what works, and give the plan the product as it will be after the change.
+     When the request grows a product already in the folder, such as online entries for a page built earlier, read its files in step 2's opening message and create the one-line files in the next message, once you know which files the change adds; in that message also make the first, smallest edit to each existing file you will change, such as the one line that says nothing is stored, so that a host that asks before a first change asks about that small edit.
+
+     Change the existing files in place with edits, never by writing a whole file again, keeping what works, in the message that writes the new files in full, and give the plan the product as it will be after the change.
+
+     A value the page and the server both need, such as an entry period or a size limit, is set in one place that the other reads, for example the server sends it to the page, so that the user never has to keep two copies the same.
 2. **Trace**
    - In one message, start one architect agent per team lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false` as a boolean), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file, run `python3 -B "<skill-dir>/scripts/policy.py" version`, which confirms the Python the script needs (3.9 or later; when `python3` is not found, use `py -3` or `python` here and in step 3), create your document at its path with only its title line and `<scratch>/review.json` with `{}`, in build mode also create each of the product's files at its path with only its first line, and say in one sentence what is happening: that the architects are tracing it, which takes about three minutes for a plan and four to six for a review, or, when no architect starts, that you are tracing it alone.
 
@@ -63,7 +67,7 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
    - When the host runs the architects in the background anyway, as an app that reports each one later does, end the message after the one sentence and wait without polling or other calls; on a reply that leaves an architect still running, say nothing and make no call, and go on only when every lens has replied.
 
      If the user names another folder before step 3, create the title-line document there in the message that answers them, so that step 3 does not write a new file the host has not seen.
-   - When the replies are in, follow `lean-principal.md` and go straight to the next step; if the host refused a call in this step and asked for facts, give them at the start of step 3 in the one sentence described there and do not repeat the refused call, because step 3 writes both files in full.
+   - When the replies are in, follow `lean-principal.md` and go straight to the next step; if the host refused a call in this step and asked for facts, give them at the start of step 3 in the one sentence described there and do not repeat the refused call, never in a message of its own, because step 3 writes the files in full and its command checks Python again.
 3. **Check**
    - In one message, make three calls in this order: write your document to the path from step 1, write your JSON object to `<scratch>/review.json`, then run one command, spelling every path out in full, with no shell variables and no other chained command:
 
@@ -99,7 +103,8 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
 
      A line that reads terse is still copied as it is, because the status line and the next step are what the user relies on; plain wording belongs in `review.json`, before the script runs.
    - The check record stays in the scratch directory on purpose: say nothing about it, and only if the document itself went there, add one sentence saying that directory can be cleared, so the user should copy the document.
-   - When the user later answers the questions in the same session, update the document this run wrote, in place (it is this run's own file, not the user's), say which lines changed, and offer `/infra-team review <document>`.
+   - When the user later answers the questions in the same session, update the document this run wrote, in place (it is this run's own file, not the user's), and in build mode the product's files with it, say which lines changed, and offer `/infra-team review <document>`.
+   - In build mode, after the files and how to run them, end with one sentence the user can send to take the next step the document names, such as `/infra-team <folder>를 2단계(실제 운영)로 올려줘`, so that a first build can keep growing through the skill.
    - When the user later asks in the same session for the next stage, such as moving a trial to production, write that stage into the same document in place, keeping the earlier stage's build order as it was, say which sections changed, and offer `/infra-team review <document>`.
    - A self-review is never an approval, and a Claude Code gate report is self-attested and capped at CONDITIONAL: never present APPROVE.
 

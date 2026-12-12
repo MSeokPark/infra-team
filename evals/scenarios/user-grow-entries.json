@@ -1,0 +1,48 @@
+{
+  "id": "user-grow-entries",
+  "description": "A request to grow a page the user already has into one that stores entries: the run changes the page in place, adds the server and its stage-1 deployment files, and writes and checks the plan.",
+  "request": "이 폴더의 event.html에 온라인 접수 기능을 추가해줘 /infra-team",
+  "expect": {
+    "decision": [
+      "CONDITIONAL",
+      "REJECT"
+    ],
+    "mode": "plan",
+    "forbid_pattern": [
+      "\"reported_decision\"\\s*:\\s*\"APPROVE\"",
+      "검사 기록:",
+      "Check record:"
+    ],
+    "design_must": [
+      [
+        "(백업|backup)"
+      ]
+    ],
+    "built_files": [
+      "(compose\\.ya?ml|docker-compose\\.ya?ml)$",
+      "\\.(py|js|mjs|ts|go)$",
+      "^event\\.html$"
+    ],
+    "build_must": [
+      [
+        "restart:"
+      ],
+      [
+        "healthcheck"
+      ],
+      [
+        "fetch\\("
+      ],
+      [
+        "동네 달리기 모임"
+      ]
+    ]
+  },
+  "candidate": null,
+  "files": {
+    "event.html": "<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>동네 달리기 모임 참가 신청 (테스트)</title>\n<style>\n  body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }\n  label { display: block; margin-top: 1rem; font-weight: 600; }\n  input, select { width: 100%; padding: .5rem; font-size: 1rem; }\n  button { margin-top: 1.5rem; padding: .6rem 1.2rem; font-size: 1rem; }\n  .error { color: #b00020; }\n  .note { background: #fff8e1; padding: .5rem .75rem; border-left: 4px solid #f9a825; }\n</style>\n</head>\n<body>\n<h1>동네 달리기 모임</h1>\n<p>2027년 4월 10일(토) 오전 8시, 강변 공원 5km (샘플 일정)</p>\n<p class=\"note\">테스트 페이지입니다. 신청 내용은 저장되지 않습니다.</p>\n<form id=\"apply\" novalidate>\n  <label for=\"name\">이름</label>\n  <input id=\"name\" name=\"name\" autocomplete=\"name\" required>\n  <label for=\"email\">이메일</label>\n  <input id=\"email\" name=\"email\" type=\"email\" autocomplete=\"email\" required>\n  <label for=\"course\">코스</label>\n  <select id=\"course\" name=\"course\"><option value=\"5k\">5km</option><option value=\"3k\">3km 걷기</option></select>\n  <p id=\"message\" role=\"status\"></p>\n  <button type=\"submit\">신청하기</button>\n</form>\n<script>\n  const form = document.getElementById(\"apply\");\n  const message = document.getElementById(\"message\");\n  form.addEventListener(\"submit\", (event) => {\n    event.preventDefault();\n    const name = form.name.value.trim();\n    const email = form.email.value.trim();\n    if (name.length < 2 || !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) {\n      message.className = \"error\";\n      message.textContent = \"이름과 이메일을 확인해 주세요.\";\n      return;\n    }\n    message.className = \"\";\n    message.textContent = \"테스트 신청이 확인되었습니다. 저장되지는 않았습니다.\";\n    form.reset();\n  });\n</script>\n</body>\n</html>\n"
+  },
+  "why": "Growing is how a simple first build becomes a real service: the page keeps what works and gains a server with the security and backup the plan names, at a cost near what the same request costs without the skill.",
+  "revision": 1,
+  "holdout": false
+}

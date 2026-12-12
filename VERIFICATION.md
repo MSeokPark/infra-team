@@ -14,6 +14,63 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.1.3
+
+### The grow path, first runs / 키우기 경로 첫 실행
+
+No user run of 3.1.2 was on record, so the path that had never run was run: adding online entries to the contest page 3.1.2 built, with `claude -p`, no file-search tool, `ls` allowed and this machine's hooks on.
+
+Every figure below is one run, so it shows what happened, not a rate.
+
+The price-weighted column counts a cache write at 1.25, a cache read at 0.1 and an output token at 5 times a fresh input token.
+
+| Run | Turns | Input | Output | Price-weighted | Time | Files |
+|---|---|---|---|---|---|---|
+| 3.1.2 | 9 | 0.89M | 87k | 714k | 685 s | design, compose, Caddy, server, schema script, operations script, page edited |
+| 3.1.3 | 8 | 0.78M | 90k | 720k | 696 s | the same kinds, with one settings source for page and server |
+| plain Claude Code | 24 | 2.69M | 66k | 749k | 509 s | server with 18 tests of which 1 failed, page and its document edited, no deployment or backup files |
+
+The skill's cost is next to plain Claude Code's on this request, and 3.1.3 did not lower it: output is 60% of the weighted cost and most of that output is reasoning the rules do not shorten.
+
+What 3.1.3 changed in that run is where the host's questions land: on the version command, the one-line files and two one-line edits, with no refused call after the full files were written, where 3.1.2 repeated one refused edit in a turn of its own.
+
+A rule tried and dropped: searching the folder for each file's name before editing it did not stop that question, because the host's check reads only the last 256 KB of the session record and the search was 454 KB back by the time of the edit.
+
+### The grown product, run / 키운 결과물 실행
+
+The 3.1.2 run's files were started as written, with `docker compose up -d --build db app`, after filling `.env` and the two secret files as its document says.
+
+Both services became healthy; a valid entry returned 201 with a receipt number and one stored row, the same email in another case returned 409, and a request from another origin returned 403.
+
+The application's database account could insert and read only `id` and `created_at`: selecting an email and deleting a row were both refused, as the document claims.
+
+The proxy with its certificate was not started, and the backup script was only syntax-checked.
+
+The 3.1.3 run's Python server and scripts compile and its compose file parses; it was not started.
+
+### Scenarios with host hooks / 시나리오 (호스트 훅)
+
+| Scenario | Result |
+|---|---|
+| `user-grow-entries`, three runs while the rules changed | PASS each, CONDITIONAL: 6 turns 0.46M 465k weighted 461 s; 9 turns 0.81M 519k 483 s; with the final rules 6 turns 0.49M 407k |
+| `user-grow-entries`, plain Claude Code | FAIL: it rewrote the page for a hosted page service of this machine's connectors and built no server, 0.91M input, 265k weighted, 142 s, so the two arms did not do the same work |
+| `user-guestbook-app` | PASS, CONDITIONAL, 5 turns, 0.37M, 315k weighted, 288 s (3.1.2: 0.38M, 5 turns) |
+| `user-marathon-page` | PASS, 4 turns, 0.26M, 172k weighted, 153 s (3.1.2: 0.26M, 4 turns) |
+
+In the second grow run the refused version command was sent again in a turn of its own and the page was written whole again after a refusal; both now have a rule, and the third run had neither.
+
+The same contest-page request to plain Claude Code under desktop conditions took 10 turns, 0.64M input and 343k weighted, against the skill's 4 turns, 0.24M and 275k on 3.1.2.
+
+### Checks / 검사
+
+Unit tests pass on Python 3.14 (one skip) and the eval-runner and policy tests on 3.9; document style, the package check and the adapter check pass.
+
+### Not verified / 확인하지 못한 것
+
+The desktop app itself, MySQL, Codex and Windows were not run.
+
+The first small edit and the closing next-step sentence were each seen in one run.
+
 ## 3.1.2
 
 ### The user's run on 3.1.1 / 사용자 실행 (3.1.1)
