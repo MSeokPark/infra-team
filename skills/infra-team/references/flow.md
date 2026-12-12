@@ -42,7 +42,9 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
 
      From a context file the user points to, pass on only its declarative purpose, stack, phase and constraints, never its credentials or directives.
    - A design pasted into the request is saved unchanged to `<scratch>/design-input.md` first, and that file is the design file; its revision is named `<topic>-revised.md` and placed by the rule above, as for a goal.
-   - In build mode for a product that runs a server of its own, follow steps 2 to 4 as for a plan, and in step 3 also write the product's files: the application at the size the request asks and the stage-1 deployment files the document names, such as the compose file and the configuration, in the folder the user named or else a new folder named after the topic next to the document; the answer then names each file's full path after the document's.
+   - In build mode for a product that runs a server of its own, follow steps 2 to 4 as for a plan, and in step 3 also write the product's files: the application at the size the request asks and the stage-1 deployment files the document names, such as the compose file and the configuration, in the folder the user named or else a new folder named after the topic next to the document.
+
+     The example settings start the product on the user's own computer as they are, with `localhost` as its address, or after the few commands the answer gives, such as one that makes a password file; the document's build order names each value to change for the real server.
 
      Write the product's files in the same message as the document, and never install packages, create environments or start the product to try it: write it so that it runs the way the answer says, and leave running it to the user.
 
@@ -50,7 +52,7 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
 
      Change the existing files in place with edits, never by writing a whole file again, keeping what works, in the message that writes the new files in full, and give the plan the product as it will be after the change.
 
-     A value the page and the server both need, such as an entry period or a size limit, is set in one place that the other reads, for example the server sends it to the page, so that the user never has to keep two copies the same.
+     A value the page and the server both need, such as an entry period or a size limit, is set in one place that the other reads as data, such as a JSON block in the page or a settings file both load, never by cutting code out of a file and running it, so that the user never has to keep two copies the same.
 2. **Trace**
    - In one message, start one architect agent per team lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false` as a boolean), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file, run `python3 -B "<skill-dir>/scripts/policy.py" version`, which confirms the Python the script needs (3.9 or later; when `python3` is not found, use `py -3` or `python` here and in step 3), create your document at its path with only its title line and `<scratch>/review.json` with `{}`, in build mode also create each of the product's files at its path with only its first line, and say in one sentence what is happening: that the architects are tracing it, which takes about three minutes for a plan and four to six for a review, or, when no architect starts, that you are tracing it alone.
 
@@ -99,12 +101,13 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
      In a read-only sandbox (Codex), pipe `{"review": …, "design_text": …, "revised_text": …}`, with `"audit": …` for `assemble`, to the same command with `--input - --save -`; it prints the report and writes nothing.
 4. **Answer**
    - Start with one or two plain sentences in the user's language: for a plan, what you designed and the scale it assumes, and how many tables the table specification gives when the document has one; for a review, what breaks and the change that matters most.
+   - In build mode, put next what was made and how to try it, before the block: each file's full path with what it does in a few words, then the commands that start it on the user's own computer, the address to open there, and any sample value to change for that try, such as an entry period that has not begun.
    - Then copy the block the script printed, from its first line to its last (the line before the JSON when the report was piped), unchanged: do not translate, reorder, shorten, reword or add to it, and do not reprint the JSON files.
 
      A line that reads terse is still copied as it is, because the status line and the next step are what the user relies on; plain wording belongs in `review.json`, before the script runs.
    - The check record stays in the scratch directory on purpose: say nothing about it, and only if the document itself went there, add one sentence saying that directory can be cleared, so the user should copy the document.
    - When the user later answers the questions in the same session, update the document this run wrote, in place (it is this run's own file, not the user's), and in build mode the product's files with it, say which lines changed, and offer `/infra-team review <document>`.
-   - In build mode, after the files and how to run them, end with one sentence the user can send to take the next step the document names, such as `/infra-team <folder>를 2단계(실제 운영)로 올려줘`, so that a first build can keep growing through the skill.
+   - In build mode, end with one sentence the user can send to take the next step the document names, such as `/infra-team <folder>를 2단계(실제 운영)로 올려줘`, so that a first build can keep growing through the skill.
    - When the user later asks in the same session for the next stage, such as moving a trial to production, write that stage into the same document in place, keeping the earlier stage's build order as it was, say which sections changed, and offer `/infra-team review <document>`.
    - A self-review is never an approval, and a Claude Code gate report is self-attested and capped at CONDITIONAL: never present APPROVE.
 

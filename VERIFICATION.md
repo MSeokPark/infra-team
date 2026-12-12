@@ -14,6 +14,51 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.1.4
+
+### Following a build's answer to the letter / 답변대로 따라 하기
+
+No user run of 3.1.3 was on record, so three builds were started the way their own answers say, in Docker on this machine.
+
+| Build | Started as written | What happened |
+|---|---|---|
+| 3.1.3 grow (Python, SQLite) | no: the answer gave only server steps with a domain | with `localhost` set by hand it started; after the sample entry period was moved, a valid entry returned 201, a duplicate 409, another origin 403, bad input a message per field, and the export printed the row |
+| 3.1.4 guestbook (Python, SQLite) | yes: `docker compose up -d --build`, then `http://localhost:8080` | the page opened in a browser, an entry was submitted and showed in the list, with no console error |
+| 3.1.4 grow, first run (Node, SQLite) | the steps were there, but the server did not start | it cut the page's settings out by a text marker and ran them; a comment in the page held the same marker, so the code it ran was broken |
+| 3.1.4 grow, rerun after the rule change (Node, PostgreSQL, test mailbox) | yes: the four commands in the answer, then `http://localhost:8080` | three services became healthy; after the one sample value the answer names was changed, an entry sent from a browser was accepted with a receipt number, one row was stored, the confirmation mail arrived in the test mailbox, and the operator's list answered 401 without the password and listed the entry with it |
+
+The third row is why the shared-value rule now asks for data, not code cut out of a file.
+
+The skill still does not start what it builds, so a first start can fail in a way no rule names; the answer says the files were not run.
+
+### Cost with host hooks / 비용 (호스트 훅)
+
+Every figure is one run.
+
+| Run | Turns | Input | Output | Price-weighted | Time |
+|---|---|---|---|---|---|
+| Grow, desktop conditions, 3.1.3 | 8 | 0.78M | 90k | 720k | 696 s |
+| Grow, desktop conditions, 3.1.4 first run | 7 | 0.73M | 79k | 650k | 648 s |
+| Grow, desktop conditions, 3.1.4 rerun | 7 | 0.69M | 93k | 730k | 718 s |
+| `user-grow-entries`, 3.1.4 | 6 | 0.48M | 65k | 508k | 518 s, PASS, CONDITIONAL |
+| `user-guestbook-app`, 3.1.4 | 5 | 0.38M | 41k | 347k | 331 s, PASS, CONDITIONAL |
+
+Both scenarios passed their new check that the answer names `localhost`.
+
+In the rerun every refusal by the host came with the version command, the one-line files and the first small edits; none came after the files were written in full.
+
+A grow costs what it did in 3.1.3; this release did not lower it.
+
+### Checks / 검사
+
+Unit tests pass on Python 3.14 (one skip) and the eval-runner and policy tests on 3.9; document style, the package check, the adapter check and the three CLI discovery checks pass.
+
+### Not verified / 확인하지 못한 것
+
+The desktop app itself, MySQL, Codex and Windows were not run.
+
+The proxy with a real certificate and the backup scripts were not run.
+
 ## 3.1.3
 
 ### The grow path, first runs / 키우기 경로 첫 실행
