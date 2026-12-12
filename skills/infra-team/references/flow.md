@@ -75,11 +75,11 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
 3. **Check**
    - In one message, make three calls in this order: write your document to the path from step 1, write your JSON object to `<scratch>/review.json`, then run one command, spelling every path out in full, with no shell variables and no other chained command:
 
-     `python3 -B "<skill-dir>/scripts/policy.py" selfcheck <mode> --depth <depth> --profile <profile> [--with <lens>] --lang <ko|en> --command <command> --input <scratch>/review.json --design <design file> --revised <your document> --save <scratch>/report.json [--built <product file> …]`
+     `python3 -B "<skill-dir>/scripts/policy.py" selfcheck <mode> --depth <depth> --profile <profile> [--with <lens>] --lang <ko|en> --command <command> --input <scratch>/review.json --design <design file> --revised <your document> --save <scratch>/report.json [--built <product file> … [--test <test file>]]`
 
      With only a goal, `--design` is your document and there is no `--revised`.
 
-     In build mode end the command with `--built` and the full path of every product file you wrote: the script checks that each is written in full and, running nothing, that its Python, JSON, shell, JavaScript and inline scripts parse, and it prints a shorter block.
+     In build mode end the command with `--built` and the full path of every product file you wrote: the script checks that each is written in full, that its Python, JSON, shell, JavaScript and inline scripts parse and that the page's script finds the elements it looks up, and it prints a shorter block; when the build has a test file of its own, add `--test` with its path and the script runs it once, the only thing run.
 
      When it prints `Product check failed`, fix only the lines it names and run the same command again.
 

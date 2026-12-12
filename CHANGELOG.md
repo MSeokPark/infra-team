@@ -6,7 +6,7 @@ Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
 ## 3.2.0 (2026-12-12)
 
-A minor release from a cold comparison with plain Claude on three requests a user sent: a first build with a small server was something to deploy before it was something to try, an added feature grew a server the request did not ask for, and nothing checked the files a build wrote.
+A minor release from a cold comparison with plain Claude on three requests a user sent: a first build with a small server was something to deploy before it was something to try, an added feature grew a server the request did not ask for, and nothing checked or ran the files a build wrote.
 
 ### A first build with a small server is something to try
 
@@ -24,11 +24,21 @@ A minor release from a cold comparison with plain Claude on three requests a use
 - Two drafts of this release built accounts and a server for that request in 338 s and 460 s, and both blind judges who read as a newcomer preferred plain Claude's page-only result; that is why the default changed.
 - When the folder already holds the product's document, the change is added to it as a section and the lines it makes untrue are corrected, instead of a second document.
 
+### A build checks itself and runs its own tests
+
+- A new command, `policy.py built [--test <test file>] <files>`, ends the message that writes a short-path build: it checks that every file is complete and parses, that the page's script finds each element it looks up by a fixed id, and runs the build's own test file once with `python3 -m unittest` or `node --test`, in a process group that is stopped after 120 seconds.
+- A failure prints the file and line or the failing test's output in place of the answer's line, the build fixes only that and runs the command once more, and the answer carries the line the command gives, such as "its 5 tests were run and all passed".
+- The test of a build with a server starts the real server on a free port of 127.0.0.1 and stops it, so the page, the health address, the main path, a refused input and data after a restart are exercised before the answer.
+- A page that keeps the user's progress or works out a result the user relies on, such as a quiz score, holds those rules in one `<script id="logic">` block and comes with a `node:test` file that tests them; a game's play does not.
+- `selfcheck --built <files> --test <test file>` runs a full-flow build's test the same way.
+- The build's first message runs `policy.py version`, so that a host that questions the first command of a session questions that one and not the check.
+- In eight short-path builds with the check, it passed the first time in each, and the six that had a test file had three to five tests run.
+
 ### The script checks the files a build wrote
 
 - `selfcheck --built <files>` checks that each built file exists and holds more than its first line, and parses Python, JSON, YAML indentation, shell and, when Node.js is installed, JavaScript and a page's inline scripts; it runs nothing.
 - A file that fails is printed with its line in place of the answer, to be fixed before the answer is given.
-- A build's answer says how many files were checked and that nothing was run, and its block is shorter: four summary lines and three each of designed-out risks, questions and next steps, with a count of the rest.
+- A full-flow build's answer says how many files were checked and, without a test file, that nothing was run, and its block is shorter: four summary lines and three each of designed-out risks, questions and next steps, with a count of the rest.
 
 ### Fewer refused calls on a host that asks before new files
 
@@ -42,17 +52,20 @@ A minor release from a cold comparison with plain Claude on three requests a use
 - What one person did before a login stays out of another person's account, and a logout or a lost session leaves none of an account's data in the browser.
 - A skip link or other in-page anchor that a hash router takes for a route is listed with the usual defects.
 - An answer claims nothing the default does not do, such as use from another device while the server listens on this computer only.
+- A server has a command that removes an item by its id, which the page shows beside each item, and refuses a value the product cannot produce, such as a score above the number of questions.
+- A pass mark is a share, not a count, stored state is checked on read and carried over when its format changes, a first build has no migration code, a change leaves alone the rules the request did not ask about, and a sample mark never tells a visitor how to edit the code.
 
 ### Evaluation
 
 - `user-guestbook-app` and `user-grow-entries` are at revision 4: they expect one server file with a test, SQLite and `127.0.0.1`, a document with backups and HTTPS, the sentence that takes the product to real operation, and no decision line.
-- A new scenario, `user-stage2-guestbook`, takes a small guestbook already in the folder to real operation and expects the checked plan, a compose file with a restart policy and a healthcheck, and the line that says how many built files were checked.
+- A new scenario, `user-stage2-guestbook`, takes a small guestbook already in the folder to real operation and expects the checked plan, a compose file with a restart policy and a healthcheck, and the line that says how many built files were checked; it is at revision 2, which also accepts the line a build gives once its tests were run.
 
 ### Known limits
 
-- A first build with a server still takes about one and a half times as long as plain Claude on the same request, 203 s to 228 s against 130 s, because it also writes the test, the document and the safety code.
-- The margin over plain Claude in blind reading was medium on the guestbook, small to medium on the learning app and small on the added feature; no judge called it large.
-- Nothing a build writes is executed, so a first run can still fail in a way no rule names; the answer says that nothing was run.
+- A first build with a server takes about twice as long as plain Claude on the same request, 257 s and 258 s against 132 s, at 273k and 278k against 204k, because it also writes and runs the test, the document and the safety code.
+- Read blind on the final rules, with plain Claude allowed to run its own tests too, 3.2.0 was preferred six times of six: by a medium margin twice on the guestbook and twice on the added feature, and on the learning app by a small margin from the newcomer and a large one from the senior reader, who found that plain Claude's lesson text did not render.
+- Before the build checked itself the margins were medium, small to medium and small; the guestbook's did not grow.
+- A build's tests cover its rules and its server; the page itself is not opened in a browser, and the answer says so.
 - A build in a named framework was written once, a React project, and was neither installed nor run.
 - The desktop app itself, Codex and Windows were not run.
 

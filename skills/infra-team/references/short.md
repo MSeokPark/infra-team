@@ -8,11 +8,11 @@ Name the files after the topic, such as `contest.html` and `contest-design.md`, 
 
 Then write the files in full: in build mode the product's files, and the design document when the user asks for one or the product has a server; in plan mode the document.
 
-With one or two new files, write the smallest alone in the next message, as its only call, and the other in the message after that.
+With one or two new files, write the smallest alone in the next message, as its only call, and the other in the message after that, followed there by the check below.
 
 A host that asks for facts before a new file counts a listing of its folder only for a write that is the last call of its message, or two messages after the listing and not far behind it; any other write is refused and costs the file again.
 
-With a server, more than two new files or a file already in the folder to change, do this in the next message instead: create every new file with only its first line, code files first and the document last, and make the first, smallest edit to each existing file you will change, reading it first in a message of its own if it is not read yet; then write and edit everything in full in the message after that, since such a host then asks about a line, not a file.
+With a server, more than two new files or a file already in the folder to change, do this in the next message instead: create every new file with only its first line, code files first and the document last, and make the first, smallest edit to each existing file you will change, reading it first in a message of its own if it is not read yet; then write and edit everything in full in the message after that and end it with the check below, since such a host then asks about a line, not a file.
 
 A line or a small edit it refuses has done its job: never send it again and never search or list the folder for it.
 
@@ -20,15 +20,21 @@ When the folder already holds the product's document, add the change to it as a 
 
 Check the logic as you write it, such as each state a countdown or a schedule passes through and every message a form shows, so that nothing needs an edit afterwards; each later edit costs a turn.
 
-Never install packages, create environments or start the product to try it: write it so that it runs the way the answer says, and leave running it to the user.
+In build mode, end the message that writes the last file with one command, `python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> [--test <the test file>] <every file written or changed>`, each path in full: it checks that the files are complete and parse and that the page's script finds the elements it looks up, and runs the build's own test file once.
+
+When it prints `Product check failed`, fix only the lines it names and run it once more, in the message that fixes them; after a second failure, answer and say what fails; otherwise put the line it gives into the answer as it is.
+
+Never install packages, create environments or start the product yourself: that check is the only thing run, and opening the product is left to the user.
 
 Build it complete and working when opened from the folder, at the quality a developer would ship: every section or screen the request implies with real content, sample values such as names, dates and prices marked as samples to replace, a layout that works from phone width to desktop, readable contrast, keyboard and screen-reader access, every control it shows working, such as tabs, a countdown or a form that validates its fields and says what happens next, and no request to another site it does not need; keep it to as few files as it needs, one HTML file when it fits, unless the request names a stack, such as React or Vue, which gets its project files and the commands that install and start it; never collect anyone's details or payment for real: a test form keeps what is typed in the page.
 
-Hold every sample value in one settings block that the page renders from, so that changing it there changes every place it shows, and mark samples once at the top and on the key facts in a colour that reads at 4.5:1 contrast, from a flag in that block, so that the marks go when the values are real; ask only for the form fields the test needs, and keep other people's details typed into a test form in memory, not in browser storage.
+Hold every sample value in one settings block that the page renders from, so that changing it there changes every place it shows, and mark samples once at the top and on the key facts in a colour that reads at 4.5:1 contrast, from a flag in that block, so that the marks go when the values are real, as a short word such as "sample" that never tells a visitor how to edit the code; ask only for the form fields the test needs, and keep other people's details typed into a test form in memory, not in browser storage.
 
 Keep the user's own state that a return visit needs, such as progress, scores or settings, in the browser's storage, so that a reload does not lose it, with a control that resets it, and fall back to memory where storage is refused.
 
-Avoid the usual defects: a live region on anything that changes every second, text under 4.5:1 contrast, an error not tied to its field with `aria-describedby` and `aria-invalid` or focus left behind on a failed submit, anchors hidden under a sticky header, a skip link or other in-page anchor that a hash router takes for a route, a date-only input read as UTC, an event time without its time-zone offset, a countdown that runs past zero, and a quiz whose right answer sits in the same place most of the time.
+Avoid the usual defects: a live region on anything that changes every second, text under 4.5:1 contrast, an error not tied to its field with `aria-describedby` and `aria-invalid` or focus left behind on a failed submit, anchors hidden under a sticky header, a skip link or other in-page anchor that a hash router takes for a route, a date-only input read as UTC, an event time without its time-zone offset, a countdown that runs past zero, a quiz whose right answer sits in the same place most of the time, a pass mark given as a count, not a share, stored state used without checking its shape on read, stored state thrown away, not carried over, when its format changes, migration code for a format that never shipped, and a rule or name changed that the request did not ask about.
+
+A page that keeps the user's progress or works out a result the user relies on, such as a quiz score or an order total, but not a game's play, holds those rules as functions that touch no page element in one `<script id="logic">` block, and comes with `<name>.test.mjs`: a `node:test` file of about 40 lines that reads that block out of the page by its tag and tests the main rule, an edge and a refused value; give it to the check as `--test`.
 
 A request to run such a product another way, such as in a container or as a framework's project, stays on this path: add only the files that way needs, such as a `compose.yaml` whose pinned web-server image serves the folder read-only on a localhost port, keep what works and say how to start it.
 
@@ -44,9 +50,9 @@ If a hook or a permission prompt still refuses a write and asks for facts, give 
 
 When the product keeps data for its users, build its server with it, the smallest that does the job on the user's own computer with one command and nothing to install: one server file on the standard library of Python or Node.js, whichever the product already uses, that serves the page and the API at one address, keeps the data in one SQLite file under `data/` and listens on 127.0.0.1 unless a setting says otherwise.
 
-Build its safety in, since a newcomer will not ask for it: check and cap every field and the request body on the server, use parameterised queries, show what people typed as text and never as markup, limit how often one address can write or fail a login, counting only writes it accepts, answer 400 and never a dropped connection to a body it cannot parse or store, time out a request that stalls, keep a password only as a salted scrypt hash and a login in an HttpOnly, SameSite cookie, refuse a write sent from another site's page, keep what one person did before a login out of another person's account and leave none of an account's data in the browser after a logout or a lost session, serve only the files meant to be served, answer `/healthz`, and log no secret.
+Build its safety in, since a newcomer will not ask for it: check and cap every field and the request body on the server, use parameterised queries, show what people typed as text and never as markup, limit how often one address can write or fail a login, counting only writes it accepts, refuse a value the product cannot produce, such as a score above the number of questions, answer 400 and never a dropped connection to a body it cannot parse or store, time out a request that stalls, keep a password only as a salted scrypt hash and a login in an HttpOnly, SameSite cookie, refuse a write sent from another site's page, keep what one person did before a login out of another person's account and leave none of an account's data in the browser after a logout or a lost session, serve only the files meant to be served, answer `/healthz`, and log no secret.
 
-Add one test file that the runtime's own test runner runs with one command, on a temporary database: the main path, a refused input and data that is still there after a restart; and a backup command of the server file that copies the database safely while it runs.
+Add one test file that the runtime's own test runner runs with one command, on a temporary database, and that starts the real server on a free port of 127.0.0.1 and stops it within a minute: the page and `/healthz` answer, the main path, a refused input and data that is still there after a restart; and two commands of the server file, one that copies the database safely while it runs and one that removes an item by its id, which the page shows small beside each item, since the owner must be able to take down what others post.
 
 Add no container or deployment file unless the request asks: those come with the next stage.
 
@@ -54,11 +60,11 @@ Keep it small, because every line is time the user waits: for a product as simpl
 
 ## Answer
 
-Then answer in at most twelve lines in the user's language: what you built and what it does, each file's full path, how to open it and what to try first to see it work, the sample values to replace as questions, and what its real use would add, with no risk list and no decision line; say only what the files do, such as where a value is changed.
+Then answer in at most thirteen lines in the user's language: what you built and what it does, each file's full path, how to open it and what to try first to see it work, the line the check gave, the sample values to replace as questions, and what its real use would add, with no risk list and no decision line; say only what the files do, such as where a value is changed.
 
 End with how it can grow, as two sentences the user can send, each the command as they typed it with the folder: the need its real use has, in their words, such as `/infra-team:infra-team <folder>에 실제 주문 기능을 추가해줘`, which builds its server, security and backups on these files, and another way to run it, such as `… <folder>의 shop.html을 Docker로 띄울 수 있게 해줘`.
 
-A build with a server answers in at most fourteen lines: what it does, each file's full path, the command that starts it and the address to open, the command that runs its test, the defaults to confirm as questions, and that nothing was run; it ends with the sentence that takes it to real operation, such as `/infra-team:infra-team <folder>를 2단계(실제 운영)로 올려줘`, which the team traces and checks and which adds HTTPS, the deployment files, backups kept elsewhere and monitoring, and with another way to run it.
+A build with a server answers in at most fourteen lines: what it does, each file's full path, the command that starts it and the address to open, the command that runs its test, the defaults to confirm as questions, and the line the check gave; it ends with the sentence that takes it to real operation, such as `/infra-team:infra-team <folder>를 2단계(실제 운영)로 올려줘`, which the team traces and checks and which adds HTTPS, the deployment files, backups kept elsewhere and monitoring, and with another way to run it.
 
 It claims nothing the default does not do, such as use from another device while it listens on this computer only.
 

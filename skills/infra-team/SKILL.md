@@ -74,7 +74,7 @@ A build takes the full flow instead when the request asks for real operation or 
 
 A request to run such a product another way, such as in a container or as a framework's project, stays on this path.
 
-In your first message, which writes nothing, read `<skill-dir>/references/short.md` and list the folder the files go to, with the file-search tool where the host offers one, naming the folder's full path, such as `<folder>/*`, and otherwise with one plain listing such as `ls -la <folder>`, as that message's last call; when the request names files to change, read them in that message, before the listing.
+In your first message, which writes nothing, read `<skill-dir>/references/short.md` and list the folder the files go to, with the file-search tool where the host offers one, naming the folder's full path, such as `<folder>/*`, and otherwise with one plain listing such as `ls -la <folder>`, as that message's last call; when the request names files to change, read them in that message, before the listing; in build mode also run `python3 -B "<skill-dir>/scripts/policy.py" version` there, before the listing, and never repeat it if it is refused.
 
 Then follow `short.md`: it holds what to write, in which order, and how to answer; read no other reference.
 

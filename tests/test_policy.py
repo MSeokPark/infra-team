@@ -485,7 +485,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("read `<skill-dir>/references/short.md` and list the folder the files go to", skill_md)
         self.assertIn("Then follow `short.md`", skill_md)
         self.assertNotIn("Write the smallest file alone", skill_md)
-        self.assertNotIn("at most twelve lines", skill_md)
+        self.assertNotIn("at most thirteen lines", skill_md)
         self.assertIn("With one or two new files, write the smallest alone in the next message, as its only call", short_ref)
         self.assertIn("create every new file with only its first line, code files first and the document last", short_ref)
         self.assertIn("A line or a small edit it refuses has done its job: never send it again", short_ref)
@@ -517,7 +517,22 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("which builds its server, security and backups on these files", short)
         # A host that asks before a new file accepts a listing it saw in an earlier message, so nothing is written with the listing.
         self.assertIn("With one or two new files, write the smallest alone in the next message, as its only call, and the "
-                      "other in the message after that.", short)
+                      "other in the message after that, followed there by the check below.", short)
+        # 3.2.0: a build is checked, and its own test run once, in the message that writes it.
+        self.assertIn("built --lang <ko or en> [--test <the test file>] <every file written or changed>", short)
+        self.assertIn("that check is the only thing run, and opening the product is left to the user", short)
+        self.assertIn("after a second failure, answer and say what fails", short)
+        self.assertIn("since the owner must be able to take down what others post", short)
+        self.assertIn("the line the check gave", short)
+        self.assertIn('in one `<script id="logic">` block, and comes with `<name>.test.mjs`', short)
+        self.assertIn("but not a game's play", short)
+        self.assertIn("stored state thrown away, not carried over, when its format changes", short)
+        self.assertIn("refuse a value the product cannot produce, such as a score above the number of questions", short)
+        self.assertIn("migration code for a format that never shipped, and a rule or name changed that the request did not ask about", short)
+        self.assertIn('as a short word such as "sample" that never tells a visitor how to edit the code', short)
+        self.assertIn("which the page shows small beside each item", short)
+        self.assertIn('in build mode also run `python3 -B "<skill-dir>/scripts/policy.py" version` there, before the listing, '
+                      "and never repeat it if it is refused", skill_md)
         self.assertIn("only for a write that is the last call of its message, or two messages after the listing and not far behind it; any other write is refused", short)
         # Several files, written two messages after the listing, fell out of what such a host looks back at: one-line files first.
         self.assertIn("create every new file with only its first line, code files first and the document last", short)
@@ -569,7 +584,7 @@ class LeanFlowTests(unittest.TestCase):
                       "document as later", short)
         self.assertIn("Size it to the request: a simple or basic product is its core use done well", short)
         for text in (short, flow):
-            self.assertIn("never install packages, create environments or start the product to try it", text.replace("Never install", "never install"))
+            self.assertIn("never install packages, create environments or start the product", text.replace("Never install", "never install"))
         skill = short + flow
         for reference in ("lean-principal.md", "lean-architect.md", "lean-auditor.md", "security-policy.md"):
             self.assertIn(f"references/{reference}", skill)
@@ -1400,6 +1415,21 @@ class LeanFlowTests(unittest.TestCase):
             self.assertIn("외 3건은 문서에 적은 기본값으로 만들었음", done.stdout)
             self.assertIn("- stage 2 step 3", done.stdout)
             self.assertIn("외 2건은 문서에 있음", done.stdout)
+            # With the build's own test named, the script runs it once and the line says so.
+            (folder / "test_server.py").write_text(
+                "import unittest\nimport server\n\n\nclass T(unittest.TestCase):\n"
+                "    def test_main(self):\n        self.assertEqual(server.main(), '{}')\n", encoding="utf-8")
+            tested = [*built, str(folder / "test_server.py"), "--test", str(folder / "test_server.py")]
+            ran = self.run_cli(*base, *tested)
+            self.assertEqual(ran.returncode, 0, ran.stderr)
+            self.assertIn("테스트 1개를 실행했고 모두 통과함", ran.stdout)
+            self.assertNotIn("실행해 보지는 않았음", ran.stdout)
+            (folder / "server.py").write_text("import json\n\ndef main():\n    return json.dumps([])\n", encoding="utf-8")
+            red = self.run_cli(*base, *tested)
+            self.assertIn("Product check failed:", red.stdout)
+            self.assertIn("Tests: 1 of 1 failed", red.stdout)
+            self.assertNotIn("구성 요약", red.stdout)
+            (folder / "server.py").write_text("import json\n\ndef main():\n    return json.dumps({})\n", encoding="utf-8")
             # A plan, with no files named, lists everything as before.
             plan = self.run_cli(*base)
             self.assertIn("- Question 6?", plan.stdout)
@@ -1439,6 +1469,92 @@ class LeanFlowTests(unittest.TestCase):
             self.assertEqual(len(problems), 1)
             self.assertIn("page.html: line 5: ", problems[0])
             self.assertFalse(marker.exists())
+
+    def test_a_page_that_looks_up_an_element_it_does_not_have_is_caught(self):
+        page = ('<label for="name">n</label><input id="name" aria-describedby="name-err hint">\n'
+                '<p id="name-err"></p><ul id="list"></ul>\n'
+                '<script>\nconst list = document.getElementById("list");\n'
+                "const gone = document.getElementById('lst');\nrow.id = \"q-\" + n;\n"
+                'document.getElementById("q-3"); document.querySelector("#total"); if (row.id === "x") {}\n</script>\n')
+        missing, judged = policy.page_references(page)
+        self.assertTrue(judged)
+        self.assertEqual([(line, message.split('"')[1]) for line, message in missing],
+                         [(1, "hint"), (5, "lst"), (7, "total")])
+        # An id built with no fixed start cannot be followed, so nothing is claimed about the page.
+        self.assertEqual(policy.page_references('<script>item.id = next; document.getElementById("x")</script>'),
+                         ([], False))
+
+    def test_built_runs_the_builds_own_test_once_and_gives_the_answer_line(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / "app.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
+            (folder / "page.html").write_text(
+                '<!doctype html>\n<p id="out"></p>\n<script>\ndocument.getElementById("out").textContent = "1";\n'
+                "</script>\n", encoding="utf-8")
+            test = folder / "test_app.py"
+            test.write_text("import unittest\nimport app\n\n\nclass T(unittest.TestCase):\n"
+                            "    def test_add(self):\n        self.assertEqual(app.add(1, 2), 3)\n\n"
+                            "    def test_zero(self):\n        self.assertEqual(app.add(0, 0), 0)\n", encoding="utf-8")
+            files = [str(folder / name) for name in ("app.py", "page.html", "test_app.py")]
+            passed = self.run_cli("built", "--lang", "ko", "--test", str(test), *files)
+            self.assertEqual(passed.returncode, 0, passed.stderr)
+            self.assertIn("Product check passed: 3 files", passed.stdout)
+            self.assertIn("Tests: 2 passed", passed.stdout)
+            self.assertIn("테스트 2개를 실행했고 모두 통과함", passed.stdout)
+            self.assertIn("브라우저로 열어 보지는 않았음", passed.stdout)
+            self.assertFalse((folder / "__pycache__").exists())
+            # A failing test prints what failed in place of the line, with exit 0: a result to act on, not an error.
+            (folder / "app.py").write_text("def add(a, b):\n    return a - b\n", encoding="utf-8")
+            failed = self.run_cli("built", "--test", str(test), *files)
+            self.assertEqual(failed.returncode, 0, failed.stderr)
+            self.assertIn("Product check failed:", failed.stdout)
+            self.assertIn("Tests: 1 of 2 failed", failed.stdout)
+            self.assertIn("AssertionError", failed.stdout)
+            self.assertIn("run the same command once more", failed.stdout)
+            self.assertNotIn("Give this line", failed.stdout)
+            # A page that looks up a missing element fails the check, and its test is still run.
+            (folder / "app.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
+            (folder / "page.html").write_text(
+                '<!doctype html>\n<p id="out"></p>\n<script>\ndocument.getElementById("total").textContent = "1";\n'
+                "</script>\n", encoding="utf-8")
+            broken = self.run_cli("built", "--test", str(test), *files)
+            self.assertIn('page.html: line 4: the page looks up "total"', broken.stdout)
+            self.assertIn("Tests: 2 passed", broken.stdout)
+            # Only a test this build wrote is run, and no test means none is claimed.
+            other = self.run_cli("built", "--test", str(folder / "elsewhere.py"), files[0])
+            self.assertEqual(other.returncode, policy.EXIT_ERROR)
+            self.assertIn("--test must be one of the files listed", other.stderr)
+            alone = self.run_cli("built", files[0])
+            self.assertIn("it has no test file to run", alone.stdout)
+
+    def test_a_test_that_hangs_is_stopped(self):
+        with tempfile.TemporaryDirectory() as directory:
+            test = Path(directory) / "test_slow.py"
+            test.write_text("import time\nimport unittest\n\n\nclass T(unittest.TestCase):\n"
+                            "    def test_slow(self):\n        time.sleep(30)\n", encoding="utf-8")
+            limit, policy.TEST_TIMEOUT = policy.TEST_TIMEOUT, 1
+            try:
+                result = policy.run_product_test(test)
+            finally:
+                policy.TEST_TIMEOUT = limit
+        self.assertTrue(result["ran"])
+        self.assertFalse(result["ok"])
+        self.assertLess(result["seconds"], 10)
+        self.assertIn("did not finish", result["tail"])
+
+    @unittest.skipUnless(policy.shutil.which("node"), "node is not installed")
+    def test_a_node_test_file_is_run_with_node(self):
+        with tempfile.TemporaryDirectory() as directory:
+            test = Path(directory) / "app.test.mjs"
+            test.write_text("import test from 'node:test';\nimport assert from 'node:assert';\n"
+                            "test('one', () => assert.equal(1, 1));\ntest('two', () => assert.equal(2, 2));\n",
+                            encoding="utf-8")
+            result = policy.run_product_test(test)
+            self.assertEqual((result["ok"], result["passed"], result["failed"]), (True, 2, 0))
+            test.write_text("import test from 'node:test';\nimport assert from 'node:assert';\n"
+                            "test('one', () => assert.equal(1, 2));\n", encoding="utf-8")
+            result = policy.run_product_test(test)
+            self.assertEqual((result["ok"], result["failed"]), (False, 1))
 
     def test_selfcheck_reads_one_object_on_stdin_and_writes_nothing(self):
         bundle = {"review": self.self_review(), "design_text": self.DESIGN.replace("\n", "\r\n"),
