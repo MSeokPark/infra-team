@@ -4,7 +4,7 @@ description: Infrastructure design, design review and building what is asked, fo
 argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.1.2"
+  version: "3.1.3"
 ---
 
 # Infra Team
@@ -102,7 +102,9 @@ If a hook or a permission prompt refuses a write and asks for facts, give them i
 
 ### Every other request
 
-Read `<skill-dir>/references/flow.md` first, in a message of its own, and follow it: it holds the team, the depths and the steps that set up, trace, check and answer.
+Read `<skill-dir>/references/flow.md` first and follow it: it holds the team, the depths and the steps that set up, trace, check and answer.
+
+Send with that read only a listing of the folder the request names, as in the short path and as a command of its own.
 
 ## Boundary
 

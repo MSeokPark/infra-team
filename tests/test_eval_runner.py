@@ -47,6 +47,23 @@ class BuildGradingTests(unittest.TestCase):
             built = run_eval.built_files(project, {"files": {"given.yaml": "a: 1"}})
         self.assertEqual(list(built), ["site/index.html"])
 
+    def test_counts_a_given_file_the_run_changed_and_lets_a_grow_scenario_edit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory)
+            (project / "event.html").write_text("<form>fetch('/api/entries')</form>", encoding="utf-8")
+            (project / "kept.html").write_text("<p>same</p>", encoding="utf-8")
+            scenario = {"files": {"event.html": "<form></form>", "kept.html": "<p>same</p>"},
+                        "expect": {"built_files": [r"^event\.html$"]}}
+            built = run_eval.built_files(project, scenario)
+        self.assertEqual(list(built), ["event.html"])
+        self.assertEqual(run_eval.build_failures(scenario["expect"], built), [])
+        self.assertTrue(run_eval.grows(scenario))
+        self.assertFalse(run_eval.grows({"files": {}, "expect": {"built_files": ["x"]}}))
+        self.assertFalse(run_eval.grows({"files": {"design.md": "x"}, "expect": {}}))
+        tools = lambda command: command[command.index("--allowedTools") + 1]
+        self.assertIn("Edit", tools(run_eval.claude_command("claude", "r", "plugin", grows=True)))
+        self.assertNotIn("Edit", tools(run_eval.claude_command("claude", "r", "plugin")))
+
     def test_names_a_missing_file_a_missing_feature_and_a_forbidden_script(self):
         expect = {"built_files": [r"\.html?$", r"\.css$"], "build_must": [["countdown", "카운트다운"], ["<html"]],
                   "build_forbid": [r'<script[^>]+src="https?://evil']}
@@ -284,7 +301,8 @@ class GradingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as home:
             session = Path(home) / "-tmp-infra-team-eval-ab-cd"
             (session / "s1" / "subagents").mkdir(parents=True)
-            usage = {"input_tokens": 10, "cache_read_input_tokens": 100, "output_tokens": 5}
+            usage = {"input_tokens": 6, "cache_creation_input_tokens": 4, "cache_read_input_tokens": 100,
+                     "output_tokens": 5}
             main = [{"type": "assistant", "timestamp": "2026-12-08T00:00:00Z", "message": {"id": "m1", "usage": usage}},
                     {"type": "assistant", "timestamp": "2026-12-08T00:00:01Z", "message": {"id": "m1", "usage": usage}},
                     {"type": "user", "timestamp": "2026-12-08T00:10:01Z", "message": {}}]
@@ -293,7 +311,10 @@ class GradingTests(unittest.TestCase):
             (session / "s1" / "subagents" / "agent-1.jsonl").write_text(json.dumps(agent[0]))
             got = run_eval.session_usage(Path("/tmp/infra-team-eval-ab_cd"), Path(home))
         turns = got.pop("turns")
-        self.assertEqual(got, {"input": 220, "cache_read": 200, "fresh_input": 20, "output": 10, "main_turns": 1, "agents": 1,
+        # 12 fresh + 8 written at 1.25 + 200 read at 0.1 + 10 output at 5
+        self.assertEqual(got.pop("weighted"), 92)
+        self.assertEqual(got, {"input": 220, "cache_read": 200, "cache_write": 8, "fresh_input": 20, "output": 10,
+                               "main_turns": 1, "agents": 1,
                                "max_gap_seconds": 599, "host_hooks_active": False, "main_turns_excluding_host": 1})
         self.assertEqual(len(turns), 1)
         self.assertIsNone(run_eval.session_usage(Path("/tmp/none"), Path(home)))

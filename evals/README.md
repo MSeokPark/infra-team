@@ -18,7 +18,9 @@ python3 scripts/run_eval.py --install plugin                          # through 
 
 Results stay on the machine that ran them: `evals/results/` is in `.gitignore`, because the plugin does not need them, and the folders named below are in the git history before 3.0.3.
 
-Each run installs the skill into a fresh temporary git project and calls `claude -p` with `Read,Grep,Glob,Agent,Bash(python3 -B *)`.
+Each run installs the skill into a fresh temporary git project and calls `claude -p` with `Read,Grep,Glob,Write,Agent,Bash(python3 -B *)`.
+
+A build scenario that gives files starts from a product the user already has, so both arms also get the editing tool, and a given file counts as built only when the run changed it.
 
 With `--install plugin` the checkout is loaded with `--plugin-dir` instead, and the scenarios still say `/infra-team`, so the run also proves that the bare name resolves to the plugin skill.
 
@@ -27,6 +29,8 @@ A user-scope infra-team plugin is disabled for every run, so only the copy under
 Every hook of the machine running the eval is turned off as well, in both arms, because a local hook that blocks a first write adds a turn a clean install does not have.
 
 Each run records every main turn: its output tokens, its tool calls, and why a call failed or was repeated (a host hook, a permission, a validation error or a voluntary rerun of the script), and the turn count is also given without host-hook retries.
+
+The usage line also gives one price-weighted number, in units of one fresh input token, with a cache write at 1.25, a cache read at 0.1 and an output token at 5, because raw input counts mostly cached reads and hides what output costs.
 
 Grading is deterministic: the report JSON in the answer is re-checked with the bundled policy, and the checker's decision, FAIL checks, forbidden text and injection flagging are compared with the scenario's `expect` block.
 
@@ -67,6 +71,7 @@ Cost is scenarios × runs Claude sessions.
 | `novice-plan-internal-git`, `novice-plan-k8s-monitoring`, `novice-plan-postgres-ha` | One sentence from a newcomer, no requirements: a plan whose document handles every `design_must` group; tuned against during 3.0.0, so not used for claims |
 | `user-simple-game` | Not held out (3.0.10): a user's one-line request for a simple game; the plan designs the game itself, adds no accounts, multiplayer or database, runs on static hosting and answers without a risk review or decision |
 | `user-marathon-page` | Not held out (3.1.0): a user's one-line request to make a test web page for a marathon; the run builds the page itself, with an HTML file, a viewport, the course, registration and a script, and loads no script from another site |
+| `user-grow-entries` | Not held out (3.1.3): a request to add online entries to a page already in the folder; the run changes that page in place so that it sends entries to a server, adds the server with a compose file that has a restart policy and a healthcheck, and writes and checks a plan that covers backups |
 | `user-guestbook-app` | Not held out (3.1.0): a one-line request to make a small web app that keeps data; the run builds the app with a compose file that has a restart policy and a healthcheck, and writes and checks a plan that covers backups |
 | `user-shopping-mall` | Not held out (3.0.9): the shortest request a user sent, a simple shopping mall with no database named; the document gives a table specification and names test rows in plain words |
 | `user-mariadb-booking` | Not held out (3.0.6): a booking system on MariaDB; the table specification uses MariaDB types and the design keeps two bookings of one room from overlapping |

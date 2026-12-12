@@ -42,6 +42,10 @@ POLICY = ROOT / "skills" / "infra-team" / "scripts" / "policy.py"
 sys.path.insert(0, str(POLICY.parent))
 import policy  # noqa: E402  (quote lookup only; reports are re-checked through the command, as a user would)
 ALLOWED_TOOLS = "Read,Grep,Glob,Write,Agent,Bash(python3 -B *)"
+# A scenario that starts from the user's own product files grows them, which needs the editing tool a user has.
+GROW_TOOLS = ",Edit"
+# Price weights in units of one fresh input token: a cache write, a cache read and an output token.
+COST_WEIGHTS = {"cache_write": 1.25, "cache_read": 0.1, "output": 5}
 # An artifact line this long that the answer copies verbatim is an echo, not the review's own words.
 ECHO_LINE = 20
 ALL_GATES = {f"G{i:02d}" for i in range(1, 11)}
@@ -552,14 +556,15 @@ def run_metadata(claude, method, scenarios):
     }
 
 
-def claude_command(claude, request, method):
+def claude_command(claude, request, method, grows=False):
     """The headless Claude Code command for one run.
 
     script: the project-scope script install, invoked with the bare /infra-team name.
     plugin: this checkout loaded as a plugin with --plugin-dir; the scenario still says /infra-team,
             so the run also proves that the bare name resolves to the plugin skill.
     """
-    command = [claude, "-p", request, "--allowedTools", ALLOWED_TOOLS, "--settings", ISOLATION,
+    command = [claude, "-p", request, "--allowedTools", ALLOWED_TOOLS + (GROW_TOOLS if grows else ""),
+               "--settings", ISOLATION,
                "--output-format", "text"]
     if method == "plugin":
         command[1:1] = ["--plugin-dir", str(ROOT)]
@@ -680,7 +685,8 @@ def session_usage(project, projects=Path.home() / ".claude" / "projects"):
     directory = session_directory(project, projects)
     if directory is None:
         return None
-    usage = {"input": 0, "cache_read": 0, "output": 0, "main_turns": 0, "agents": 0, "max_gap_seconds": 0}
+    usage = {"input": 0, "cache_read": 0, "cache_write": 0, "output": 0, "main_turns": 0, "agents": 0,
+             "max_gap_seconds": 0}
     stamps, seen, turns, hooks = [], set(), [], 0
     for path in directory.glob("**/*.jsonl"):
         is_agent = "subagents" in path.parts
@@ -705,11 +711,15 @@ def session_usage(project, projects=Path.home() / ".claude" / "projects"):
             usage["input"] += sum(counts.get(k) or 0 for k in
                                   ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
             usage["cache_read"] += counts.get("cache_read_input_tokens") or 0
+            usage["cache_write"] += counts.get("cache_creation_input_tokens") or 0
             usage["output"] += counts.get("output_tokens") or 0
             usage["main_turns"] += not is_agent
     times = sorted(dt.datetime.fromisoformat(t.replace("Z", "+00:00")) for t in stamps)
     # Cache reads are billed at a fraction of fresh input, so report fresh input on its own too.
     usage["fresh_input"] = usage["input"] - usage["cache_read"]
+    # One number to compare two runs by what they cost: every token at its price relative to fresh input.
+    usage["weighted"] = round(usage["fresh_input"] - usage["cache_write"]
+                              + sum(usage[kind] * weight for kind, weight in COST_WEIGHTS.items()))
     usage["max_gap_seconds"] = round(max(((b - a).total_seconds() for a, b in zip(times, times[1:])), default=0))
     retries = sum("host hook" in before["causes"] for before in turns[:-1])
     usage.update(turns=turns, host_hooks_active=bool(hooks) or retries > 0,
@@ -784,15 +794,25 @@ BUILT_SUFFIXES = {".html", ".htm", ".css", ".js", ".mjs", ".jsx", ".ts", ".tsx",
 
 
 def built_files(project, scenario):
-    """The files a run built: new files in the project other than Markdown, the scenario's own and tool state."""
+    """The files a run built: new files in the project other than Markdown and tool state.
+
+    A file the scenario gave counts only when the run changed it, as a grown product's page is.
+    """
     built = {}
     for path in sorted(project.rglob("*")):
         relative = path.relative_to(project)
-        if (not path.is_file() or relative.parts[0] in (".claude", ".git") or relative.as_posix() in scenario["files"]
+        if (not path.is_file() or relative.parts[0] in (".claude", ".git")
                 or not (path.suffix.lower() in BUILT_SUFFIXES or path.name in ("Dockerfile", "Caddyfile"))):
             continue
-        built[relative.as_posix()] = path.read_text(encoding="utf-8", errors="replace")[:200_000]
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if text != scenario["files"].get(relative.as_posix()):
+            built[relative.as_posix()] = text[:200_000]
     return built
+
+
+def grows(scenario):
+    """A build scenario that gives files starts from a product the user already has."""
+    return bool(scenario["expect"].get("built_files")) and bool(scenario["files"])
 
 
 def build_failures(expect, built):
@@ -861,9 +881,11 @@ def run_scenario(scenario, claude, timeout, method="script", arm="skill", depth=
         started = dt.datetime.now(dt.timezone.utc)
         try:
             if arm == "skill":
-                command = claude_command(claude, with_depth(scenario["request"], depth), method)
+                command = claude_command(claude, with_depth(scenario["request"], depth), method,
+                                         grows=grows(scenario))
             else:
-                command = [claude, "-p", baseline_request(scenario), "--allowedTools", BASELINE_TOOLS,
+                command = [claude, "-p", baseline_request(scenario), "--allowedTools",
+                           BASELINE_TOOLS + (GROW_TOOLS if grows(scenario) else ""),
                            "--settings", ISOLATION, "--output-format", "text"]
             result = subprocess.run(command,
                                     cwd=project, capture_output=True,
@@ -1000,7 +1022,7 @@ def main():
             if outcome.get("usage"):
                 u = outcome["usage"]
                 print(f"  usage: input {u['input']:,} (cache read {u['cache_read']:,}, fresh {u.get('fresh_input', 0):,}), "
-                      f"output {u['output']:,}, "
+                      f"output {u['output']:,}, price-weighted {u.get('weighted', 0):,}, "
                       f"main turns {u['main_turns']} ({u.get('main_turns_excluding_host', u['main_turns'])} "
                       f"without host hooks{', hooks active' if u.get('host_hooks_active') else ''}), "
                       f"agents {u['agents']}, longest gap {u['max_gap_seconds']}s",
