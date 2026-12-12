@@ -14,6 +14,121 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.1.5
+
+### Why the host refused writes / 쓰기가 거부된 이유
+
+A user's 3.1.4 run of a shop test page showed two refused writes, each with the note that the folder listing was sent in the same batch.
+
+The host's check reads the session record, and an assistant message is saved there only when it is complete.
+
+So a write that is not the last call of its message is judged against the message before it, and a listing in that message is treated as sent with the write.
+
+Three small probes with the real check, one run each, agree: a write that was the only call or the last call of its message passed, whether it came after a sentence or after a second listing.
+
+In four runs of the request, a write that was followed by another write in the same message was refused, although the listing was in the message before.
+
+A file search without the folder's path was not counted in one run.
+
+Replaying the check on a cut copy of a session record did not reproduce this, because the copy already holds the message that was still open at the time.
+
+### The user's request, desktop conditions / 사용자 요청 재실행
+
+Request: a design plan and a test page for a basic shop, in a folder that already holds other files; file search off, only `ls` allowed in the shell, host hooks on, one run each.
+
+| Run | Turns | Output | Price-weighted | Time | Refused writes |
+|---|---|---|---|---|---|
+| 3.1.4 | 5 | 34k | 280k | 281 s | 2, on one-line files |
+| Plain Claude | 11 | 25k | 262k | 203 s | 4, and it replaced a file that was already there |
+| 3.1.5, first order (all files in one message) | 5 to 6 | 36k to 39k | 291k to 321k | 282 to 308 s | 1 each, on the full document |
+| 3.1.5, listing sent again first | 5 | 29k to 44k | 250k to 347k | 236 to 344 s | 1 each, on the full document |
+| 3.1.5, final order, run 1 | 5 | 28k | 239k | 234 s | 0 |
+| 3.1.5, final order, run 2 | 6 | 40k | 328k | 326 s | 0 |
+| 3.1.5, final order, run 3 | 5 | 30k | 256k | 247 s | 0 |
+
+Run 2 spent a sixth turn on five edits that return keyboard focus after a dialog closes.
+
+The final order has one short message more than writing everything at once, so a build with two or more files costs one turn more than 3.1.4 on a host that asks nothing; that was not measured.
+
+### Against plain Claude, blind / 일반 Claude와 블라인드 비교
+
+Two readers who were not told which tool made which result, a beginner and a senior engineer, compared the plain result with a 3.1.5 result twice, with the labels swapped the second time.
+
+| Round | Beginner | Senior engineer |
+|---|---|---|
+| 3.1.5 first order, next stage with two servers and a load balancer | 3.1.5, small to moderate | 3.1.5, moderate |
+| 3.1.5 final, next stage sized for the first real users | 3.1.5, moderate | 3.1.5, moderate |
+
+Both rounds gave the same reasons: the plain document is a wider developer specification (site map, API table, schedule) but over-built for a first shop and silent on overselling, duplicate payment, retention and restore; the plain run replaced an existing file; its page had four small bugs.
+
+What plain had and 3.1.5 lacked: search, sort, a detail view, a cart that survives a refresh and 21 built-in tests.
+
+The 3.1.4 document covered only the test page, so for this request the user's impression of 3.1.4 was right.
+
+### Running it another way / 다른 방법으로 띄우기
+
+Request on a page built earlier: make it start in Docker; one run, 4 turns, 109k price-weighted, 33 s, no refusal.
+
+It added one compose file and left the page alone.
+
+Started as its answer says, the page returned 200 at `http://localhost:8080`, and the design document and the compose file in the same folder returned 404.
+
+### What a build with a server costs / 서버 빌드 비용
+
+The first form of this release cost more than 3.1.4 on `user-guestbook-app`, so the cause was isolated on one day, with host hooks on.
+
+| Skill file | Flow file | Runs | Output | Price-weighted | Turns |
+|---|---|---|---|---|---|
+| 3.1.4 | 3.1.4 | 4 | 47k to 50k | 383k to 405k | 5 to 6 |
+| 3.1.4 | 3.1.4 plus a phrase on the stack to use | 2 | 54k, 63k | 428k, 482k | 5 |
+| 3.1.5 with the short path's rules in it | with that phrase | 4 | 54k to 64k | 429k to 490k | 5 |
+| 3.1.5 with the short path's rules in it | 3.1.4 | 6 | 48k to 64k | 388k to 492k | 5 to 6 |
+| 3.1.5 with those rules moved to `short.md` | 3.1.4 | 3 | 34k to 53k | 312k to 429k | 6 |
+| 3.1.5 as released | 3.1.4 plus two clauses | 3 | 38k to 44k | 323k to 364k | 5 |
+
+The files written were the same size in the first four rows (45 to 49 KB), so the extra output was reasoning.
+
+Two things raised it: a phrase added to the flow file about which stack to use, and the short path's longer rules sitting in the skill file that every request reads.
+
+With those rules in a file only the short path reads, output fell to the 3.1.4 level or below, but each run wrote a file in step 3 that step 2 had not created, was asked about it in full, and took a sixth turn.
+
+The released flow file says to keep to as few files as the product needs and to write only the files step 2 created; with it the three runs took 5 turns and 301 to 352 s, against 363 to 415 s for 3.1.4.
+
+The product is smaller than in 3.1.4 (15 to 17 KB against 22 to 25 KB), so one was started as its answer says: the page returned 200, a valid entry 201, an empty name 400 with its message, and both entries were still listed after a restart.
+
+A post sent with another site's origin header was also accepted.
+
+### Scenarios with host hooks / 시나리오 (호스트 훅)
+
+| Scenario | Result | Turns | Output | Price-weighted | Time | Refusals |
+|---|---|---|---|---|---|---|
+| `user-guestbook-app`, three runs | PASS each | 5 | 38k to 44k | 323k to 364k | 301 to 352 s | 5 to 7 |
+| `user-grow-entries` | PASS | 8 | 40k | 362k | 319 s | 3 |
+| `user-marathon-page` | PASS | 5 | 21k | 207k | not kept | 0 |
+| `user-simple-game` | PASS | 4 | 5k | 94k | 56 s | 0 |
+| `user-shopping-mall` (a plan) | PASS | 6 | 20k | 219k | 171 s | 3 |
+| The user's shop request, desktop conditions | 2 files | 5 | 28k | 243k | 228 s | 0 |
+
+These rows are on the released form, after the short path's rules moved to `short.md`.
+
+The marathon run's fifth turn was an edit after the page was written, which the harness does not allow.
+
+A 3.1.4 run of the guestbook scenario and one earlier 3.1.5 run failed only its wording check: the answer gave `http://127.0.0.1:8080`, and the scenario asked for the word `localhost`; both server scenarios now accept either (revision 3).
+
+One run of the guestbook request took the short path and built a page that keeps nothing; after the sentence that says such a product runs a server, every later run took the full path.
+
+A build with a server still gets the host's questions on its first command and its one-line files, none on a file written in full.
+
+A short message between the listing and the one-line files removed some of those questions but took 7 turns, so it was not kept.
+
+### Checks / 검사
+
+Unit tests pass on Python 3.14 (one skip) and the eval-runner and policy tests on 3.9; document style, the package check, the adapter check and the three CLI discovery checks pass.
+
+### Not verified / 확인하지 못한 것
+
+The desktop app itself, a host with no hooks on the new short path, a build in a named framework such as React, MySQL, Codex and Windows were not run.
+
 ## 3.1.4
 
 ### Following a build's answer to the letter / 답변대로 따라 하기
