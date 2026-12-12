@@ -4,6 +4,29 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.1.6 (2026-12-12)
+
+A patch release from a user's 3.1.5 run of a learning app and of adding per-user progress to it: the learner's progress was lost on a reload, the answer carried a note that named an internal check, and the build with a server showed refused writes again.
+
+### A simple product is its core use, and keeps the user's own state
+
+- The short path sizes the product to the request: a simple or basic product is its core use done well, with about five items of real content where it lists any, and a second mode beside the core use, such as a practice lab in a lesson app, is named in the document as later.
+- On the user's request this took 189 s and 264 s in two runs, against 376 s for 3.1.5 and 271 s for plain Claude, at 205k and 265k price-weighted against 358k and 351k.
+- The user's own state that a return visit needs, such as progress, scores or settings, is kept in the browser's storage with a control that resets it; details other people type into a test form still stay in memory.
+- A quiz whose right answer sits in the same place most of the time is listed with the usual defects: the user's 3.1.5 app had the second option right in 12 of 18 questions.
+
+### No note about a missing row when the row is there
+
+- The answer to the user's build said a verification row was missing, by the name of an internal check, although the design had the row: the review pointed at it with three words, one character fewer than a quote needs to ground a PASS.
+- Words that only point at a test-table row may now be as short as four characters, and are looked for in the document as written.
+- When a row is really missing, a plan's answer says so in the review's own words, not by the check's name.
+
+### Fewer questions and no repeated calls on a build with a server
+
+- The design document's one-line file is now the last call of its message, which a host that asks before a new file lets pass on the listing sent before it; on the guestbook scenario it passed in all three runs.
+- A one-line file or a small edit the host refuses is never sent again and the folder is not listed again for it: both a 3.1.5 run and a first 3.1.6 run of the user's request repeated them and spent a turn.
+- The first command of a session and the first code and settings files are still asked about once each; that is the host's rule for every tool, and plain Claude was asked 8 times on the user's first request.
+
 ## 3.1.5 (2026-12-12)
 
 A patch release from a user's 3.1.4 run of a shop test page: the host refused the first writes again, the result read like what plain Claude makes, and the page could only be opened as a file.

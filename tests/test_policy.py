@@ -525,7 +525,18 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Send with that read only a listing of the folder the request names", short)
         self.assertIn("never in a new subfolder", short)
         self.assertIn("ls -la <folder>", short)
-        self.assertIn("in build mode also create each of the product's files at its path with only its first line", flow)
+        self.assertIn("in build mode also each of the product's files at its path with only its first line, and as that "
+                      "message's last call your document at its path with only its title line", flow)
+        self.assertIn("in that message, before the document's line, also make the first, smallest edit", flow)
+        self.assertIn("A one-line file or a small edit the host refuses has done its job, because the host asks once for "
+                      "each file: never send it again and never list the folder again for it", flow)
+        self.assertIn("keep other people's details typed into a test form in memory, not in browser storage", short)
+        self.assertIn("Keep the user's own state that a return visit needs, such as progress, scores or settings, in the "
+                      "browser's storage", short)
+        self.assertIn("a quiz whose right answer sits in the same place most of the time", short)
+        self.assertIn("a second mode beside the core use, such as a practice lab in a lesson app: name those in the "
+                      "document as later", short)
+        self.assertIn("Size it to the request: a simple or basic product is its core use done well", short)
         for text in (short, flow):
             self.assertIn("never install packages, create environments or start the product to try it", text.replace("Never install", "never install"))
         skill = short + flow
@@ -1080,6 +1091,17 @@ class LeanFlowTests(unittest.TestCase):
         plain["checks"]["G08"] = {"status": "UNKNOWN", "reason": "built later", "quote": "firewall change ticket opened"}
         found = self.check(plain, mode="plan", design=self.REVISED + "| firewall change ticket opened | ticket | ok |\n")
         self.assertEqual(found["verification"]["missing"], [])
+        # Words too few to ground a PASS still show which row is meant; fewer than four characters do not.
+        plain["checks"]["G08"]["quote"] = "로그인 응답 헤더"
+        short = self.check(plain, mode="plan", design=self.REVISED + "| 쿠키 설정 확인 | 로그인 응답 헤더 | HttpOnly |\n")
+        self.assertEqual(short["verification"]["missing"], [])
+        plain["checks"]["G08"]["quote"] = "ok"
+        tiny = self.check(plain, mode="plan", design=self.REVISED + "| approvals | tickets | ok |\n")
+        self.assertEqual(tiny["verification"]["missing"], ["G08"])
+        # A plan's answer says what has no row in the principal's words, not by the check's name.
+        answer = policy.render_self(tiny, "ko")
+        self.assertIn("- 테스트 표에 아직 행이 없음: built later", answer)
+        self.assertNotIn("외부 시스템 변경 및 승인 이력", answer)
 
     def test_labelled_requirements_are_traced_and_sound_choices_kept(self):
         design = ("# Cache\n\n- R1: writes survive the loss of one zone.\n- R2: only the app may connect.\n"
