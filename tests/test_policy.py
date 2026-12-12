@@ -481,19 +481,46 @@ class LeanFlowTests(unittest.TestCase):
         # The short path is all a product with no server needs; every other request reads the full flow first.
         self.assertIn("Read `<skill-dir>/references/flow.md` first and follow it", short)
         self.assertNotIn("selfcheck <mode>", short)
-        self.assertLess(len(skill_md), 6_500)
+        self.assertLess(len(skill_md), 7_000)
         self.assertIn("read `<skill-dir>/references/short.md` and list the folder the files go to", skill_md)
         self.assertIn("Then follow `short.md`", skill_md)
         self.assertNotIn("Write the smallest file alone", skill_md)
         self.assertNotIn("at most twelve lines", skill_md)
-        self.assertIn("Write the smallest file alone in the next message", short_ref)
-        self.assertIn("such as a guestbook, a board or sign-ups that are really taken, runs a server and is not on this path", short)
+        self.assertIn("With one or two new files, write the smallest alone in the next message, as its only call", short_ref)
+        self.assertIn("create every new file with only its first line, code files first and the document last", short_ref)
+        self.assertIn("A line or a small edit it refuses has done its job: never send it again", short_ref)
+        self.assertIn("about 200 lines of server, 150 of page, 60 of test and 70 of document", short_ref)
+        # Found by blind judges reading 3.2.0 builds: a sample banner that stayed, a dropped connection, a document naming code that was not there.
+        self.assertIn("from a flag in that block, so that the marks go when the values are real", short_ref)
+        self.assertIn("answer 400 and never a dropped connection to a body it cannot parse or store, time out a request that stalls", short_ref)
+        self.assertIn("it names only functions, files and settings that the files contain", short_ref)
+        self.assertIn("a skip link or other in-page anchor that a hash router takes for a route", short_ref)
+        self.assertIn("add the change to it as a section and correct the lines the change makes untrue, instead of writing a second document", short_ref)
+        self.assertIn("keep what one person did before a login out of another person's account", short_ref)
+        self.assertIn("It claims nothing the default does not do, such as use from another device while it listens on this computer only", short_ref)
+        # Two blind beginner judges preferred the reading without a server for "progress saved per user": a third of the wait and nothing to start.
+        self.assertIn("build it without one, in the page, with names and no passwords, unless it names other devices, a login, accounts or a server", short_ref)
+        self.assertIn("the answer's second line then says so and gives the sentence that asks for the server version", short_ref)
+        self.assertIn("how to open it and what to try first to see it work", short_ref)
+        # A first build with a small server is something to try: it takes the short path, and real operation the full flow.
+        self.assertIn("A first build of a product with a small server of its own takes this path too", skill_md)
+        self.assertIn("A build takes the full flow instead when the request asks for real operation or the next stage", skill_md)
+        self.assertIn("so does every plan of a product with a server", skill_md)
+        self.assertIn("one server file on the standard library of Python or Node.js", short_ref)
+        self.assertIn("listens on 127.0.0.1 unless a setting says otherwise", short_ref)
+        self.assertIn("Build its safety in, since a newcomer will not ask for it", short_ref)
+        self.assertIn("Add one test file that the runtime's own test runner runs with one command", short_ref)
+        self.assertIn("Add no container or deployment file unless the request asks", short_ref)
+        self.assertIn("<folder>를 2단계(실제 운영)로 올려줘", short_ref)
+        self.assertIn("With a server, the document also gives the table specification", short_ref)
         self.assertIn("naming the folder's full path, such as `<folder>/*`", short)
         self.assertIn("which builds its server, security and backups on these files", short)
         # A host that asks before a new file accepts a listing it saw in an earlier message, so nothing is written with the listing.
-        self.assertIn("Write the smallest file alone in the next message, as its only call, and every other file together in the message after that, the largest last", short)
-        self.assertIn("only for a write that is the last call of its message, or two messages after the listing; any other write is refused", short)
-        self.assertNotIn("with only its first line", short)
+        self.assertIn("With one or two new files, write the smallest alone in the next message, as its only call, and the "
+                      "other in the message after that.", short)
+        self.assertIn("only for a write that is the last call of its message, or two messages after the listing and not far behind it; any other write is refused", short)
+        # Several files, written two messages after the listing, fell out of what such a host looks back at: one-line files first.
+        self.assertIn("create every new file with only its first line, code files first and the document last", short)
         # The product can be run another way and grown, and a product whose real use needs a server gets its next stage planned.
         self.assertIn("one HTML file when it fits, unless the request names a stack, such as React or Vue, which gets its project files", short)
         self.assertIn("A request to run such a product another way, such as in a container or as a framework's project, stays on this path", short)
@@ -525,8 +552,12 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Send with that read only a listing of the folder the request names", short)
         self.assertIn("never in a new subfolder", short)
         self.assertIn("ls -la <folder>", short)
-        self.assertIn("in build mode also each of the product's files at its path with only its first line, and as that "
-                      "message's last call your document at its path with only its title line", flow)
+        self.assertIn("in build mode also each of the product's files at its path with only its first line, code files "
+                      "first and settings files such as `compose.yaml` after them, and as that message's last call your "
+                      "document at its path with only its title line", flow)
+        self.assertIn("In build mode end the command with `--built` and the full path of every product file you wrote", flow)
+        self.assertIn("When it prints `Product check failed`, fix only the lines it names and run the same command again.",
+                      flow)
         self.assertIn("in that message, before the document's line, also make the first, smallest edit", flow)
         self.assertIn("A one-line file or a small edit the host refuses has done its job, because the host asks once for "
                       "each file: never send it again and never list the folder again for it", flow)
@@ -561,7 +592,7 @@ class LeanFlowTests(unittest.TestCase):
         # A request to make something gets the working files, and the script still sees it as a plan.
         self.assertIn("| build | something to make that runs", skill)
         self.assertIn("The script knows `build` as `plan`", skill)
-        self.assertIn("Then write the files in full: in build mode the product's files, and the design document only when the user asks for one", skill)
+        self.assertIn("Then write the files in full: in build mode the product's files, and the design document when the user asks for one or the product has a server", skill)
         self.assertIn("list the folder the files go to, with the file-search tool where the host offers one", skill)
         self.assertIn("in build mode, the product's files.", skill)
         self.assertIn("Hold every sample value in one settings block that the page renders from", skill)
@@ -1334,6 +1365,80 @@ class LeanFlowTests(unittest.TestCase):
             self.assertEqual(bad.returncode, policy.EXIT_ERROR)
             self.assertIn("F01: the quote is not in the design", bad.stderr)
             self.assertIn("do not read policy.py", bad.stderr)
+
+    def test_a_build_names_its_files_and_they_are_checked_before_the_answer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            review = self.self_review()
+            review["decisions"] = [f"decision {n}" for n in range(1, 7)]
+            review["next_steps"] = [f"stage 2 step {n}" for n in range(1, 6)]
+            review["questions"] = [{"ask": f"Question {n}?", "default": f"default {n}"} for n in range(1, 7)]
+            (folder / "review.json").write_text(json.dumps(review), encoding="utf-8")
+            (folder / "design.md").write_text(self.REVISED + "| G08 | approvals | recorded |\n", encoding="utf-8")
+            (folder / "server.py").write_text("import json\n\ndef main():\n    return json.dumps({})\n", encoding="utf-8")
+            (folder / "settings.json").write_text('{"port": 8080}\n', encoding="utf-8")
+            (folder / "compose.yaml").write_text("services:\n  app:\n    image: python:3.13-slim\n", encoding="utf-8")
+            (folder / "Dockerfile").write_text("FROM python:3.13-slim\nCOPY server.py /app/\n", encoding="utf-8")
+            (folder / "index.html").write_text(
+                '<!doctype html>\n<title>t</title>\n<script type="application/json">{"a": 1}</script>\n'
+                "<script>\nconst a = 1;\n</script>\n", encoding="utf-8")
+            base = ["selfcheck", "plan", "--depth", "quick", "--lang", "ko", "--input", str(folder / "review.json"),
+                    "--design", str(folder / "design.md"), "--save", str(folder / "report.json")]
+            names = ("server.py", "settings.json", "compose.yaml", "Dockerfile", "index.html")
+            built = ["--built", *[str(folder / name) for name in names]]
+            done = self.run_cli(*base, *built)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            saved = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+            self.assertEqual((saved["built"]["files"], saved["built"]["unparsed"][0]), (5, "Dockerfile"))
+            self.assertIn("만든 파일 5개 검사: 모두 끝까지 작성됨, ", done.stdout)
+            self.assertIn("실행해 보지는 않았음.", done.stdout)
+            # A build's answer shows the start of each list and says the document holds the rest.
+            self.assertIn("- decision 4", done.stdout)
+            self.assertNotIn("- decision 5", done.stdout)
+            self.assertIn("- Question 3?", done.stdout)
+            self.assertNotIn("- Question 4?", done.stdout)
+            self.assertIn("외 3건은 문서에 적은 기본값으로 만들었음", done.stdout)
+            self.assertIn("- stage 2 step 3", done.stdout)
+            self.assertIn("외 2건은 문서에 있음", done.stdout)
+            # A plan, with no files named, lists everything as before.
+            plan = self.run_cli(*base)
+            self.assertIn("- Question 6?", plan.stdout)
+            self.assertNotIn("만든 파일", plan.stdout)
+            # A file that is missing, still one line long or does not parse stops the answer and names the line.
+            (folder / "server.py").write_text("import json\n\ndef main(:\n    return 1\n", encoding="utf-8")
+            (folder / "settings.json").write_text('{"port": 8080,}\n', encoding="utf-8")
+            (folder / "compose.yaml").write_text("services:\n", encoding="utf-8")
+            (folder / "index.html").write_text(
+                '<!doctype html>\n<script type="application/json">{"a": }</script>\n', encoding="utf-8")
+            broken = self.run_cli(*base, *built, str(folder / "absent.js"))
+            self.assertEqual(broken.returncode, 0, broken.stderr)
+            self.assertTrue(broken.stdout.startswith("Product check failed:"), broken.stdout)
+            self.assertNotIn("구성 요약", broken.stdout)
+            if sys.version_info >= (3, 11):
+                self.assertIn("server.py: line 3: ", broken.stdout)
+            self.assertIn("settings.json: line 1: ", broken.stdout)
+            self.assertIn("compose.yaml: still holds only its first line", broken.stdout)
+            self.assertIn("index.html: line 2: ", broken.stdout)
+            self.assertIn("absent.js: not written", broken.stdout)
+            self.assertIn("then run the same command again", broken.stdout)
+
+    @unittest.skipUnless(policy.shutil.which("node"), "node is not installed")
+    def test_scripts_are_parsed_with_node_and_never_run(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            marker = folder / "ran.txt"
+            (folder / "app.js").write_text(
+                f"require('fs').writeFileSync({json.dumps(str(marker))}, 'x');\nconst a = 1;\n", encoding="utf-8")
+            (folder / "page.html").write_text(
+                "<!doctype html>\n<h1>t</h1>\n<script>\nconst a = 1;\nfunction (\n</script>\n", encoding="utf-8")
+            (folder / "module.html").write_text(
+                '<!doctype html>\n<script type="module">\nexport const a = await Promise.resolve(1);\n</script>\n',
+                encoding="utf-8")
+            result, problems = policy.check_built([folder / "app.js", folder / "page.html", folder / "module.html"])
+            self.assertEqual((result["parsed"], result["unparsed"]), (2, []))
+            self.assertEqual(len(problems), 1)
+            self.assertIn("page.html: line 5: ", problems[0])
+            self.assertFalse(marker.exists())
 
     def test_selfcheck_reads_one_object_on_stdin_and_writes_nothing(self):
         bundle = {"review": self.self_review(), "design_text": self.DESIGN.replace("\n", "\r\n"),

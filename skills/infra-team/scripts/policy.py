@@ -12,7 +12,10 @@ import io
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unicodedata
 from pathlib import Path
 from uuid import UUID
@@ -1996,6 +1999,10 @@ LABELS = {
         "later_rows": "each has a row in the document's verification table",
         "later_no_rows": "no verification row yet for: {names}",
         "plan_no_row": "no row in the test table yet: {what}",
+        "more_doc": "and {n} more in the document",
+        "more_defaults": "and {n} more, built with the defaults the document lists",
+        "built": "Files made: {n}, each written in full; {checked} parsed without a syntax error{skipped}. Nothing was started or run.",
+        "built_skipped": ", {n} of a kind this check does not parse",
         "default": "default", "if_not": "otherwise",
         "summary": "What to build", "pitfalls": "Risks already designed out", "risks": "Remaining risks",
         "next_steps": "Later stages and security steps",
@@ -2038,6 +2045,10 @@ LABELS = {
         "later_rows": "모두 문서의 검증 표에 행이 있음",
         "later_no_rows": "검증 표에 아직 행이 없음: {names}",
         "plan_no_row": "테스트 표에 아직 행이 없음: {what}",
+        "more_doc": "외 {n}건은 문서에 있음",
+        "more_defaults": "외 {n}건은 문서에 적은 기본값으로 만들었음",
+        "built": "만든 파일 {n}개 검사: 모두 끝까지 작성됨, {checked}개는 문법 오류 없음{skipped}. 실행해 보지는 않았음.",
+        "built_skipped": ", {n}개는 문법 검사 대상이 아닌 형식",
         "default": "기본값", "if_not": "다르면",
         "summary": "구성 요약", "pitfalls": "설계에 미리 반영한 위험", "risks": "남은 위험",
         "next_steps": "다음 단계와 보안 강화",
@@ -2063,6 +2074,7 @@ LABELS = {
     },
 }
 PITFALLS_SHOWN = 5  # how many designed-out pitfalls a plan's answer lists; the document holds them all
+BUILD_SHOWN = 3  # how many lines of each list a build's answer shows; the document holds them all
 QUOTE_SHOWN = 48  # characters of a finding's quote shown in the answer
 
 
@@ -2241,10 +2253,13 @@ def _render_plan(report, labels, paths):
     first = [i for i in order if defeats(findings[i])]
     if report["decision"] == "REJECT":
         lines += ["", f"**{labels['reject'].format(n=len(first))}** ({labels['label']})"]
+    # A build's answer is read by someone who wants to try the product: each list is cut short, the document holds all.
+    built = report.get("built")
+    cut = (lambda items, n=BUILD_SHOWN: items[:n]) if built else (lambda items, n=None: items)
     decisions = report.get("decisions") or []
     if decisions:
         lines += ["", f"### {labels['summary']}",
-                  *[f"- {_cell(d['what'])}" for d in decisions]]  # the lines stay in the record: a summary reads plainly
+                  *[f"- {_cell(d['what'])}" for d in cut(decisions, BUILD_SHOWN + 1)]]  # a summary reads plainly
     # Only a path whose countermeasure words the script found is shown as designed out.
     resolved, seen = [], set()
     for d in report["dropped"]:
@@ -2255,16 +2270,20 @@ def _render_plan(report, labels, paths):
             resolved.append(d)
     unconfirmed = [d for d in report["dropped"] if "fixed_line" in d and not d["fixed_line"]]
     if resolved:
-        shown = resolved[:PITFALLS_SHOWN]
+        shown = resolved[:BUILD_SHOWN if built else PITFALLS_SHOWN]
         lines += ["", f"### {labels['pitfalls']} ({len(resolved)})",
                   *[f"- {_cell(d['what'])} ⇒ {_cell(d['why'])}" for d in shown]]
         if len(resolved) > len(shown):
             lines.append(labels["more"].format(n=len(resolved) - len(shown)))
     asked = _questions_lines(report, labels, numbers)
+    if built and len(asked) > 2 + BUILD_SHOWN:
+        asked = asked[:2 + BUILD_SHOWN] + [labels["more_defaults"].format(n=len(asked) - 2 - BUILD_SHOWN)]
     lines += asked
     steps = report.get("next_steps") or []
     if steps:
-        lines += ["", f"### {labels['next_steps']} ({len(steps)})", *[f"- {_cell(d['what'])}" for d in steps]]
+        lines += ["", f"### {labels['next_steps']} ({len(steps)})", *[f"- {_cell(d['what'])}" for d in cut(steps)]]
+        if len(steps) > len(cut(steps)):
+            lines.append(labels["more_doc"].format(n=len(steps) - len(cut(steps))))
     if order:
         lines += ["", f"### {labels['risks']} ({len(order)})",
                   *[f"- #{numbers[i]} {_finding_text(findings[i], labels)} ⇒ {_cell(findings[i]['fix']) or '-'}"
@@ -2286,6 +2305,9 @@ def _render_plan(report, labels, paths):
     gaps = list(dict.fromkeys(gaps))  # one line per reason, however many checks share it
     if gaps:
         lines += ["", f"### {labels['not_yet']} ({len(gaps)})", *gaps]
+    if built:
+        skipped = labels["built_skipped"].format(n=len(built["unparsed"])) if built["unparsed"] else ""
+        lines += ["", labels["built"].format(n=built["files"], checked=built["parsed"], skipped=skipped)]
     # A newcomer reads the plan: who traced how many paths and the script's notes stay in the record.
     lines += ["", labels["plan_status"].format(decision=report["decision"],
                                               meaning=labels["meaning"][report["decision"]])]
@@ -2321,6 +2343,104 @@ def _review_inputs(args):
             args.revised.read_bytes() if args.revised else None)
 
 
+_SCRIPT = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.IGNORECASE | re.DOTALL)
+_SCRIPT_TYPE = re.compile(r"""\btype\s*=\s*["']?([^"'\s>]+)""", re.IGNORECASE)
+_NODE_LINE = re.compile(r":(\d+)\s*$")
+FULL_SUFFIXES = {".py", ".js", ".mjs", ".cjs", ".html", ".htm", ".sql", ".yaml", ".yml"}  # never one line long
+
+
+def _node_check(text, suffix, node):
+    """(line, message) of the first syntax error `node --check` finds in `text`, or None; nothing is executed."""
+    folder = tempfile.mkdtemp(prefix="infra-team-check-")
+    try:
+        path = Path(folder) / ("script" + suffix)
+        path.write_text(text, encoding="utf-8")
+        done = subprocess.run([node, "--check", str(path)], capture_output=True, text=True, timeout=30,
+                              encoding="utf-8", errors="replace")
+        if done.returncode == 0:
+            return None
+        lines = [line for line in done.stderr.splitlines() if line.strip()]
+        at = _NODE_LINE.search(lines[0]) if lines else None
+        said = next((line.strip() for line in lines if "Error" in line), lines[-1].strip() if lines else "syntax error")
+        return (int(at.group(1)) if at else 1, said)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def check_built(paths):
+    """({"files", "parsed", "unparsed"}, problems) for the product files a build wrote.
+
+    Each file must exist and hold more than the one line it was created with, and what can be parsed without
+    running it is parsed: Python, JSON, shell, and JavaScript and a page's inline scripts where `node` is installed.
+    Nothing is started, imported or executed.
+    """
+    node, shell = shutil.which("node"), shutil.which("sh")
+    parsed, unparsed, problems = 0, [], []
+    for path in paths:
+        name, suffix = path.name, path.suffix.lower()
+        if not path.is_file():
+            problems.append(f"{path}: not written")
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if suffix in FULL_SUFFIXES and len([line for line in text.splitlines() if line.strip()]) <= 1:
+            problems.append(f"{path}: still holds only its first line; write it in full")
+            continue
+        found, checked = None, True
+        try:
+            if suffix == ".py":
+                try:
+                    compile(text, str(path), "exec", dont_inherit=True)
+                except SyntaxError as error:
+                    # An older Python cannot judge newer syntax: only a current one reports it.
+                    checked = sys.version_info >= (3, 11)
+                    found = (error.lineno or 1, error.msg) if checked else None
+            elif suffix == ".json" and not name.startswith(("tsconfig", "jsconfig")):
+                try:
+                    json.loads(text)
+                except ValueError as error:
+                    found = (getattr(error, "lineno", 1), str(error))
+            elif suffix in (".yaml", ".yml"):
+                tab = next((n for n, line in enumerate(text.splitlines(), 1) if line[:len(line) - len(line.lstrip())].count("\t")), None)
+                found = (tab, "a tab in the indentation") if tab else None
+            elif suffix in (".js", ".mjs", ".cjs") and node:
+                found = _node_check(text, suffix, node)
+            elif suffix == ".sh" and shell:
+                done = subprocess.run([shell, "-n", str(path)], capture_output=True, text=True, timeout=30,
+                                      encoding="utf-8", errors="replace")
+                found = (1, done.stderr.strip().splitlines()[-1]) if done.returncode else None
+            elif suffix in (".html", ".htm"):
+                checked = False
+                for match in _SCRIPT.finditer(text):
+                    attrs, body = match.group(1), match.group(2)
+                    kind = (_SCRIPT_TYPE.search(attrs) or [None, "text/javascript"])[1].lower()
+                    start = text.count("\n", 0, match.start(2))
+                    if re.search(r"\bsrc\s*=", attrs, re.IGNORECASE) or not body.strip():
+                        continue
+                    if kind.endswith("json") or kind == "importmap":
+                        checked = True
+                        try:
+                            json.loads(body)
+                        except ValueError as error:
+                            found = (start + getattr(error, "lineno", 1), str(error))
+                    elif node and kind in ("text/javascript", "application/javascript", "module"):
+                        checked = True
+                        error = _node_check(body, ".mjs" if kind == "module" else ".cjs", node)
+                        found = (start + error[0], error[1]) if error else None
+                    if found:
+                        break
+            else:
+                checked = False
+        except (OSError, subprocess.SubprocessError):
+            checked, found = False, None
+        if found:
+            problems.append(f"{path}: line {found[0]}: {found[1]}")
+        elif checked:
+            parsed += 1
+        else:
+            unparsed.append(name)
+    return {"files": len(paths), "parsed": parsed, "unparsed": unparsed}, problems
+
+
 def run_selfcheck(args):
     """The selfcheck command: check the self-review, then print and save the result."""
     if str(args.input) != "-":
@@ -2331,6 +2451,13 @@ def run_selfcheck(args):
             return 0
     bundle, design, revised = _review_inputs(args)
     report = selfcheck(bundle.get("review"), args.mode, args.depth, args.profile, args.extra, design, revised)
+    if args.built:
+        # A build is answered only once its files are whole: a file that does not parse is fixed first.
+        report["built"], problems = check_built(args.built)
+        if problems:
+            print("Product check failed:\n" + "\n".join(f"- {problem}" for problem in problems)
+                  + "\nFix only these lines in the product's files, then run the same command again.")
+            return 0
     piped = str(args.input) == "-"
     document = None if piped else (args.revised or args.design)
     paths = {"document": str(document.resolve()) if document else None,
@@ -2412,6 +2539,8 @@ def main():
     own = commands.add_parser("selfcheck", help="Check a review against the design it quotes and save its report")
     own.add_argument("--depth", choices=DEPTHS[:2], default="standard")
     own.add_argument("--lang", default="en", help="The answer's fixed words: ko or en (any other value gives en)")
+    own.add_argument("--built", type=Path, nargs="+", default=[],
+                     help="A build's product files: each is checked to be whole and to parse, and the answer is shorter")
     merge = commands.add_parser("assemble", help="Deep review: check the review, then judge the design on the "
                                 "auditor's evidence and save the gate report")
     merge.add_argument("--audit", type=Path, help="The auditor's JSON file")

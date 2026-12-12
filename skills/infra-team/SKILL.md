@@ -4,7 +4,7 @@ description: Infrastructure design, design review and building what is asked, fo
 argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.1.6"
+  version: "3.2.0"
 ---
 
 # Infra Team
@@ -68,11 +68,13 @@ Write and change files only with the host's file-writing and editing tools, neve
 
 When the request is a build or a plan for a product that runs with no server of its own, such as a single-player browser game, a static site, an event page or a calculator, take the short path: run no script and start no architect.
 
-A product whose point is data it keeps for its users, such as a guestbook, a board or sign-ups that are really taken, runs a server and is not on this path, unless the request asks only for a test page or a mock-up of it.
+A first build of a product with a small server of its own takes this path too, as something to try on the user's own computer: a product whose point is data it keeps for its users, such as a guestbook, a board or sign-ups that are really taken, unless the request asks only for a test page or a mock-up of it, and such a feature added to a product already in the folder, such as saved progress or online entries.
+
+A build takes the full flow instead when the request asks for real operation or the next stage, names users, load or uptime to meet, gives a design or requirements file, or asks for a thorough or security check; so does every plan of a product with a server.
 
 A request to run such a product another way, such as in a container or as a framework's project, stays on this path.
 
-In your first message, which writes nothing, read `<skill-dir>/references/short.md` and list the folder the files go to, with the file-search tool where the host offers one, naming the folder's full path, such as `<folder>/*`, and otherwise with one plain listing such as `ls -la <folder>`; when the request changes a product already there, read its files in that message too.
+In your first message, which writes nothing, read `<skill-dir>/references/short.md` and list the folder the files go to, with the file-search tool where the host offers one, naming the folder's full path, such as `<folder>/*`, and otherwise with one plain listing such as `ls -la <folder>`, as that message's last call; when the request names files to change, read them in that message, before the listing.
 
 Then follow `short.md`: it holds what to write, in which order, and how to answer; read no other reference.
 
