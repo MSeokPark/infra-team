@@ -923,6 +923,7 @@ SELF_FILE = (
     'when a question already asks it"}}}'
 )
 GROUND_MIN = 8  # a quote needs this many characters besides spaces
+ROW_MIN = 4  # words that only point at a test-table row may be this short
 GROUND_HINT = 0.4  # below this share the closest line is no help to the writer
 TRACE_RULE = ("Trace, do not list opinions: follow each path step by step through what the design says, and "
               "report where it ends.")
@@ -1903,8 +1904,15 @@ def selfcheck(review, mode, depth, profile_name, specialists=(), design=None, re
     names = {item["id"]: (item.get("description"), item.get("description_en")) for item in catalog}
     names.update({gate: (GATES[gate][0], GATE_EN[gate]) for gate in GATES})
     # A row is found by words from it copied into the check's `quote`, or by the check's ID or full name.
-    row = lambda check: isinstance((rulings.get(check) or {}).get("quote"), str) and bool(
-        document.find(rulings[check]["quote"])["match"])
+    # A row's words may be too few to ground a PASS and still show which row is meant.
+    def row(check):
+        quote = (rulings.get(check) or {}).get("quote")
+        if not isinstance(quote, str):
+            return False
+        if document.find(quote)["match"]:
+            return True
+        words = fold(quote.replace("\n", " "))
+        return ROW_MIN <= len(words.replace(" ", "")) < GROUND_MIN and words in document.text
     missing = [check for check in later_ids if check not in document.text.upper() and not row(check)
                and not any(name and fold(name) in document.text for name in names.get(check, ()))]
     revision = None
@@ -1987,6 +1995,7 @@ LABELS = {
         "later_line": "{names}: not design gaps, they need a test, a document or an approval",
         "later_rows": "each has a row in the document's verification table",
         "later_no_rows": "no verification row yet for: {names}",
+        "plan_no_row": "no row in the test table yet: {what}",
         "default": "default", "if_not": "otherwise",
         "summary": "What to build", "pitfalls": "Risks already designed out", "risks": "Remaining risks",
         "next_steps": "Later stages and security steps",
@@ -2028,6 +2037,7 @@ LABELS = {
         "later_line": "{names}: 설계 결함이 아니라 시험, 문서, 승인으로 확인할 항목",
         "later_rows": "모두 문서의 검증 표에 행이 있음",
         "later_no_rows": "검증 표에 아직 행이 없음: {names}",
+        "plan_no_row": "테스트 표에 아직 행이 없음: {what}",
         "default": "기본값", "if_not": "다르면",
         "summary": "구성 요약", "pitfalls": "설계에 미리 반영한 위험", "risks": "남은 위험",
         "next_steps": "다음 단계와 보안 강화",
@@ -2270,9 +2280,9 @@ def _render_plan(report, labels, paths):
             for c in report["stages"]["design"]
             if report["checks"][c] == "UNKNOWN" and c not in named and c in claimed]
     missing = [c for c in report["verification"]["missing"] if report["checks"][c] == "UNKNOWN"]
-    if missing:
-        gaps.append("- " + labels["later_no_rows"].format(names=", ".join(_check_name(c, labels, catalog)
-                                                                         for c in missing)))
+    # In the principal's words where there are any: a check's name means nothing to a newcomer.
+    gaps += ["- " + labels["plan_no_row"].format(what=_cell(report["reasons"].get(c) or _check_name(c, labels, catalog)))
+             for c in missing]
     gaps = list(dict.fromkeys(gaps))  # one line per reason, however many checks share it
     if gaps:
         lines += ["", f"### {labels['not_yet']} ({len(gaps)})", *gaps]

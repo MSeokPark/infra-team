@@ -1,6 +1,6 @@
 # Verification / 검증 기록
 
-Environment: 2026-12-07 to 2026-12-10, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332, Codex CLI 0.171.0.
+Environment: 2026-12-07 to 2026-12-12, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332, Codex CLI 0.171.0.
 
 The change list for each release is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -13,6 +13,80 @@ The checker verifies structure and consistency.
 It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
+
+## 3.1.6
+
+### The user's 3.1.5 session / 사용자의 3.1.5 실행
+
+The session record of the user's three requests was read: build a simple learning app, save it in a folder, then add per-user progress.
+
+The first request took the short path with no refused call, 6 turns, 305 s and 326k price-weighted, and the page kept progress only in memory.
+
+The third took 6 turns with the second, about 535 s and 519k, with one refused command and three refused one-line files; the full writes and the check command were not refused.
+
+The server it built was copied and started: sign-up, login, a saved quiz score that survived a reload, a lower score that did not replace a higher one, a lockout after ten wrong passwords, a refused request from another origin and the backup script all worked.
+
+The answer's note that a verification row was missing was wrong: the design had the row, and the review's quote for it had seven characters besides spaces, one fewer than a quote needs.
+
+Run again on the user's own review and design, the script prints no such note.
+
+### The first request again / 첫 요청 재실행
+
+The request was run under desktop conditions (no file-search tools, `ls` allowed, host hooks on), one run per row unless stated.
+
+| Run | Turns | Refused | Output | Price-weighted | Time | Built |
+|---|---|---|---|---|---|---|
+| Plain Claude | 13 | 8 | 36k | 351k | 271 s | a Python server, SQLite, a page in three files and tests it could not run |
+| 3.1.5 | 6 | 0 | 45k | 358k | 376 s | one 52 KB page with a practice lab, progress in memory |
+| 3.1.6 with the storage rule only | 5 | 0 | 50k | 382k | 404 s | one 57 KB page with a practice lab, progress in storage |
+| 3.1.6 as released, two runs | 5, 5 | 0, 0 | 22k, 32k | 205k, 265k | 189 s, 264 s | one 34 KB page, five lessons and fifteen questions, progress in storage |
+
+One released-form page was served locally and opened in a browser: a graded quiz was saved to storage and the lesson was offered as the one to continue after a reload.
+
+The page shuffles each question's options when it shows them, so the right answer has no fixed place.
+
+Plain Claude's run also had five commands refused by the test's own permission list, which are not counted in the table.
+
+### Adding per-user progress / 사용자별 진도 추가
+
+The third request was run in a new session on the page a 3.1.6 run had built, under the same conditions.
+
+| Run | Turns | Refused | Price-weighted | Time |
+|---|---|---|---|---|
+| 3.1.5 | 7 | 7 | 645k | 595 s |
+| 3.1.6 before the rule against repeating | 8 | 5 | 652k | 605 s |
+| 3.1.6 as released | 6 | 6 | 621k | 581 s |
+
+The first two runs sent the refused one-line files a second time; the released form did not.
+
+The cost did not change: about three fifths of it is output, most of that reasoning.
+
+In these runs the document's one-line file was refused although it was the last call, because the page read in that session pushed the folder listing out of the part of the record the host reads.
+
+The product of the second row was started as its answer says: the page loaded, a quiz graded in the browser reached the database, a second test learner's higher score was kept over a lower one, a wrong code got 401, and the source files and the database were not served.
+
+Loading progress by code in the browser was not checked, because the page asks with a confirm dialog that the browser pane does not show.
+
+### Scenarios with host hooks / 시나리오 (호스트 훅)
+
+| Scenario | Runs | Turns | Price-weighted | Result |
+|---|---|---|---|---|
+| `user-guestbook-app` | 3 | 5 | 258k, 342k, 350k | PASS |
+| `user-grow-entries` | 2 | 7, 6 | 390k, 367k | PASS |
+| `user-marathon-page` | 1 | 4 | 148k | PASS |
+| `user-simple-game` | 1 | 4 | 98k | PASS |
+
+For 3.1.5 the same scenarios cost 323k to 364k, 362k, 207k and 94k.
+
+In the three guestbook runs the document's one-line file passed as the last call, and four or five calls were refused in each: the first command, the review file, the first code file and one or two settings files.
+
+### Checks / 검사
+
+Unit tests pass on Python 3.14 (one skip) and the eval-runner and policy tests on 3.9; document style, the package check, the adapter check and the three CLI discovery checks pass.
+
+### Not verified / 확인하지 못한 것
+
+The desktop app itself, where the order of refused one-line files depends on timing, a host with no hooks, a build in a named framework such as React, MySQL, Codex and Windows were not run.
 
 ## 3.1.5
 
