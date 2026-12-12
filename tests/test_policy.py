@@ -474,29 +474,34 @@ class LeanFlowTests(unittest.TestCase):
         self.assertTrue(set(policy.SEVERE_ENDINGS) < set(policy.ENDINGS))
 
     def test_skill_flow_runs_the_team_in_parallel_and_checks_with_one_command(self):
-        short = (ROOT / "skills" / "infra-team" / "SKILL.md").read_text(encoding="utf-8")
+        skill_md = (ROOT / "skills" / "infra-team" / "SKILL.md").read_text(encoding="utf-8")
+        short_ref = (ROOT / "skills" / "infra-team" / "references" / "short.md").read_text(encoding="utf-8")
+        short = skill_md + short_ref
         flow = (ROOT / "skills" / "infra-team" / "references" / "flow.md").read_text(encoding="utf-8")
         # The short path is all a product with no server needs; every other request reads the full flow first.
         self.assertIn("Read `<skill-dir>/references/flow.md` first and follow it", short)
         self.assertNotIn("selfcheck <mode>", short)
-        self.assertLess(len(short), 11_500)
+        self.assertLess(len(skill_md), 6_500)
+        self.assertIn("read `<skill-dir>/references/short.md` and list the folder the files go to", skill_md)
+        self.assertIn("Then follow `short.md`", skill_md)
+        self.assertNotIn("Write the smallest file alone", skill_md)
+        self.assertNotIn("at most twelve lines", skill_md)
+        self.assertIn("Write the smallest file alone in the next message", short_ref)
         self.assertIn("such as a guestbook, a board or sign-ups that are really taken, runs a server and is not on this path", short)
         self.assertIn("naming the folder's full path, such as `<folder>/*`", short)
         self.assertIn("which builds its server, security and backups on these files", short)
         # A host that asks before a new file accepts a listing it saw in an earlier message, so nothing is written with the listing.
-        self.assertIn("First, in a message that writes nothing, list the folder the files go to", short)
         self.assertIn("Write the smallest file alone in the next message, as its only call, and every other file together in the message after that, the largest last", short)
         self.assertIn("only for a write that is the last call of its message, or two messages after the listing; any other write is refused", short)
         self.assertNotIn("with only its first line", short)
         # The product can be run another way and grown, and a product whose real use needs a server gets its next stage planned.
-        self.assertIn("use the stack the request names, such as React or Vue", short)
+        self.assertIn("one HTML file when it fits, unless the request names a stack, such as React or Vue, which gets its project files", short)
         self.assertIn("A request to run such a product another way, such as in a container or as a framework's project, stays on this path", short)
         self.assertIn("then a short table of the ways to run it", short)
         self.assertIn("the document ends with the next stage as an infrastructure team plans it", short)
         self.assertIn("sized for its first real users, such as one VM with Docker Compose, not for scale", short)
         self.assertIn("and another way to run it", short)
         self.assertIn("When the request grows a product already in the folder", flow)
-        self.assertIn("in the stack the request names", flow)
         self.assertIn("in the message that writes the new files in full", flow)
         self.assertIn("with edits, never by writing a whole file again", flow)
         self.assertIn("do not repeat the refused call, never in a message of its own", flow)
@@ -506,11 +511,13 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("end with one sentence the user can send to take the next step the document names", flow)
         # A beginner tries a build on their own computer first, so the answer leads with how.
         self.assertIn("The example settings start the product on the user's own computer as they are, with `localhost`", flow)
-        self.assertIn("or else the one that needs the fewest files and no added packages", flow)
         self.assertIn("read its files in step 2's opening message and create the one-line files in the next message", flow)
         self.assertIn("also make the first, smallest edit to each existing file you will change", flow)
         self.assertNotIn("grep -rn", flow)
         self.assertNotIn("short message of its own", flow)
+        self.assertNotIn("in the stack the request names", flow)
+        self.assertIn("the application at the size the request asks, in as few files as it needs, and the stage-1 deployment files", flow)
+        self.assertIn("only the files step 2 created, since a file added later is asked about in full and costs a turn", flow)
         self.assertIn("as a command of its own", short)
         self.assertIn("put next what was made and how to try it, before the block", flow)
         self.assertIn("any sample value to change for that try, such as an entry period that has not begun", flow)
@@ -539,7 +546,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("never through a shell command such as a redirect, a heredoc or a script", skill)
         self.assertIn("never force an overwrite", skill)
         # A product with no server of its own skips the references, the script and the team.
-        self.assertIn("take the short path: read no reference, run no script and start no architect", skill)
+        self.assertIn("take the short path: run no script and start no architect", skill)
         # A request to make something gets the working files, and the script still sees it as a plan.
         self.assertIn("| build | something to make that runs", skill)
         self.assertIn("The script knows `build` as `plan`", skill)

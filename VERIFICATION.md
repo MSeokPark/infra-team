@@ -73,27 +73,53 @@ It added one compose file and left the page alone.
 
 Started as its answer says, the page returned 200 at `http://localhost:8080`, and the design document and the compose file in the same folder returned 404.
 
+### What a build with a server costs / 서버 빌드 비용
+
+The first form of this release cost more than 3.1.4 on `user-guestbook-app`, so the cause was isolated on one day, with host hooks on.
+
+| Skill file | Flow file | Runs | Output | Price-weighted | Turns |
+|---|---|---|---|---|---|
+| 3.1.4 | 3.1.4 | 4 | 47k to 50k | 383k to 405k | 5 to 6 |
+| 3.1.4 | 3.1.4 plus a phrase on the stack to use | 2 | 54k, 63k | 428k, 482k | 5 |
+| 3.1.5 with the short path's rules in it | with that phrase | 4 | 54k to 64k | 429k to 490k | 5 |
+| 3.1.5 with the short path's rules in it | 3.1.4 | 6 | 48k to 64k | 388k to 492k | 5 to 6 |
+| 3.1.5 with those rules moved to `short.md` | 3.1.4 | 3 | 34k to 53k | 312k to 429k | 6 |
+| 3.1.5 as released | 3.1.4 plus two clauses | 3 | 38k to 44k | 323k to 364k | 5 |
+
+The files written were the same size in the first four rows (45 to 49 KB), so the extra output was reasoning.
+
+Two things raised it: a phrase added to the flow file about which stack to use, and the short path's longer rules sitting in the skill file that every request reads.
+
+With those rules in a file only the short path reads, output fell to the 3.1.4 level or below, but each run wrote a file in step 3 that step 2 had not created, was asked about it in full, and took a sixth turn.
+
+The released flow file says to keep to as few files as the product needs and to write only the files step 2 created; with it the three runs took 5 turns and 301 to 352 s, against 363 to 415 s for 3.1.4.
+
+The product is smaller than in 3.1.4 (15 to 17 KB against 22 to 25 KB), so one was started as its answer says: the page returned 200, a valid entry 201, an empty name 400 with its message, and both entries were still listed after a restart.
+
+A post sent with another site's origin header was also accepted.
+
 ### Scenarios with host hooks / 시나리오 (호스트 훅)
 
 | Scenario | Result | Turns | Output | Price-weighted | Time | Refusals |
 |---|---|---|---|---|---|---|
-| `user-marathon-page` | PASS | 4 | 21k | 195k | not kept | 0 |
-| `user-simple-game` | PASS | 4 | 5k | 95k | 52 s | 0 |
-| `user-guestbook-app`, 3.1.4 run the same day, two runs | PASS, PASS | 5 to 6 | 49k to 50k | 400k to 405k | 393 to 415 s | 6 to 7 |
-| `user-guestbook-app`, 3.1.5 final, two runs | PASS, FAIL | 5 | 54k to 64k | 429k to 490k | 424 to 495 s | 6 |
-| `user-grow-entries`, 3.1.5 | PASS | 8 | 63k | 506k | 487 s | 4 |
+| `user-guestbook-app`, three runs | PASS each | 5 | 38k to 44k | 323k to 364k | 301 to 352 s | 5 to 7 |
+| `user-grow-entries` | PASS | 8 | 40k | 362k | 319 s | 3 |
+| `user-marathon-page` | PASS | 5 | 21k | 207k | not kept | 0 |
+| `user-simple-game` | PASS | 4 | 5k | 94k | 56 s | 0 |
+| `user-shopping-mall` (a plan) | PASS | 6 | 20k | 219k | 171 s | 3 |
+| The user's shop request, desktop conditions | 2 files | 5 | 28k | 243k | 228 s | 0 |
 
-The FAIL was the check, not the build: the answer gave `http://127.0.0.1:8080`, and the scenario asked for the word `localhost`; both server scenarios now accept either (revision 3).
+These rows are on the released form, after the short path's rules moved to `short.md`.
 
-A build with a server costs more output in 3.1.5 than in 3.1.4 on the same day, by 4k to 14k tokens, in two runs against two.
+The marathon run's fifth turn was an edit after the page was written, which the harness does not allow.
 
-The files written are the same size in both (45 to 49 KB), so the difference is reasoning, and its cause was not found: the flow file differs from 3.1.4 by one phrase, and the rest of the change is in `SKILL.md`.
+A 3.1.4 run of the guestbook scenario and one earlier 3.1.5 run failed only its wording check: the answer gave `http://127.0.0.1:8080`, and the scenario asked for the word `localhost`; both server scenarios now accept either (revision 3).
 
-Earlier wordings in this release cost more and were dropped: without a default stack two runs chose Node with more files (467k and 470k), and a short message between the listing and the one-line files took 7 turns (491k).
+One run of the guestbook request took the short path and built a page that keeps nothing; after the sentence that says such a product runs a server, every later run took the full path.
 
-One run of the guestbook request took the short path and built a page that keeps nothing; after the sentence that says such a product runs a server, six runs took the full path.
+A build with a server still gets the host's questions on its first command and its one-line files, none on a file written in full.
 
-A build with a server still gets the host's questions on its first command and its one-line files, 6 in each final run, none on a file written in full.
+A short message between the listing and the one-line files removed some of those questions but took 7 turns, so it was not kept.
 
 ### Checks / 검사
 

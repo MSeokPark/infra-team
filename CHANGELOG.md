@@ -18,24 +18,26 @@ A patch release from a user's 3.1.4 run of a shop test page: the host refused th
 - A file search names the folder's full path, because a search without one is not counted.
 - A product whose point is data it keeps for its users, such as a guestbook, is stated to run a server: one run of the guestbook request had taken the short path and built a page that keeps nothing.
 
+### A build with a server costs less
+
+- The short path's rules moved from `SKILL.md` to `references/short.md`, which only that path reads, in the message that lists the folder; `SKILL.md` went from 10.1 KB to 6.2 KB.
+- With those rules in the file every request reads, a build with a server reasoned more and cost up to a fifth more than 3.1.4.
+- Such a build keeps to as few files as the product needs and writes only the files it created while tracing, since a file added later is asked about in full and costs a turn.
+- On the guestbook scenario it now costs 323k to 364k price-weighted in 5 turns, against 383k to 405k for 3.1.4 on the same day.
+
 ### A plan for the real product
 
 - When the product's real use needs a server, such as a shop that takes orders, the requested document ends with that next stage as an infrastructure team plans it: its parts sized for the first real users, the database's tables with key columns, the failures to design out before real users, what is backed up and how a restore is tried, and what tells the user to move on.
 
 ### Other ways to run it
 
-- A build uses the stack the request names, such as React or Vue with its project files and commands.
-- With no stack named, a build with a server uses the one that needs the fewest files and no added packages.
+- A build with no server of its own uses the stack the request names, such as React or Vue with its project files and commands.
 - A request to run a no-server product another way, such as in a container or as a framework's project, stays on the short path and adds only the files that way needs.
 - The document lists the ways to run the product, and the answer ends with two sentences to send: one that adds the real feature, one that runs it another way.
 
 ### Evaluation
 
 - `user-guestbook-app` and `user-grow-entries` accept `127.0.0.1` as well as `localhost` in the answer (revision 3).
-
-### Known cost
-
-- A build with a server cost 4k to 14k more output tokens than 3.1.4 in two runs against two, with files of the same size; the cause was not found.
 
 ## 3.1.4 (2026-12-12)
 
