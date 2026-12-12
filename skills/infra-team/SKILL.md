@@ -4,7 +4,7 @@ description: Infrastructure design, design review and building what is asked, fo
 argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.1.3"
+  version: "3.1.4"
 ---
 
 # Infra Team

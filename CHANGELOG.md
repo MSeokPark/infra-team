@@ -4,6 +4,20 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.1.4 (2026-12-12)
+
+A patch release from following a 3.1.3 build's answer to the letter: the entry server it built worked, but the answer gave no way to try it before a server and a domain exist.
+
+### Trying a build first
+
+- A build with a server ships example settings that start it on the user's own computer as they are, with `localhost` as its address, or after the few commands the answer gives; the document's build order names each value to change for the real server.
+- Its answer gives what was made and how to try it before the review block: each file with what it does, the commands that start it on the user's own computer, the address to open, and any sample value to change for that try, such as an entry period that has not begun.
+- `user-grow-entries` and `user-guestbook-app` (revision 2) also require the answer to name `localhost`.
+
+### One place for a shared value
+
+- A value the page and the server both need is read as data, such as a JSON block in the page or a settings file both load, never by cutting code out of a file and running it; a server built under the 3.1.3 wording cut the page's settings out by a text marker, ran them, and did not start because a comment held the same marker.
+
 ## 3.1.3 (2026-12-12)
 
 A patch release from the first runs of the grow path: adding online entries to a page built earlier.

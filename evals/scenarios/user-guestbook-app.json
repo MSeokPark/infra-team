@@ -29,11 +29,16 @@
       [
         "healthcheck"
       ]
+    ],
+    "must_mention": [
+      [
+        "localhost"
+      ]
     ]
   },
   "candidate": null,
   "files": {},
-  "why": "A build that needs a server of its own: the files and the reviewed plan both come back, and the deployment file matches the plan's restart and health rules.",
-  "revision": 1,
+  "why": "A build that needs a server of its own: the files and the reviewed plan both come back, and the deployment file matches the plan's restart and health rules. From 3.1.4 the answer must also say how to try it on the user's own computer, at localhost.",
+  "revision": 2,
   "holdout": false
 }
