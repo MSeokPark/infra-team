@@ -41,6 +41,16 @@ One sentence is enough, and three things make the design fit you better.
 
 Whatever you leave out becomes an assumption with a default, written in the document and asked at the end of the answer.
 
+A request to make something that runs gets the working files.
+
+```text
+/infra-team Make a guestbook web app in this folder.
+```
+
+A page is one file to open; a small app that keeps data comes with one server file that needs nothing installed, a test and a backup command, to try on your own computer.
+
+When it is time for real users, send `/infra-team take this folder to stage 2 (real operation)`: the team traces and checks the plan and adds HTTPS, the deployment files, backups kept elsewhere and monitoring.
+
 ## What you get
 
 **The design document**, here `internal-wiki-design.md`, in this order:

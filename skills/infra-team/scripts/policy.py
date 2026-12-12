@@ -12,7 +12,12 @@ import io
 import json
 import os
 import re
+import shutil
+import signal
+import subprocess
 import sys
+import tempfile
+import time
 import unicodedata
 from pathlib import Path
 from uuid import UUID
@@ -1996,6 +2001,16 @@ LABELS = {
         "later_rows": "each has a row in the document's verification table",
         "later_no_rows": "no verification row yet for: {names}",
         "plan_no_row": "no row in the test table yet: {what}",
+        "more_doc": "and {n} more in the document",
+        "more_defaults": "and {n} more, built with the defaults the document lists",
+        "built": "Files made: {n}, each written in full; {checked} parsed without a syntax error{skipped}. Nothing was started or run.",
+        "built_skipped": ", {n} of a kind this check does not parse",
+        "tried": "Checked after writing: all {n} files are complete{parsed}{refs}; {tests}. The product was not opened in a browser.",
+        "tried_parsed": ", the {n} code and data files among them have no syntax error",
+        "tried_refs": ", every element the page's script looks up is there",
+        "tests_passed": "its {n} tests were run and all passed",
+        "tests_none": "it has no test file to run",
+        "tests_not_run": "its tests were not run ({why})",
         "default": "default", "if_not": "otherwise",
         "summary": "What to build", "pitfalls": "Risks already designed out", "risks": "Remaining risks",
         "next_steps": "Later stages and security steps",
@@ -2038,6 +2053,16 @@ LABELS = {
         "later_rows": "모두 문서의 검증 표에 행이 있음",
         "later_no_rows": "검증 표에 아직 행이 없음: {names}",
         "plan_no_row": "테스트 표에 아직 행이 없음: {what}",
+        "more_doc": "외 {n}건은 문서에 있음",
+        "more_defaults": "외 {n}건은 문서에 적은 기본값으로 만들었음",
+        "built": "만든 파일 {n}개 검사: 모두 끝까지 작성됨, {checked}개는 문법 오류 없음{skipped}. 실행해 보지는 않았음.",
+        "built_skipped": ", {n}개는 문법 검사 대상이 아닌 형식",
+        "tried": "작성 후 검사: 파일 {n}개가 모두 끝까지 작성됨{parsed}{refs}. {tests}. 브라우저로 열어 보지는 않았음.",
+        "tried_parsed": ", 그중 코드·데이터 파일 {n}개에 문법 오류 없음",
+        "tried_refs": ", 스크립트가 찾는 화면 요소가 모두 있음",
+        "tests_passed": "테스트 {n}개를 실행했고 모두 통과함",
+        "tests_none": "실행할 테스트 파일은 없음",
+        "tests_not_run": "테스트는 실행하지 못함({why})",
         "default": "기본값", "if_not": "다르면",
         "summary": "구성 요약", "pitfalls": "설계에 미리 반영한 위험", "risks": "남은 위험",
         "next_steps": "다음 단계와 보안 강화",
@@ -2063,6 +2088,7 @@ LABELS = {
     },
 }
 PITFALLS_SHOWN = 5  # how many designed-out pitfalls a plan's answer lists; the document holds them all
+BUILD_SHOWN = 3  # how many lines of each list a build's answer shows; the document holds them all
 QUOTE_SHOWN = 48  # characters of a finding's quote shown in the answer
 
 
@@ -2241,10 +2267,13 @@ def _render_plan(report, labels, paths):
     first = [i for i in order if defeats(findings[i])]
     if report["decision"] == "REJECT":
         lines += ["", f"**{labels['reject'].format(n=len(first))}** ({labels['label']})"]
+    # A build's answer is read by someone who wants to try the product: each list is cut short, the document holds all.
+    built = report.get("built")
+    cut = (lambda items, n=BUILD_SHOWN: items[:n]) if built else (lambda items, n=None: items)
     decisions = report.get("decisions") or []
     if decisions:
         lines += ["", f"### {labels['summary']}",
-                  *[f"- {_cell(d['what'])}" for d in decisions]]  # the lines stay in the record: a summary reads plainly
+                  *[f"- {_cell(d['what'])}" for d in cut(decisions, BUILD_SHOWN + 1)]]  # a summary reads plainly
     # Only a path whose countermeasure words the script found is shown as designed out.
     resolved, seen = [], set()
     for d in report["dropped"]:
@@ -2255,16 +2284,20 @@ def _render_plan(report, labels, paths):
             resolved.append(d)
     unconfirmed = [d for d in report["dropped"] if "fixed_line" in d and not d["fixed_line"]]
     if resolved:
-        shown = resolved[:PITFALLS_SHOWN]
+        shown = resolved[:BUILD_SHOWN if built else PITFALLS_SHOWN]
         lines += ["", f"### {labels['pitfalls']} ({len(resolved)})",
                   *[f"- {_cell(d['what'])} ⇒ {_cell(d['why'])}" for d in shown]]
         if len(resolved) > len(shown):
             lines.append(labels["more"].format(n=len(resolved) - len(shown)))
     asked = _questions_lines(report, labels, numbers)
+    if built and len(asked) > 2 + BUILD_SHOWN:
+        asked = asked[:2 + BUILD_SHOWN] + [labels["more_defaults"].format(n=len(asked) - 2 - BUILD_SHOWN)]
     lines += asked
     steps = report.get("next_steps") or []
     if steps:
-        lines += ["", f"### {labels['next_steps']} ({len(steps)})", *[f"- {_cell(d['what'])}" for d in steps]]
+        lines += ["", f"### {labels['next_steps']} ({len(steps)})", *[f"- {_cell(d['what'])}" for d in cut(steps)]]
+        if len(steps) > len(cut(steps)):
+            lines.append(labels["more_doc"].format(n=len(steps) - len(cut(steps))))
     if order:
         lines += ["", f"### {labels['risks']} ({len(order)})",
                   *[f"- #{numbers[i]} {_finding_text(findings[i], labels)} ⇒ {_cell(findings[i]['fix']) or '-'}"
@@ -2286,6 +2319,16 @@ def _render_plan(report, labels, paths):
     gaps = list(dict.fromkeys(gaps))  # one line per reason, however many checks share it
     if gaps:
         lines += ["", f"### {labels['not_yet']} ({len(gaps)})", *gaps]
+    if built:
+        skipped = labels["built_skipped"].format(n=len(built["unparsed"])) if built["unparsed"] else ""
+        tests = built.get("tests")
+        if tests:
+            ran = (labels["tests_passed"].format(n=tests["passed"]) if "passed" in tests
+                   else labels["tests_not_run"].format(why=tests["not_run"]))
+            lines += ["", labels["tried"].format(n=built["files"], refs="", tests=ran,
+                                                 parsed=labels["tried_parsed"].format(n=built["parsed"]))]
+        else:
+            lines += ["", labels["built"].format(n=built["files"], checked=built["parsed"], skipped=skipped)]
     # A newcomer reads the plan: who traced how many paths and the script's notes stay in the record.
     lines += ["", labels["plan_status"].format(decision=report["decision"],
                                               meaning=labels["meaning"][report["decision"]])]
@@ -2321,6 +2364,255 @@ def _review_inputs(args):
             args.revised.read_bytes() if args.revised else None)
 
 
+_SCRIPT = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.IGNORECASE | re.DOTALL)
+_SCRIPT_TYPE = re.compile(r"""\btype\s*=\s*["']?([^"'\s>]+)""", re.IGNORECASE)
+_NODE_LINE = re.compile(r":(\d+)\s*$")
+FULL_SUFFIXES = {".py", ".js", ".mjs", ".cjs", ".html", ".htm", ".sql", ".yaml", ".yml"}  # never one line long
+
+
+def _node_check(text, suffix, node):
+    """(line, message) of the first syntax error `node --check` finds in `text`, or None; nothing is executed."""
+    folder = tempfile.mkdtemp(prefix="infra-team-check-")
+    try:
+        path = Path(folder) / ("script" + suffix)
+        path.write_text(text, encoding="utf-8")
+        done = subprocess.run([node, "--check", str(path)], capture_output=True, text=True, timeout=30,
+                              encoding="utf-8", errors="replace")
+        if done.returncode == 0:
+            return None
+        lines = [line for line in done.stderr.splitlines() if line.strip()]
+        at = _NODE_LINE.search(lines[0]) if lines else None
+        said = next((line.strip() for line in lines if "Error" in line), lines[-1].strip() if lines else "syntax error")
+        return (int(at.group(1)) if at else 1, said)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def check_built(paths):
+    """({"files", "parsed", "unparsed"}, problems) for the product files a build wrote.
+
+    Each file must exist and hold more than the one line it was created with, and what can be parsed without
+    running it is parsed: Python, JSON, shell, and JavaScript and a page's inline scripts where `node` is installed.
+    Nothing is started, imported or executed.
+    """
+    node, shell = shutil.which("node"), shutil.which("sh")
+    parsed, unparsed, problems = 0, [], []
+    for path in paths:
+        name, suffix = path.name, path.suffix.lower()
+        if not path.is_file():
+            problems.append(f"{path}: not written")
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if suffix in FULL_SUFFIXES and len([line for line in text.splitlines() if line.strip()]) <= 1:
+            problems.append(f"{path}: still holds only its first line; write it in full")
+            continue
+        found, checked = None, True
+        try:
+            if suffix == ".py":
+                try:
+                    compile(text, str(path), "exec", dont_inherit=True)
+                except SyntaxError as error:
+                    # An older Python cannot judge newer syntax: only a current one reports it.
+                    checked = sys.version_info >= (3, 11)
+                    found = (error.lineno or 1, error.msg) if checked else None
+            elif suffix == ".json" and not name.startswith(("tsconfig", "jsconfig")):
+                try:
+                    json.loads(text)
+                except ValueError as error:
+                    found = (getattr(error, "lineno", 1), str(error))
+            elif suffix in (".yaml", ".yml"):
+                tab = next((n for n, line in enumerate(text.splitlines(), 1) if line[:len(line) - len(line.lstrip())].count("\t")), None)
+                found = (tab, "a tab in the indentation") if tab else None
+            elif suffix in (".js", ".mjs", ".cjs") and node:
+                found = _node_check(text, suffix, node)
+            elif suffix == ".sh" and shell:
+                done = subprocess.run([shell, "-n", str(path)], capture_output=True, text=True, timeout=30,
+                                      encoding="utf-8", errors="replace")
+                found = (1, done.stderr.strip().splitlines()[-1]) if done.returncode else None
+            elif suffix in (".html", ".htm"):
+                checked = False
+                for match in _SCRIPT.finditer(text):
+                    attrs, body = match.group(1), match.group(2)
+                    kind = (_SCRIPT_TYPE.search(attrs) or [None, "text/javascript"])[1].lower()
+                    start = text.count("\n", 0, match.start(2))
+                    if re.search(r"\bsrc\s*=", attrs, re.IGNORECASE) or not body.strip():
+                        continue
+                    if kind.endswith("json") or kind == "importmap":
+                        checked = True
+                        try:
+                            json.loads(body)
+                        except ValueError as error:
+                            found = (start + getattr(error, "lineno", 1), str(error))
+                    elif node and kind in ("text/javascript", "application/javascript", "module"):
+                        checked = True
+                        error = _node_check(body, ".mjs" if kind == "module" else ".cjs", node)
+                        found = (start + error[0], error[1]) if error else None
+                    if found:
+                        break
+            else:
+                checked = False
+        except (OSError, subprocess.SubprocessError):
+            checked, found = False, None
+        if found:
+            problems.append(f"{path}: line {found[0]}: {found[1]}")
+        elif checked:
+            parsed += 1
+        else:
+            unparsed.append(name)
+    return {"files": len(paths), "parsed": parsed, "unparsed": unparsed}, problems
+
+
+_ID_DEFINED = re.compile(
+    r"""\bid\s*=\s*\\?["']([^"'\\${}+<>\s]+)\\?["']"""
+    r"""|\.id\s*=\s*["']([^"'${}+]+)["']\s*(?![+\w])"""
+    r"""|setAttribute\(\s*["']id["']\s*,\s*["']([^"'${}+]+)["']\s*\)""")
+_ID_BUILT = re.compile(
+    r"""\bid\s*=\s*\\?["'`]?([A-Za-z][\w-]*)?(?:\$\{|["']\s*\+)"""
+    r"""|\.id\s*=\s*(?:["'`]([A-Za-z][\w-]*)?(?:\$\{|["']\s*\+)|[A-Za-z_$(])"""
+    r"""|setAttribute\(\s*["']id["']\s*,\s*(?!["'][^"'${}+]+["']\s*\))""")
+_ID_LOOKED_UP = re.compile(
+    r"""getElementById\(\s*["']([^"'${}+]+)["']\s*\)"""
+    r"""|querySelector(?:All)?\(\s*["']#([A-Za-z][\w-]*)["']\s*\)"""
+    r'''|\b(?:for|aria-describedby|aria-labelledby|aria-controls)\s*=\s*"([^"${}+<>]+)"''')
+
+
+def page_references(text):
+    """(missing, judged): (line, message) for each element id a page looks up by a literal name that nothing in
+    the page defines, and whether the page could be judged at all.
+
+    An id the page builds from parts, such as `"q-" + n`, cannot be followed: a lookup that starts with such a
+    prefix is not judged, and when an id is built with no fixed start nothing is judged.
+    """
+    defined = {name for match in _ID_DEFINED.finditer(text) for name in match.groups() if name}
+    prefixes, open_ended = set(), False
+    for match in _ID_BUILT.finditer(text):
+        prefix = next((group for group in match.groups() if group), None)
+        prefixes.add(prefix) if prefix else None
+        open_ended = open_ended or not prefix
+    if open_ended:
+        return [], False
+    missing, seen = [], set()
+    for match in _ID_LOOKED_UP.finditer(text):
+        for name in (match.group(1) or match.group(2) or match.group(3) or "").split():
+            if name in defined or name in seen or any(name.startswith(prefix) for prefix in prefixes):
+                continue
+            seen.add(name)
+            missing.append((text.count("\n", 0, match.start()) + 1, f'the page looks up "{name}" but no element has that id'))
+    return missing, True
+
+
+TEST_TIMEOUT = 120  # seconds one run of a product's own tests may take
+_PY_RAN = re.compile(r"^Ran (\d+) tests? in", re.MULTILINE)
+_PY_FAILED = re.compile(r"\b(?:failures|errors)=(\d+)")
+_NODE_COUNT = re.compile(r"^(?:#|ℹ) (pass|fail|cancelled) (\d+)", re.MULTILINE)
+
+
+def run_product_test(path):
+    """Run a build's own test file once with its runtime's test runner and say what happened.
+
+    {"ran": False, "why"} when there is no runner for it; otherwise {"ran": True, "ok", "passed", "failed",
+    "seconds", "command", "tail"}. The run happens in the test file's folder, in a process group of its own
+    that is stopped when it takes longer than TEST_TIMEOUT.
+    """
+    suffix = path.suffix.lower()
+    if suffix == ".py":
+        command, shown = [sys.executable, "-B", "-m", "unittest", path.stem], f"python3 -m unittest {path.stem}"
+    elif suffix in (".js", ".mjs", ".cjs"):
+        node = shutil.which("node")
+        if not node:
+            return {"ran": False, "why": "node is not installed"}
+        command, shown = [node, "--test", path.name], f"node --test {path.name}"
+    else:
+        return {"ran": False, "why": f"no test runner for {suffix or 'this file'}"}
+    started = time.monotonic()
+    try:
+        process = subprocess.Popen(command, cwd=str(path.parent), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                   stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
+                                   env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"),
+                                   start_new_session=os.name != "nt")
+    except OSError as error:
+        return {"ran": False, "why": str(error)}
+    timed_out = False
+    try:
+        output = process.communicate(timeout=TEST_TIMEOUT)[0]
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        try:
+            os.killpg(process.pid, signal.SIGKILL) if os.name != "nt" else process.kill()
+        except OSError:
+            process.kill()
+        output = process.communicate()[0]
+    seconds = time.monotonic() - started
+    if suffix == ".py":
+        ran = _PY_RAN.search(output)
+        total = int(ran.group(1)) if ran else 0
+        failed = sum(int(n) for n in _PY_FAILED.findall(output.rsplit("FAILED", 1)[-1])) if "FAILED" in output else 0
+    else:
+        counts = {kind: int(n) for kind, n in _NODE_COUNT.findall(output)}
+        failed = counts.get("fail", 0) + counts.get("cancelled", 0)
+        total = counts.get("pass", 0) + failed
+    ok = not timed_out and process.returncode == 0 and total > 0 and failed == 0
+    if not ok and not failed:
+        failed = max(1, failed)
+    tail = "" if ok else "\n".join(output.strip().splitlines()[-40:])[-3000:]
+    if timed_out:
+        tail = (tail + f"\n(stopped: the tests did not finish in {TEST_TIMEOUT} s)").strip()
+    return {"ran": True, "ok": ok, "passed": max(total - failed, 0), "failed": failed, "seconds": seconds,
+            "command": shown, "tail": tail}
+
+
+BUILT_FIX_HINT = ("Fix only what is named above in the product's files, then run the same command once more; "
+                  "if it still fails, answer and say what fails.")
+
+
+def run_built(args):
+    """The built command: check the files a build wrote, run its own test file once, and print the answer's line."""
+    labels = LABELS["ko" if args.lang == "ko" else "en"]
+    paths = [path.resolve() for path in args.files]
+    result, problems = check_built(paths)
+    pages = [path for path in paths if path.suffix.lower() in (".html", ".htm") and path.is_file()]
+    judged = bool(pages)
+    for path in pages:
+        missing, followed = page_references(path.read_text(encoding="utf-8", errors="replace"))
+        problems += [f"{path}: line {line}: {message}" for line, message in missing]
+        judged = judged and followed
+    test = None
+    if args.test is not None:
+        target = args.test.resolve()
+        if target not in paths:
+            raise ValueError("--test must be one of the files listed: only a test this build wrote is run")
+        if not any(str(target) in problem for problem in problems):
+            test = run_product_test(target)
+    if test and test["ran"]:
+        said = (f"Tests: {test['passed']} passed in {test['seconds']:.1f} s ({test['command']})" if test["ok"] else
+                f"Tests: {test['failed']} of {test['passed'] + test['failed']} failed ({test['command']})")
+    elif test:
+        said = f"Tests: not run ({test['why']})"
+    else:
+        said = "Tests: none named" if args.test is None else "Tests: not run (the test file has a problem above)"
+    if problems or (test and test["ran"] and not test["ok"]):
+        print("Product check failed:")
+        for problem in problems:
+            print(f"- {problem}")
+        print(said)
+        if test and test["ran"] and not test["ok"] and test["tail"]:
+            print(test["tail"])
+        print(BUILT_FIX_HINT)
+        return 0  # a host shows a non-zero exit as an error, and this is a result to act on
+    parsed = labels["tried_parsed"].format(n=result["parsed"]) if result["parsed"] else ""
+    refs = labels["tried_refs"] if judged else ""
+    if test and test["ran"]:
+        tests = labels["tests_passed"].format(n=test["passed"])
+    elif test:
+        tests = labels["tests_not_run"].format(why=test["why"])
+    else:
+        tests = labels["tests_none"]
+    print(f"Product check passed: {result['files']} files, {result['parsed']} parsed. {said}.")
+    print("Give this line in the answer as it is:")
+    print(labels["tried"].format(n=result["files"], parsed=parsed, refs=refs, tests=tests))
+    return 0
+
+
 def run_selfcheck(args):
     """The selfcheck command: check the self-review, then print and save the result."""
     if str(args.input) != "-":
@@ -2331,6 +2623,32 @@ def run_selfcheck(args):
             return 0
     bundle, design, revised = _review_inputs(args)
     report = selfcheck(bundle.get("review"), args.mode, args.depth, args.profile, args.extra, design, revised)
+    if args.built:
+        # A build is answered only once its files are whole: a file that does not parse is fixed first.
+        built = [path.resolve() for path in args.built]
+        report["built"], problems = check_built(built)
+        for path in built:
+            if path.suffix.lower() in (".html", ".htm") and path.is_file():
+                missing = page_references(path.read_text(encoding="utf-8", errors="replace"))[0]
+                problems += [f"{path}: line {line}: {message}" for line, message in missing]
+        test = None
+        if args.test is not None:
+            if args.test.resolve() not in built:
+                raise ValueError("--test must be one of the --built files: only a test this build wrote is run")
+            if not any(str(args.test.resolve()) in problem for problem in problems):
+                test = run_product_test(args.test.resolve())
+        failed = bool(test and test["ran"] and not test["ok"])
+        if problems or failed:
+            lines = ["Product check failed:"] + [f"- {problem}" for problem in problems]
+            if failed:
+                lines += [f"Tests: {test['failed']} of {test['passed'] + test['failed']} failed ({test['command']})",
+                          test["tail"]]
+            print("\n".join(lines)
+                  + "\nFix only these lines in the product's files, then run the same command again.")
+            return 0
+        if test:
+            report["built"]["tests"] = ({"passed": test["passed"], "command": test["command"]} if test["ran"]
+                                        else {"not_run": test["why"]})
     piped = str(args.input) == "-"
     document = None if piped else (args.revised or args.design)
     paths = {"document": str(document.resolve()) if document else None,
@@ -2412,6 +2730,9 @@ def main():
     own = commands.add_parser("selfcheck", help="Check a review against the design it quotes and save its report")
     own.add_argument("--depth", choices=DEPTHS[:2], default="standard")
     own.add_argument("--lang", default="en", help="The answer's fixed words: ko or en (any other value gives en)")
+    own.add_argument("--built", type=Path, nargs="+", default=[],
+                     help="A build's product files: each is checked to be whole and to parse, and the answer is shorter")
+    own.add_argument("--test", type=Path, help="The build's own test file, one of the --built files, run once")
     merge = commands.add_parser("assemble", help="Deep review: check the review, then judge the design on the "
                                 "auditor's evidence and save the gate report")
     merge.add_argument("--audit", type=Path, help="The auditor's JSON file")
@@ -2429,6 +2750,10 @@ def main():
         command.add_argument("--command", dest="invoked", default="/infra-team",
                              help="The command as the user typed it, for the next step, such as /infra-team:infra-team")
     commands.add_parser("version", help="Print the skill version and the Python that runs it")
+    tried = commands.add_parser("built", help="Check the files a build wrote and run its own test file once")
+    tried.add_argument("files", type=Path, nargs="+", help="Every file the build wrote or changed")
+    tried.add_argument("--test", type=Path, help="The build's own test file, one of the files listed")
+    tried.add_argument("--lang", default="en", help="The answer line's language: ko or en")
     fingerprint = commands.add_parser("hash")
     fingerprint.add_argument("candidate", type=Path)
     args = parser.parse_args()
@@ -2440,6 +2765,8 @@ def main():
             return run_assemble(args)
         elif args.command == "selfcheck":
             return run_selfcheck(args)
+        elif args.command == "built":
+            return run_built(args)
         elif args.command == "version":
             print(f"infra-team {skill_version()} · Python {sys.version.split()[0]}")
             if newer_installed():

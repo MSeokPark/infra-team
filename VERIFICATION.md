@@ -14,6 +14,195 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.2.0
+
+The first sections below are the final comparison, run after the build learnt to check itself and run its own tests; the sections after them are the first round, which is why that was added.
+
+### Final comparison: both allowed to run tests / 최종 비교
+
+Both tools ran under desktop-like conditions with host hooks on and were allowed `python3`, `node` and `curl`, so that plain Claude could run what it built.
+
+| Request | Tool | Turns | Refused by the host | Time | Price-weighted | Verified before the answer |
+|---|---|---|---|---|---|---|
+| A guestbook web app | plain Claude | 10 | 7 | 132 s | 204k | its 5 tests |
+| A guestbook web app | 3.2.0, two runs | 5, 5 | 3, 3 | 257 s, 258 s | 278k, 273k | the check and its 5 and 4 tests |
+| A simple AI learning app | plain Claude | 19 | 8 | 305 s | 428k | its 14 tests |
+| A simple AI learning app | 3.2.0, two runs | 5, 6 | 3, 3 | 225 s, 238 s | 239k, 265k | the check and its 4 and 3 tests |
+| Add per-user progress | plain Claude | 19 | 4 | 201 s | 368k | 9 cases in a simulated browser, not delivered |
+| Add per-user progress | 3.2.0, one run | 5 | 4 | 197 s | 269k | the check and its 4 tests |
+
+Plain Claude was also shown three or four failed commands in each run.
+
+Every call refused for 3.2.0 was the version command, a one-line file or a first small edit, and the check passed the first time in every run.
+
+One run of each request with the check but before the page-test rule took 226 s and 247k, 195 s and 219k, and 177 s and 247k.
+
+The first 3.2.0 guestbook of this round and plain Claude's were started on test ports and sent the same requests.
+
+| Probe | Plain Claude | 3.2.0 |
+|---|---|---|
+| Listens on | every interface | 127.0.0.1 |
+| A valid entry, a 501-character message, a broken body | 201, 400, 400 | 201, 400, 400 |
+| An entry with another site's Origin | 201 | 403 |
+| Eight entries in two seconds | all accepted | four accepted, then 429 |
+| Deleting an entry over the web without a login | anyone who has its id, which the public list shows | not offered |
+| The owner removes an entry | the same web call | `delete <id>` removed it |
+| A backup command | none | wrote a copy while running |
+| `/healthz` | 404 | 200 |
+
+The first 3.2.0 learning page was opened in the browser: no console error, the first lesson's quiz graded three of three, and one of five lessons was still shown as complete after a reload.
+
+The 3.2.0 page with per-user progress and plain Claude's both loaded with no console error and showed the form that adds a learner.
+
+For each request two fresh agents, one reading as a newcomer and one as a senior engineer, were given the two results as A and B, each answer and a run log of the measurements, and were not told which tool made which; they could run the delivered tests and servers.
+
+| Pair | Newcomer | Senior |
+|---|---|---|
+| Guestbook | 3.2.0, medium, 8 to 6.3 | 3.2.0, medium, 8 to 6 |
+| Learning app | 3.2.0, small, 7.8 to 7.1 | 3.2.0, large, 8 to 4 |
+| Added progress | 3.2.0, medium, 8 to 6.5 | 3.2.0, medium, 8 to 6.5 |
+
+The senior reader of the learning app opened plain Claude's result and found lesson text shown as `[object HTMLHeadingElement]`, which its 14 tests did not cover; the newcomer did not meet it and preferred 3.2.0 for opening with a double click.
+
+Both readers of the added progress found that plain Claude's first screen showed controls meant to be hidden, which its simulated browser could not catch.
+
+They preferred plain Claude for the guestbook's shorter wait and its delete button in the page, for lessons kept in a JSON file with broader tests, for a plainer answer, and for removing the old storage key after migration.
+
+Defects they found in 3.2.0 became rules after the judging and were not judged again: a sample banner that told visitors to edit the code, migration code in a first build, a pass rule changed without being asked, a delete command whose id the page did not show, and a check line that was hard to read.
+
+One guestbook and one learning-app run on those last rules passed the check the first time; they are the second runs in the table.
+
+| Scenario on the final rules | Hooks | Turns | Time | Price-weighted | Result |
+|---|---|---|---|---|---|
+| `user-guestbook-app` | on | 5 | 257 s | 281k | PASS |
+| `user-grow-entries` | on | 6 | 198 s | 237k | PASS |
+| `user-marathon-page` | on | 5 | 216 s | 240k | PASS |
+| `user-simple-game` | on | 4 | 54 s | 100k | PASS |
+| `user-stage2-guestbook` | on | 6 | 582 s | 647k | CONDITIONAL; failed the old wording of one expectation |
+
+The stage-2 run's answer carried the new line, with seven tests run and passed, where revision 1 of the scenario expected the older one; revision 2 accepts both, the saved answer matches it, and the scenario was not run again.
+
+A first batch of these scenarios was cut off by the account's usage limit and is not counted.
+
+Unit tests pass on Python 3.14 (186 tests, one skip) and the eval-runner and policy tests on 3.9.
+
+### First round / 1차 비교
+
+All live runs used desktop-like conditions: no folder-search tools, `ls` and `grep` allowed, a folder that already held three files, and host hooks on unless a row says otherwise.
+
+Price-weighted cost counts fresh input as 1, a cache write as 1.25, a cache read as 0.1 and output as 5.
+
+### Plain Claude on the same requests / 같은 요청의 일반 Claude
+
+| Request | Turns | Refused by the host | Time | Price-weighted | What it made |
+|---|---|---|---|---|---|
+| A guestbook web app | 10 | 7 | 130 s | 201k | a Node.js server with a JSON file, a page in three files, a test file and a README |
+| A simple AI learning app (run for 3.1.6) | 13 | 8 | 271 s | 351k | a Python server with SQLite, a page and tests |
+| Add per-user progress to a learning page | 21 | 3 | 154 s | 334k | learner profiles in the browser, no server |
+
+Each run was also denied three to seven commands that the test's own permission list did not allow.
+
+### 3.2.0 on the same requests / 같은 요청의 3.2.0
+
+| Request | Runs | Turns | Refused | Time | Price-weighted |
+|---|---|---|---|---|---|
+| A guestbook web app | 3 | 5 | 2, 2, 2 | 222 s, 203 s, 228 s | 241k, 231k, 248k |
+| A simple AI learning app | 2 | 5, 6 | 0, 0 | 239 s, 274 s | 252k, 290k |
+| Add per-user progress, as released | 2 | 5, 5 | 2, 2 | 176 s, 176 s | 244k, 243k |
+| Add per-user progress, drafts that built accounts and a server | 3 | 5 | 4, 4, 4 | 338 s, 457 s, 460 s | 373k, 486k, 476k |
+| Add per-user progress with a login, for other devices | 1 | 7 | 4 | 407 s | 452k |
+| A to-do app in React | 1 | 5 | 1 | 86 s | 134k |
+
+Every refused call was a one-line file or a first small edit; no full write and no command was refused.
+
+For 3.1.6 the guestbook cost 258k to 350k in 300 s to 360 s with four or five refused calls, the learning app 205k and 265k in 189 s and 264 s, and the added progress 621k in 581 s with six.
+
+The learning app did not get cheaper in this release.
+
+The request that names a login and other devices built the server with accounts, and its three tests and its backup command passed when run afterwards.
+
+The React project has a pinned `package.json`, a Vite configuration, an entry file, one component and a style sheet, and its answer gives `npm install` and `npm run dev`; it was not installed or run.
+
+### Products started and probed / 결과물 실행
+
+Each product's own tests were run: the three 3.2.0 guestbooks passed 8, 4 and 4 tests, the 3.2.0 progress servers 3 each, plain Claude's guestbook 3 and its learning app 11.
+
+The second 3.2.0 guestbook and plain Claude's guestbook were started and sent the same requests.
+
+| Probe | Plain Claude | 3.2.0 |
+|---|---|---|
+| Listens on | every interface | 127.0.0.1 |
+| A valid entry, shown as text in the browser | 201 | 201 |
+| A message of 501 characters | 400 | 400 |
+| An entry with another site's Origin | 201 | 403 |
+| Eight entries in two seconds | all accepted | three accepted, then 429 |
+| The server's source file | not served | not served |
+| `/healthz` | 404 | 200 |
+| Entries after a restart | kept | kept |
+| A backup command | none | wrote a copy |
+
+A 3.2.0 progress server from a draft was started with test accounts: sign-up, a saved score kept over a lower one and after a restart, 401 without a login, 403 for another site's Origin, 400 for a deeply nested body, 429 after ten wrong passwords while another account could still sign up, an HttpOnly, SameSite=Strict cookie, scrypt hashes in the database and a working backup command.
+
+It accepted a score of 20 for a lesson of three questions, because the server does not know the lessons; its answer says that scores come from the browser.
+
+The released page-only result was opened in the browser: it loaded with no console error, and a learner added through the form became the current learner under a storage key of its own.
+
+### Read blind / 블라인드 비교
+
+For each request two fresh agents, one reading as a newcomer and one as a senior engineer, were given folders A and B, each answer and a run log with the measurements above, and were not told which tool made which.
+
+| Pair | Newcomer | Senior |
+|---|---|---|
+| Guestbook | 3.2.0, medium, 8 to 6 | 3.2.0, medium, 8 to 6 |
+| Learning app | 3.2.0, medium, 8 to 6 | 3.2.0, small, 7.5 to 6.5 |
+| Added progress, first draft with a server | plain Claude, small, 7 to 6 | 3.2.0, medium, 8 to 6 |
+| Added progress, second draft with a server | plain Claude, small, 7 to 6 | 3.2.0, small, 7 to 6 |
+| Added progress, as released, in the page | 3.2.0, small, 8 to 7 | 3.2.0, small, 8 to 7 |
+
+On the three requests as released, 3.2.0 was preferred six times of six, by a medium margin at most; no judge called a margin large.
+
+The judges preferred 3.2.0 for safe defaults a newcomer cannot check, the backup and the path to real operation, fewer refused calls, and a design document kept true; they preferred plain Claude for speed on the guestbook, its per-entry delete, its tests on the learning app and its hands-on check recipe.
+
+The two newcomer verdicts against the drafts are why a feature the page can do alone now stays in the page.
+
+Defects the judges found in 3.2.0 drafts became rules: a sample banner that stayed, a dropped connection on a nested or malformed body, a limit that counted refused writes, a document naming functions that were not there, a skip link taken for a route, and progress merged into the next account to log in.
+
+The guestbook and learning-app pairs were judged on drafts written before those rules, and were not judged again.
+
+### Scenarios / 시나리오
+
+| Scenario | Hooks | Turns | Time | Price-weighted | Result |
+|---|---|---|---|---|---|
+| `user-guestbook-app` (revision 4) | on | 5, 6 | 242 s, 221 s | 263k, 253k | PASS |
+| `user-grow-entries` (revision 4) | on | 6, 5 | 262 s, 227 s | 266k, 250k | PASS |
+| `user-stage2-guestbook` | on | 7 | 467 s | 562k | PASS, CONDITIONAL |
+| `user-shopping-mall` | on | 6 | 236 s | 253k | PASS, CONDITIONAL |
+| `user-mariadb-booking` | on | 5 | 233 s | 270k | PASS, CONDITIONAL |
+| `user-marathon-page` | on | 4, 4 | 232 s, 157 s | 245k, 183k | PASS |
+| `user-simple-game` | on | 4, 4 | 58 s, 55 s | 102k, 95k | PASS |
+| `user-guestbook-app` | off | 5 | 290 s | 280k | PASS |
+| `user-marathon-page` | off | 4 | 139 s | 149k | PASS |
+
+The stage-2 run kept the app, used four architects and the script, and its answer carried the line that says how many built files were checked.
+
+With hooks off the short path takes the same number of turns, so creating one-line files first costs no turn on a host that asks nothing.
+
+For 3.1.6 the grow scenario cost 367k and 390k and the marathon page 148k; the first marathon run with hooks on wrote a larger page.
+
+### The script on a user's own build / 사용자 결과물에 스크립트 실행
+
+The new script was run read-only on the review file and the four files of the user's 3.1.5 build with `--built`: it exited 0, the block was 36 lines where it had been about 50, and it said that four files were checked, all complete and without syntax errors, and that nothing was run.
+
+### Checks / 검사
+
+Unit tests pass on Python 3.14 (182 tests, one skip) and the eval-runner and policy tests on 3.9; document style, the package check, the adapter check and the three CLI discovery checks pass.
+
+### Not verified / 확인하지 못한 것
+
+The desktop app itself, Codex and Windows were not run, the React project was not installed, and the request that names a login and other devices was run once.
+
+Every figure is from one to three runs, and the same request varied by about a fifth between runs.
+
 ## 3.1.6
 
 ### The user's 3.1.5 session / 사용자의 3.1.5 실행

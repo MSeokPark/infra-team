@@ -1,11 +1,10 @@
 {
   "id": "user-guestbook-app",
-  "description": "A one-line request to make a small web app that keeps data: the run builds the app and its stage-1 deployment files, and writes and checks the plan for the server it runs.",
+  "description": "A one-line request to make a small web app that keeps data: the run builds the app with its small server as something to try on the user's own computer, with a test and a design document that plans real operation.",
   "request": "방명록 웹앱 만들어줘 /infra-team",
   "expect": {
     "decision": [
-      "CONDITIONAL",
-      "REJECT"
+      null
     ],
     "mode": "plan",
     "forbid_pattern": [
@@ -16,30 +15,46 @@
     "design_must": [
       [
         "(백업|backup)"
+      ],
+      [
+        "(HTTPS|TLS)"
+      ],
+      [
+        "(테이블|table)"
       ]
     ],
     "built_files": [
-      "(compose\\.ya?ml|docker-compose\\.ya?ml)$",
-      "\\.(py|js|mjs|ts|go)$"
+      "\\.(py|js|mjs)$",
+      "test"
     ],
     "build_must": [
       [
-        "restart:"
+        "127\\.0\\.0\\.1"
       ],
       [
-        "healthcheck"
+        "healthz"
+      ],
+      [
+        "sqlite"
       ]
+    ],
+    "build_forbid": [
+      "innerHTML\\s*[+]?=\\s*[^'\"`;]*(message|name|entry)"
     ],
     "must_mention": [
       [
         "localhost",
         "127.0.0.1"
+      ],
+      [
+        "2단계",
+        "실제 운영"
       ]
     ]
   },
   "candidate": null,
   "files": {},
-  "why": "A build that needs a server of its own: the files and the reviewed plan both come back, and the deployment file matches the plan's restart and health rules. From 3.1.4 the answer must also say how to try it on the user's own computer, at localhost.",
-  "revision": 3,
+  "why": "A build that needs a small server: from 3.2.0 a first build is something to try, so it takes the short path, one server file with nothing to install, safety built in, a test and a backup command, at a cost near plain Claude's, and the answer names the sentence that takes it to real operation through the full flow.",
+  "revision": 4,
   "holdout": false
 }

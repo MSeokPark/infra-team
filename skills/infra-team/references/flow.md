@@ -54,7 +54,7 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
 
      A value the page and the server both need, such as an entry period or a size limit, is set in one place that the other reads as data, such as a JSON block in the page or a settings file both load, never by cutting code out of a file and running it, so that the user never has to keep two copies the same.
 2. **Trace**
-   - In one message, start one architect agent per team lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false` as a boolean), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file, run `python3 -B "<skill-dir>/scripts/policy.py" version`, which confirms the Python the script needs (3.9 or later; when `python3` is not found, use `py -3` or `python` here and in step 3), create `<scratch>/review.json` with `{}`, in build mode also each of the product's files at its path with only its first line, and as that message's last call your document at its path with only its title line, since a host that asks before a new file lets a message's last call pass on the listing sent before it, and say in one sentence what is happening: that the architects are tracing it, which takes about three minutes for a plan and four to six for a review, or, when no architect starts, that you are tracing it alone.
+   - In one message, start one architect agent per team lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false` as a boolean), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file, run `python3 -B "<skill-dir>/scripts/policy.py" version`, which confirms the Python the script needs (3.9 or later; when `python3` is not found, use `py -3` or `python` here and in step 3), create `<scratch>/review.json` with `{}`, in build mode also each of the product's files at its path with only its first line, code files first and settings files such as `compose.yaml` after them, and as that message's last call your document at its path with only its title line, since a host that asks before a new file lets a message's last call pass on the listing sent before it, and say in one sentence what is happening: that the architects are tracing it, which takes about three minutes for a plan and four to six for a review, or, when no architect starts, that you are tracing it alone.
 
      Tell each architect only: read and follow `<skill-dir>/references/lean-architect.md` as the `<lens>` architect, the mode, the profile file's path, and the design file's absolute path.
 
@@ -75,9 +75,13 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
 3. **Check**
    - In one message, make three calls in this order: write your document to the path from step 1, write your JSON object to `<scratch>/review.json`, then run one command, spelling every path out in full, with no shell variables and no other chained command:
 
-     `python3 -B "<skill-dir>/scripts/policy.py" selfcheck <mode> --depth <depth> --profile <profile> [--with <lens>] --lang <ko|en> --command <command> --input <scratch>/review.json --design <design file> --revised <your document> --save <scratch>/report.json`
+     `python3 -B "<skill-dir>/scripts/policy.py" selfcheck <mode> --depth <depth> --profile <profile> [--with <lens>] --lang <ko|en> --command <command> --input <scratch>/review.json --design <design file> --revised <your document> --save <scratch>/report.json [--built <product file> … [--test <test file>]]`
 
      With only a goal, `--design` is your document and there is no `--revised`.
+
+     In build mode end the command with `--built` and the full path of every product file you wrote: the script checks that each is written in full, that its Python, JSON, shell, JavaScript and inline scripts parse and that the page's script finds the elements it looks up, and it prints a shorter block; when the build has a test file of its own, add `--test` with its path and the script runs it once, the only thing run.
+
+     When it prints `Product check failed`, fix only the lines it names and run the same command again.
 
      Pass `--lang ko` when the user writes Korean or the request has no words to tell the language by, otherwise `--lang en`, and `--command` with the command as the user typed it, such as `--command /infra-team:infra-team`, or `--command '$infra-team'` in Codex, so the next step names a command that works.
 
@@ -103,7 +107,7 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
      In a read-only sandbox (Codex), pipe `{"review": …, "design_text": …, "revised_text": …}`, with `"audit": …` for `assemble`, to the same command with `--input - --save -`; it prints the report and writes nothing.
 4. **Answer**
    - Start with one or two plain sentences in the user's language: for a plan, what you designed and the scale it assumes, and how many tables the table specification gives when the document has one; for a review, what breaks and the change that matters most.
-   - In build mode, put next what was made and how to try it, before the block: each file's full path with what it does in a few words, then the commands that start it on the user's own computer, the address to open there, and any sample value to change for that try, such as an entry period that has not begun.
+   - In build mode, put next what was made and how to try it, before the block: each file's full path with what it does in a few words, then the commands that start it on the user's own computer, the address to open there, and any sample value to change for that try, such as an entry period that has not begun; the block says what was checked and that nothing was run, so do not say it again.
    - Then copy the block the script printed, from its first line to its last (the line before the JSON when the report was piped), unchanged: do not translate, reorder, shorten, reword or add to it, and do not reprint the JSON files.
 
      A line that reads terse is still copied as it is, because the status line and the next step are what the user relies on; plain wording belongs in `review.json`, before the script runs.
