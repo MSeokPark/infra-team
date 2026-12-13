@@ -44,7 +44,7 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
    - A design pasted into the request is saved unchanged to `<scratch>/design-input.md` first, and that file is the design file; its revision is named `<topic>-revised.md` and placed by the rule above, as for a goal.
    - In build mode for a product that runs a server of its own, follow steps 2 to 4 as for a plan, and in step 3 also write the product's files: the application at the size the request asks, in as few files as it needs, and the stage-1 deployment files the document names, such as the compose file and the configuration, in the folder the user named or else a new folder named after the topic next to the document.
 
-     The example settings start the product on the user's own computer as they are, with `localhost` as its address, or after the few commands the answer gives, such as one that makes a password file; the document's build order names each value to change for the real server.
+     The example settings start the product on the user's own computer as they are, with `localhost` as its address and its data in a named volume, never in a folder of the user's that the container's own user cannot write, so that it starts on Linux as it does in Docker Desktop, or after the few commands the answer gives, such as one that makes a password file; the document's build order names each value to change for the real server.
 
      Name the example settings file `env.example` or `<topic>.env.example`, never a name that starts with `.env`: it holds no secret, and a host may take such a name for a secrets file and stop to ask about it.
 
@@ -54,7 +54,10 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
 
      Change the existing files in place with edits, never by writing a whole file again, keeping what works, in the message that writes the new files in full, and give the plan the product as it will be after the change.
 
-     A value the page and the server both need, such as an entry period or a size limit, is set in one place that the other reads as data, such as a JSON block in the page or a settings file both load, never by cutting code out of a file and running it, so that the user never has to keep two copies the same.
+     A value the page and the server both need, such as an entry period or a size limit, is set in one place that the other reads as data, such as a JSON block in the page or a settings file both load, never by cutting code out of a file and running it, so that the user never has to keep two copies the same; rules both run, such as a game's, sit in one module file both load.
+   - In plan mode, when the stage it builds is applied as files, such as Helm values, Kubernetes manifests, a compose file or Terraform, write those files as well, the fewest that stage needs, each complete with its versions pinned, in a new folder named after the topic next to the document, and have the build order apply them by name instead of holding a copy.
+
+     Name in the document and those files only alerts, rules, metrics and settings that the pinned version of the chart or tool has by default or that a file you write defines, and fit them to the platform the plan assumes, such as no scraping of a managed cluster's control plane.
 2. **Trace**
    - In one message, start one architect agent per team lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false` as a boolean), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file, run `python3 -B "<skill-dir>/scripts/policy.py" version`, which confirms the Python the script needs (3.9 or later; when `python3` is not found, use `py -3` or `python` here and in step 3), write nothing yet, and start the message with one sentence in the user's language that says what is happening: that the architects are tracing it, which takes about three minutes for a plan and four to six for a review, or, when no architect starts, that you are tracing it alone.
 
@@ -85,7 +88,7 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
 
      With only a goal, `--design` is your document and there is no `--revised`; a build that grows a product already in the folder is a goal too, so `--design` is its document as you leave it, never a copy of how it was.
 
-     In build mode end the command with `--built` and the full path of every product file you wrote: the script checks that each is written in full, that its Python, JSON, shell, JavaScript and inline scripts parse and that the page's script finds the elements it looks up, and it prints a shorter block; when the product has a test file of its own, written now or already in its folder, add `--test` with its path and the script runs it once, the only thing run.
+     In build mode, and in plan mode when you wrote such files, end the command with `--built` and the full path of every product file you wrote: the script checks that each is written in full, that its Python, JSON, shell, JavaScript and inline scripts parse and that the page's script finds the elements it looks up, and it prints a shorter block; when the product has a test file of its own, written now or already in its folder, add `--test` with its path and the script runs it once, the only thing run.
 
      When it prints `Product check failed`, fix only the lines it names and run the same command again.
 
@@ -113,6 +116,7 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
      In a read-only sandbox (Codex), pipe `{"review": …, "design_text": …, "revised_text": …}`, with `"audit": …` for `assemble`, to the same command with `--input - --save -`; it prints the report and writes nothing.
 4. **Answer**
    - Start with one or two plain sentences in the user's language: for a plan, what you designed and the scale it assumes, and how many tables the table specification gives when the document has one; for a review, what breaks and the change that matters most.
+   - In plan mode with files, put next each file's full path with what it does in a few words, before the block.
    - In build mode, put next what was made and how to try it, before the block: each file's full path with what it does in a few words, then the commands that start it on the user's own computer, the address to open there, and any sample value to change for that try, such as an entry period that has not begun; the block says what was checked and that nothing was run, so do not say it again.
    - Then copy the block the script printed, from its first line to its last (the line before the JSON when the report was piped), unchanged: do not translate, reorder, shorten, reword or add to it, and do not reprint the JSON files.
 

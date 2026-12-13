@@ -4,6 +4,51 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.2.2 (2026-12-13)
+
+A patch release from a blind comparison of 3.2.1 with plain Claude on a guestbook, a Kubernetes monitoring plan and the tower defense session of three requests, where judges who did not know which tool made which result preferred 3.2.1 five times in eight and never by a large margin.
+
+The four weaknesses they named most are fixed here.
+
+### A build with a test file runs it
+
+- The short path writes the last file and then runs `policy.py built --test <test file>` once, so the answer says how many tests ran and whether they passed, instead of saying they were written and not run.
+- A host that questions the first command of a session asks about that command once; the facts go in one sentence that reads as a progress note, and the command runs again.
+- A build without a test file runs no command unless the request asks to test, verify or run it.
+
+### A game is tested by playing it
+
+- A game whose play rests on numbers to tune, such as waves, enemy health and costs, keeps its rules and one step of play in the page's logic block, driven by a seed.
+- Its test plays whole games with no page: a fixed simple strategy wins and doing nothing loses, and the numbers are set so that this holds.
+
+### A server works out the totals itself
+
+- A server never stores a score or a price the page reports: a game's score comes from replaying, with a step limit, the seed the server handed out and the inputs the page sends, and an order's total from the server's own price table.
+- A game that gains a server moves its rules into `<name>-rules.js`, one file the page loads with a script tag and the Node.js server loads as a module, so that nothing is copied.
+- The server's test sends a forged total and expects it refused.
+
+### A plan applied as files comes with them
+
+- A plan whose stage is applied as files, such as Helm values, Kubernetes manifests, a compose file or Terraform, writes the fewest such files that stage needs, complete and with versions pinned, in a folder named after the topic, and the build order applies them by name.
+- The document and those files name only alerts, rules, metrics and settings that the pinned chart or tool has by default or that a written file defines, fitted to the platform the plan assumes.
+- The check lists those files with `--built`, so they are checked to be whole and to parse.
+
+### Real operation tries out on Linux too
+
+- The example settings of a build for real operation keep the try-out's data in a named volume, so that it starts on Linux, where a folder of the user's may not be writable by the container's user, as it does in Docker Desktop.
+
+### Plainer words
+
+- The review's lines name a part by what it does, such as a backup store off the server, and leave chain names, addresses and kernel settings to the document.
+- The progress sentence rule now opens the skill and covers a later run in the same conversation, after a third request in one session opened with an English line that named the flow file.
+
+### Known limits
+
+- Every build with a test file now shows one question when the check is the first command of the session, which 3.2.1 avoided by running nothing.
+- A file whose content looks like a credential setting, such as an example alert-routing file, can still draw a question from a host that asks before such files.
+- The Kubernetes plan's first stage has no path that alerts when monitoring itself stops and collects no logs, which a senior judge held against it.
+- The plain-Claude results the judges compared with are one run of each request, made earlier the same day.
+
 ## 3.2.1 (2026-12-13)
 
 A patch release from a user's 3.2.0 session of three requests in a row, a tower defense game, an online leaderboard for it and its move to real operation: each request showed refused calls or a failed command, and the first two showed nothing between the request and the answer for about four minutes.

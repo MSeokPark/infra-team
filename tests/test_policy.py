@@ -529,18 +529,30 @@ class LeanFlowTests(unittest.TestCase):
                       "only its first line, and use full paths with no `cd`", short)
         self.assertNotIn("with only its first line, code files first", short + flow)
         self.assertNotIn("has done its job", short + flow)
-        # 3.2.1: the short path runs no command unless asked to test, since a session's first command may be questioned.
-        self.assertIn("Run no command: never install packages, create environments, start the product or run its tests "
-                      "yourself", short)
-        self.assertIn("Only when the request asks you to test, verify or run it, end the message that writes the last "
-                      "file with", short)
-        self.assertIn("built --lang <ko or en> [--test <the test file>] <every file written or changed>", short)
-        self.assertIn("that the tests are written and not yet run with the command that runs them alone in a `bash` block",
+        # 3.2.2: a build with a test file runs it once, since blind judges marked unrun tests and games down.
+        self.assertNotIn("Run no command", short)
+        self.assertNotIn("written and not yet run", short)
+        self.assertIn("When the build has a test file, end the message that writes or changes the last file with", short)
+        self.assertIn("built --lang <ko or en> --test <the test file> <every file written or changed>", short)
+        self.assertIn("a build without one runs it, without `--test`, only when the request asks you to test, verify or "
+                      "run it", short)
+        self.assertIn("A host may question the first command of a session once: give its facts in one sentence", short)
+        self.assertIn("When it prints `Product check failed` or a test fails, fix only the lines it names", short)
+        self.assertIn("the line the check gave and the command that runs the tests again alone in a `bash` block", short)
+        # 3.2.2: a tuned game is played by its test; a server never stores a total the page reports.
+        self.assertIn("its test plays whole games with no page: a fixed simple strategy wins and doing nothing loses",
                       short)
+        self.assertIn("move its rules out of the page into `<name>-rules.js`, one file that the page loads with a script "
+                      "tag and the Node.js server loads as a module", short)
+        self.assertIn("never store a total the page reports, such as a score or a price, but work it out on the server",
+                      short)
+        self.assertIn("a forged total where the page reports one", short)
         # 3.2.1: the user sees what is happening while it works.
         self.assertIn("that sentence is all the text of the message, with no word in another language and none about "
                       "which path or flow this is, what you will read, or a file, script or step of this skill", skill_md)
-        self.assertIn("start every message, the first included, with one short plain sentence in that language", skill_md)
+        self.assertIn("Start every message, the first included, also on a later run in one conversation, with one short "
+                      "plain sentence in the user's language", skill_md)
+        self.assertTrue(skill_md.split("# Infra Team\n\n", 1)[1].startswith("Start every message"))
         self.assertIn("Every message before the answer starts with one short plain sentence in the user's language that "
                       "says what you are doing, also when the skill is used again in the same conversation", short)
         self.assertIn("that writing takes a few minutes with nothing new on the screen meanwhile", short)
@@ -548,7 +560,7 @@ class LeanFlowTests(unittest.TestCase):
                       flow)
         self.assertIn("since the owner must be able to take down what others post", short)
         self.assertIn('in one `<script id="logic">` block, and comes with `<name>.test.mjs`', short)
-        self.assertIn("but not a game's play", short)
+        self.assertNotIn("but not a game's play", short)
         self.assertIn("stored state thrown away, not carried over, when its format changes", short)
         self.assertIn("refuse a value the product cannot produce, such as a score above the number of questions", short)
         self.assertIn("migration code for a format that never shipped, and a rule or name changed that the request did not ask about", short)
@@ -594,7 +606,18 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("came two messages before or earlier and after the architects' replies, and lets a message's only "
                       "call pass on the listing just before it", flow)
         self.assertIn("written now or already in its folder, add `--test` with its path", flow)
-        self.assertIn("In build mode end the command with `--built` and the full path of every product file you wrote", flow)
+        self.assertIn("In build mode, and in plan mode when you wrote such files, end the command with `--built` and the "
+                      "full path of every product file you wrote", flow)
+        # 3.2.2: a plan applied as files writes them; a try-out keeps its data where the container can write.
+        self.assertIn("In plan mode, when the stage it builds is applied as files, such as Helm values, Kubernetes "
+                      "manifests, a compose file or Terraform, write those files as well", flow)
+        self.assertIn("only alerts, rules, metrics and settings that the pinned version of the chart or tool has by "
+                      "default or that a file you write defines", flow)
+        self.assertIn("its data in a named volume, never in a folder of the user's that the container's own user cannot "
+                      "write", flow)
+        self.assertIn("rules both run, such as a game's, sit in one module file both load", flow)
+        principal = (ROOT / "skills" / "infra-team" / "references" / "lean-principal.md").read_text(encoding="utf-8")
+        self.assertIn("name a part by what it does, such as `서버 밖 백업 저장소`", principal)
         self.assertIn("When it prints `Product check failed`, fix only the lines it names and run the same command again.",
                       flow)
         self.assertIn("keep other people's details typed into a test form in memory, not in browser storage", short)
@@ -624,7 +647,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("never through a shell command such as a redirect, a heredoc or a script", skill)
         self.assertIn("never force an overwrite", skill)
         # A product with no server of its own skips the references, the script and the team.
-        self.assertIn("take the short path: run no script and start no architect", skill)
+        self.assertIn("take the short path: start no architect.", skill)
         # A request to make something gets the working files, and the script still sees it as a plan.
         self.assertIn("| build | something to make that runs", skill)
         self.assertIn("The script knows `build` as `plan`", skill)
