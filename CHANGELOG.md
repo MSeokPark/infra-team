@@ -4,6 +4,49 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.2.1 (2026-12-13)
+
+A patch release from a user's 3.2.0 session of three requests in a row, a tower defense game, an online leaderboard for it and its move to real operation: each request showed refused calls or a failed command, and the first two showed nothing between the request and the answer for about four minutes.
+
+### The user sees what is happening
+
+- Every message before the answer starts with one short plain sentence in the user's language that says what is being done, and the one before a long step says how long it takes and that the screen stays still meanwhile.
+- Such a sentence names no file, script, step or path of the skill, and nothing else is written before the answer; the full flow's sentences were in English and named `flow.md` in the user's session.
+- In the full flow, a reply that leaves an architect still running gets one sentence that says who has replied and who is still tracing.
+- These sentences came to 87 to 323 characters a request in the runs below, under 0.3% of a request's price-weighted cost.
+
+### No refused file on a host that asks before new or changed files
+
+- The short path no longer creates files with one line first: it lists the folder in its first message, searches it for the names it will use in the second, writes every new file in the third and edits the files already there in a fourth.
+- Such a host counts a listing or a search only from two messages back, which is why the search has a message of its own and edits come one message after the new files; a host with no such check sees one more short message than before.
+- The search is one plain command with nothing chained after it, and it names the files already there that will change, which are then changed by edits in place and never written whole again.
+- The full flow does the same after the architects reply: it lists the folder and the scratch folder and searches in one message, writes an empty review file alone in the next, then writes the document, the product's files and the review and runs the check.
+- An example settings file is named `env.example` or `<topic>.env.example`, never a name that starts with `.env`, which such a host can take for a secrets file.
+- On the user's three requests in one session, 3.2.1 showed no refused file in two sessions, against one, two and two refused calls and a failed command for 3.2.0 and seven, four and five for plain Claude.
+
+### The short path runs no command of its own
+
+- A build on the short path no longer runs `policy.py version` or `policy.py built`, since a host may question the first command of a session and show that as an error; it writes the test file and the answer gives the one command that runs it, with the words that the tests are written and not yet run.
+- `policy.py built` is still run when the request asks to test, verify or run the build.
+- The full flow keeps its check, so a session whose first command it is sees that one question once; it is asked about the version command while the architects work, and that command is never repeated.
+
+### The check accepts a test file that was already there
+
+- `selfcheck --built … --test <file>` and `built --test <file>` now run a test file that is in the folder of the built files, whether or not this build wrote it; in the user's session a stage-2 build named the test from the earlier build and the script stopped with exit code 4.
+- A build that grows a product already in the folder is checked against its document as the build leaves it, never against a copy of how it was; a draft of this release judged the old document and answered REJECT with twelve risks it had already fixed.
+
+### Evaluation
+
+- `user-stage2-guestbook` is at revision 3: the page's title is no longer required among the built files, because a run that leaves the page untouched when real operation needs no change to it has kept it.
+
+### Known limits
+
+- A short-path build is no longer checked or tested before the answer: in 3.2.0 the check passed the first time in all eight builds, and the tests of two of this release's builds passed when run by hand, 8 and 4, but a first run that fails is now seen by the user first.
+- The full flow still shows one refused command in a session where its version command is the first command, which no order of calls removes.
+- The move of the tower defense leaderboard to real operation took 822 s at 792k price-weighted, against 433 s and 514k in the user's 3.2.0 session and 202 s and 446k for plain Claude; on the guestbook seed the same step took 394 s and 260 s at 540k and 409k, against 582 s and 647k for 3.2.0, so the cost follows how much of the product the review changes.
+- The order of calls was worked out from how one host counts searches and from the record of the user's session; the desktop app itself, other hosts that ask before files, Codex and Windows were not run.
+- Every figure is from one or two runs, and nothing was read blind in this round.
+
 ## 3.2.0 (2026-12-12)
 
 A minor release from a cold comparison with plain Claude on three requests a user sent: a first build with a small server was something to deploy before it was something to try, an added feature grew a server the request did not ask for, and nothing checked or ran the files a build wrote.

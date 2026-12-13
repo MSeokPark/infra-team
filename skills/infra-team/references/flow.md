@@ -46,15 +46,17 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
 
      The example settings start the product on the user's own computer as they are, with `localhost` as its address, or after the few commands the answer gives, such as one that makes a password file; the document's build order names each value to change for the real server.
 
-     Write the product's files in the same message as the document, only the files step 2 created, since a file added later is asked about in full and costs a turn, and never install packages, create environments or start the product to try it: write it so that it runs the way the answer says, and leave running it to the user.
+     Name the example settings file `env.example` or `<topic>.env.example`, never a name that starts with `.env`: it holds no secret, and a host may take such a name for a secrets file and stop to ask about it.
 
-     When the request grows a product already in the folder, such as online entries for a page built earlier, read its files in step 2's opening message and create the one-line files in the next message, once you know which files the change adds; in that message, before the document's line, also make the first, smallest edit to each existing file you will change, such as the one line that says nothing is stored, so that a host that asks before a first change asks about that small edit.
+     Write the product's files in the same message as the document, and never install packages, create environments or start the product to try it: write it so that it runs the way the answer says, and leave running it to the user.
+
+     When the request grows a product already in the folder, such as online entries for a page built earlier, read its files in step 2's opening message.
 
      Change the existing files in place with edits, never by writing a whole file again, keeping what works, in the message that writes the new files in full, and give the plan the product as it will be after the change.
 
      A value the page and the server both need, such as an entry period or a size limit, is set in one place that the other reads as data, such as a JSON block in the page or a settings file both load, never by cutting code out of a file and running it, so that the user never has to keep two copies the same.
 2. **Trace**
-   - In one message, start one architect agent per team lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false` as a boolean), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file, run `python3 -B "<skill-dir>/scripts/policy.py" version`, which confirms the Python the script needs (3.9 or later; when `python3` is not found, use `py -3` or `python` here and in step 3), create `<scratch>/review.json` with `{}`, in build mode also each of the product's files at its path with only its first line, code files first and settings files such as `compose.yaml` after them, and as that message's last call your document at its path with only its title line, since a host that asks before a new file lets a message's last call pass on the listing sent before it, and say in one sentence what is happening: that the architects are tracing it, which takes about three minutes for a plan and four to six for a review, or, when no architect starts, that you are tracing it alone.
+   - In one message, start one architect agent per team lens, `infra-<lens>-architect`, in the foreground (on Claude Code, `run_in_background: false` as a boolean), and in the same message read `<skill-dir>/references/lean-principal.md`, `<skill-dir>/profiles/<profile>.json` and the design or requirements file, run `python3 -B "<skill-dir>/scripts/policy.py" version`, which confirms the Python the script needs (3.9 or later; when `python3` is not found, use `py -3` or `python` here and in step 3), write nothing yet, and start the message with one sentence in the user's language that says what is happening: that the architects are tracing it, which takes about three minutes for a plan and four to six for a review, or, when no architect starts, that you are tracing it alone.
 
      Tell each architect only: read and follow `<skill-dir>/references/lean-architect.md` as the `<lens>` architect, the mode, the profile file's path, and the design file's absolute path.
 
@@ -62,24 +64,28 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
 
      Never send an architect another architect's reply, and at quick without `--with` start none.
 
-     Creating these files now means any question a hook or a permission prompt asks before a first file or command comes up while the architects work, not after the document is written; if the document's name is taken, the write fails because the file exists, and you create it as `-2` in step 3 instead.
-
-     A one-line file or a small edit the host refuses has done its job, because the host asks once for each file: never send it again and never list the folder again for it, and make step 3's message the next one that writes.
+     Running the version command now means a question a hook or a permission prompt asks before a session's first command comes up while the architects work; never repeat it if it is refused.
    - At deep, also start one fresh `infra-design-auditor` agent in that message, told to read and follow `<skill-dir>/references/lean-auditor.md` and the profile file and to write `<scratch>/audit.json`, with the mode, profile, requirements and the design file's path; with only a goal, start it in the message that writes your document, on that document.
 
      Never send the auditor your review, your rulings or the architects' replies.
-   - When the host runs the architects in the background anyway, as an app that reports each one later does, end the message after the one sentence and wait without polling or other calls; on a reply that leaves an architect still running, say nothing and make no call, and go on only when every lens has replied.
+   - When the host runs the architects in the background anyway, as an app that reports each one later does, end the message after the one sentence and wait without polling or other calls; on a reply that leaves an architect still running, make no call and say only, in one short sentence in the user's language, who has replied and who is still tracing, and go on only when every lens has replied.
 
-     If the user names another folder before step 3, create the title-line document there in the message that answers them, so that step 3 does not write a new file the host has not seen.
-   - When the replies are in, follow `lean-principal.md` and go straight to the next step; if the host refused a call in this step and asked for facts, give them at the start of step 3 in the one sentence described there and do not repeat the refused call, never in a message of its own, because step 3 writes the files in full and its command checks Python again.
+   - When the replies are in, follow `lean-principal.md` and go straight to the next step; if the host refused a call in this step and asked for facts, give them at the start of step 3 in the one sentence described there and do not repeat the refused call, never in a message of its own, because step 3's command checks Python again.
 3. **Check**
-   - In one message, make three calls in this order: write your document to the path from step 1, write your JSON object to `<scratch>/review.json`, then run one command, spelling every path out in full, with no shell variables and no other chained command:
+   - Send two short messages before the one that writes, each starting with one plain sentence in the user's language that says what you are doing, the second also that the files come next and take a few minutes with nothing new on the screen meanwhile.
+
+     In the first, list the folder the files go to and the scratch folder, each with its own plain listing such as `ls -la <folder>`, and search the first once for the name of every file you will write or change, without its extension, such as `grep -rli -e <name> -e <name> <folder>`, each as one plain command with nothing chained, piped or echoed after it.
+
+     In the second, write `{}` to `<scratch>/review.json`, as that message's only call.
+
+     A host that asks for facts before a new or changed file lets it pass without a question when the listing of its folder, or for a file already there the search that names it, came two messages before or earlier and after the architects' replies, and lets a message's only call pass on the listing just before it; a write sent sooner is refused and costs the file again, so never write in the message that lists and searches, never create a file with only its first line, and use full paths with no `cd`.
+   - In the next message make these calls in this order: write your document to the path from step 1, or edit it in place when it is the product's document already in the folder, in build mode write the product's new files in full, the smallest first, and edit its existing files, write your JSON object over `<scratch>/review.json`, then run one command, spelling every path out in full, with no shell variables and no other chained command:
 
      `python3 -B "<skill-dir>/scripts/policy.py" selfcheck <mode> --depth <depth> --profile <profile> [--with <lens>] --lang <ko|en> --command <command> --input <scratch>/review.json --design <design file> --revised <your document> --save <scratch>/report.json [--built <product file> … [--test <test file>]]`
 
-     With only a goal, `--design` is your document and there is no `--revised`.
+     With only a goal, `--design` is your document and there is no `--revised`; a build that grows a product already in the folder is a goal too, so `--design` is its document as you leave it, never a copy of how it was.
 
-     In build mode end the command with `--built` and the full path of every product file you wrote: the script checks that each is written in full, that its Python, JSON, shell, JavaScript and inline scripts parse and that the page's script finds the elements it looks up, and it prints a shorter block; when the build has a test file of its own, add `--test` with its path and the script runs it once, the only thing run.
+     In build mode end the command with `--built` and the full path of every product file you wrote: the script checks that each is written in full, that its Python, JSON, shell, JavaScript and inline scripts parse and that the page's script finds the elements it looks up, and it prints a shorter block; when the product has a test file of its own, written now or already in its folder, add `--test` with its path and the script runs it once, the only thing run.
 
      When it prints `Product check failed`, fix only the lines it names and run the same command again.
 

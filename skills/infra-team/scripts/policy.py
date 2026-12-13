@@ -2579,8 +2579,8 @@ def run_built(args):
     test = None
     if args.test is not None:
         target = args.test.resolve()
-        if target not in paths:
-            raise ValueError("--test must be one of the files listed: only a test this build wrote is run")
+        if target.parent not in {path.parent for path in paths}:
+            raise ValueError("--test must be a test file in the folder of the files listed")
         if not any(str(target) in problem for problem in problems):
             test = run_product_test(target)
     if test and test["ran"]:
@@ -2633,8 +2633,8 @@ def run_selfcheck(args):
                 problems += [f"{path}: line {line}: {message}" for line, message in missing]
         test = None
         if args.test is not None:
-            if args.test.resolve() not in built:
-                raise ValueError("--test must be one of the --built files: only a test this build wrote is run")
+            if args.test.resolve().parent not in {path.parent for path in built}:
+                raise ValueError("--test must be a test file in the folder of the --built files")
             if not any(str(args.test.resolve()) in problem for problem in problems):
                 test = run_product_test(args.test.resolve())
         failed = bool(test and test["ran"] and not test["ok"])

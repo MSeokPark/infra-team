@@ -150,7 +150,11 @@ The mode and profile are inferred from the request; options set them explicitly.
 
 The document goes to the folder you name, otherwise next to the design or into your project folder, or `~/infra-team/` when you run it from your home folder, and never over an existing file.
 
-If your setup asks before a first file or command, through a hook or a permission prompt, the skill answers it in one line and carries on.
+While it works, each step starts with one short sentence that says what is happening and how long it takes.
+
+Before it writes, the skill lists the folder and searches it for the names it will use, so a setup that asks before a new or changed file, through a hook or a permission prompt, has seen that search and has nothing to ask.
+
+A build with no server, or with a small server to try, runs no command of its own and gives you the one command that runs its tests; a build for real operation runs the checking script, and a setup that questions the first command of a session asks about that one once.
 
 ## When not to use it
 
