@@ -154,7 +154,11 @@ While it works, each step starts with one short sentence that says what is happe
 
 Before it writes, the skill lists the folder and searches it for the names it will use, so a setup that asks before a new or changed file, through a hook or a permission prompt, has seen that search and has nothing to ask.
 
-A build with no server, or with a small server to try, runs no command of its own and gives you the one command that runs its tests; a build for real operation runs the checking script, and a setup that questions the first command of a session asks about that one once.
+A build with a test file runs the checking script once after the last file, which checks the files and runs that test, so the answer says whether the tests passed; a setup that questions the first command of a session asks about that one once.
+
+A game with numbers to tune is tested by playing it without a page, and a server never stores a score or a total the page reports but works it out itself.
+
+A plan that is applied as files, such as Helm values or Kubernetes manifests, comes with those files next to the document.
 
 ## When not to use it
 

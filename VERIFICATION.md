@@ -14,6 +14,66 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.2.2
+
+### Blind comparison of 3.2.1 / 3.2.1 블라인드 비교
+
+3.2.1 and plain Claude each ran a guestbook, a one-line Kubernetes monitoring plan and the tower defense session of three requests (a game, an online leaderboard, real operation), with host hooks on and `python3`, `node` and `curl` allowed.
+
+Two judges per pair, one reading as a newcomer and one as a senior engineer, saw each result as A or B with the product files, the answers and a run log of wait, cost, error blocks and progress sentences, and most of them started the servers and sent hostile requests.
+
+| Request | Newcomer | Senior | 3.2.1 run | plain Claude run |
+|---|---|---|---|---|
+| Guestbook | 3.2.1, small (7 to 6) | 3.2.1, medium (8 to 5) | 219 s, 237k, 0 error blocks | 147 s, 196k, 7 |
+| Kubernetes monitoring plan | 3.2.1, medium (7 to 6) | plain, small (6 to 7) | 156 s, 211k, 1 | 365 s, 488k, 15 |
+| Tower defense, three requests | 3.2.1, small (7 to 6) | plain, small (6 to 7) | 1411 s, 1.38M, 1 | 1344 s, 1.93M, 22 |
+| Tower defense, an earlier session | plain, small (6 to 7) | 3.2.1, medium (8 to 6) | 1388 s, 1.37M, 1 | 999 s, 1.62M, 16 |
+
+The judges preferred 3.2.1 five times in eight, by an average score of 6.9 to 6.3, and no judge found a large margin.
+
+What they held against 3.2.1: it ran neither its tests nor its game, its plan was a document with no file to apply and named an alert the chart does not have, a leaderboard accepted a forged perfect score after a 30-second wait, and the try-out of real operation could not create its database on Linux.
+
+### The same requests with 3.2.2 / 3.2.2로 같은 요청
+
+Each 3.2.2 result was judged against the same plain-Claude result as above.
+
+| Request | Newcomer | Senior | 3.2.2 run | Error blocks | Tests run by the check |
+|---|---|---|---|---|---|
+| Guestbook | 3.2.2, medium (8 to 6) | 3.2.2, medium (8 to 5) | 235 s, 263k | 1, the session's first command | 5, all passed |
+| Kubernetes monitoring plan | 3.2.2, medium (8 to 5) | plain, small (7 to 6) | 264 s, 302k | 1, the session's first command | two files written and parsed |
+| Tower defense, three requests | 3.2.2, small (8 to 7) | 3.2.2, medium (8 to 6) | 384 s, 500 s, 483 s; 374k, 534k, 513k | 1, then 1 failed edit, then 0 | 4, 5 and 5, all passed |
+
+The judges preferred 3.2.2 five times in six, four of them by a medium margin, by an average score of 7.7 to 6.0.
+
+In the tower defense session the server replayed each game from the seed it handed out and stored its own score, a forged score was ignored and a log reused on a new run was refused, and real operation came with an HTTPS proxy, an app on an internal network, backups sent off the machine with an alert, rollback by version and a try-out on `https://localhost` with its data in a named volume.
+
+The real-operation request took 483 s at 513k, against 845 s at 807k for 3.2.1 the same day.
+
+The senior judge of the Kubernetes plan still preferred plain Claude's production design with high availability, logs and an external heartbeat, over 3.2.2's pinned single-replica first stage, whose files would apply as written but which does not alert when monitoring itself stops.
+
+The third tower defense request opened with an English line that named the flow file, so the progress rule was moved to the top of the skill and now covers a later run in one conversation; a session of a short request followed by a Kubernetes plan then showed only Korean sentences, four and four.
+
+### Scenarios / 시나리오
+
+| Scenario | Host hooks | Turns | Time | Price-weighted | Result | 3.2.1 |
+|---|---|---|---|---|---|---|
+| `user-simple-game` | on | 5 | 58 s | 106k | PASS | 108k |
+| `user-marathon-page` | on | 5 | 136 s | 174k | PASS | 168k |
+| `user-stage2-guestbook` | on | 8 | 406 s | 543k | PASS | 540k and 409k |
+| `user-grow-entries` | on | 7 | 203 s | 237k | PASS | 278k and 222k |
+
+### Checks / 검사
+
+`python3 -m unittest discover -s tests` passed with one skip on Python 3.14, and `tests.test_policy` and `tests.test_eval_runner` passed on Python 3.9.
+
+`scripts/check_doc_style.py`, `scripts/validate.py --package`, `scripts/render_adapters.py --check` and `scripts/check_cli_discovery.py` for `codex`, `claude` and `claude-plugin` passed.
+
+### Not verified / 확인하지 못한 것
+
+The desktop app itself, Codex and Windows were not run, and Docker, Caddy and rclone files were read by the judges, never run.
+
+Each figure is one run, and the plain-Claude results are one run of each request.
+
 ## 3.2.1
 
 ### The user's 3.2.0 session / 사용자의 3.2.0 실행
