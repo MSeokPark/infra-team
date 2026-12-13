@@ -1,6 +1,6 @@
 # Verification / 검증 기록
 
-Environment: 2026-12-07 to 2026-12-12, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332, Codex CLI 0.171.0.
+Environment: 2026-12-07 to 2026-12-13, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332, Codex CLI 0.171.0.
 
 The change list for each release is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -13,6 +13,104 @@ The checker verifies structure and consistency.
 It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
+
+## 3.2.1
+
+### The user's 3.2.0 session / 사용자의 3.2.0 실행
+
+The user sent three requests in one desktop session with a host that asks before a new file and before the first command: a tower defense game, an online leaderboard for it, and its move to real operation.
+
+The session record was read with a script that counts, per request, the time, the turns, the price-weighted tokens, the refused and failed calls and the text shown before the answer.
+
+| Request | Time | Price-weighted | Refused or failed | Text before the answer |
+|---|---|---|---|---|
+| Build the game | 247 s | 272k | 1, the version command | none |
+| Add the leaderboard | 226 s | 237k | 2, one-line files | none |
+| Move to real operation | 433 s | 514k | 3, two one-line files and the check's exit code 4 | 6 lines, in English, naming `flow.md` |
+
+### The same three requests again / 같은 세 요청 재실행
+
+Each row is one session of the three requests in a row, under desktop-like conditions with host hooks on and `python3`, `node` and `curl` allowed.
+
+| Tool | Request | Time | Turns | Price-weighted | Refused | Failed commands | Sentences before the answer |
+|---|---|---|---|---|---|---|---|
+| plain Claude | game | 537 s | 31 | 775k | 4 | 3 | 4 |
+| plain Claude | leaderboard | 260 s | 12 | 397k | 2 | 2 | 3 |
+| plain Claude | real operation | 202 s | 15 | 446k | 3 | 2 | 3 |
+| 3.2.1, first session | game | 266 s | 4 | 274k | 0 | 0 | 2 |
+| 3.2.1, first session | leaderboard | 300 s | 5 | 306k | 0 | 0 | 1 |
+| 3.2.1, first session | real operation | 822 s | 6 | 792k | 1, the version command | 0 | 4 |
+| 3.2.1, second session | game | 316 s | 4 | 310k | 0 | 0 | 3 |
+| 3.2.1, second session | leaderboard | 286 s | 5 | 295k | 0 | 0 | 4 |
+
+The second session ran after the rule that ties a sentence to each writing message, and ran the first two requests only.
+
+Plain Claude also balanced its game by simulation and ran its 20 tests, which is where its 31 turns went.
+
+The sentences of 3.2.1 were 87 to 323 characters a request, such as one that says the names are being checked, that the game and its document come next and that the screen may stay still for three to five minutes.
+
+The real-operation request of the first session still opened with one English sentence that named `flow.md`, and so did one `user-guestbook-app` run under an earlier wording of the rule, which is why the sentence is now all the text a message may hold.
+
+After that wording, three `user-simple-game` runs, one `user-marathon-page` run and the second `user-stage2-guestbook` run opened with the sentence alone; the tower defense session was not run again.
+
+Its answer was CONDITIONAL with thirteen risks designed out and four left, the script ran the product's seven tests and all passed, and it changed the server in sixteen places, the page in thirteen and the document in eleven.
+
+The tests the short-path builds wrote and did not run were run by hand afterwards: 8 of 8 passed for a draft session's game and leaderboard, and 4 of 4 for the second session's leaderboard.
+
+### What a draft got wrong / 초안의 결함
+
+A draft session of the same three requests took 298 s at 303k, 307 s at 311k and 791 s at 776k.
+
+Its search was chained with an `echo`, so the host no longer took it for a read-only command and questioned it; the search is now one plain command.
+
+Its real-operation step wrote the review a message before the document, judged the old document and answered REJECT with twelve risks that the files it wrote had already fixed; the review is now written after the document, and an empty review file fills the message in between.
+
+### How the host counts a search / host가 검색을 인정하는 조건
+
+Three probes with host hooks on made fixed calls in a fixed order.
+
+| Order of messages | Result |
+|---|---|
+| list, then read and search, then six new files and one edit as the last call | all seven passed |
+| list, then read and search, then two new files and four edits in one message | the two files passed, the first edit to each existing file was refused |
+| list, then read and search, then two new files, then four edits | all six passed |
+
+A new file passes on a listing of its folder from two messages back, and a change to an existing file on a search that names it from two messages back, which is the order the short path and the full flow now use.
+
+A search that finds nothing is not shown as an error.
+
+### Scenarios / 시나리오
+
+Each ran once on the final rules unless a second run is given.
+
+| Scenario | Host hooks | Turns | Time | Price-weighted | Refused | Result | 3.2.0 |
+|---|---|---|---|---|---|---|---|
+| `user-guestbook-app` | on | 5, 5 | 336 s, 216 s | 344k, 244k | 0, 0 | PASS, PASS | 257 s, 281k, 3 refused |
+| `user-guestbook-app` | off | 5 | 227 s | 233k | none to ask | PASS | not run |
+| `user-grow-entries` | on | 7, 6 | 234 s, 176 s | 278k, 222k | 1, 0 | PASS, PASS | 198 s, 237k |
+| `user-marathon-page` | on | 5 | 129 s | 168k | 0 | PASS | 216 s, 240k |
+| `user-simple-game` | on | 5 | 57 s | 108k | 0 | PASS | 54 s, 100k |
+| `user-stage2-guestbook` | on | 8, 7 | 394 s, 260 s | 540k, 409k | 2, 1 | PASS, failed revision 2 only | 582 s, 647k |
+
+The first `user-grow-entries` run wrote the existing page whole again and was asked about it, which is why existing files are now changed by edits in place and named in the search; the second run followed that rule.
+
+The first `user-stage2-guestbook` run was asked about the version command and about a file named `.env.example`; the second, after the rule that names it `env.example`, was asked about the version command only.
+
+The second `user-stage2-guestbook` run left the page untouched and failed the expectation that the built files contain the page's title; the scenario is at revision 3 without that expectation and the run was not repeated.
+
+### Checks / 검사
+
+`python3 -m unittest discover -s tests` passed with 186 tests and one skip on Python 3.14, and `tests.test_policy` and `tests.test_eval_runner` passed on Python 3.9.
+
+`scripts/check_doc_style.py`, `scripts/validate.py --package`, `scripts/render_adapters.py --check` and `scripts/check_cli_discovery.py` for `codex`, `claude` and `claude-plugin` passed.
+
+### Not verified / 확인하지 못한 것
+
+The desktop app itself was not run: the order after the architects reply follows the record of the user's session, where each reply started a new turn.
+
+A short-path build is not checked or tested before the answer any more, and the answer says so.
+
+Nothing was read blind in this round, and Codex and Windows were not run.
 
 ## 3.2.0
 

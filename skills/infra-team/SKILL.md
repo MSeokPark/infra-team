@@ -4,7 +4,7 @@ description: Infrastructure design, design review and building what is asked, fo
 argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.2.0"
+  version: "3.2.1"
 ---
 
 # Infra Team
@@ -18,6 +18,8 @@ When the request asks you to make something that runs, such as a web page, an ap
 Subjects include Linux, Kubernetes, cloud, networking, storage, databases, security and AI infrastructure.
 
 Answer in the user's language, defaulting to Korean when none is apparent.
+
+While you work, start every message, the first included, with one short plain sentence in that language that says what you are doing and, before a long step, how long it takes, such as `요청을 확인하고 폴더를 살펴봅니다.`; that sentence is all the text of the message, with no word in another language and none about which path or flow this is, what you will read, or a file, script or step of this skill.
 
 `<goal or artifact> [mode] [--depth quick|standard|deep] [--profile default|air-gapped|financial|kubernetes|ai-infrastructure] [--with <lens>]`
 
@@ -74,7 +76,7 @@ A build takes the full flow instead when the request asks for real operation or 
 
 A request to run such a product another way, such as in a container or as a framework's project, stays on this path.
 
-In your first message, which writes nothing, read `<skill-dir>/references/short.md` and list the folder the files go to, with the file-search tool where the host offers one, naming the folder's full path, such as `<folder>/*`, and otherwise with one plain listing such as `ls -la <folder>`, as that message's last call; when the request names files to change, read them in that message, before the listing; in build mode also run `python3 -B "<skill-dir>/scripts/policy.py" version` there, before the listing, and never repeat it if it is refused.
+In your first message, which writes nothing, read `<skill-dir>/references/short.md` and list the folder the files go to, with the file-search tool where the host offers one, naming the folder's full path, such as `<folder>/*`, and otherwise with one plain listing such as `ls -la <folder>`, as that message's last call; when the request names files to change, read them in that message, before the listing.
 
 Then follow `short.md`: it holds what to write, in which order, and how to answer; read no other reference.
 

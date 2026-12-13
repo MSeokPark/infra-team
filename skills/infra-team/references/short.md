@@ -8,23 +8,27 @@ Name the files after the topic, such as `contest.html` and `contest-design.md`, 
 
 Then write the files in full: in build mode the product's files, and the design document when the user asks for one or the product has a server; in plan mode the document.
 
-With one or two new files, write the smallest alone in the next message, as its only call, and the other in the message after that, followed there by the check below.
+Write nothing in the first two messages.
 
-A host that asks for facts before a new file counts a listing of its folder only for a write that is the last call of its message, or two messages after the listing and not far behind it; any other write is refused and costs the file again.
+In the second message, search the folder once for the names you will use: the name of every file you will write and of every file already there that you will change, without its extension, with the search tool where the host offers one and otherwise `grep -rli -e <name> -e <name> <folder>`, as exactly that one command with nothing chained, piped or echoed after it, since it prints nothing when no file uses a name; read the files you will change in that message, before the search, when they are not read yet.
 
-With a server, more than two new files or a file already in the folder to change, do this in the next message instead: create every new file with only its first line, code files first and the document last, and make the first, smallest edit to each existing file you will change, reading it first in a message of its own if it is not read yet; then write and edit everything in full in the message after that and end it with the check below, since such a host then asks about a line, not a file.
+A name the search shows in use by something else gets another name.
 
-A line or a small edit it refuses has done its job: never send it again and never search or list the folder for it.
+In the third message, after one sentence that names what is being written, write every new file in full, the smallest first and the largest last, and change no existing file there.
+
+In the fourth message, only when the folder holds files to change, after one sentence that says what is being changed, make every change to them as edits in place, never by writing a whole file again; when the request adds no new file, read the files to change in the third message instead of the second.
+
+A host that asks for facts before a new or changed file lets it pass without a question when the listing of its folder, or for a file already there the search that names it, came two messages before or earlier; a write sent sooner is refused and costs the file again, so never write in a message that lists or searches, never change an existing file in the message right after the search, never create a file with only its first line, and use full paths with no `cd`.
 
 When the folder already holds the product's document, add the change to it as a section and correct the lines the change makes untrue, instead of writing a second document.
 
 Check the logic as you write it, such as each state a countdown or a schedule passes through and every message a form shows, so that nothing needs an edit afterwards; each later edit costs a turn.
 
-In build mode, end the message that writes the last file with one command, `python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> [--test <the test file>] <every file written or changed>`, each path in full: it checks that the files are complete and parse and that the page's script finds the elements it looks up, and runs the build's own test file once.
+Run no command: never install packages, create environments, start the product or run its tests yourself, since a host may question a session's first command and show that as an error; the answer gives the one command that runs the tests.
 
-When it prints `Product check failed`, fix only the lines it names and run it once more, in the message that fixes them; after a second failure, answer and say what fails; otherwise put the line it gives into the answer as it is.
+Only when the request asks you to test, verify or run it, end the message that writes the last file with `python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> [--test <the test file>] <every file written or changed>`, each path in full: it checks that the files are complete and parse and that the page's script finds the elements it looks up, and runs the build's own test file once; when it prints `Product check failed`, fix only the lines it names and run it once more, and put the line it gives into the answer as it is.
 
-Never install packages, create environments or start the product yourself: that check is the only thing run, and opening the product is left to the user.
+Every message before the answer starts with one short plain sentence in the user's language that says what you are doing, also when the skill is used again in the same conversation, and the one in the message that searches also says what is written next and that writing takes a few minutes with nothing new on the screen meanwhile, such as `같은 이름의 파일이 있는지 확인합니다. 이어서 게임과 설계서를 작성하는데, 2~4분 동안 화면에 변화가 없을 수 있습니다.`; name no file of this skill, and say nothing else until the answer.
 
 Build it complete and working when opened from the folder, at the quality a developer would ship: every section or screen the request implies with real content, sample values such as names, dates and prices marked as samples to replace, a layout that works from phone width to desktop, readable contrast, keyboard and screen-reader access, every control it shows working, such as tabs, a countdown or a form that validates its fields and says what happens next, and no request to another site it does not need; keep it to as few files as it needs, one HTML file when it fits, unless the request names a stack, such as React or Vue, which gets its project files and the commands that install and start it; never collect anyone's details or payment for real: a test form keeps what is typed in the page.
 
@@ -34,7 +38,7 @@ Keep the user's own state that a return visit needs, such as progress, scores or
 
 Avoid the usual defects: a live region on anything that changes every second, text under 4.5:1 contrast, an error not tied to its field with `aria-describedby` and `aria-invalid` or focus left behind on a failed submit, anchors hidden under a sticky header, a skip link or other in-page anchor that a hash router takes for a route, a date-only input read as UTC, an event time without its time-zone offset, a countdown that runs past zero, a quiz whose right answer sits in the same place most of the time, a pass mark given as a count, not a share, stored state used without checking its shape on read, stored state thrown away, not carried over, when its format changes, migration code for a format that never shipped, and a rule or name changed that the request did not ask about.
 
-A page that keeps the user's progress or works out a result the user relies on, such as a quiz score or an order total, but not a game's play, holds those rules as functions that touch no page element in one `<script id="logic">` block, and comes with `<name>.test.mjs`: a `node:test` file of about 40 lines that reads that block out of the page by its tag and tests the main rule, an edge and a refused value; give it to the check as `--test`.
+A page that keeps the user's progress or works out a result the user relies on, such as a quiz score or an order total, but not a game's play, holds those rules as functions that touch no page element in one `<script id="logic">` block, and comes with `<name>.test.mjs`: a `node:test` file of about 40 lines that reads that block out of the page by its tag and tests the main rule, an edge and a refused value.
 
 A request to run such a product another way, such as in a container or as a framework's project, stays on this path: add only the files that way needs, such as a `compose.yaml` whose pinned web-server image serves the folder read-only on a localhost port, keep what works and say how to start it.
 
@@ -60,11 +64,11 @@ Keep it small, because every line is time the user waits: for a product as simpl
 
 ## Answer
 
-Then answer in at most thirteen lines in the user's language: what you built and what it does, each file's full path, how to open it and what to try first to see it work, the line the check gave, the sample values to replace as questions, and what its real use would add, with no risk list and no decision line; say only what the files do, such as where a value is changed.
+Then answer in at most thirteen lines in the user's language: what you built and what it does, each file's full path, how to open it and what to try first to see it work, where it has a test file that the tests are written and not yet run with the command that runs them alone in a `bash` block, the sample values to replace as questions, and what its real use would add, with no risk list and no decision line; say only what the files do, such as where a value is changed.
 
 End with how it can grow, as two sentences the user can send, each the command as they typed it with the folder: the need its real use has, in their words, such as `/infra-team:infra-team <folder>에 실제 주문 기능을 추가해줘`, which builds its server, security and backups on these files, and another way to run it, such as `… <folder>의 shop.html을 Docker로 띄울 수 있게 해줘`.
 
-A build with a server answers in at most fourteen lines: what it does, each file's full path, the command that starts it and the address to open, the command that runs its test, the defaults to confirm as questions, and the line the check gave; it ends with the sentence that takes it to real operation, such as `/infra-team:infra-team <folder>를 2단계(실제 운영)로 올려줘`, which the team traces and checks and which adds HTTPS, the deployment files, backups kept elsewhere and monitoring, and with another way to run it.
+A build with a server answers in at most fourteen lines: what it does, each file's full path, the command that starts it and the address to open, each alone in a `bash` block, the command that runs its test in a block of its own with the words that the tests are written and not yet run, and the defaults to confirm as questions; it ends with the sentence that takes it to real operation, such as `/infra-team:infra-team <folder>를 2단계(실제 운영)로 올려줘`, which the team traces and checks and which adds HTTPS, the deployment files, backups kept elsewhere and monitoring, and with another way to run it.
 
 It claims nothing the default does not do, such as use from another device while it listens on this computer only.
 

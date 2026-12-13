@@ -486,9 +486,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Then follow `short.md`", skill_md)
         self.assertNotIn("Write the smallest file alone", skill_md)
         self.assertNotIn("at most thirteen lines", skill_md)
-        self.assertIn("With one or two new files, write the smallest alone in the next message, as its only call", short_ref)
-        self.assertIn("create every new file with only its first line, code files first and the document last", short_ref)
-        self.assertIn("A line or a small edit it refuses has done its job: never send it again", short_ref)
+        self.assertIn("write every new file in full, the smallest first and the largest last", short_ref)
         self.assertIn("about 200 lines of server, 150 of page, 60 of test and 70 of document", short_ref)
         # Found by blind judges reading 3.2.0 builds: a sample banner that stayed, a dropped connection, a document naming code that was not there.
         self.assertIn("from a flag in that block, so that the marks go when the values are real", short_ref)
@@ -516,14 +514,39 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("naming the folder's full path, such as `<folder>/*`", short)
         self.assertIn("which builds its server, security and backups on these files", short)
         # A host that asks before a new file accepts a listing it saw in an earlier message, so nothing is written with the listing.
-        self.assertIn("With one or two new files, write the smallest alone in the next message, as its only call, and the "
-                      "other in the message after that, followed there by the check below.", short)
-        # 3.2.0: a build is checked, and its own test run once, in the message that writes it.
+        # 3.2.1: a search of the names comes between the listing and the writes, so a host that asks before a new
+        # or changed file has seen both and asks nothing; no file is created with one line first.
+        self.assertIn("Write nothing in the first two messages.", short)
+        self.assertIn("`grep -rli -e <name> -e <name> <folder>`, as exactly that one command with nothing chained, piped or "
+                      "echoed after it", short)
+        self.assertIn("In the third message, after one sentence that names what is being written, write every new file "
+                      "in full, the smallest first and the largest last, and change no existing file there.", short)
+        self.assertIn("In the fourth message, only when the folder holds files to change, after one sentence that says "
+                      "what is being changed, make every change to them as edits in place, never by writing a whole "
+                      "file again", short)
+        self.assertIn("the name of every file you will write and of every file already there that you will change", short)
+        self.assertIn("never change an existing file in the message right after the search, never create a file with "
+                      "only its first line, and use full paths with no `cd`", short)
+        self.assertNotIn("with only its first line, code files first", short + flow)
+        self.assertNotIn("has done its job", short + flow)
+        # 3.2.1: the short path runs no command unless asked to test, since a session's first command may be questioned.
+        self.assertIn("Run no command: never install packages, create environments, start the product or run its tests "
+                      "yourself", short)
+        self.assertIn("Only when the request asks you to test, verify or run it, end the message that writes the last "
+                      "file with", short)
         self.assertIn("built --lang <ko or en> [--test <the test file>] <every file written or changed>", short)
-        self.assertIn("that check is the only thing run, and opening the product is left to the user", short)
-        self.assertIn("after a second failure, answer and say what fails", short)
+        self.assertIn("that the tests are written and not yet run with the command that runs them alone in a `bash` block",
+                      short)
+        # 3.2.1: the user sees what is happening while it works.
+        self.assertIn("that sentence is all the text of the message, with no word in another language and none about "
+                      "which path or flow this is, what you will read, or a file, script or step of this skill", skill_md)
+        self.assertIn("start every message, the first included, with one short plain sentence in that language", skill_md)
+        self.assertIn("Every message before the answer starts with one short plain sentence in the user's language that "
+                      "says what you are doing, also when the skill is used again in the same conversation", short)
+        self.assertIn("that writing takes a few minutes with nothing new on the screen meanwhile", short)
+        self.assertIn("say only, in one short sentence in the user's language, who has replied and who is still tracing",
+                      flow)
         self.assertIn("since the owner must be able to take down what others post", short)
-        self.assertIn("the line the check gave", short)
         self.assertIn('in one `<script id="logic">` block, and comes with `<name>.test.mjs`', short)
         self.assertIn("but not a game's play", short)
         self.assertIn("stored state thrown away, not carried over, when its format changes", short)
@@ -531,11 +554,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("migration code for a format that never shipped, and a rule or name changed that the request did not ask about", short)
         self.assertIn('as a short word such as "sample" that never tells a visitor how to edit the code', short)
         self.assertIn("which the page shows small beside each item", short)
-        self.assertIn('in build mode also run `python3 -B "<skill-dir>/scripts/policy.py" version` there, before the listing, '
-                      "and never repeat it if it is refused", skill_md)
-        self.assertIn("only for a write that is the last call of its message, or two messages after the listing and not far behind it; any other write is refused", short)
-        # Several files, written two messages after the listing, fell out of what such a host looks back at: one-line files first.
-        self.assertIn("create every new file with only its first line, code files first and the document last", short)
+        self.assertNotIn("policy.py\" version", skill_md)
         # The product can be run another way and grown, and a product whose real use needs a server gets its next stage planned.
         self.assertIn("one HTML file when it fits, unless the request names a stack, such as React or Vue, which gets its project files", short)
         self.assertIn("A request to run such a product another way, such as in a container or as a framework's project, stays on this path", short)
@@ -553,13 +572,11 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("end with one sentence the user can send to take the next step the document names", flow)
         # A beginner tries a build on their own computer first, so the answer leads with how.
         self.assertIn("The example settings start the product on the user's own computer as they are, with `localhost`", flow)
-        self.assertIn("read its files in step 2's opening message and create the one-line files in the next message", flow)
-        self.assertIn("also make the first, smallest edit to each existing file you will change", flow)
+        self.assertIn("read its files in step 2's opening message.", flow)
         self.assertNotIn("grep -rn", flow)
         self.assertNotIn("short message of its own", flow)
         self.assertNotIn("in the stack the request names", flow)
         self.assertIn("the application at the size the request asks, in as few files as it needs, and the stage-1 deployment files", flow)
-        self.assertIn("only the files step 2 created, since a file added later is asked about in full and costs a turn", flow)
         self.assertIn("as a command of its own", short)
         self.assertIn("put next what was made and how to try it, before the block", flow)
         self.assertIn("any sample value to change for that try, such as an entry period that has not begun", flow)
@@ -567,15 +584,19 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Send with that read only a listing of the folder the request names", short)
         self.assertIn("never in a new subfolder", short)
         self.assertIn("ls -la <folder>", short)
-        self.assertIn("in build mode also each of the product's files at its path with only its first line, code files "
-                      "first and settings files such as `compose.yaml` after them, and as that message's last call your "
-                      "document at its path with only its title line", flow)
+        # 3.2.1: the full flow lists and searches after the replies, writes the review alone, then everything.
+        self.assertIn("write nothing yet, and start the message with one sentence in the user's language", flow)
+        self.assertIn("In the second, write `{}` to `<scratch>/review.json`, as that message's only call.", flow)
+        self.assertIn("write your JSON object over `<scratch>/review.json`, then run one command", flow)
+        self.assertIn("so `--design` is its document as you leave it, never a copy of how it was", flow)
+        self.assertIn("Name the example settings file `env.example` or `<topic>.env.example`, never a name that starts "
+                      "with `.env`", flow)
+        self.assertIn("came two messages before or earlier and after the architects' replies, and lets a message's only "
+                      "call pass on the listing just before it", flow)
+        self.assertIn("written now or already in its folder, add `--test` with its path", flow)
         self.assertIn("In build mode end the command with `--built` and the full path of every product file you wrote", flow)
         self.assertIn("When it prints `Product check failed`, fix only the lines it names and run the same command again.",
                       flow)
-        self.assertIn("in that message, before the document's line, also make the first, smallest edit", flow)
-        self.assertIn("A one-line file or a small edit the host refuses has done its job, because the host asks once for "
-                      "each file: never send it again and never list the folder again for it", flow)
         self.assertIn("keep other people's details typed into a test form in memory, not in browser storage", short)
         self.assertIn("Keep the user's own state that a return visit needs, such as progress, scores or settings, in the "
                       "browser's storage", short)
@@ -584,7 +605,7 @@ class LeanFlowTests(unittest.TestCase):
                       "document as later", short)
         self.assertIn("Size it to the request: a simple or basic product is its core use done well", short)
         for text in (short, flow):
-            self.assertIn("never install packages, create environments or start the product", text.replace("Never install", "never install"))
+            self.assertIn("never install packages, create environments", text.replace("Never install", "never install"))
         skill = short + flow
         for reference in ("lean-principal.md", "lean-architect.md", "lean-auditor.md", "security-policy.md"):
             self.assertIn(f"references/{reference}", skill)
@@ -1430,6 +1451,13 @@ class LeanFlowTests(unittest.TestCase):
             self.assertIn("Tests: 1 of 1 failed", red.stdout)
             self.assertNotIn("구성 요약", red.stdout)
             (folder / "server.py").write_text("import json\n\ndef main():\n    return json.dumps({})\n", encoding="utf-8")
+            # 3.2.1: a test already in the product's folder, which this build did not write, is run too.
+            kept = self.run_cli(*base, *built, "--test", str(folder / "test_server.py"))
+            self.assertEqual(kept.returncode, 0, kept.stderr)
+            self.assertIn("테스트 1개를 실행했고 모두 통과함", kept.stdout)
+            away = self.run_cli(*base, *built, "--test", str(folder / "other" / "test_server.py"))
+            self.assertEqual(away.returncode, policy.EXIT_ERROR)
+            self.assertIn("--test must be a test file in the folder of the --built files", away.stderr)
             # A plan, with no files named, lists everything as before.
             plan = self.run_cli(*base)
             self.assertIn("- Question 6?", plan.stdout)
@@ -1520,10 +1548,13 @@ class LeanFlowTests(unittest.TestCase):
             broken = self.run_cli("built", "--test", str(test), *files)
             self.assertIn('page.html: line 4: the page looks up "total"', broken.stdout)
             self.assertIn("Tests: 2 passed", broken.stdout)
-            # Only a test this build wrote is run, and no test means none is claimed.
-            other = self.run_cli("built", "--test", str(folder / "elsewhere.py"), files[0])
+            # A test already in the product's folder is run too, one from another folder is not.
+            kept = self.run_cli("built", "--test", str(test), files[0])
+            self.assertEqual(kept.returncode, 0, kept.stderr)
+            self.assertIn("Tests: 2 passed", kept.stdout)
+            other = self.run_cli("built", "--test", str(folder / "sub" / "elsewhere.py"), files[0])
             self.assertEqual(other.returncode, policy.EXIT_ERROR)
-            self.assertIn("--test must be one of the files listed", other.stderr)
+            self.assertIn("--test must be a test file in the folder of the files listed", other.stderr)
             alone = self.run_cli("built", files[0])
             self.assertIn("it has no test file to run", alone.stdout)
 
