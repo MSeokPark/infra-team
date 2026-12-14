@@ -494,7 +494,15 @@ class LeanFlowTests(unittest.TestCase):
         self.assertNotIn("Write the smallest file alone", skill_md)
         self.assertNotIn("at most thirteen lines", skill_md)
         self.assertIn("write every new file in full, the smallest first and the largest last", short_ref)
-        self.assertIn("about 200 lines of server, 150 of page, 60 of test and 70 of document", short_ref)
+        self.assertIn("at most 200 lines of server, 200 of page with its style, 60 of test and 50 of document", short_ref)
+        # 3.2.5: the writing message spent 20k to 30k output tokens thinking before about 9k of files; code is not
+        # drafted in thinking, and the next stage in a server build's document is about twelve lines.
+        self.assertIn("never draft a file's code in thinking", short_ref)
+        # 3.2.5: judges marked down a monitoring plan that had no logs and no outside check that monitoring is alive.
+        principal = (ROOT / "skills" / "infra-team" / "references" / "lean-principal.md").read_text(encoding="utf-8")
+        self.assertIn("when the design is itself monitoring or alerting, from stage 1 an outside check that alerts when "
+                      "it stops", principal)
+        self.assertIn("in about twelve lines a non-developer can follow", short_ref)
         # Found by blind judges reading 3.2.0 builds: a sample banner that stayed, a dropped connection, a document naming code that was not there.
         self.assertIn("from a flag in that block, so that the marks go when the values are real", short_ref)
         self.assertIn("answer 400 and never a dropped connection to a body it cannot parse or store, time out a request that stalls", short_ref)
@@ -616,7 +624,9 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("put next what was made and how to try it, before the block", flow)
         self.assertIn("any sample value to change for that try, such as an entry period that has not begun", flow)
         self.assertNotIn("the answer then names each file's full path after the document's", flow)
-        self.assertIn("Send with that read only a listing of the folder above the one the request names", short)
+        self.assertIn("Send with that read only a listing of the working directory, or of the folder above a folder the request names inside it", short)
+        flow_text = (ROOT / "skills" / "infra-team" / "references" / "flow.md").read_text(encoding="utf-8")
+        self.assertIn("each settings file such as `namespace` included, and write no file under a name the search left out", flow_text)
         self.assertIn("never in a new subfolder", short)
         self.assertIn("ls -la <folder>", short)
         # 3.2.1: the full flow lists and searches after the replies, writes the review alone, then everything.
@@ -1311,8 +1321,8 @@ class LeanFlowTests(unittest.TestCase):
         # The check record stays in the scratch directory; the next step is its own paragraph.
         self.assertNotIn("검사 기록", text)
         self.assertNotIn("/scratch/report.json", text)
-        self.assertEqual(lines[-3:], ["팀 자체 검토이며 독립 감사나 승인이 아님 (CONDITIONAL: 위 기본값과 남은 위험을 "
-                                      "받아들이면 이 단계를 만들어도 된다)", "",
+        self.assertEqual(lines[-3:], ["판단: 위 기본값과 남은 위험을 받아들이면 이 단계를 만들어도 됩니다. 팀이 스스로 "
+                                      "검토한 결과이며 독립 감사나 승인이 아닙니다.", "",
                                       "다음 단계: 위 질문에 답하면 문서를 고친다. 직접 고친 뒤에는 "
                                       "`/infra-team review /work/db-design.md`로 다시 검토한다."])
         # The next step names the command the way the user typed it.
@@ -1339,11 +1349,14 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("- dumps on the data disk ⇒ the document ships them off the host\n", text)
         self.assertNotIn("5행", text)
         self.assertIn("- How large is the data? — 기본값: under 500 GB — 다르면: bigger disks and a longer restore", text)
-        self.assertIn("- #1 중간 · 데이터 손실: a bad backup → found only at the monthly restore ⇒ verify each backup "
+        self.assertIn("- #1 위험도 중간: a bad backup → found only at the monthly restore ⇒ verify each backup "
                       "daily\n", text)
+        # 3.2.5: a newcomer reads no English decision word and no review label in a plan's answer.
+        self.assertNotIn("CONDITIONAL", text)
+        self.assertNotIn("중간 · ", text)
         # The status line says in plain words what the check was and was not, without the breakdown or notes.
-        self.assertIn("팀 자체 검토이며 독립 감사나 승인이 아님 (CONDITIONAL: 위 기본값과 남은 위험을 받아들이면 "
-                      "이 단계를 만들어도 된다)\n",
+        self.assertIn("판단: 위 기본값과 남은 위험을 받아들이면 이 단계를 만들어도 됩니다. 팀이 스스로 검토한 결과이며 "
+                      "독립 감사나 승인이 아닙니다.\n",
                       text)
         self.assertNotIn("조정된 판정", text)
         # A plan opens with the design, not a verdict; the decision and its meaning close the answer.

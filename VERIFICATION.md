@@ -14,6 +14,45 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.2.5
+
+### Scenarios with host hooks on / hook을 켠 시나리오
+
+Every run below used `claude -p` with this machine's hooks on; each error block was the one question a host asks about the first command of a session.
+
+| Scenario | Turns | Time | Price-weighted | Output tokens | Error blocks | Result | 3.2.4 |
+|---|---|---|---|---|---|---|---|
+| `user-guestbook-app` | 6 | 193 s | 218k | 21,266 | 1 | PASS | 285k, 260 s |
+| `user-guestbook-app` | 6 | 218 s | 257k | 27,497 | 1 | PASS | |
+| `user-new-folder-vote` | 6 | 283 s | 288k | 32,341 | 1 | PASS | 366k to 432k, 1 to 4 error blocks |
+| `user-new-folder-vote` | 6 | 250 s | 281k | 31,128 | 1 | PASS | |
+| `user-new-folder-vote` | 6 | 282 s | 311k | 35,967 | 1 | PASS | |
+| `user-new-folder-vote` | 6 | 354 s | 331k | 39,143 | 1 | PASS | |
+| `user-english-poll` | 6 | 302 s | 310k | 35,679 | 1 | PASS | 339k |
+| `novice-plan-k8s-monitoring` | 7 | 196 s | 249k | 23,007 | 1 | PASS | |
+| `novice-plan-k8s-monitoring` | 8 | 311 s | 328k | 34,157 | 1 | PASS | |
+| `user-stage2-guestbook` | 7 | 429 s | 546k | 62,116 | 1 | PASS | 593k at 3.2.3 |
+| `user-grow-entries` | 7 | 212 s | 260k | 25,917 | 1 | PASS | 233k at 3.2.3 |
+| `user-marathon-page` | 6 | 182 s | 221k | 21,853 | 1 | PASS | 219k at 3.2.3 |
+
+A first monitoring plan run, before the full flow's listing and search were fixed, showed three error blocks: a listing above the working directory and a `namespace.yaml` the search had left out, besides the first command.
+
+Both monitoring plans after the fix collect logs with Loki and send an always-firing alert to an outside heartbeat, and neither answer holds `CONDITIONAL` or a review label.
+
+The English poll's answer and document held no Korean.
+
+### Checks / 검사
+
+`python3 -m unittest discover -s tests` passed with one skip on Python 3.14, and `tests.test_policy` and `tests.test_eval_runner` passed on Python 3.9.
+
+`scripts/check_doc_style.py`, `scripts/validate.py --package`, `scripts/render_adapters.py --check` and `scripts/check_cli_discovery.py` for `codex`, `claude` and `claude-plugin` passed.
+
+### Not verified / 확인하지 못한 것
+
+The smaller builds were not compared with plain Claude by blind judges, the 3.2.5 rules were not run in the desktop app, and Codex and Windows were not run.
+
+Each figure is one run.
+
 ## 3.2.4
 
 ### Blind comparison with no host hook / hook 없는 블라인드 비교

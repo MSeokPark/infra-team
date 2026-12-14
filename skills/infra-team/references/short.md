@@ -18,6 +18,8 @@ A name the search shows in use by something else gets another name.
 
 In the third message, after one sentence that names what is being written, write every new file in full, the smallest first and the largest last, and change no existing file there.
 
+Before that message, think only long enough to fix the parts, such as the routes, the tables and the page's screens, and never draft a file's code in thinking: each file is written once, straight into its write, since code drafted first is paid for twice and makes the message too long to hold every file.
+
 In the fourth message, only when the folder holds files to change, after one sentence that says what is being changed, make every change to them as edits in place, never by writing a whole file again; when the request adds no new file, read the files to change in the third message instead of the second.
 
 A host that asks for facts before a new or changed file lets it pass without a question when the listing of its folder, or the search that names it, came two messages before or earlier and did not fail; a write sent sooner, or after a listing or search of a folder that is not there, is refused and costs the file again, so never write in a message that lists or searches, never change an existing file in the message right after the search, never create a file with only its first line, and use full paths with no `cd`.
@@ -72,7 +74,7 @@ Add one test file that the runtime's own test runner runs with one command, on a
 
 Add no container or deployment file unless the request asks: those come with the next stage.
 
-Keep it small, because every line is time the user waits: for a product as simple as a guestbook about 200 lines of server, 150 of page, 60 of test and 70 of document, and about 100 more of server where a login is needed.
+Keep it small, because every line is time the user waits: for a product as simple as a guestbook at most 200 lines of server, 200 of page with its style, 60 of test and 50 of document, and about 100 more of server where a login is needed; a feature, a style or a check beyond the request's core use waits for a later request.
 
 ## Answer
 
@@ -90,6 +92,6 @@ A plan's answer is at most eight lines: what you designed and its main choices, 
 
 The document, in either mode, holds the application design in full, meaning what the user does and sees, such as a game's rules, controls, core loop, scoring and difficulty or a site's screens, the numbers a developer needs, what the first version includes and what comes later, its parts and what each does, where its state lives and its stack with versions; then a short table of the ways to run it, such as opening the file, a local web server, a container and a static host, each with its command or the sentence that adds it, a short test table of what is tested and what passes, and the defaults to confirm; it names only functions, files and settings that the files contain.
 
-With a server, the document also gives the table specification, each table's columns with type, key and purpose, the API's routes, the safety built in, and how to start, test, back up and restore it; it ends with the next stage, real operation, as an infrastructure team plans it, in about thirty lines a non-developer can follow: what is added, such as HTTPS in front, Docker Compose, backups kept off the machine and an alert when it is down, the three to five failures to design out before real users, specific to this product, and what tells the user to move to that stage.
+With a server, the document also gives the table specification, each table's columns with type, key and purpose, the API's routes, the safety built in, and how to start, test, back up and restore it; it ends with the next stage, real operation, as an infrastructure team plans it, in about twelve lines a non-developer can follow: what is added, such as HTTPS in front, Docker Compose, backups kept off the machine and an alert when it is down, the three to five failures to design out before real users, specific to this product, and what tells the user to move to that stage.
 
 When a product without a server needs one for its real use, such as a shop that takes orders or an event that takes entries, the document ends with the next stage as an infrastructure team plans it, in about thirty lines a non-developer can follow: its parts, sized for its first real users, such as one VM with Docker Compose, not for scale: the server, the database's tables with key columns and the outside services, the three to five failures to design out before real users, specific to this product, such as a price the page sends, stock sold twice or buyers' details kept too long, what is backed up and how a restore is tried, and what tells the user to move to that stage; otherwise a line says what a stated need, such as scores saved online, would add.

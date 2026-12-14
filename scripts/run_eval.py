@@ -633,7 +633,8 @@ PERMISSION_DENIAL = re.compile(r"requested permissions|permission to (use|write)
                                re.IGNORECASE)
 POLICY_RUN = re.compile(r"policy\.py\W+(selfcheck|assemble)\b")
 SHELL_REFUSAL = re.compile(r"expansion obfuscation|Contains (brace|command substitution|backtick)", re.IGNORECASE)
-PRINTED_DECISION = re.compile(r"\b(CONDITIONAL|REJECT)\b")
+# A review prints its decision word; a plan prints its verdict in plain words.
+PRINTED_DECISION = re.compile(r"\b(CONDITIONAL|REJECT)\b|^(판단|Verdict): ", re.MULTILINE)
 HOOK_ATTACHMENTS = ("hook_success", "async_hook_response", "hook_blocking_error", "hook_non_blocking_error")
 
 

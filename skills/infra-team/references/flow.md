@@ -77,7 +77,7 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
 3. **Check**
    - Send two short messages before the one that writes, each starting with one plain sentence in the user's language that says what you are doing, the second also that the files come next and take a few minutes with nothing new on the screen meanwhile.
 
-     In the first, list the folder the files go to and the scratch folder, each with its own plain listing such as `ls -la <folder>`, and search the first once for the name of every file you will write or change, without its extension, such as `grep -rli -e <name> -e <name> <folder>`, each as one plain command with nothing chained, piped or echoed after it; when the listing at the start showed that the folder the files go to is not there yet, list nothing for it and run that search on the folder above it.
+     In the first, list the folder the files go to and the scratch folder, each with its own plain listing such as `ls -la <folder>`, and search the first once for the whole name of every file you will write or change, without its extension, each settings file such as `namespace` included, and write no file under a name the search left out, such as `grep -rli -e <name> -e <name> <folder>`, each as one plain command with nothing chained, piped or echoed after it; when the listing at the start showed that the folder the files go to is not there yet, list nothing for it and run that search on the folder above it.
 
      In the second, write `{}` to `<scratch>/review.json`, as that message's only call.
 
