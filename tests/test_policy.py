@@ -482,7 +482,9 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Read `<skill-dir>/references/flow.md` first and follow it", short)
         self.assertNotIn("selfcheck <mode>", short)
         self.assertLess(len(skill_md), 7_000)
-        self.assertIn("read `<skill-dir>/references/short.md` and list the folder the files go to", skill_md)
+        self.assertIn("then list the folder above the one the files go to, which may not exist yet, with `ls -la <folder "
+                      "above>`, and last search it once with `grep -rli -e <name> -e <name> <folder above>` for every "
+                      "file you will write", skill_md)
         self.assertIn("Then follow `short.md`", skill_md)
         self.assertNotIn("Write the smallest file alone", skill_md)
         self.assertNotIn("at most thirteen lines", skill_md)
@@ -511,20 +513,31 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Add no container or deployment file unless the request asks", short_ref)
         self.assertIn("<folder>를 2단계(실제 운영)로 올려줘", short_ref)
         self.assertIn("With a server, the document also gives the table specification", short_ref)
-        self.assertIn("naming the folder's full path, such as `<folder>/*`", short)
+        # 3.2.3: a folder the request names may not exist yet; a failed listing or search shows an error and lets no
+        # new file pass, so the first listing is of the folder above and the search of a new folder runs there.
+        self.assertNotIn("naming the folder's full path, such as `<folder>/*`", short)
+        # A search one message before a write is not always seen by such a host, so the first message searches.
+        self.assertIn("Write each new file under the name the first message searched for", short_ref)
+        self.assertIn("when the folder is not there yet, list and search nothing, since a listing or search of a folder "
+                      "that is not there fails", short_ref)
+        self.assertIn("came two messages before or earlier and did not fail", short_ref)
+        self.assertIn("when the listing at the start showed that the folder the files go to is not there yet, list "
+                      "nothing for it and run that search on the folder above it", flow)
+        self.assertIn("Write a Python test for `python3 -m unittest` or a JavaScript one for `node --test`, the ways the "
+                      "check runs it, and never read the script to find out.", short_ref)
         self.assertIn("which builds its server, security and backups on these files", short)
         # A host that asks before a new file accepts a listing it saw in an earlier message, so nothing is written with the listing.
         # 3.2.1: a search of the names comes between the listing and the writes, so a host that asks before a new
         # or changed file has seen both and asks nothing; no file is created with one line first.
         self.assertIn("Write nothing in the first two messages.", short)
-        self.assertIn("`grep -rli -e <name> -e <name> <folder>`, as exactly that one command with nothing chained, piped or "
-                      "echoed after it", short)
+        self.assertIn("as `grep -rli -e <name> -e <name> <folder>`, exactly that one command with nothing chained, piped "
+                      "or echoed after it", short)
         self.assertIn("In the third message, after one sentence that names what is being written, write every new file "
                       "in full, the smallest first and the largest last, and change no existing file there.", short)
         self.assertIn("In the fourth message, only when the folder holds files to change, after one sentence that says "
                       "what is being changed, make every change to them as edits in place, never by writing a whole "
                       "file again", short)
-        self.assertIn("the name of every file you will write and of every file already there that you will change", short)
+        self.assertIn("of every file already there that you will change and of every file you will write", short)
         self.assertIn("never change an existing file in the message right after the search, never create a file with "
                       "only its first line, and use full paths with no `cd`", short)
         self.assertNotIn("with only its first line, code files first", short + flow)
@@ -589,11 +602,11 @@ class LeanFlowTests(unittest.TestCase):
         self.assertNotIn("short message of its own", flow)
         self.assertNotIn("in the stack the request names", flow)
         self.assertIn("the application at the size the request asks, in as few files as it needs, and the stage-1 deployment files", flow)
-        self.assertIn("as a command of its own", short)
+        self.assertNotIn("as a command of its own", short)
         self.assertIn("put next what was made and how to try it, before the block", flow)
         self.assertIn("any sample value to change for that try, such as an entry period that has not begun", flow)
         self.assertNotIn("the answer then names each file's full path after the document's", flow)
-        self.assertIn("Send with that read only a listing of the folder the request names", short)
+        self.assertIn("Send with that read only a listing of the folder above the one the request names", short)
         self.assertIn("never in a new subfolder", short)
         self.assertIn("ls -la <folder>", short)
         # 3.2.1: the full flow lists and searches after the replies, writes the review alone, then everything.
@@ -652,7 +665,8 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("| build | something to make that runs", skill)
         self.assertIn("The script knows `build` as `plan`", skill)
         self.assertIn("Then write the files in full: in build mode the product's files, and the design document when the user asks for one or the product has a server", skill)
-        self.assertIn("list the folder the files go to, with the file-search tool where the host offers one", skill)
+        self.assertIn("when the files go into the working directory itself, or that folder is your home folder or above, "
+                      "list and search the folder itself.", skill)
         self.assertIn("in build mode, the product's files.", skill)
         self.assertIn("Hold every sample value in one settings block that the page renders from", skill)
         self.assertIn("a live region on anything that changes every second", skill)

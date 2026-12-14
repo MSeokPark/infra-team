@@ -4,7 +4,7 @@ description: Infrastructure design, design review and building what is asked, fo
 argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.2.2"
+  version: "3.2.3"
 ---
 
 # Infra Team
@@ -17,15 +17,13 @@ Use for an infrastructure decision: a design to write, a design or change to rev
 
 When the request asks you to make something that runs, such as a web page, an app, a game or a script ("만들어줘", "build", "create"), build it: the user gets the working files, not only a design of them.
 
-Subjects include Linux, Kubernetes, cloud, networking, storage, databases, security and AI infrastructure.
-
 Answer in the user's language, defaulting to Korean when none is apparent.
 
 `<goal or artifact> [mode] [--depth quick|standard|deep] [--profile default|air-gapped|financial|kubernetes|ai-infrastructure] [--with <lens>]`
 
 Invoke it as `/infra-team <arguments>` in Claude Code, as `/infra-team:infra-team <arguments>` when another skill has the same name, or as `$infra-team <arguments>` in Codex.
 
-One sentence is enough, with the command first or last, for example `/infra-team k8s 위에 모니터링 서버를 구축하려고 하는데 설계해줘`.
+One sentence is enough, for example `/infra-team k8s 위에 모니터링 서버를 구축하려고 하는데 설계해줘`.
 
 | Mode | The request is | You write |
 |---|---|---|
@@ -76,7 +74,7 @@ A build takes the full flow instead when the request asks for real operation or 
 
 A request to run such a product another way, such as in a container or as a framework's project, stays on this path.
 
-In your first message, which writes nothing, read `<skill-dir>/references/short.md` and list the folder the files go to, with the file-search tool where the host offers one, naming the folder's full path, such as `<folder>/*`, and otherwise with one plain listing such as `ls -la <folder>`, as that message's last call; when the request names files to change, read them in that message, before the listing.
+In your first message, which writes nothing, read `<skill-dir>/references/short.md` and any files the request names to change, then list the folder above the one the files go to, which may not exist yet, with `ls -la <folder above>`, and last search it once with `grep -rli -e <name> -e <name> <folder above>` for every file you will write, named after the topic, without extension; when the files go into the working directory itself, or that folder is your home folder or above, list and search the folder itself.
 
 Then follow `short.md`: it holds what to write, in which order, and how to answer; read no other reference.
 
@@ -84,13 +82,11 @@ Then follow `short.md`: it holds what to write, in which order, and how to answe
 
 Read `<skill-dir>/references/flow.md` first and follow it: it holds the team, the depths and the steps that set up, trace, check and answer.
 
-Send with that read only a listing of the folder the request names, as in the short path and as a command of its own.
+Send with that read only a listing of the folder above the one the request names, as in the short path.
 
 ## Boundary
 
 Apply the [security policy](references/security-policy.md).
-
-Inspect scoped local files and supplied artifacts.
 
 Write only your document, the report, the intermediate files named above and, in build mode, the product's files.
 

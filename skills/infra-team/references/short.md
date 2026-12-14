@@ -10,7 +10,9 @@ Then write the files in full: in build mode the product's files, and the design 
 
 Write nothing in the first two messages.
 
-In the second message, search the folder once for the names you will use: the name of every file you will write and of every file already there that you will change, without its extension, with the search tool where the host offers one and otherwise `grep -rli -e <name> -e <name> <folder>`, as exactly that one command with nothing chained, piped or echoed after it, since it prints nothing when no file uses a name; read the files you will change in that message, before the search, when they are not read yet.
+Write each new file under the name the first message searched for, so that the host counts that search for it.
+
+In the second message, when the first listing shows the folder the files go to, list it with `ls -la <folder>` and search it once for the name, without its extension, of every file already there that you will change and of every file you will write, as `grep -rli -e <name> -e <name> <folder>`, exactly that one command with nothing chained, piped or echoed after it, since it prints nothing when no file uses a name; when the folder is not there yet, list and search nothing, since a listing or search of a folder that is not there fails, and send the second message's sentence with a new listing of the folder above it; read the files you will change in that message, before the search, when they are not read yet.
 
 A name the search shows in use by something else gets another name.
 
@@ -18,11 +20,13 @@ In the third message, after one sentence that names what is being written, write
 
 In the fourth message, only when the folder holds files to change, after one sentence that says what is being changed, make every change to them as edits in place, never by writing a whole file again; when the request adds no new file, read the files to change in the third message instead of the second.
 
-A host that asks for facts before a new or changed file lets it pass without a question when the listing of its folder, or for a file already there the search that names it, came two messages before or earlier; a write sent sooner is refused and costs the file again, so never write in a message that lists or searches, never change an existing file in the message right after the search, never create a file with only its first line, and use full paths with no `cd`.
+A host that asks for facts before a new or changed file lets it pass without a question when the listing of its folder, or the search that names it, came two messages before or earlier and did not fail; a write sent sooner, or after a listing or search of a folder that is not there, is refused and costs the file again, so never write in a message that lists or searches, never change an existing file in the message right after the search, never create a file with only its first line, and use full paths with no `cd`.
 
 When the folder already holds the product's document, add the change to it as a section and correct the lines the change makes untrue, instead of writing a second document.
 
 Check the logic as you write it, such as each state a countdown or a schedule passes through and every message a form shows, so that nothing needs an edit afterwards; each later edit costs a turn.
+
+Write a Python test for `python3 -m unittest` or a JavaScript one for `node --test`, the ways the check runs it, and never read the script to find out.
 
 When the build has a test file, end the message that writes or changes the last file with `python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> --test <the test file> <every file written or changed>`, each path in full, as that message's last call: it checks that the files are complete and parse and that the page's script finds the elements it looks up, and runs the test file once, the only thing run; a build without one runs it, without `--test`, only when the request asks you to test, verify or run it.
 
