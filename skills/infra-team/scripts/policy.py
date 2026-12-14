@@ -1061,7 +1061,10 @@ MODE_DOCUMENTS = {
              "for an identity provider; day-two operations (upgrade order and rollback, saying which writes a "
              "rollback to a backup or snapshot loses, backup and restore, and for each scheduled job, such as a "
              "collector, a backup or a sync, the alert when it has not succeeded on time, each alert with what sends it, "
-             "such as a cron script that mails or calls a webhook, and to whom; the backup lists every file and "
+             "such as a cron script that mails or calls a webhook, and to whom; when the design is itself monitoring "
+             "or alerting, from stage 1 an outside check that alerts when it stops, such as an always-firing alert "
+             "sent to a heartbeat service, and the collection of logs with their retention, unless the request leaves "
+             "logs out; the backup lists every file and "
              "secret a restore on a new host needs and where the backup key is kept off the host); a failure and "
              "test table (each row named after the event in plain words, never after a check's name; event, "
              "what happens, loss and time, the test and the result that passes); and the build order of the "
@@ -1990,8 +1993,8 @@ LABELS = {
         "conditional": "CONDITIONAL: no single event breaks the design as written; settle the items below first",
         "conditional_first": "CONDITIONAL: fix the {n} item(s) under Fix first before building",
         "newer": "infra-team {new} is installed, but this session still runs {old}: start a new session to use it.",
-        "plan_status": "Checked by the team: a self-review, not an independent audit or an approval "
-                       "({decision}: {meaning})",
+        "plan_status": "Verdict: {meaning}. This is the team's own review, not an independent audit or an approval.",
+        "plan_risk": "{s} risk",
         "meaning": {"CONDITIONAL": "build this stage if the defaults above and the remaining risks are acceptable",
                     "REJECT": "fix the remaining risks that end in loss or exposure first",
                     "APPROVE": "build within what was checked"},
@@ -2043,10 +2046,11 @@ LABELS = {
         "conditional": "CONDITIONAL: 사건 하나로 바로 깨지는 문제는 없음, 아래 항목을 정리한 뒤 진행",
         "conditional_first": "CONDITIONAL: 구축 전에 '먼저 고칠 것' {n}건을 고쳐야 함",
         "newer": "infra-team {new}이 설치되어 있지만 이 세션은 아직 {old}로 실행 중이다. 새 세션에서 실행하면 새 버전이 적용된다.",
-        "plan_status": "팀 자체 검토이며 독립 감사나 승인이 아님 ({decision}: {meaning})",
-        "meaning": {"CONDITIONAL": "위 기본값과 남은 위험을 받아들이면 이 단계를 만들어도 된다",
-                    "REJECT": "남은 위험 중 손실이나 노출로 끝나는 것을 먼저 고쳐야 한다",
-                    "APPROVE": "확인한 범위 안에서 만들어도 된다"},
+        "plan_status": "판단: {meaning}. 팀이 스스로 검토한 결과이며 독립 감사나 승인이 아닙니다.",
+        "plan_risk": "위험도 {s}",
+        "meaning": {"CONDITIONAL": "위 기본값과 남은 위험을 받아들이면 이 단계를 만들어도 됩니다",
+                    "REJECT": "남은 위험 중 데이터 손실이나 노출로 이어지는 것을 먼저 고쳐야 합니다",
+                    "APPROVE": "확인한 범위 안에서 만들어도 됩니다"},
         "document": "설계 문서: {path}", "revised": "개정본: {path}", "report": "검사 기록: {path}",
         "reviewed": "검토한 설계: {path}", "doc": "문서: {path}",
         "fix_first": "먼저 고칠 것", "conditional_risks": "그다음 고칠 것",
@@ -2160,6 +2164,12 @@ def _later_lines(report, labels):
 
 def _finding_text(item, labels):
     text = f"{labels['severity'][item['severity']]} · {labels['ends'][item['ends']]}: {_cell(item['path'])}"
+    return text + (f" ({labels['assumes']}: {_cell(item['assumes'])})" if item.get("assumes") else "")
+
+
+def _plan_risk_text(item, labels):
+    """A plan's remaining risk for a newcomer: its level in words and its path, without the review's end labels."""
+    text = f"{labels['plan_risk'].format(s=labels['severity'][item['severity']])}: {_cell(item['path'])}"
     return text + (f" ({labels['assumes']}: {_cell(item['assumes'])})" if item.get("assumes") else "")
 
 
@@ -2303,7 +2313,7 @@ def _render_plan(report, labels, paths):
             lines.append(labels["more_doc"].format(n=len(steps) - len(cut(steps))))
     if order:
         lines += ["", f"### {labels['risks']} ({len(order)})",
-                  *[f"- #{numbers[i]} {_finding_text(findings[i], labels)} ⇒ {_cell(findings[i]['fix']) or '-'}"
+                  *[f"- #{numbers[i]} {_plan_risk_text(findings[i], labels)} ⇒ {_cell(findings[i]['fix']) or '-'}"
                     for i in order]]
     # A newcomer reads the plan: what is left to confirm, in the principal's plain words, without the check names.
     catalog = {c["id"]: c for c in profile(report["profile"])["checks"]}

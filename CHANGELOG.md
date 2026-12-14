@@ -4,6 +4,37 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.2.5 (2026-12-14)
+
+A patch release that cuts what a build costs, steadies a build into a new folder, puts plain words in a plan's answer and makes a monitoring design watch itself.
+
+### Less output per build
+
+- The writing message spent 20k to 30k output tokens on thinking before about 9k tokens of files; the short path now fixes the parts first and never drafts a file's code in thinking, since code drafted first is paid for twice.
+- Files are capped for a product as simple as a guestbook at 200 lines of server, 200 of page with its style, 60 of test and 50 of document, and the next stage in a server build's document is about twelve lines.
+- A guestbook build went from 285k to 218k and 257k price-weighted tokens and from 281 to 193 and 218 seconds; a build into a new folder from 366k to 432k down to 281k to 331k.
+
+### A plan's answer in plain words
+
+- The verdict line reads `판단: 위 기본값과 남은 위험을 받아들이면 이 단계를 만들어도 됩니다.` or `Verdict: build this stage if …`, without the English decision word.
+- A remaining risk reads `#1 위험도 중간: …` instead of `#1 중간 · 설계에 없음: …`.
+- The review modes keep their decision words.
+
+### A monitoring design watches itself
+
+- A design that is itself monitoring or alerting has, from stage 1, an outside check that alerts when it stops, such as an always-firing alert sent to a heartbeat service, and collects logs with their retention unless the request leaves logs out.
+
+### The full flow's first listing and search
+
+- The full flow lists the working directory, or the folder above a folder the request names inside it, after one run listed the folder above the working directory, which Claude Code refuses.
+- Its search before writing names every file by its whole name, settings files included, after a `namespace.yaml` the search had left out was questioned and written twice.
+
+### Known limits
+
+- A guestbook build still costs about 2.3 to 2.7 times plain Claude's 94k and takes about three times as long.
+- A build or plan with a test or a check still shows one question when the first command of a session runs on a host that asks.
+- The smaller files were checked by the scenarios' own rules, not by blind judges.
+
 ## 3.2.4 (2026-12-14)
 
 A patch release from a blind comparison of 3.2.3 with plain Claude with no host hook at all, and from three new test scenarios for cases the earlier ones missed.

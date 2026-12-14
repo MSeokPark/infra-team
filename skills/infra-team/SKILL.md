@@ -4,7 +4,7 @@ description: Infrastructure design, design review and building what is asked, fo
 argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.2.4"
+  version: "3.2.5"
 ---
 
 # Infra Team
@@ -82,7 +82,7 @@ Then follow `short.md` and read no other reference.
 
 Read `<skill-dir>/references/flow.md` first and follow it: it holds the team, the depths and the steps that set up, trace, check and answer.
 
-Send with that read only a listing of the folder above the one the request names, as in the short path.
+Send with that read only a listing of the working directory, or of the folder above a folder the request names inside it.
 
 ## Boundary
 
