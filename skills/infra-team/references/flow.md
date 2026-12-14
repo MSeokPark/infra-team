@@ -123,7 +123,7 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
      A line that reads terse is still copied as it is, because the status line and the next step are what the user relies on; plain wording belongs in `review.json`, before the script runs.
    - The check record stays in the scratch directory on purpose: say nothing about it, and only if the document itself went there, add one sentence saying that directory can be cleared, so the user should copy the document.
    - When the user later answers the questions in the same session, update the document this run wrote, in place (it is this run's own file, not the user's), and in build mode the product's files with it, say which lines changed, and offer `/infra-team review <document>`.
-   - In build mode, end with one sentence the user can send to take the next step the document names, such as `/infra-team <folder>를 2단계(실제 운영)로 올려줘`, so that a first build can keep growing through the skill.
+   - In build mode, end with one sentence the user can send to take the next step the document names, such as `/infra-team <folder>를 2단계(실제 운영)로 올려줘`, written in the language of the request in the answer and in the document alike, so that a first build can keep growing through the skill.
    - When the user later asks in the same session for the next stage, such as moving a trial to production, write that stage into the same document in place, keeping the earlier stage's build order as it was, say which sections changed, and offer `/infra-team review <document>`.
    - A self-review is never an approval, and a Claude Code gate report is self-attested and capped at CONDITIONAL: never present APPROVE.
 

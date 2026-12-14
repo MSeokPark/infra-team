@@ -485,6 +485,11 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("then list the folder above the one the files go to, which may not exist yet, with `ls -la <folder "
                       "above>`, and last search it once with `grep -rli -e <name> -e <name> <folder above>` for every "
                       "file you will write", skill_md)
+        # 3.2.4: a search for `vote-app` and `server` did not count for `vote-app-server`; the search names each file
+        # by its whole name.
+        self.assertIn("which is `<topic>` for the page and its test, `<topic>_server`, `<topic>-rules` and `<topic>-design`", skill_md)
+        self.assertIn("`contest.html`, `contest_server.py` or `contest_server.mjs`, `test_contest.py` or `contest.test.mjs`", short_ref)
+        self.assertIn("never a longer or a different one", short_ref)
         self.assertIn("Then follow `short.md`", skill_md)
         self.assertNotIn("Write the smallest file alone", skill_md)
         self.assertNotIn("at most thirteen lines", skill_md)
@@ -512,12 +517,17 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Add one test file that the runtime's own test runner runs with one command", short_ref)
         self.assertIn("Add no container or deployment file unless the request asks", short_ref)
         self.assertIn("<folder>를 2단계(실제 운영)로 올려줘", short_ref)
+        # 3.2.4: an English request got the Korean stage-2 sentence in its design document; the example sentences
+        # follow the request's language in the answer and in the document.
+        self.assertIn("in the language of the request, the English request getting English sentences", short_ref)
+        self.assertIn("in the language of the request, and so does every such sentence in the document", short_ref)
+        self.assertIn("written in the language of the request in the answer and in the document alike", flow)
         self.assertIn("With a server, the document also gives the table specification", short_ref)
         # 3.2.3: a folder the request names may not exist yet; a failed listing or search shows an error and lets no
         # new file pass, so the first listing is of the folder above and the search of a new folder runs there.
         self.assertNotIn("naming the folder's full path, such as `<folder>/*`", short)
         # A search one message before a write is not always seen by such a host, so the first message searches.
-        self.assertIn("Write each new file under the name the first message searched for", short_ref)
+        self.assertIn("Write each new file under the very name the first message searched for", short_ref)
         self.assertIn("when the folder is not there yet, list and search nothing, since a listing or search of a folder "
                       "that is not there fails", short_ref)
         self.assertIn("came two messages before or earlier and did not fail", short_ref)
@@ -555,7 +565,7 @@ class LeanFlowTests(unittest.TestCase):
         # 3.2.2: a tuned game is played by its test; a server never stores a total the page reports.
         self.assertIn("its test plays whole games with no page: a fixed simple strategy wins and doing nothing loses",
                       short)
-        self.assertIn("move its rules out of the page into `<name>-rules.js`, one file that the page loads with a script "
+        self.assertIn("move its rules out of the page into `<topic>-rules.js`, one file that the page loads with a script "
                       "tag and the Node.js server loads as a module", short)
         self.assertIn("never store a total the page reports, such as a score or a price, but work it out on the server",
                       short)

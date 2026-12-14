@@ -4,13 +4,13 @@ This is the path for a build or a plan of a product that runs with no server of 
 
 ## Write
 
-Name the files after the topic, such as `contest.html` and `contest-design.md`, with names the listing shows are free, in that folder itself and never in a new subfolder, so nothing is overwritten.
+Name the files after the topic, one short English word or two joined by a hyphen, as the first message searched for them: `contest.html`, `contest_server.py` or `contest_server.mjs`, `test_contest.py` or `contest.test.mjs`, `contest-rules.js` and `contest-design.md`, with names the listing shows are free, in that folder itself and never in a new subfolder, so nothing is overwritten.
 
 Then write the files in full: in build mode the product's files, and the design document when the user asks for one or the product has a server; in plan mode the document.
 
 Write nothing in the first two messages.
 
-Write each new file under the name the first message searched for, so that the host counts that search for it.
+Write each new file under the very name the first message searched for, never a longer or a different one, so that the host counts that search for it; a file named otherwise is asked about and written twice.
 
 In the second message, when the first listing shows the folder the files go to, list it with `ls -la <folder>` and search it once for the name, without its extension, of every file already there that you will change and of every file you will write, as `grep -rli -e <name> -e <name> <folder>`, exactly that one command with nothing chained, piped or echoed after it, since it prints nothing when no file uses a name; when the folder is not there yet, list and search nothing, since a listing or search of a folder that is not there fails, and send the second message's sentence with a new listing of the folder above it; read the files you will change in that message, before the search, when they are not read yet.
 
@@ -62,7 +62,7 @@ If a hook or a permission prompt still refuses a write and asks for facts, give 
 
 ## A server
 
-When a game gains a server, such as for a leaderboard, move its rules out of the page into `<name>-rules.js`, one file that the page loads with a script tag and the Node.js server loads as a module, so that both play by the same rules and nothing is copied.
+When a game gains a server, such as for a leaderboard, move its rules out of the page into `<topic>-rules.js`, one file that the page loads with a script tag and the Node.js server loads as a module, so that both play by the same rules and nothing is copied.
 
 When the product keeps data for its users, build its server with it, the smallest that does the job on the user's own computer with one command and nothing to install: one server file on the standard library of Python or Node.js, whichever the product already uses, that serves the page and the API at one address, keeps the data in one SQLite file under `data/` and listens on 127.0.0.1 unless a setting says otherwise.
 
@@ -78,9 +78,9 @@ Keep it small, because every line is time the user waits: for a product as simpl
 
 Then answer in at most thirteen lines in the user's language: what you built and what it does, each file's full path, how to open it and what to try first to see it work, where it has a test file the line the check gave and the command that runs the tests again alone in a `bash` block, the sample values to replace as questions, and what its real use would add, with no risk list and no decision line; say only what the files do, such as where a value is changed.
 
-End with how it can grow, as two sentences the user can send, each the command as they typed it with the folder: the need its real use has, in their words, such as `/infra-team:infra-team <folder>에 실제 주문 기능을 추가해줘`, which builds its server, security and backups on these files, and another way to run it, such as `… <folder>의 shop.html을 Docker로 띄울 수 있게 해줘`.
+End with how it can grow, as two sentences the user can send, each the command as they typed it with the folder and in the language of the request, the English request getting English sentences such as `/infra-team:infra-team <folder>: take it to stage 2 (real operation)`: the need its real use has, in their words, such as `/infra-team:infra-team <folder>에 실제 주문 기능을 추가해줘`, which builds its server, security and backups on these files, and another way to run it, such as `… <folder>의 shop.html을 Docker로 띄울 수 있게 해줘`.
 
-A build with a server answers in at most fourteen lines: what it does, each file's full path, the command that starts it and the address to open, each alone in a `bash` block, the line the check gave and the command that runs its test again in a block of its own, and the defaults to confirm as questions; it ends with the sentence that takes it to real operation, such as `/infra-team:infra-team <folder>를 2단계(실제 운영)로 올려줘`, which the team traces and checks and which adds HTTPS, the deployment files, backups kept elsewhere and monitoring, and with another way to run it.
+A build with a server answers in at most fourteen lines: what it does, each file's full path, the command that starts it and the address to open, each alone in a `bash` block, the line the check gave and the command that runs its test again in a block of its own, and the defaults to confirm as questions; it ends with the sentence that takes it to real operation, such as `/infra-team:infra-team <folder>를 2단계(실제 운영)로 올려줘`, in the language of the request, and so does every such sentence in the document, which the team traces and checks and which adds HTTPS, the deployment files, backups kept elsewhere and monitoring, and with another way to run it.
 
 It claims nothing the default does not do, such as use from another device while it listens on this computer only.
 

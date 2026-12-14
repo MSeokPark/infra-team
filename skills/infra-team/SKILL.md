@@ -4,7 +4,7 @@ description: Infrastructure design, design review and building what is asked, fo
 argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.2.3"
+  version: "3.2.4"
 ---
 
 # Infra Team
@@ -74,9 +74,9 @@ A build takes the full flow instead when the request asks for real operation or 
 
 A request to run such a product another way, such as in a container or as a framework's project, stays on this path.
 
-In your first message, which writes nothing, read `<skill-dir>/references/short.md` and any files the request names to change, then list the folder above the one the files go to, which may not exist yet, with `ls -la <folder above>`, and last search it once with `grep -rli -e <name> -e <name> <folder above>` for every file you will write, named after the topic, without extension; when the files go into the working directory itself, or that folder is your home folder or above, list and search the folder itself.
+In your first message, which writes nothing, read `<skill-dir>/references/short.md` and any files the request names to change, then list the folder above the one the files go to, which may not exist yet, with `ls -la <folder above>`, and last search it once with `grep -rli -e <name> -e <name> <folder above>` for every file you will write, by its whole name without extension, which is `<topic>` for the page and its test, `<topic>_server`, `<topic>-rules` and `<topic>-design`; when the files go into the working directory itself, or that folder is your home folder or above, list and search the folder itself.
 
-Then follow `short.md`: it holds what to write, in which order, and how to answer; read no other reference.
+Then follow `short.md` and read no other reference.
 
 ### Every other request
 
