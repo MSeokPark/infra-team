@@ -14,6 +14,59 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.2.3
+
+### Desktop app, 3.2.2 / 데스크톱 앱, 3.2.2
+
+Two sessions of the desktop app on this Mac, with the plugin as released and host hooks on, asked for a team poll web app in a folder that did not exist yet, one in Korean and one in English.
+
+| Request | Time | Price-weighted | Error blocks | Progress sentences | Tests the check ran |
+|---|---|---|---|---|---|
+| Korean, `desktop-ko` | 504 s | 544k | 6 | 3, all Korean | 4, all passed |
+| English, `desktop-en` | 416 s | 541k | 7 | 4, all English | 5, all passed |
+
+Each answer was in the language of its request, and both test suites passed again when run by hand afterwards.
+
+The error blocks were a listing and a name search of the folder that was not there, the session's first command, and three new files refused and written a second time, because a host that asks before a new file counts only a search that did not fail.
+
+The English run also read the check script to learn how it runs tests, which cost one command and one question.
+
+A replay of the Korean transcript through the host's own matcher, and a live probe, showed that a search of the folder above that did not fail counts for new files in the new folder, but a live run showed it is not always counted when it comes only one message before the write.
+
+### The same requests with 3.2.3 / 3.2.3로 같은 요청
+
+The same two requests ran with `claude -p`, host hooks on, into a new subfolder of a folder holding two other files.
+
+| Request | Time | Price-weighted | Error blocks | Progress sentences | Tests the check ran |
+|---|---|---|---|---|---|
+| Korean, `vote-ko` | 305 s | 327k | 1, the session's first command | 4, all Korean | 4, all passed |
+| English, `poll-en` | 404 s | 406k | 1, the session's first command | 4, all English | 5, all passed |
+
+### Scenarios / 시나리오
+
+A first try listed the folder above the working directory, which Claude Code refuses outside it, so the rule now lists the working directory itself when the files go there; these are the runs after that change.
+
+| Scenario | Host hooks | Turns | Time | Price-weighted | Result | 3.2.2 |
+|---|---|---|---|---|---|---|
+| `user-guestbook-app` | on | 6 | 247 s | 259k | PASS | 263k |
+| `user-marathon-page` | on | 7 | 175 s | 219k | PASS | 174k |
+| `user-grow-entries` | on | 7 | 184 s | 233k | PASS | 237k |
+| `user-stage2-guestbook` | on | 8 | 477 s | 593k | PASS | 543k |
+
+The marathon run spent its extra turn on a test that failed once and was fixed, and the stage-2 run drew one question for an example settings file, as before.
+
+### Checks / 검사
+
+`python3 -m unittest discover -s tests` passed with one skip on Python 3.14, and `tests.test_policy` and `tests.test_eval_runner` passed on Python 3.9.
+
+`scripts/check_doc_style.py`, `scripts/validate.py --package`, `scripts/render_adapters.py --check` and `scripts/check_cli_discovery.py` for `codex`, `claude` and `claude-plugin` passed.
+
+### Not verified / 확인하지 못한 것
+
+The 3.2.3 rules were not run in the desktop app itself, and Codex and Windows were not run.
+
+Each figure is one run.
+
 ## 3.2.2
 
 ### Blind comparison of 3.2.1 / 3.2.1 블라인드 비교

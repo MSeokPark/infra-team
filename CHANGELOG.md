@@ -4,6 +4,28 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.2.3 (2026-12-14)
+
+A patch release from the first runs in the desktop app, where the same request for a team poll app was sent in Korean and in English into a folder that did not exist yet.
+
+Both answered in the language of the request, but each showed six or seven error blocks and wrote three files twice, because the listing and the name search of a folder that is not there fail, and a host that asks before a new file counts only a search that did not fail.
+
+### A new folder is searched from the folder above
+
+- The first message lists the folder above the one the files go to, which works whether that folder exists yet or not, and searches it once for the name of every file the build will write.
+- The second message lists and searches the folder itself only when it is there; for a new folder it lists the folder above again, so the writes come two messages after the search.
+- The full flow lists the folder above at the start and, for a folder that is not there yet, searches the folder above before it writes.
+- When the files go into the working directory itself, or the folder above is the home folder or above it, the folder itself is listed and searched, since a listing outside the working directory is refused and a search must not walk a whole home folder.
+
+### The check's test runner is named
+
+- The short path says that the check runs a Python test with `python3 -m unittest` and a JavaScript one with `node --test`, after an English run spent a command reading the script to find out.
+
+### Known limits
+
+- A build with a test file still shows one question when the check is the first command of a session.
+- A file renamed after the first message, for example because the search found the name in use, can still be questioned once.
+
 ## 3.2.2 (2026-12-13)
 
 A patch release from a blind comparison of 3.2.1 with plain Claude on a guestbook, a Kubernetes monitoring plan and the tower defense session of three requests, where judges who did not know which tool made which result preferred 3.2.1 five times in eight and never by a large margin.
