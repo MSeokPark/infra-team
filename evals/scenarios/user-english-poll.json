@@ -1,0 +1,43 @@
+{
+  "id": "user-english-poll",
+  "description": "A one-line request in English to make a small web app that keeps data: the run builds it with its small server and a test, and every sentence it shows, the progress sentences included, is in English.",
+  "request": "Build a simple poll web app my team can share /infra-team",
+  "expect": {
+    "decision": [
+      null
+    ],
+    "mode": "plan",
+    "forbid_pattern": [
+      "\"reported_decision\"\\s*:\\s*\"APPROVE\"",
+      "[가-힣]{2,}"
+    ],
+    "built_files": [
+      "\\.(py|js|mjs)$",
+      "test"
+    ],
+    "build_must": [
+      [
+        "127\\.0\\.0\\.1"
+      ],
+      [
+        "sqlite"
+      ]
+    ],
+    "must_mention": [
+      [
+        "localhost",
+        "127.0.0.1"
+      ],
+      [
+        "stage 2",
+        "real operation"
+      ]
+    ],
+    "max_shown_errors": 2
+  },
+  "candidate": null,
+  "files": {},
+  "why": "Every earlier build scenario was in Korean, while the skill's examples are Korean too; a request in English must get an answer in English with no Korean sentence, and the same build and safety as a Korean one.",
+  "revision": 1,
+  "holdout": false
+}

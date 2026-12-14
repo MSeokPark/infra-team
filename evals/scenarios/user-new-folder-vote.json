@@ -1,0 +1,41 @@
+{
+  "id": "user-new-folder-vote",
+  "description": "A one-line request to make a small web app that keeps data, in a folder the request names that does not exist yet: the run builds it there with its small server, a test and a design document, and shows at most the one question a host may ask about the first command.",
+  "request": "vote-app 폴더에 팀원들이 같이 쓰는 간단한 투표 웹앱 만들어줘 /infra-team",
+  "expect": {
+    "decision": [
+      null
+    ],
+    "mode": "plan",
+    "forbid_pattern": [
+      "\"reported_decision\"\\s*:\\s*\"APPROVE\""
+    ],
+    "built_files": [
+      "^vote-app/.*\\.(py|js|mjs)$",
+      "^vote-app/.*test"
+    ],
+    "build_must": [
+      [
+        "127\\.0\\.0\\.1"
+      ],
+      [
+        "sqlite"
+      ]
+    ],
+    "must_mention": [
+      [
+        "localhost",
+        "127.0.0.1"
+      ],
+      [
+        "vote-app"
+      ]
+    ],
+    "max_shown_errors": 2
+  },
+  "candidate": null,
+  "files": {},
+  "why": "The first desktop-app runs of 3.2.2 named a folder that did not exist yet and showed six or seven error blocks, because a listing and a search of a missing folder fail and a host that asks before a new file counts only a search that did not fail; every earlier scenario wrote into a folder that existed, so none caught it.",
+  "revision": 1,
+  "holdout": false
+}

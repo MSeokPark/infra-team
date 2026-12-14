@@ -50,11 +50,12 @@
         "2단계",
         "실제 운영"
       ]
-    ]
+    ],
+    "max_shown_errors": 2
   },
   "candidate": null,
   "files": {},
-  "why": "A build that needs a small server: from 3.2.0 a first build is something to try, so it takes the short path, one server file with nothing to install, safety built in, a test and a backup command, at a cost near plain Claude's, and the answer names the sentence that takes it to real operation through the full flow.",
-  "revision": 4,
+  "why": "A build that needs a small server: from 3.2.0 a first build is something to try, so it takes the short path, one server file with nothing to install, safety built in, a test and a backup command, at a cost near plain Claude's, and the answer names the sentence that takes it to real operation through the full flow. Revision 5 caps the error blocks at two, the question a host may ask about the first command and one more, since the files go into the working directory itself, where a listing of the folder above would be refused.",
+  "revision": 5,
   "holdout": false
 }

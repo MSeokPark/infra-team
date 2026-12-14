@@ -14,6 +14,54 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 3.2.4
+
+### Blind comparison with no host hook / hook 없는 블라인드 비교
+
+The plugin at 3.2.3 and plain Claude Code each got the same three requests with `claude -p`, every hook and user plugin turned off, into a folder that held two unrelated files.
+
+Six judges, a newcomer and a senior engineer per request, got the two results as A and B with paths scrubbed, ran the servers and tests on localhost, and probed them with curl.
+
+| Request | Plugin | Plain Claude | Newcomer judge | Senior judge |
+|---|---|---|---|---|
+| Guestbook, Korean | 277 s, 273k, 0 errors, 6 tests passed | 63 s, 94k, 2 errors, no test | plugin, medium, 8 to 6 | plugin, large, 8 to 4 |
+| Poll app, English | 308 s, 298k, 0 errors, 4 tests passed | 100 s, 134k, 2 errors, no test | plugin, medium, 8 to 6 | plugin, medium, 8 to 5 |
+| Kubernetes monitoring plan, Korean | 278 s, 276k, 0 errors, values file | 83 s, 90k, 0 errors, design only | plugin, medium, 8 to 5 | plugin, small, 7 to 6 |
+
+The judges confirmed by running them that plain Claude's guestbook crashed on a JSON body of `null`, lost every entry when its data file was damaged, and took cross-site posts, and that its poll app lost a confirmed vote on a normal stop and counted votes sent without a cookie without limit.
+
+They held against the plugin its cost and wait, the dense wording of its answers, and, in the Kubernetes plan, the lack of log collection and of an external check that monitoring is alive.
+
+### Scenarios with host hooks on / hook을 켠 시나리오
+
+| Scenario | Run | Turns | Time | Price-weighted | Error blocks | Result |
+|---|---|---|---|---|---|---|
+| `user-english-poll` | before the language fix | 6 | 329 s | 346k | 1 | PASS, but its design document held the Korean stage-2 sentence |
+| `user-english-poll` | after | 6 | 612 s | 339k | 1 | PASS, no Korean in the answer or the document |
+| `user-new-folder-vote` | before the naming fix | 7 | 392 s | 406k | 3 | FAIL, two files named longer than the search |
+| `user-new-folder-vote` | before the naming fix | 6 | 724 s | 432k | 3 | FAIL, the same cause |
+| `user-new-folder-vote` | before the naming fix | 7 | 613 s | 356k | 1 | PASS |
+| `user-new-folder-vote` | after | 6 | 353 s | 366k | 1 | PASS |
+| `user-new-folder-vote` | after | 8 | 389 s | 420k | 4 | FAIL, the page was written a message later and the server edited, one write refused |
+| `user-guestbook-app` | before | 6 | 281 s | 285k | 1 | PASS |
+| `user-guestbook-app` | after | 6 | 260 s | 285k | 1 | PASS |
+
+After the naming fix both new-folder runs searched for every file under the name they then wrote; the one that failed did so for another reason, a file written one message late and an edit of a file just written.
+
+Runs that took 600 s or more ran three at a time while the service was slow, and their turns and cost match the others.
+
+### Checks / 검사
+
+`python3 -m unittest discover -s tests` passed with one skip on Python 3.14, and `tests.test_policy` and `tests.test_eval_runner` passed on Python 3.9.
+
+`scripts/check_doc_style.py`, `scripts/validate.py --package`, `scripts/render_adapters.py --check` and `scripts/check_cli_discovery.py` for `codex`, `claude` and `claude-plugin` passed.
+
+### Not verified / 확인하지 못한 것
+
+The 3.2.4 rules were not run in the desktop app, and Codex and Windows were not run.
+
+Each comparison figure is one run, and the judges are Claude models too.
+
 ## 3.2.3
 
 ### Desktop app, 3.2.2 / 데스크톱 앱, 3.2.2

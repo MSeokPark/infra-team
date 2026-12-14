@@ -494,12 +494,23 @@ class IsolationTests(unittest.TestCase):
                  turn("m5", ("f", "Read", ""), ("g", "Bash", check + " --lang ${x}")),
                  result("f", '630  print(f"Validation error: {error}")'),
                  result("g", "Contains brace with quote character (expansion obfuscation)", True),
-                 turn("m6")]
+                 turn("m6", ("h", "Bash", "ls -la /p/new"), ("i", "Bash", "ls -la /p")),
+                 result("h", "Exit code 1\nls: /p/new: No such file or directory", True), result("i", "total 0"),
+                 turn("m7")]
         turns, hooks = run_eval.main_turns(lines)
-        # Reading policy.py's source is not a validation error; the shell's own refusal is named as such.
+        # Reading policy.py's source is not a validation error; the shell's own refusal is named as such, and
+        # any other call that failed, such as a listing of a folder that is not there, is a failed call.
         self.assertEqual([t["causes"] for t in turns],
-                         [{"host hook": 2}, {"validation error": 1}, {}, {"voluntary rerun": 1},
-                          {"shell safety check": 1}, {}])
+                         [{"host hook": 2}, {"validation error": 1}, {"failed call": 1}, {"voluntary rerun": 1},
+                          {"shell safety check": 1}, {"failed call": 1}, {}])
+        # 3.2.3: every failed call is an error block the user sees, and a scenario can cap them.
+        usage = {"turns": turns}
+        self.assertEqual(run_eval.shown_errors(usage), 6)
+        self.assertEqual(run_eval.error_failures({"max_shown_errors": 6}, usage), [])
+        self.assertEqual(run_eval.error_failures({"max_shown_errors": 1}, usage),
+                         ["the run showed 6 error blocks, expected at most 1"])
+        self.assertEqual(run_eval.error_failures({}, usage), [])
+        self.assertEqual(run_eval.error_failures({"max_shown_errors": 1}, None), [])
         self.assertEqual((hooks, turns[0]["tools"], turns[0]["output"]), (1, ["Write", "Bash"], 10))
 
 

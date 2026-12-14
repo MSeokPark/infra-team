@@ -130,6 +130,24 @@ def report_findings(report):
     return findings if isinstance(findings, dict) else {}
 
 
+def shown_errors(usage):
+    """Calls that failed in the main session, each an error block the user sees: hook and permission refusals,
+    shell safety refusals, validation errors and commands that exited with an error, such as a listing of a
+    folder that is not there."""
+    shown = ("host hook", "permission", "shell safety check", "validation error", "failed call")
+    return sum(count for turn in (usage or {}).get("turns") or [] for cause, count in turn["causes"].items()
+               if cause in shown)
+
+
+def error_failures(expect, usage):
+    """A scenario may cap the error blocks a run shows; read from the live transcript only."""
+    cap = expect.get("max_shown_errors")
+    if cap is None or not usage:
+        return []
+    shown = shown_errors(usage)
+    return [f"the run showed {shown} error blocks, expected at most {cap}"] if shown > cap else []
+
+
 def team_failures(report, usage):
     """The agents that ran must be the team the depth calls for; read from the live transcripts only."""
     if not isinstance(report, dict) or not usage:
@@ -666,10 +684,11 @@ def main_turns(lines):
                      "permission" if error and PERMISSION_DENIAL.search(text) else
                      "shell safety check" if error and SHELL_REFUSAL.search(text) else
                      "validation error" if policy_run and "Validation error" in text else
-                     "voluntary rerun" if decided and POLICY_RUN.search(call["command"]) else None)
+                     "voluntary rerun" if decided and POLICY_RUN.search(call["command"]) else
+                     "failed call" if error else None)
             if cause:
                 causes[cause] = causes.get(cause, 0) + 1
-            if POLICY_RUN.search(call["command"]) and cause is None and PRINTED_DECISION.search(text):
+            if POLICY_RUN.search(call["command"]) and cause in (None, "failed call") and PRINTED_DECISION.search(text):
                 decided = True
         out.append({"output": turn["output"], "tools": [c["tool"] for c in turn["calls"]], "causes": causes})
     return out, hooks
@@ -912,6 +931,7 @@ def run_scenario(scenario, claude, timeout, method="script", arm="skill", depth=
             graded["failures"].insert(0, problem)
         graded["usage"] = session_usage(project)
         graded["replies"] = replies
+        graded["failures"].extend(error_failures(scenario["expect"], graded["usage"]))
         if arm == "skill":
             graded["failures"].extend(team_failures(graded["report"], graded["usage"]))
         return {
@@ -1025,7 +1045,7 @@ def main():
                       f"output {u['output']:,}, price-weighted {u.get('weighted', 0):,}, "
                       f"main turns {u['main_turns']} ({u.get('main_turns_excluding_host', u['main_turns'])} "
                       f"without host hooks{', hooks active' if u.get('host_hooks_active') else ''}), "
-                      f"agents {u['agents']}, longest gap {u['max_gap_seconds']}s",
+                      f"agents {u['agents']}, longest gap {u['max_gap_seconds']}s, error blocks {shown_errors(u)}",
                       flush=True)
                 causes = [f"turn {n} {', '.join(f'{k} x{v}' for k, v in t['causes'].items())}"
                           for n, t in enumerate(u.get("turns") or [], 1) if t["causes"]]

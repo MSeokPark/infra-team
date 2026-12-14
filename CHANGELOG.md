@@ -4,6 +4,37 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.2.4 (2026-12-14)
+
+A patch release from a blind comparison of 3.2.3 with plain Claude with no host hook at all, and from three new test scenarios for cases the earlier ones missed.
+
+Six judges who did not know which tool made which result compared a guestbook, an English poll app and a Kubernetes monitoring plan, and all six preferred 3.2.3, five of them by a medium or large margin.
+
+### The search names each file by its whole name
+
+- The product's files have fixed names from one topic word: `<topic>.html`, `<topic>_server.py` or `.mjs`, `test_<topic>.py` or `<topic>.test.mjs`, `<topic>-rules.js` and `<topic>-design.md`.
+- The first message searches the folder above for those whole names, and the files are written under exactly those names.
+- Two runs that searched for guessed names such as `server` and then wrote `vote-app-server.mjs` or `vote-server.py` had two files questioned and written twice; after the change both runs searched for the names they wrote.
+
+### Next-step sentences follow the request's language
+
+- The sentences the user can send for the next step, in the answer and in the design document, are written in the language of the request.
+- An English run had put the Korean stage-2 sentence into its design document.
+
+### Evaluation
+
+- The eval runner counts every call that failed in the main session as an error block the user sees, and prints the count with each run's usage.
+- A scenario can cap those blocks with `max_shown_errors`.
+- New scenarios: `user-new-folder-vote`, a build into a folder that does not exist yet, and `user-english-poll`, a request in English whose answer must hold no Korean.
+- `user-guestbook-app` now caps the error blocks at two.
+
+### Known limits
+
+- Plain Claude is two to four times faster and cheaper on these requests: 63 to 100 seconds and 90k to 134k weighted tokens, against 277 to 308 seconds and 273k to 298k.
+- In the Kubernetes plan, plain Claude covered logs and an external check that monitoring is alive, which the plugin's first stage leaves out.
+- A build with a test file still shows one question when the check is the first command of a session on a host that asks.
+- One of two runs into a new folder still wrote the page a message late and edited the server it had just written, which drew one question and a refused edit.
+
 ## 3.2.3 (2026-12-14)
 
 A patch release from the first runs in the desktop app, where the same request for a team poll app was sent in Korean and in English into a folder that did not exist yet.
