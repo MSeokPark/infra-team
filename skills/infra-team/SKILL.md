@@ -4,7 +4,7 @@ description: Infrastructure design, design review and building what is asked, fo
 argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.2.5"
+  version: "3.3.0"
 ---
 
 # Infra Team
@@ -23,7 +23,7 @@ Answer in the user's language, defaulting to Korean when none is apparent.
 
 Invoke it as `/infra-team <arguments>` in Claude Code, as `/infra-team:infra-team <arguments>` when another skill has the same name, or as `$infra-team <arguments>` in Codex.
 
-One sentence is enough, for example `/infra-team k8s 위에 모니터링 서버를 구축하려고 하는데 설계해줘`.
+One sentence is enough, for example `/infra-team k8s 위에 모니터링 서버를 설계해줘`.
 
 | Mode | The request is | You write |
 |---|---|---|
@@ -40,15 +40,15 @@ Infer the mode from the request: a request to make, create or build something is
 
 The script knows `build` as `plan`: pass `plan` wherever a command below takes the mode.
 
-Default to `quick` for a build or a plan from a goal in a sentence or two, and to `standard` for every other mode, for a plan given a design or requirements file, and when the request asks for production, a thorough check or a security review; use `deep` only when the user asks for it.
+Default to `quick` for a build or a plan from a goal in a sentence or two and for a review of one design file under 150 lines, and to `standard` for every other mode, for a plan given a design or requirements file, and when the request asks for production, a thorough check or a security review; use `deep` only when the user asks for it.
+
+`--audit` from 1.x means `--depth deep`.
 
 Use the `kubernetes` or `ai-infrastructure` profile when the request is clearly about that platform; otherwise use `default`.
 
 Apply the `air-gapped` and `financial` customer profiles only when the user identifies them.
 
 Add a lens the goal centres on with `--with <lens>`, for example `--with database` for a database migration.
-
-`--audit` from 1.x means `--depth deep`.
 
 A goal or a file is enough to start: choose sensible defaults for what the user did not say, mark them as defaults to confirm, and ask only when an omission prevents useful work.
 

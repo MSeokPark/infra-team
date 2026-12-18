@@ -4,6 +4,36 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.3.0 (2026-12-18)
+
+A minor release that answers a blind benchmark which 3.2.5 failed: judges who ran both results preferred plain Claude Code in 10 of 12 verdicts.
+
+### Built tools a user can run without code
+
+- A tool its user fills in, such as a ledger, a tracker or a booking app, sets its values on its own settings screen instead of a block of code, starts with no sample records and offers a button that loads an example.
+- Records that live only in the browser are exported to a backup file and imported back after a check, a list is exported as CSV, and the answer says that clearing the browser's data erases them.
+- The line limits from 3.2.5 are gone: the core use is built complete, with adding, editing, deleting, a settings screen, a search when a list grows and the export, and still no feature from beyond that use.
+- A product the request says is shared keeps 127.0.0.1 as its default, takes host and port settings, and its answer gives the command that opens it to the office network, the address colleagues open and what that opens; each person changes or cancels only what they made.
+- A build's answer names no test runner or settings block; the check line reads `확인: 테스트 4개 통과, 파일 2개 모두 완성, 문법 오류 없음.` and the test file's first comment gives its command.
+- A build ends with one sentence that grows it for its real use, without a second one about another way to run it.
+
+### Plans that build what was asked
+
+- What the request asks the design to do is in the stage it builds: a backup design restores to a point in time where the database supports it, a redundant pair fails over, fails back and recovers from a split brain, and a monitoring design alerts.
+- A plan's document holds a runbook for each operation the request is about, as numbered steps each with its command and what shows it worked.
+
+### Reviews in plain words, at the right level
+
+- A review of one design file under 150 lines runs at `quick`, the principal alone, after a review cost five times a plain review.
+- A review's answer has no `REJECT` or `CONDITIONAL`, no review labels such as `설계에 없음`, no list of checks to verify when building and no footer of architect and check counts; it closes with `판단: …` or `Verdict: …` in plain words.
+- A line the team left open no longer leaks as `…: asked`.
+- What another line of the same design states is part of a path, so a port open to the internet with its password committed to the repository is one path to a breach, and a setting the design states, such as plain HTTP on port 80, is a finding on that line, never a gap.
+- A remaining risk ends with `대책: …` or `Fix: …` instead of `⇒`.
+
+### Benchmark
+
+- `evals/benchmark/` holds six requests the rules were never tuned on and the pass criteria fixed before the first run.
+
 ## 3.2.5 (2026-12-14)
 
 A patch release that cuts what a build costs, steadies a build into a new folder, puts plain words in a plan's answer and makes a monitoring design watch itself.
