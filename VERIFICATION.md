@@ -14,6 +14,39 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## Held-out set 2 at 3.3.0 / 보류 세트 2, 3.3.0
+
+Six requests written after the 3.3.0 rules, in [heldout-2.json](evals/benchmark/heldout-2.json), each run twice by 3.3.0 and by plain Claude Code with hooks off, and each pair judged blind once as a newcomer and once as a senior engineer.
+
+| Request | Newcomer | Senior | Plugin cost | Plain cost |
+|---|---|---|---|---|
+| equip-lending (ko, server) | plugin small (8/7) | plugin small (7/6) | 818k, 1041k | 664k, 832k |
+| recipe-box (en, page) | plain small (7/8) | plugin medium (8/6) | 561k, 593k | 459k, 414k |
+| reading-log (ko, page) | plain small (7/8) | plugin medium (8/6) | 456k, 565k | 743k, 520k |
+| harbor (ko, plan) | plugin medium (8/6) | plugin small (8/7) | 856k, 685k | 920k, 727k |
+| central-logging (en, plan) | plain medium (6/8) | plain small (7/8) | 748k, 782k | 1018k, 938k |
+| review-k8s (ko, review) | plugin small (8/7) | plain medium (7/8) | 408k, 435k | 81k, 65k |
+
+| Criterion | Target | Result |
+|---|---|---|
+| Plugin preferred | 70% or more | 7 of 12, 58% (fail); 3.2.5 had 17% on set 1 |
+| Mean score | | plugin 7.42, plain 7.08 |
+| Median cost ratio | 2.0 or less | 1.15, total 1.08 (pass) |
+| Error blocks per run | 1 or fewer | plugin 0 in 11 runs and 1 in one; plain more than 1 in 10 of 12 (pass) |
+
+Judges preferred the plugin for safe defaults on a shared server (refusing cross-site writes and other Host names, per-record keys, rate limits, an online backup), validation and recovery of saved data with shipped tests, and plans sized for a first build with a working backup script and restore runbook.
+
+They preferred plain Claude Code for more features in a personal tool, onboarding automation and per-host alerts in the logging plan, and a review that ranked a privileged container and secrets in a ConfigMap as blockers at a sixth of the cost.
+
+Problems left after 3.3.0:
+
+- A review still costs 5 to 7 times a plain review at `quick`, because the review record took 34k output tokens and the revised design 11k, against 8k to 11k for plain's whole answer.
+- The review rated a privileged container on a shared cluster as medium behind an assumed compromise.
+- One of seven Korean requests got an answer that opened in English (plain: none of eight).
+- The logging plan onboarded twenty servers by hand and alerted on a fleet count instead of naming the silent host.
+
+The set was read after 3.3.0 was written, so it now counts as seen; a further change needs a third set.
+
 ## Benchmark 1 at 3.2.5 / 벤치마크 1, 3.2.5
 
 The [benchmark](evals/benchmark/README.md) ran on 2026-12-18 with every hook and user plugin off, each request twice on the plugin and twice on plain Claude Code.

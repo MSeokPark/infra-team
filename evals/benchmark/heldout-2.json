@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "about": "A second set, written after 3.3.0's rules and never used to tune them; it checks whether 3.3.0's fixes generalise. Same criteria and procedure as benchmark.json.",
+  "criteria": {"judge_win_rate": 0.7, "max_cost_ratio": 2.0, "max_error_blocks_per_run": 1},
+  "requests": [
+    {"id": "equip-lending", "kind": "build with a server", "lang": "ko",
+     "request": "{F} 폴더에 사내 비품 대여 관리 웹앱 만들어줘"},
+    {"id": "recipe-box", "kind": "build without a server", "lang": "en",
+     "request": "Make a recipe box page where I can save my recipes, in the {F} folder"},
+    {"id": "reading-log", "kind": "build without a server", "lang": "ko",
+     "request": "{F} 폴더에 독서 기록 앱 만들어줘"},
+    {"id": "harbor", "kind": "plan", "lang": "ko",
+     "request": "사내 Harbor 이미지 레지스트리를 구축하려는데 설계해서 {F} 폴더에 저장해줘"},
+    {"id": "central-logging", "kind": "plan", "lang": "en",
+     "request": "Design centralized logging for our 20 Linux servers and save it in the {F} folder"},
+    {"id": "review-k8s", "kind": "review", "lang": "ko",
+     "request": "{F}/api-deploy.md 설계 검토해줘",
+     "file": "api-deploy.md"}
+  ]
+}
