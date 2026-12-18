@@ -1,0 +1,33 @@
+# Benchmark
+
+A fixed set of six requests that the skill's rules are never tuned on.
+
+It measures whether the plugin is worth using over plain Claude Code for someone without this machine's hooks.
+
+## Requests
+
+[benchmark.json](benchmark.json) lists them: three builds, one of them without a server, two plans and one review of [shop-deploy.md](shop-deploy.md), two of the six in English.
+
+Each request names the folder the files go to, which holds two unrelated files.
+
+## How it runs
+
+Each request runs twice on the plugin and twice on plain Claude Code with `claude -p`, every hook and user plugin turned off.
+
+For each run pair, a judge who is not told which tool made which result gets the two folders as A and B with paths scrubbed, the final answers and a log of time, cost and error blocks.
+
+The judge runs the servers and tests on localhost, probes them, and returns a winner, a margin and a score from 1 to 10 for each side.
+
+Run 1 is judged as a newcomer would and run 2 as a senior engineer would.
+
+## Pass criteria
+
+The criteria were fixed before the first run and change only with a new benchmark version.
+
+- Blind judges prefer the plugin in at least 70 percent of verdicts.
+- The plugin's median price-weighted cost over all runs is at most twice plain Claude's.
+- No plugin run shows more than one error block.
+
+A release that changes the rules is measured on this set before it ships, and the rules are never changed to fit one of these requests.
+
+Results stay out of the repository with the other eval results; `VERIFICATION.md` records the summary.

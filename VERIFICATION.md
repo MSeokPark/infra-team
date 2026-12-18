@@ -1,6 +1,6 @@
 # Verification / 검증 기록
 
-Environment: 2026-12-07 to 2026-12-13, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332, Codex CLI 0.171.0.
+Environment: 2026-12-07 to 2026-12-18, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332, Codex CLI 0.171.0.
 
 The change list for each release is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -13,6 +13,47 @@ The checker verifies structure and consistency.
 It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
+
+## Benchmark 1 at 3.2.5 / 벤치마크 1, 3.2.5
+
+The [benchmark](evals/benchmark/README.md) ran on 2026-12-18 with every hook and user plugin off, each request twice on the plugin and twice on plain Claude Code.
+
+Each pair went to a judge who was not told which tool made which result; run 1 was judged as a newcomer and run 2 as a senior engineer.
+
+| Request | Plugin s / price-weighted / error blocks | Plain s / price-weighted / error blocks | Newcomer verdict | Senior verdict |
+|---|---|---|---|---|
+| room booking, server | 582 / 515k / 0 and 542 / 482k / 0 | 573 / 701k / 9 and 912 / 1001k / 7 | plain, small | plugin, small |
+| pomodoro page, English | 484 / 425k / 0 and 386 / 351k / 0 | 273 / 292k / 3 and 475 / 438k / 4 | plugin, small | plain, small |
+| club dues ledger | 395 / 360k / 0 and 507 / 449k / 0 | 790 / 845k / 8 and 910 / 1069k / 4 | plain, large | plain, small |
+| GitLab on two VMs, plan | 998 / 855k / 0 and 957 / 811k / 0 | 1733 / 1671k / 8 and 1700 / 1749k / 6 | plain, medium | plain, medium |
+| PostgreSQL backup on Kubernetes, plan, English | 1293 / 835k / 0 and 1176 / 830k / 0 | 1313 / 1252k / 6 and 1196 / 1316k / 17 | plain, small | plain, large |
+| design review | 655 / 426k / 0 and 570 / 395k / 0 | 111 / 86k / 0 and 93 / 74k / 0 | plain, medium | plain, medium |
+
+| Criterion | Target | Result | Pass |
+|---|---|---|---|
+| Blind judges prefer the plugin | at least 70 percent | 2 of 12, 17 percent; mean score 6.25 against 7.58 | no |
+| Median price-weighted cost against plain Claude | at most 2 times | 466k against 923k, 0.50 times; a review costs 5 times | yes |
+| Error blocks in a plugin run | at most 1 | 0 in all 12 plugin runs; plain Claude showed more than 1 in 10 of 12 | yes |
+
+3.2.5 fails the benchmark on quality.
+
+The judges' reasons repeated across requests:
+
+- A built app put its settings, such as a club's name and dues, in a block of code instead of a screen, filled it with sample data, and kept data that lives only in the browser without an export or backup.
+
+- A shared office app listened only on the user's own computer, and the answer did not say how colleagues would reach it.
+
+- The size limits from 3.2.5 left built apps narrower than plain Claude's, which had editing, setup screens and exports.
+
+- A plan deferred what the request was about to a later stage, such as point-in-time recovery in a database backup design, and gave shorter runbooks than plain Claude, with no split-brain recovery for the two-VM GitLab.
+
+- A review still printed `REJECT`, review labels such as `설계에 없음`, an unfilled requirement line ending in `asked` and a footer of architect and check counts, ranked an exposed database port as medium although its own first finding was the leaked password, and cost five times a plain review.
+
+Judges credited the plugin with safer defaults in built servers, such as listening on 127.0.0.1, refusing cross-site writes and hashed cancel tokens, with no error blocks, and with lower cost than plain Claude on builds and plans.
+
+Plain Claude's built apps had defects the judges confirmed by running them: anyone could cancel another person's booking by sending that person's name, and a crafted backup file ran script in a ledger.
+
+These are twelve verdicts from Claude judges on one run pair per persona, so a difference of one pair is within noise; the gap of ten to two is not.
 
 ## 3.2.5
 
