@@ -473,6 +473,21 @@ class LeanFlowTests(unittest.TestCase):
         self.assertEqual(set(policy.DESIGN_GATES) | set(policy.IMPLEMENTATION_GATES), set(policy.GATES))
         self.assertTrue(set(policy.SEVERE_ENDINGS) < set(policy.ENDINGS))
 
+    def test_full_flow_rules_from_held_out_set_2(self):
+        # 3.3.1: a held-out set found a review at 5-7x plain, mostly thinking before the files, one Korean request
+        # answered in English, a privileged container ranked medium and a fleet onboarded by hand.
+        skill_md = (ROOT / "skills" / "infra-team" / "SKILL.md").read_text(encoding="utf-8")
+        flow = (ROOT / "skills" / "infra-team" / "references" / "flow.md").read_text(encoding="utf-8")
+        principal = (ROOT / "skills" / "infra-team" / "references" / "lean-principal.md").read_text(encoding="utf-8")
+        self.assertIn("never draft the review file, the document or a product file in thinking", flow)
+        self.assertIn("since text drafted first is paid for twice", flow)
+        self.assertIn("Write every sentence of your own in the language of the request, Korean for a Korean request", flow)
+        self.assertIn("one of those files sets each host up the same way, such as an Ansible playbook", flow)
+        self.assertIn("the alert for a host that goes quiet names that host", flow)
+        self.assertIn("and a design file's `wc -l`", skill_md)
+        self.assertIn("such as a privileged container, an admin binding on a shared cluster", policy.EVENT_RULE)
+        self.assertIn("a privileged container", principal)
+
     def test_skill_flow_runs_the_team_in_parallel_and_checks_with_one_command(self):
         skill_md = (ROOT / "skills" / "infra-team" / "SKILL.md").read_text(encoding="utf-8")
         short_ref = (ROOT / "skills" / "infra-team" / "references" / "short.md").read_text(encoding="utf-8")

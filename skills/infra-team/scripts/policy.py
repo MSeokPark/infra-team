@@ -941,7 +941,10 @@ EVENT_RULE = ("A path uses only what the design states and one ordinary event: a
               "another line of the same design states is part of the path, never an assumption, so a port open to "
               "the internet and the password the design commits to a repository make one path that the theft of a "
               "repository copy takes to BREACH, and someone on a user's network, such as public Wi-Fi, reading "
-              "plain HTTP is an ordinary event for a service on the internet.")
+              "plain HTTP is an ordinary event for a service on the internet; so is a flaw in code the internet "
+              "reaches, so a setting that gives such a service more than it needs, such as a privileged container, "
+              "an admin binding on a shared cluster or a secret it can read but does not use, makes a path to "
+              "BREACH of what that setting opens, never an assumption.")
 ASSUME_RULE = ("Whatever else the path cannot do without, such as another actor, a permission or a setting the "
                "design does not state, is an assumption: name it under ASSUMES, `assumes` in the review file, and "
                "the script then counts the path as a GAP; so is a second failure, and a failure wider than the one "

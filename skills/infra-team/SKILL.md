@@ -4,7 +4,7 @@ description: Infrastructure design, design review and building what is asked, fo
 argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "3.3.0"
+  version: "3.3.1"
 ---
 
 # Infra Team
@@ -48,7 +48,7 @@ Use the `kubernetes` or `ai-infrastructure` profile when the request is clearly 
 
 Apply the `air-gapped` and `financial` customer profiles only when the user identifies them.
 
-Add a lens the goal centres on with `--with <lens>`, for example `--with database` for a database migration.
+Add a lens the goal centres on with `--with <lens>`, such as `--with database`.
 
 A goal or a file is enough to start: choose sensible defaults for what the user did not say, mark them as defaults to confirm, and ask only when an omission prevents useful work.
 
@@ -82,7 +82,7 @@ Then follow `short.md` and read no other reference.
 
 Read `<skill-dir>/references/flow.md` first and follow it: it holds the team, the depths and the steps that set up, trace, check and answer.
 
-Send with that read only a listing of the working directory, or of the folder above a folder the request names inside it.
+Send with that read only a listing of the working directory, or of the folder above a folder the request names inside it, and a design file's `wc -l`.
 
 ## Boundary
 

@@ -4,6 +4,24 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.3.1 (2026-12-20)
+
+A patch release for what a second held-out set found in 3.3.0, where judges preferred the plugin in 7 of 12 verdicts.
+
+### Less thinking before the files
+
+- The full flow now thinks only long enough to settle each finding and what the document changes, and never drafts the review file, the document or a product file in thinking, after a review spent 31k to 34k output tokens thinking before it wrote anything and cost five to seven times a plain review.
+- The first message of a review counts the design file's lines along with the first listing, so the depth is set without a message of its own.
+
+### Ranking and plans
+
+- A flaw in code the internet reaches is an ordinary event, so a setting that gives such a service more than it needs, such as a privileged container, an admin binding on a shared cluster or a secret it can read but does not use, ranks as a path to a breach instead of a medium risk behind an assumption.
+- A stage that puts an agent or a setting on many hosts writes a file that sets each host up the same way, such as an Ansible playbook, and alerts by the name of a host that goes quiet.
+
+### Answer language
+
+- Every sentence of the answer is in the language of the request, after one Korean request got an answer that opened in English.
+
 ## 3.3.0 (2026-12-18)
 
 A minor release that answers a blind benchmark which 3.2.5 failed: judges who ran both results preferred plain Claude Code in 10 of 12 verdicts.
