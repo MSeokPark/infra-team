@@ -14,6 +14,39 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## Held-out set 3 at 3.3.1 / 보류 세트 3, 3.3.1
+
+Six requests written after the 3.3.1 rules, in [heldout-3.json](evals/benchmark/heldout-3.json), run and judged as set 2 was.
+
+Two judge folders for the vocabulary app were first built while plain Claude Code's runs were still going; those two verdicts were thrown away and the pairs judged again after the runs ended.
+
+| Request | Newcomer | Senior | Plugin cost | Plain cost |
+|---|---|---|---|---|
+| lunch-vote (ko, server) | plain small (6/7) | plugin medium (8/6) | 1040k, 1059k | 439k, 511k |
+| workout-log (en, page) | plugin small (8/7) | plugin medium (8/6) | 578k, 489k | 559k, 633k |
+| vocab-cards (ko, page) | plain medium (6/8) | plugin medium (8/6) | 492k, 590k | 1561k, 1199k |
+| keycloak-sso (ko, plan) | plugin medium (8/6) | plugin small (8/7) | 583k, 571k | 444k, 540k |
+| remote-vpn (en, plan) | plain small (6/7) | plain medium (6/8) | 1049k, 650k | 276k, 339k |
+| review-webhook (ko, review) | plain medium (7/8) | plain medium (7/8) | 302k, 246k | 104k, 89k |
+
+| Criterion | Target | Result |
+|---|---|---|
+| Plugin preferred | 70% or more | 6 of 12, 50% (fail); newcomer 2 of 6, senior 4 of 6 |
+| Mean score | | plugin 7.17, plain 7.00 |
+| Median cost ratio | 2.0 or less | 1.62, total 1.14 (pass), but 2.1 to 2.4 for the shared server build, 1.9 to 3.8 for the VPN plan and 2.8 to 2.9 for the review |
+| Error blocks per run | 1 or fewer | plugin 0 in 12 runs; plain more than 1 in 8 of 12 (pass) |
+
+The review fell from five to seven times a plain review to 2.8 to 2.9 times, with thinking before the files down from 31k to 34k output tokens to 14k to 22k.
+
+Problems found:
+
+- Three of four shared server builds in sets 2 and 3 spent the 128,000-token output limit in one message while writing about 50,000 characters of files, and a plan thought for up to 87k tokens before writing anything.
+- Judges preferred plain Claude Code's review, which ordered the work as today, before launch and after launch, while the plugin rated seven of ten findings critical.
+- The rule against assuming an existing identity provider left a VPN for 200 employees without company sign-in or per-group access.
+- A shared server printed the placeholder address from the rules instead of finding its own, and its share box offered a 127.0.0.1 link.
+- A revised design of an English file wrote its changed lines in Korean for a Korean request.
+- Senior judges preferred the plugin's personal tools for checked data and shipped tests; newcomer judges preferred plain Claude Code's for starter content and features such as bulk import.
+
 ## Held-out set 2 at 3.3.0 / 보류 세트 2, 3.3.0
 
 Six requests written after the 3.3.0 rules, in [heldout-2.json](evals/benchmark/heldout-2.json), each run twice by 3.3.0 and by plain Claude Code with hooks off, and each pair judged blind once as a newcomer and once as a senior engineer.

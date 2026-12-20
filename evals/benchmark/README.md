@@ -12,6 +12,8 @@ Each request names the folder the files go to, which holds two unrelated files.
 
 [heldout-2.json](heldout-2.json) is a second set of six, with [api-deploy.md](api-deploy.md) to review, written after the 3.3.0 rules and never used to tune them, so that a fix found on the first set is checked on requests it has not seen.
 
+[heldout-3.json](heldout-3.json), with [webhook-service.md](webhook-service.md) to review, was written the same way after the 3.3.1 rules.
+
 ## How it runs
 
 Each request runs twice on the plugin and twice on plain Claude Code with `claude -p`, every hook and user plugin turned off.
