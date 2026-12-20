@@ -488,6 +488,31 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("such as a privileged container, an admin binding on a shared cluster", policy.EVENT_RULE)
         self.assertIn("a privileged container", principal)
 
+    def test_rules_from_held_out_set_3(self):
+        # 3.3.2: a third held-out set found a VPN for 200 people with no company sign-in, a shared server that printed
+        # a placeholder address and offered a 127.0.0.1 link, an English design revised with Korean lines, and a
+        # review whose order of work judges could not see.
+        short = (ROOT / "skills" / "infra-team" / "references" / "short.md").read_text(encoding="utf-8")
+        flow = (ROOT / "skills" / "infra-team" / "references" / "flow.md").read_text(encoding="utf-8")
+        principal = (ROOT / "skills" / "infra-team" / "references" / "lean-principal.md").read_text(encoding="utf-8")
+        for text in (policy.PLATFORM_RULE, principal):
+            self.assertIn("sign in through the directory it already has, such as Microsoft Entra ID or Google Workspace",
+                          text)
+            self.assertIn("get access by their group in it and lose it when the directory disables them", text)
+        self.assertNotIn("cloud account, identity provider or secrets store", policy.PLATFORM_RULE)
+        self.assertIn("never an assumed existing Kubernetes cluster or cloud account, though people at an organization",
+                      flow)
+        self.assertIn("with this computer's own network address, which the server finds itself", short)
+        self.assertIn("never from 127.0.0.1 or localhost", short)
+        self.assertNotIn("<this computer's IP>", short)
+        self.assertIn("the command that starts it alone in a `bash` block and the address to open as plain text", short)
+        self.assertIn("where its data is kept and that it stays after a restart", short)
+        self.assertIn("all in the design file's own language, whatever the user's", policy.MODE_DOCUMENTS["review"][1])
+        self.assertIn("a revised design stays in the language of the design file", flow)
+        self.assertIn("one sentence that orders the work by when, by the numbers the block gives", flow)
+        self.assertIn("before each message that writes, think only about what that message writes", flow)
+        self.assertIn("Write the product's files in the message after the document", flow)
+
     def test_skill_flow_runs_the_team_in_parallel_and_checks_with_one_command(self):
         skill_md = (ROOT / "skills" / "infra-team" / "SKILL.md").read_text(encoding="utf-8")
         short_ref = (ROOT / "skills" / "infra-team" / "references" / "short.md").read_text(encoding="utf-8")
@@ -508,7 +533,12 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Then follow `short.md`", skill_md)
         self.assertNotIn("Write the smallest file alone", skill_md)
         self.assertNotIn("at most thirteen lines", skill_md)
-        self.assertIn("write every new file in full, the smallest first and the largest last", short_ref)
+        # 3.3.2: one message that planned every file thought for over 100k tokens and hit the output cap; plain
+        # Claude writes one file per message, so the short path does too.
+        self.assertIn("write one new file per message, in full, each message starting with one sentence that names the "
+                      "file it writes", short_ref)
+        self.assertIn("a message that plans or holds several files leaves the user many minutes with nothing on the "
+                      "screen", short_ref)
         # 3.3.0: the line limits made built tools narrower than plain Claude's; the core use is built complete.
         self.assertNotIn("at most 200 lines of server", short_ref)
         self.assertIn("Build the core use complete, with what a user of that kind of product expects from the first day", short_ref)
@@ -547,7 +577,9 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Build its safety in, since a newcomer will not ask for it", short_ref)
         self.assertIn("Add one test file that the runtime's own test runner runs with one command", short_ref)
         self.assertIn("Add no container or deployment file unless the request asks", short_ref)
-        self.assertIn("<folder>를 2단계(실제 운영)로 올려줘", short_ref)
+        # 3.3.2: judges read "2단계(실제 운영)" as jargon; the sentence says the need in the user's words.
+        self.assertIn("<folder>를 회사 서버에 올려서 계속 쓸 수 있게 해줘", short_ref)
+        self.assertNotIn("2단계(실제 운영)", short_ref + flow)
         # 3.2.4: an English request got the Korean stage-2 sentence in its design document; the example sentences
         # follow the request's language in the answer and in the document.
         self.assertIn("in the language of the request, the English request getting an English sentence", short_ref)
@@ -573,11 +605,11 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Write nothing in the first two messages.", short)
         self.assertIn("as `grep -rli -e <name> -e <name> <folder>`, exactly that one command with nothing chained, piped "
                       "or echoed after it", short)
-        self.assertIn("In the third message, after one sentence that names what is being written, write every new file "
-                      "in full, the smallest first and the largest last, and change no existing file there.", short)
-        self.assertIn("In the fourth message, only when the folder holds files to change, after one sentence that says "
-                      "what is being changed, make every change to them as edits in place, never by writing a whole "
-                      "file again", short)
+        self.assertIn("then the rules or server file, its test, and the page last; change no existing file in these "
+                      "messages.", short)
+        self.assertIn("After the new files, only when the folder holds files to change, in one message that starts with "
+                      "one sentence that says what is being changed, make every change to them as edits in place, never "
+                      "by writing a whole file again", short)
         self.assertIn("of every file already there that you will change and of every file you will write", short)
         self.assertIn("never change an existing file in the message right after the search, never create a file with "
                       "only its first line, and use full paths with no `cd`", short)
@@ -611,7 +643,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertTrue(skill_md.split("# Infra Team\n\n", 1)[1].startswith("Start every message"))
         self.assertIn("Every message before the answer starts with one short plain sentence in the user's language that "
                       "says what you are doing, also when the skill is used again in the same conversation", short)
-        self.assertIn("that writing takes a few minutes with nothing new on the screen meanwhile", short)
+        self.assertIn("also says what is written next, one file at a time, and that each takes a minute or two", short)
         self.assertIn("say only, in one short sentence in the user's language, who has replied and who is still tracing",
                       flow)
         self.assertIn("since the owner must be able to take down what others post", short)
@@ -656,8 +688,11 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("ls -la <folder>", short)
         # 3.2.1: the full flow lists and searches after the replies, writes the review alone, then everything.
         self.assertIn("write nothing yet, and start the message with one sentence in the user's language", flow)
-        self.assertIn("In the second, write `{}` to `<scratch>/review.json`, as that message's only call.", flow)
-        self.assertIn("write your JSON object over `<scratch>/review.json`, then run one command", flow)
+        # 3.3.2: the document gets a message of its own, so its thinking does not hold every file.
+        self.assertIn("In the second, after one sentence that names it, write your document to the path from step 1",
+                      flow)
+        self.assertIn("write your JSON object to `<scratch>/review.json`, then run one command", flow)
+        self.assertIn("Settle here only those names, from the parts the stage has", flow)
         self.assertIn("so `--design` is its document as you leave it, never a copy of how it was", flow)
         self.assertIn("Name the example settings file `env.example` or `<topic>.env.example`, never a name that starts "
                       "with `.env`", flow)
@@ -684,7 +719,9 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("a quiz whose right answer sits in the same place most of the time", short)
         self.assertIn("a second mode, such as a practice lab in a lesson app, and name those in the document as later",
                       short)
-        self.assertIn("Size its content to the request: a simple or basic product has about five items", short)
+        # 3.3.2: six starter words lost a newcomer's vote; a study product starts with a week's content.
+        self.assertIn("starts with enough for its first week, such as 50 words or 20 questions", short)
+        self.assertIn("otherwise a simple or basic product has about five items", short)
         for text in (short, flow):
             self.assertIn("never install packages, create environments", text.replace("Never install", "never install"))
         skill = short + flow
@@ -1024,9 +1061,10 @@ class LeanFlowTests(unittest.TestCase):
         text = policy.render_self(report)
         # 3.3.0: a review closes with its verdict in plain words, with no English decision word, check counts
         # or list of checks to verify when building.
+        # 3.3.2: the footer says in plain words that a person still signs the automated review off.
         self.assertTrue(text.rstrip().endswith("Verdict: no single event breaks it as written; settle the items "
-                                               "above, then build. This is the team's own review, not an "
-                                               "independent audit or an approval."))
+                                               "above, then build. This review is automated: a person who will "
+                                               "run the system still signs it off."))
         self.assertNotIn("CONDITIONAL", text)
         self.assertNotIn("design checks", text)
         self.assertNotIn("Verify when building", text)
@@ -1350,10 +1388,10 @@ class LeanFlowTests(unittest.TestCase):
         # The check record stays in the scratch directory; the next step is its own paragraph.
         self.assertNotIn("검사 기록", text)
         self.assertNotIn("/scratch/report.json", text)
-        self.assertEqual(lines[-3:], ["판단: 위 기본값과 남은 위험을 받아들이면 이 단계를 만들어도 됩니다. 팀이 스스로 "
-                                      "검토한 결과이며 독립 감사나 승인이 아닙니다.", "",
-                                      "다음 단계: 위 질문에 답하면 문서를 고친다. 직접 고친 뒤에는 "
-                                      "`/infra-team review /work/db-design.md`로 다시 검토한다."])
+        self.assertEqual(lines[-3:], ["판단: 위 기본값과 남은 위험을 받아들이면 이 단계를 만들어도 됩니다. 자동으로 한 "
+                                      "검토이므로 운영을 맡을 사람이 최종 확인해야 합니다.", "",
+                                      "다음 단계: 위 질문에 답해 주시면 문서를 고칩니다. 직접 고친 뒤 다시 검토받으려면 "
+                                      "`/infra-team review /work/db-design.md`를 보내세요."])
         # The next step names the command the way the user typed it.
         typed = policy.render_self(report, "ko", dict(paths, command="/infra-team:infra-team"))
         self.assertIn("`/infra-team:infra-team review /work/db-design.md`", typed)
@@ -1384,8 +1422,8 @@ class LeanFlowTests(unittest.TestCase):
         self.assertNotIn("CONDITIONAL", text)
         self.assertNotIn("중간 · ", text)
         # The status line says in plain words what the check was and was not, without the breakdown or notes.
-        self.assertIn("판단: 위 기본값과 남은 위험을 받아들이면 이 단계를 만들어도 됩니다. 팀이 스스로 검토한 결과이며 "
-                      "독립 감사나 승인이 아닙니다.\n",
+        self.assertIn("판단: 위 기본값과 남은 위험을 받아들이면 이 단계를 만들어도 됩니다. 자동으로 한 검토이므로 "
+                      "운영을 맡을 사람이 최종 확인해야 합니다.\n",
                       text)
         self.assertNotIn("조정된 판정", text)
         # A plan opens with the design, not a verdict; the decision and its meaning close the answer.
@@ -1475,7 +1513,7 @@ class LeanFlowTests(unittest.TestCase):
             self.assertNotIn("Check record", done.stdout)
             # No revision was written, so the reviewed design itself is named, on the first line.
             self.assertEqual(done.stdout.splitlines()[0], f"Design reviewed: {(folder / 'design.md').resolve()}")
-            self.assertTrue(done.stdout.rstrip().splitlines()[-1].startswith("Next: after editing the document, run "))
+            self.assertTrue(done.stdout.rstrip().splitlines()[-1].startswith("Next: to have the document reviewed again after editing it, send "))
             self.assertTrue((folder / "report.json").is_file())  # saved, only not named in the answer
             version = self.run_cli("version")
             self.assertEqual(version.returncode, 0, version.stderr)

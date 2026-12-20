@@ -14,6 +14,8 @@ Each request names the folder the files go to, which holds two unrelated files.
 
 [heldout-3.json](heldout-3.json), with [webhook-service.md](webhook-service.md) to review, was written the same way after the 3.3.1 rules.
 
+[heldout-4.json](heldout-4.json), with [community-site.md](community-site.md) to review, was written the same way after the 3.3.2 rules, with the review's design in Korean.
+
 ## How it runs
 
 Each request runs twice on the plugin and twice on plain Claude Code with `claude -p`, every hook and user plugin turned off.

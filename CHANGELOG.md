@@ -4,6 +4,30 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 3.3.2 (2026-12-20)
+
+A patch release for what a third held-out set found in 3.3.1, where judges split 6 to 6 with plain Claude Code.
+
+### Writing one file at a time
+
+- A build writes one new file per message, the design document first and the page last, after both shared-server builds of the set spent one message of about 113k thinking tokens on every file at once and ran into the 128k output cap, at 2.1 to 2.4 times a plain build and 13 minutes with nothing on the screen.
+- The full flow writes its document in a message of its own after the listing, then the product's or the stage's files with the review file and the check, and the listing settles only the file names, after a plan thought for 87k tokens before it listed a folder.
+- The progress sentence says the files come one at a time and each takes a minute or two.
+
+### What judges missed
+
+- People at an organization of more than a few dozen sign in through the directory it already has, such as Microsoft Entra ID or Google Workspace, with its multi-factor sign-in, get access by their group and lose it when the directory disables them, after a VPN for 200 employees gave everyone the same access with codes set up by hand.
+- A shared server prints the address colleagues open with this computer's own network address, which it finds itself, and a link the page offers to share is built from that address, never from 127.0.0.1, after a server printed the placeholder from the rules.
+- A server build's answer puts the address as plain text, not in a command block, and says where the data is kept and that it stays after a restart.
+- A product used to study or practise content, such as a word list or a quiz, starts with enough for its first week, such as 50 words or 20 questions, and adds many at once from pasted lines, after six starter words lost a newcomer's vote.
+
+### Reviews
+
+- A revised design stays in the design file's own language, its change table and change marks included, after an English design came back with Korean lines in it.
+- A review's answer orders the work by when, by the numbers in the block: what to fix today because anyone who reaches it can do it now, what before it goes live, and what can follow.
+- The closing lines read in plain words: the review is automated and a person who will run the system still signs it off, and the next step says to send the review command to have the document checked again.
+- The sentence that grows a build says the need in the user's words, such as running it on a company server, instead of naming stage 2.
+
 ## 3.3.1 (2026-12-20)
 
 A patch release for what a second held-out set found in 3.3.0, where judges preferred the plugin in 7 of 12 verdicts.

@@ -1055,10 +1055,13 @@ STAGE_RULE = ("In a plan, design what the request asks for at the size it asks: 
               "on lies above the scale the design assumes, and when that scale already needs the next stage, "
               "stage 1 is a pilot for a named part of it, such as one department.")
 PLATFORM_RULE = ("Take the platform from what the request names or the resources it gives; when it names none, do not "
-                 "assume an existing Kubernetes cluster, cloud account, identity provider or secrets store, use the "
-                 "simplest platform that runs the product, such as one VM with packages or Docker Compose, ask about "
-                 "the platform with that default, and say in the decisions what changes on Kubernetes or a managed "
-                 "service.")
+                 "assume an existing Kubernetes cluster, cloud account or secrets store, use the simplest platform "
+                 "that runs the product, such as one VM with packages or Docker Compose, ask about the platform with "
+                 "that default, and say in the decisions what changes on Kubernetes or a managed service; people at an "
+                 "organization of more than a few dozen sign in through the directory it already has, such as "
+                 "Microsoft Entra ID or Google Workspace, with its multi-factor sign-in, get access by their group in "
+                 "it and lose it when the directory disables them, and the design asks which directory and says what "
+                 "stage 1 uses without one.")
 # The document the principal writes in each mode: (file name, what it holds).
 MODE_DOCUMENTS = {
     "plan": ("<topic>-design.md", "the design, in this order: a summary with the platform, the scale it "
@@ -1109,9 +1112,9 @@ MODE_DOCUMENTS = {
              "database, the collections and their fields in the same way"),
     "review": ("<design>-revised.md", "the revised design: the design file itself, every line you do not change "
                "copied exactly, a change table at the top (where in the original, the new value, the reason in a "
-               "few words, never the original text), each changed or added line ending with (changed) or (added) "
-               "in the user's language, and only the changes your findings and your failed or open design checks "
-               "require"),
+               "few words, never the original text), all in the design file's own language, whatever the user's, so "
+               "that it reads as one document, each changed or added line ending with (changed) or (added) in that "
+               "language, and only the changes your findings and your failed or open design checks require"),
     "validate": ("<design>-revised.md", "the revised design, as for a review"),
     "audit": ("<topic>-threat-model.md", "a threat model: assets and trust boundaries, the allowed flows and where "
               "each is enforced, and each threat with its control"),
@@ -2004,7 +2007,7 @@ GATE_EN = {
 LABELS = {
     "en": {
         "newer": "infra-team {new} is installed, but this session still runs {old}: start a new session to use it.",
-        "plan_status": "Verdict: {meaning}. This is the team's own review, not an independent audit or an approval.",
+        "plan_status": "Verdict: {meaning}. This review is automated: a person who will run the system still signs it off.",
         "plan_risk": "{s} risk",
         "fix_label": "Fix",
         "review_meaning": {"REJECT": "do not build it as written until the {n} item(s) under Fix first are fixed",
@@ -2033,9 +2036,9 @@ LABELS = {
         "summary": "What to build", "pitfalls": "Risks already designed out", "risks": "Remaining risks",
         "next_steps": "Later stages and security steps",
         "not_yet": "To confirm", "more": "and {n} more, all in the document",
-        "next": "Next: answer the questions above and the document is updated; after editing it yourself, run "
-                "`{cmd} review {path}`.",
-        "next_review": "Next: after editing the document, run `{cmd} review {path}`.",
+        "next": "Next: answer the questions above and the document is updated; to have it reviewed again after "
+                "editing it yourself, send `{cmd} review {path}`.",
+        "next_review": "Next: to have the document reviewed again after editing it, send `{cmd} review {path}`.",
         "unconfirmed": "{u} not found in the document", "line": "line {n}", "changed": "changed in the document", "assumes": "assumes",
         "columns": ("#", "Original", "What breaks", "Fix", "Revision"),
         "req_columns": ("Requirement", "Original", "Revision"),
@@ -2049,7 +2052,7 @@ LABELS = {
     },
     "ko": {
         "newer": "infra-team {new}이 설치되어 있지만 이 세션은 아직 {old}로 실행 중이다. 새 세션에서 실행하면 새 버전이 적용된다.",
-        "plan_status": "판단: {meaning}. 팀이 스스로 검토한 결과이며 독립 감사나 승인이 아닙니다.",
+        "plan_status": "판단: {meaning}. 자동으로 한 검토이므로 운영을 맡을 사람이 최종 확인해야 합니다.",
         "plan_risk": "위험도 {s}",
         "fix_label": "대책",
         "review_meaning": {"REJECT": "'먼저 고칠 것' {n}건을 고치기 전에는 이대로 만들면 안 됩니다",
@@ -2078,9 +2081,9 @@ LABELS = {
         "summary": "구성 요약", "pitfalls": "설계에 미리 반영한 위험", "risks": "남은 위험",
         "next_steps": "다음 단계와 보안 강화",
         "not_yet": "확인 필요 사항", "more": "외 {n}건도 모두 문서에 반영됨",
-        "next": "다음 단계: 위 질문에 답하면 문서를 고친다. 직접 고친 뒤에는 `{cmd} review {path}`로 다시 "
-                "검토한다.",
-        "next_review": "다음 단계: 문서를 고친 뒤 `{cmd} review {path}`로 다시 검토한다.",
+        "next": "다음 단계: 위 질문에 답해 주시면 문서를 고칩니다. 직접 고친 뒤 다시 검토받으려면 "
+                "`{cmd} review {path}`를 보내세요.",
+        "next_review": "다음 단계: 문서를 고친 뒤 다시 검토받으려면 `{cmd} review {path}`를 보내세요.",
         "unconfirmed": "{u}개는 문서에서 대책 문구를 찾지 못함", "line": "{n}행", "changed": "문서에서 바뀜", "assumes": "가정",
         "columns": ("#", "원문", "무엇이 깨지나", "고칠 내용", "개정본"),
         "req_columns": ("요구사항", "원안", "개정본"),

@@ -105,11 +105,11 @@ and 8 more, all in the document
   (assumes: no availability target, accepted in stage 1) ⇒ a standby VM on another physical host in stage 2
 …
 
-Checked by the team: a self-review, not an independent audit or an approval (CONDITIONAL: build this stage if
-the defaults above and the remaining risks are acceptable)
+Verdict: build this stage if the defaults above and the remaining risks are acceptable. This review is
+automated: a person who will run the system still signs it off.
 
-Next: answer the questions above and the document is updated; after editing it yourself, run
-`/infra-team review /home/you/work/internal-wiki-design.md`.
+Next: answer the questions above and the document is updated; to have it reviewed again after editing it
+yourself, send `/infra-team review /home/you/work/internal-wiki-design.md`.
 ```
 
 The team traced each path through the design before it was saved: the risks it already designed out are listed, the ones left are ranked, and the self-review is capped at CONDITIONAL, never an approval.

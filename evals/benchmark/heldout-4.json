@@ -1,0 +1,20 @@
+{
+  "version": 4,
+  "about": "A fourth set, written after the 3.3.2 rules and never used to tune them; it checks whether 3.3.2's fixes generalise. Same criteria and procedure as benchmark.json.",
+  "criteria": {"judge_win_rate": 0.7, "max_cost_ratio": 2.0, "max_error_blocks_per_run": 1},
+  "requests": [
+    {"id": "volunteer-shifts", "kind": "build with a server", "lang": "en",
+     "request": "Make an app in the {F} folder where our team can sign up for weekend volunteer shifts"},
+    {"id": "typing-game", "kind": "build without a server", "lang": "en",
+     "request": "Make a simple typing practice game in the {F} folder"},
+    {"id": "dog-walk", "kind": "build without a server", "lang": "ko",
+     "request": "{F} 폴더에 반려견 산책 기록 앱 만들어줘"},
+    {"id": "file-server", "kind": "plan", "lang": "ko",
+     "request": "직원 50명이 쓸 사내 파일 서버를 새로 구축하려는데 설계해서 {F} 폴더에 저장해줘"},
+    {"id": "aws-staging", "kind": "plan", "lang": "en",
+     "request": "Design a staging environment on AWS for our web app and save it in the {F} folder"},
+    {"id": "review-community", "kind": "review", "lang": "ko",
+     "request": "{F}/community-site.md 설계 검토해줘",
+     "file": "community-site.md"}
+  ]
+}
