@@ -1,6 +1,6 @@
 ---
 name: infra-team
-description: Infrastructure design, design review and building what is asked, for Claude Code and Codex, from one sentence or a design file. A request to make something that runs, such as a web page or an app, gets its working files; a goal gets a design with the files that build it; a design file gets a review and a corrected version with how to apply each fix. A team of architects joins when asked for. It never touches infrastructure.
+description: Infrastructure design, design review and building what is asked, for Claude Code and Codex, from one sentence or a design file. A request to make something that runs, such as a web page or an app, gets its working files; a goal gets a design with the files that build it; a design file gets a review with how to apply each fix, and a corrected version on request. A team of architects joins when asked for. It never touches infrastructure.
 argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 effort: medium
 metadata:
@@ -22,20 +22,20 @@ Answer in the user's language, defaulting to Korean when none is apparent.
 
 Invoke it as `/infra-team <arguments>` in Claude Code, as `/infra-team:infra-team <arguments>` when another skill has the same name, or as `$infra-team <arguments>` in Codex.
 
-One sentence is enough, for example `/infra-team k8s 위에 모니터링 서버를 설계해줘`.
+One sentence is enough, such as `/infra-team k8s 위에 모니터링 서버를 설계해줘`.
 
 | Mode | The request is | You write |
 |---|---|---|
 | build | something to make that runs, such as a page, an app or a script | the product's files, and `<topic>-design.md` when it runs a server of its own |
 | plan | a goal to design | `<topic>-design.md` |
-| review | a design or change to inspect | `<design>-revised.md` |
-| validate | a design about to be built | `<design>-revised.md` |
+| review | a design or change to inspect | the answer; `<design>-revised.md` only when asked for |
+| validate | a design about to be built | the same |
 | audit | the security of a design | `<topic>-threat-model.md` |
 | compare | options to choose between | `<topic>-adr.md` |
 | migration | a move from one system to another | `<topic>-migration-plan.md` |
 | incident | a failure to analyse | `<topic>-incident.md` |
 
-Infer the mode from the request: a request to make, create or build something is `build`, a request to design or plan one is `plan`, and use `review` when nothing else fits.
+Infer the mode: a request to make, create or build something is `build`, to design or plan one is `plan`, and use `review` when nothing else fits.
 
 Default to `quick`, one pass by you alone; use `standard` or `deep` only when the user names it or asks for a team, a second opinion or an independent, exhaustive check, since a team costs several times as much.
 
@@ -49,7 +49,7 @@ A goal or a file is enough to start: choose sensible defaults for what the user 
 
 `<skill-dir>` below is this skill's base directory.
 
-Claude Code prints it as "Base directory for this skill"; on Codex it is the installed `skills/infra-team` folder.
+Claude Code prints it; on Codex it is the installed `skills/infra-team` folder.
 
 Run scripts as `python3 -B "<skill-dir>/scripts/policy.py" …` (`py -3` or `python` on Windows).
 
@@ -65,7 +65,7 @@ When the depth is `standard` or `deep`, or the user names a lens, read `<skill-d
 
 ### Review path
 
-When the request is to review, audit or validate a design, a change or a configuration, read `<skill-dir>/references/review.md` and the files to inspect, run `ls -la <their folder>`, and last `grep -rli -e <design>-revised <their folder>`.
+To review, audit or validate a design, a change or a configuration, read `<skill-dir>/references/review.md` and the files to inspect; only when it also asks for a corrected design or a threat model, run `ls -la <folder>`, and last `grep -rli -e <document name> <folder>`.
 
 ### Short path
 

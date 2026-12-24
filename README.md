@@ -2,7 +2,7 @@
 
 [한국어](README.ko.md) · [Guide](docs/guide.md) · [Verification](VERIFICATION.md) · [Changelog](CHANGELOG.md)
 
-A Claude Code plugin and Codex skill that builds small apps and designs and reviews infrastructure: ask in one sentence and get something that runs, a design you can build from with its files, or your own design back with its problems fixed.
+A Claude Code plugin and Codex skill that builds small apps and designs and reviews infrastructure: ask in one sentence and get something that runs, a design you can build from with its files, or a review of your own design that says what to fix today and how.
 
 It never touches your infrastructure; it writes only the documents and files you ask for.
 
@@ -95,14 +95,15 @@ cd internal-wiki && cp env.example .env && chmod +x backup.sh restore.sh
 
 That run took about two minutes.
 
-**A review** answers with the verdict, how the worst problem would really happen step by step, what to fix today, before launch and later, and what is right as it is; the corrected design next to yours has the setting or command for each fix and the check that shows it worked.
+**A review** answers with the verdict, how the worst problem would really happen step by step, what to fix today, before launch and later, and what is right as it is, with the setting or command for each fix and the check that shows it worked; ask for the corrected design and it is written next to yours.
 
 ## Keep going
 
 - **Answer the questions** in the same session, such as "we have Azure AD and 80 users", and the document is updated in place.
 - **Move to the next stage**: "take this to production" writes stage 2 into the same document.
 - **Edit it yourself**, then `/infra-team review <document>` checks your version.
-- **Review a design you already have**: `/infra-team review docs/redis-sentinel.md` leaves your file as it is and saves `redis-sentinel-revised.md` next to it, with a change table at the top and how to apply and check each fix at the end.
+- **Review a design you already have**: `/infra-team review docs/redis-sentinel.md` answers with the review and writes no file.
+- **Get the corrected design**: add "and write the corrected design", or say so after the review, and `redis-sentinel-revised.md` is saved next to your file, with a change table at the top and how to apply and check each fix at the end.
 - **Ask for a second opinion**: `--depth standard` or "have the team check it" brings in architects for platform, network, security and reliability, and a script that checks every quote against the design.
 
 ## Modes and options
@@ -113,8 +114,8 @@ The mode and profile are inferred from the request; options set them explicitly.
 |---|---|---|
 | `build` | something to make that runs, such as a web page, an app or a script | the working files, plus `<topic>-design.md` when it runs a server of its own |
 | `plan` | a goal to design | `<topic>-design.md` |
-| `review` (default for a file) | a design or change to inspect | `<design>-revised.md` next to the design |
-| `validate` | a design about to be built | `<design>-revised.md` next to the design |
+| `review` (default for a file) | a design or change to inspect | the review as the answer, and `<design>-revised.md` next to the design when you ask for the corrected design |
+| `validate` | a design about to be built | the same, opening with go or no-go |
 | `audit` | the security of a design | `<topic>-threat-model.md` |
 | `compare` | options to choose between | `<topic>-adr.md` |
 | `migration` | a move from one system to another | `<topic>-migration-plan.md` |
