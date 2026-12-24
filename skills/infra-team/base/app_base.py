@@ -743,6 +743,11 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused(app.say("read"))
         return data
 
+    def visitor(self):
+        """The visitor's address: behind the proxy that `--https` stands for, the last one it added."""
+        named = self.headers.get("X-Forwarded-For", "").split(",")[-1].strip() if self.server.https else ""
+        return named[:64] or self.client_address[0]
+
     def write(self, app):
         found = self.find(app, "POST", self.path.partition("?")[0])
         data = self.body(app, found[1] if found else 64 * 1024)
@@ -756,7 +761,7 @@ class Handler(BaseHTTPRequestHandler):
         if not found:
             raise Refused(app.say("address"), status=404)
         who, _, guess, work, args = found
-        address, server = self.client_address[0], self.server
+        address, server = self.visitor(), self.server
         with closing(app.open()) as db:
             db.execute("BEGIN IMMEDIATE")
             try:

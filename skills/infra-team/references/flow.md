@@ -52,6 +52,8 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
 
      The example settings start the product on the user's own computer as they are, with `localhost` as its address and its data in a named volume, never in a folder of the user's that the container's own user cannot write, so that it starts on Linux as it does in Docker Desktop, or after the few commands the answer gives, such as one that makes a password file; the document's build order names each value to change for the real server.
 
+     A product that stands on `app_base.py` keeps it and its data file: read `base-server.md`, start it with `--https` behind the proxy and never open its port beside it, take its backup with `--backup`, and add what is new as its own routes.
+
      Name the example settings file `env.example` or `<topic>.env.example`, never a name that starts with `.env`: it holds no secret, and a host may take such a name for a secrets file and stop to ask about it.
 
      Write the product's files in the message after the document, and never install packages, create environments or start the product to try it: write it so that it runs the way the answer says, and leave running it to the user.

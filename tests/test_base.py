@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import time
 import unittest
 from pathlib import Path
@@ -146,6 +147,13 @@ class ServerBaseTests(unittest.TestCase):
             self.assertIn("127.0.0.1", server.local)
         finally:
             server.server_close()
+
+    def test_behind_a_proxy_each_visitor_has_a_limit_of_their_own(self):
+        visitor = self.base.Handler.__new__(self.base.Handler)
+        visitor.client_address, visitor.headers = ("127.0.0.1", 1), {"X-Forwarded-For": "6.6.6.6, 10.0.0.9"}
+        for https, address in ((True, "10.0.0.9"), (False, "127.0.0.1")):
+            visitor.server = types.SimpleNamespace(https=https)
+            self.assertEqual(visitor.visitor(), address)
 
     def test_backup_restore_new_key_and_remove(self):
         with self.trial() as t:

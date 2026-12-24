@@ -301,6 +301,7 @@ function remote({fields = [], draw: redraw, waits, every = 15}) {
   const s = {v: null, frame: null,
     async load() {
       s.v = await api('state'); lost = false;
+      if (!/^(127\.|localhost$|\[)/.test(location.hostname)) s.v.share = location.origin + '/';
       const me = s.v.me, inside = me && me.state === 'ok';
       if (!inside) { shut(me); return; }
       if (door) { door.remove(); door = null; document.body.classList.remove('shut'); }
