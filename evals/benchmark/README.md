@@ -20,6 +20,10 @@ Each request names the folder the files go to, which holds two unrelated files.
 
 [heldout-6.json](heldout-6.json), with [clinic-booking.md](clinic-booking.md) to review, in Korean, was written the same way after those rules changed on set 5's results, and adds plain Claude Code at medium effort, the default most users have.
 
+[heldout-7.json](heldout-7.json), with [store-stock-sync.md](store-stock-sync.md) in Korean and the Kubernetes manifests in [chat-backend.yaml](chat-backend.yaml) to review, was written the same way after the 4.1.0 rules, which made a review its answer.
+
+The password in those manifests is a made-up example and one of the faults to find.
+
 ## How it runs
 
 Each request runs twice on the plugin and twice on plain Claude Code with `claude -p`, every hook and user plugin turned off.

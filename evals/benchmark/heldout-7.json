@@ -1,0 +1,68 @@
+{
+  "version": 7,
+  "about": "A seventh set, written after the 4.1.0 rules (commit 61c44dd) and never used to tune them; it checks the shorter review and the rules added after set 6. It runs and is judged as set 6 was: once on the plugin, once on plain Claude Code at extra-high effort and once at medium effort, with every arm allowed to search the web.",
+  "criteria": {
+    "judge_win_rate": 0.7,
+    "max_cost_ratio": 2.0,
+    "max_error_blocks_per_run": 1,
+    "min_hours_left_ratio": 1.5
+  },
+  "personas": {
+    "xhigh": [
+      "newcomer",
+      "senior",
+      "newcomer",
+      "senior",
+      "newcomer",
+      "senior"
+    ],
+    "medium": [
+      "senior",
+      "newcomer",
+      "senior",
+      "newcomer",
+      "senior",
+      "newcomer"
+    ]
+  },
+  "requests": [
+    {
+      "id": "leave-request",
+      "kind": "build",
+      "lang": "ko",
+      "request": "{F} 폴더에 직원 휴가 신청 웹앱 만들어줘"
+    },
+    {
+      "id": "meal-planner",
+      "kind": "build",
+      "lang": "en",
+      "request": "Make a weekly meal planner page in the {F} folder"
+    },
+    {
+      "id": "review-stock",
+      "kind": "review",
+      "lang": "ko",
+      "request": "{F}/store-stock-sync.md 설계 검토해줘",
+      "file": "store-stock-sync.md"
+    },
+    {
+      "id": "review-chat",
+      "kind": "review",
+      "lang": "en",
+      "request": "Review {F}/chat-backend.yaml before we deploy it",
+      "file": "chat-backend.yaml"
+    },
+    {
+      "id": "gitlab-3vm",
+      "kind": "plan",
+      "lang": "ko",
+      "request": "서버 3대로 사내 GitLab과 CI를 운영하려는데 설계해서 {F} 폴더에 저장해줘"
+    },
+    {
+      "id": "offsite-backup",
+      "kind": "plan",
+      "lang": "en",
+      "request": "Design off-site backups for our accounting file server and save the design in the {F} folder"
+    }
+  ]
+}
