@@ -38,7 +38,9 @@ It checks that the files are complete and parse, runs the test file once, then o
 
 The steps are the product's main use as a newcomer would do it, up to eight calls in the page's own visible words: `await click("<button text or selector>")`, `await fill("<label or selector>", "<value>")`, `await key("<key>", <times>)`, `await wait(<ms>)` and `await see("<words that prove it worked>")`; with a server, `printed` is what it printed at its start, such as the organiser's key.
 
-In the next message, after one sentence that says you are looking at the finished screen, read the picture once, together with nothing else; when it or the check shows something broken, cramped, misaligned, empty or hard to read, fix all of it with edits in one message that ends with the same command, and do not read the picture again.
+In the next message, after one sentence that says you are looking at the finished screen, read the picture once, together with nothing else.
+
+Then go through the product as the person who asked for it, on the first day and after a month of use, and make it better once, with edits in one message that starts with one sentence that says what is improved and ends with the same command: fix all that the picture or the check shows broken, cramped, misaligned, empty or hard to read, and add what that person would miss first, at most three things of a few lines each, such as repeating last time's entry, undoing a removal, the total they look for or a plain next step on an empty screen; leave what works as it is, and do not read the picture again.
 
 Never install packages, create environments or start the product yourself in any other way.
 

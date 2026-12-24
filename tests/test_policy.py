@@ -546,6 +546,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("counted and taken in one write transaction", short)
         self.assertIn("--look <scratch>/look.png --try '<steps>'", short)
         self.assertIn("read the picture once", short)
+        self.assertIn("make it better once, with edits in one message", short)
 
     def test_skill_flow_runs_the_team_in_parallel_and_checks_with_one_command(self):
         skill_md = (ROOT / "skills" / "infra-team" / "SKILL.md").read_text(encoding="utf-8")

@@ -27,6 +27,8 @@ It reports script errors, a control that fails or shows a programmer's message, 
 
 It saves one picture of the phone and computer views, which the session looks at once before it answers.
 
+It then goes through the product as the person who asked for it, fixes what looks broken and adds up to three things that person would miss first, in one pass.
+
 Set `INFRA_TEAM_BROWSER` to a browser's path to choose one, or to `off` to skip this step; without a browser, or on Windows, the answer says the page was not opened.
 
 ## How the team works

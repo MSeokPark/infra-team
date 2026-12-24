@@ -28,7 +28,8 @@ It answers the fourth held-out set, where 3.3.2 won 3 of 8 verdicts and cost abo
 
 - The check at the end of a build opens the page in a browser already on the computer, headless, with a temporary profile and no network, carries out the product's main use at phone size, and reports script errors, a page wider than the phone, hidden parts that show, controls without a name, hard-to-read text and requests to other sites.
 - It then presses every control once, those that delete last, as the organiser when the server prints a link with a key, and names each that fails or shows a programmer's message, after a judge found a broken export button that the main use never touched.
-- It saves one picture of the phone and computer views, which the session looks at once and fixes what looks wrong.
+- It saves one picture of the phone and computer views, which the session looks at once.
+- One improvement pass follows: it fixes what looks wrong and adds up to three things the person who asked would miss first, such as an undo or a total.
 - A product with a server is started on a free port with its data in a temporary folder, so its command takes `--host`, `--port` and `--data`.
 - `INFRA_TEAM_BROWSER` names the browser or, set to `off`, skips the step.
 
