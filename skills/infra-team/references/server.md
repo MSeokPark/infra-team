@@ -22,7 +22,7 @@ What is the product's own, and what a newcomer will not ask for:
 
 Register `@app.remove` for the entry the owner must be able to take down, and show its number small beside it.
 
-Add one test file with `Trial`: the main path, a refused input, what only some may do, the last place asked for by twenty at once where there is a limit, and data that is still there after a restart.
+Add one test file with `Trial`: the main path, a refused input, a forged total where the page reports one, what only some may do, the last place asked for by twenty at once where there is a limit, and data that is still there after a restart.
 
 Add no container or deployment file unless the request asks: those come with the next stage.
 
@@ -32,7 +32,7 @@ Keep the server to what the core use needs, under about 14 KB with its page unde
 
 A product that already runs on Node.js, and a game that gains a server, such as for a leaderboard, keep to one server file on Node's standard library: its rules move out of the page into `<topic>-rules.js`, one file that the page loads with a script tag and the server loads as a module, and a score is worked out by replaying, through the rules and with a step limit, the seed the server handed out and the inputs the page sends.
 
-That server takes `--host`, `--port` and `--data <folder>`, listens on 127.0.0.1 unless told otherwise, answers `/healthz`, serves only the files meant to be served, checks and caps every field and the body, uses parameterised queries, limits how often one address can write, refuses a write from another site's page, and answers every request with a status the page can show, never an error 500.
+That server takes `--host`, `--port` and `--data <folder>`, listens on 127.0.0.1 unless told otherwise, answers `/healthz`, serves only the files meant to be served, checks and caps every field and the body, refuses a value the product cannot produce, such as a score above the number of questions, uses parameterised queries, limits how often one address can write, refuses a write from another site's page, and answers every request with a status the page can show, never an error 500.
 
 ## Answer
 

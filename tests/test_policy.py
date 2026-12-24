@@ -719,10 +719,9 @@ class LeanFlowTests(unittest.TestCase):
         # 3.2.2: a tuned game is played by its test; a server never stores a total the page reports.
         self.assertIn("its test plays whole games with no page: a fixed simple strategy wins and doing nothing loses",
                       short)
-        self.assertIn("move its rules out of the page into `<topic>-rules.js`, one file that the page loads with a script "
-                      "tag and the Node.js server loads as a module", short)
-        self.assertIn("never store a total the page reports, such as a score or a price, but work it out on the server",
-                      short)
+        self.assertIn("its rules move out of the page into `<topic>-rules.js`, one file that the page loads with a script "
+                      "tag and the server loads as a module", short)
+        self.assertIn("**A number the page reports**, such as a price or a score, is never stored", short)
         self.assertIn("a forged total where the page reports one", short)
         # 3.2.1: the user sees what is happening while it works.
         self.assertIn("that sentence is all the text of the message, with no word in another language and none about "
@@ -735,14 +734,13 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("also says what is written next, one file at a time, and that each takes a minute or two", short)
         self.assertIn("say only, in one short sentence in the user's language, who has replied and who is still tracing",
                       flow)
-        self.assertIn("since the owner must be able to take down what others post", short)
+        self.assertIn("for the entry the owner must be able to take down, and show its number small beside it", short)
         self.assertIn('in one `<script id="logic">` block, and comes with `<name>.test.mjs`', short)
         self.assertNotIn("but not a game's play", short)
         self.assertIn("stored state thrown away, not carried over, when its format changes", short)
-        self.assertIn("refuse a value the product cannot produce, such as a score above the number of questions", short)
+        self.assertIn("refuses a value the product cannot produce, such as a score above the number of questions", short)
         self.assertIn("migration code for a format that never shipped, and a rule or name changed that the request did not ask about", short)
         self.assertIn('as a short word such as "sample" that never tells a visitor how to edit the code', short)
-        self.assertIn("which the page shows small beside each item", short)
         self.assertNotIn("policy.py\" version", skill_md)
         # The product can be run another way and grown, and a product whose real use needs a server gets its next stage planned.
         self.assertIn("one HTML file when it fits, unless the request names a stack, such as React or Vue, which gets its project files", short)
