@@ -62,6 +62,8 @@ When the records the user relies on live only in this browser, such as a ledger'
 
 Keep the user's own state that a return visit needs, such as progress, scores or settings, in the browser's storage, so that a reload does not lose it, with a control that resets it, and fall back to memory where storage is refused.
 
+What could not be saved is never shown as saved: the form stays open and says why, what was saved before stays on the screen, and saved data that cannot be read is set aside, said so and offered as a download.
+
 Avoid the usual defects: a live region on anything that changes every second, text under 4.5:1 contrast, an error not tied to its field with `aria-describedby` and `aria-invalid` or focus left behind on a failed submit, anchors hidden under a sticky header, a skip link or other in-page anchor that a hash router takes for a route, a date-only input read as UTC, an event time without its time-zone offset, a countdown that runs past zero, a quiz whose right answer sits in the same place most of the time, a pass mark given as a count, not a share, stored state used without checking its shape on read, stored state thrown away, not carried over, when its format changes, migration code for a format that never shipped, and a rule or name changed that the request did not ask about.
 
 A page that keeps the user's progress or works out a result the user relies on, such as a quiz score or an order total, holds those rules as functions that touch no page element in one `<script id="logic">` block, and comes with `<name>.test.mjs`: a `node:test` file of about 25 lines that reads that block out of the page by its tag and tests the main rule, an edge and a refused value, thought out in no more than one line.
@@ -81,6 +83,10 @@ Add nothing that is a second product, such as accounts, multiplayer, a leaderboa
 Give it the form people know the thing by, not a list that stands in for it: a seating chart is the room seen from above with tables that can be moved and names at the seats, a schedule a calendar, a floor or a route a map; and what is printed or handed on has that form too, starting at the top of the first sheet.
 
 Undo covers every change, also a typed title, with redo, and a pasted list may have a header row and quoted names.
+
+A choice that is missing, such as a new room or category, is added where it is chosen, the next entry carries over only what is likely the same, and what replaces everything asks first.
+
+A message to the user, such as "saved", stands outside every part of the page that is drawn again, so that the second action works like the first.
 
 A change to one field never empties another the user typed, and a change to something used in several places, such as a saved dish or a price, says where else it shows and leaves past records as they were; two numbers that belong together, such as the people eating and the people a recipe feeds, change together or the page asks, and a counted thing reads as people say it, such as "6 cloves of garlic".
 

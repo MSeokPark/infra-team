@@ -17,7 +17,7 @@ Read the design once as each of these, and note what goes wrong, with the line i
 
 Then hold the design against itself: what one line fixes against what another needs, such as three copies of a service on one fixed port, a daily job in the time zone of its server, or two people whom its sign-in cannot tell apart.
 
-Then read it for what it does not say at all, such as open ports, sizes, versions still supported today, alerts, a restore that was tried and the everyday cases of its own business, such as an order that is cancelled or that no one place can fill.
+Then read it for what it does not say at all, such as open ports, sizes, versions still supported today, alerts, a restore that was tried and the everyday cases of its own business, such as an order that is cancelled or that no one place can fill, another way the same stock or seat is given out, such as a box office or the phone, and whether a ready-made service would do the job.
 
 A setting the design states is a fact to judge, not a detail to ask about; name a product's behaviour only as you know it to be for the version the design names, and say so when you are not sure.
 
@@ -33,13 +33,13 @@ Only when the user asks for the answer alone, write no file and give each fix in
 
 **A configuration**, such as manifests, a compose file or Terraform, comes back as the whole file, ready to use in place of the original: every fix applied, what was missing added, such as a disk, a secret's reference, probes, requests, an account without root, a graceful stop, a time limit that suits long connections or a network policy, and what is sound left exactly as it was.
 
-It stays under twice the original's length, in the shortest form the format allows: a comment of at most eight words at each change, one rule where one covers several parts, and nothing optional; a value only the user knows is a placeholder that is easy to search for.
+It stays under twice the original's length, in the shortest form the format allows: a comment of at most eight words at each change that says why, one rule where one covers several parts, and nothing optional; a value only the user knows is a placeholder that is easy to search for.
 
 The comment at the top, at most twelve lines, holds what must exist first, such as an ingress controller or a storage class, the commands that create the secrets and the order to apply it, also when the original already runs: what cannot be changed in place, such as a volume's access mode, gets a new name and a copy, and restored data belongs to the new account.
 
 **A design in words** comes back as the design to build from, in its language, in its own order, at most twice as long as the original and never over 700 words: lines the findings do not touch stay as they are, the others are corrected in place and marked `(변경)` or `(changed)`, what was missing stands where it belongs marked `(추가)` or `(new)`, each with its values, and a setting, a statement or a command that is easy to get wrong stands in a short block.
 
-It ends with at most six steps that bring a running system there, each one line with its check, in which nobody reads from a place that is no longer written, and the last names the way back.
+It ends with at most six steps that bring a running system there, each one line with its check, in which nobody reads from a place that is no longer written, those who already hold something, such as a sold ticket, are served all the while, and the last names the way back.
 
 A backup shows the command that copies it to the other place and says who deletes old copies there.
 
@@ -47,10 +47,10 @@ An audit writes `<topic>-threat-model.md` instead: what is worth protecting, who
 
 ## The answer
 
-It starts with the verdict, with no sentence before it: at most 280 words, in the user's language, in plain sentences, with no table, no settings and no severity words:
+It starts with the verdict, with no sentence before it: at most 350 words, in the user's language, in plain sentences, with no table, no settings and no severity words:
 
 1. **Verdict**, in two or three sentences: whether it can be built or opened as it is, the worst that would really happen, from which ordinary event and to whom; for a validate, go or no-go and what is left before go.
-2. **What was wrong and is fixed in the file**, one line each with the original's line number, the cause and what it does to whom, such as "19: every import empties the table, so a run with no new file shows everything as sold out", since the file shows the fix; whatever the file fixes is named here, nothing is fixed in silence; in three groups: before it starts or anyone can reach it, before real use, soon after; the first group holds what keeps it from starting or working at all and what one ordinary event turns into a break-in, lost data or an outage.
+2. **What was wrong and is fixed in the file**, one full sentence each that a reader follows without the original beside them: the line, the cause and what it does to whom, such as "Line 19: every import empties the table, so a run with no new file shows everything as sold out", one problem in each, since the file shows the fix; what depends on something you cannot see, such as the application's code, is said as "if"; whatever the file fixes is named here, nothing is fixed in silence; in three groups: before it starts or anyone can reach it, before real use, soon after; the first group holds what keeps it from starting or working at all and what one ordinary event turns into a break-in, lost data or an outage.
 3. **Right as it is**: one line.
 4. The file's full path, what to fill in, what has to be bought or set up first, what to do first, today if it already runs, and that the person who will run the system confirms it, since this review is automated and nothing was applied.
 5. **Questions**, at most three, each with what the file assumes until then, first what a fix rests on, such as stores with a fixed address.

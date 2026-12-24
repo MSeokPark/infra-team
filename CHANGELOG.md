@@ -4,6 +4,28 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 4.2.0 (2026-12-24)
+
+A minor release: one way of working, a review that comes with the corrected file, and a browser check that uses a product more than once.
+
+- A review writes the corrected file next to the original, as `<design>-revised` with the original's extension, and a short answer with the cause and effect of each problem; add "just the answer, no file" for the answer alone.
+- That reverses 4.1.0, because plain Claude Code finds most severe problems too, and what saves work is having them fixed.
+- The skill runs at low effort for every request, and plans are held to ten lines of notes, 1,300 words and eight files.
+- The rules for a server stand in a file of their own that a page without one no longer reads.
+- The browser check sends every form as it stands and then twice filled in, and counts code mistakes that a page only writes to its console.
+- The product check no longer names an element as missing that a helper or a linked script makes, nor takes an attribute such as `data-error-for` for a lookup.
+- Costs and results are now compared with one thing, plain Claude Code at its default setting.
+
+The eighth held-out set, six new requests run twice, preferred the plugin in 11 of 12 verdicts and left 2.25 times less work by the median, above the target of 2.
+
+For each token the result was 1.16 times that of plain Claude Code by the median, below the target of 1.5.
+
+What its judges found missing became rules, which have not been measured on new requests:
+
+- A review's answer reads without the original beside it, asks who else gives out the same stock or seat, and serves people who already hold a ticket during a change.
+- A plan says what wakes someone at night and prepares that receiver, and handles data that arrives late or twice.
+- A page never shows as saved what storage refused, and a shared app announces new entries, searches all of them and takes pictures where people report problems.
+
 ## 4.1.0 (2026-12-24)
 
 A minor release: a review is its answer, and the corrected design is written only when it is asked for.

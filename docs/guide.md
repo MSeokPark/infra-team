@@ -22,7 +22,7 @@ After the last file, a build runs `policy.py built`, which checks the files, run
 
 The browser is headless, has a new temporary profile and no network, and is stopped and removed after a few seconds; a product with a server is started on a free port of this computer with its data in a temporary folder.
 
-It carries out the product's main use at phone size, then presses every control once, those that delete last, and as the organiser when the server prints a link with a key.
+It carries out the product's main use at phone size, then presses every control, those that delete last, and as the organiser when the server prints a link with a key; a form is sent as it stands and then twice filled in, since some faults show only on the second use.
 
 It reports script errors, a control that fails or shows a programmer's message, a page wider than the phone, hidden parts that show, controls without a name, hard-to-read text in light and dark mode, and requests to other sites.
 

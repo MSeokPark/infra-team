@@ -147,13 +147,15 @@ A setup that questions the first command of a session asks about that one once.
 
 The skill works at low effort, since its rules hold what longer thinking would work out; set `CLAUDE_CODE_EFFORT_LEVEL` to choose another level.
 
-It does more than a plain request, so what it costs depends on what you compare it with, here as the range over the last test runs (`VERIFICATION.md`):
+It does more than a plain request, so it costs more and leaves less to do, here as the range over the last test runs (`VERIFICATION.md`):
 
-| Request | Against plain Claude Code at extra-high effort | Against plain Claude Code at medium effort |
+| Request | Tokens against plain Claude Code | Work left before real use, plain against this |
 |---|---|---|
-| Build | 0.4 to 1.0 times | 1.0 to 2.6 times |
-| Plan | 0.8 to 1.9 times | 1.4 to 4.3 times |
-| Review | 0.8 to 1.4 times | 1.6 to 1.9 times |
+| Build | 0.8 to 1.6 times | 1.1 to 1.5 times as much |
+| Plan | 2.1 to 3.5 times | 3.6 to 4.8 times as much |
+| Review | 1.6 to 2.3 times | 2.2 to 2.3 times as much |
+
+Plain Claude Code ran at its default setting, and the work left is a blind judge's estimate.
 
 A game with numbers to tune is tested by playing it without a page, and a server never stores a score or a total the page reports but works it out itself.
 

@@ -14,6 +14,67 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## Held-out set 8 at the 4.2.0 rules / 보류 세트 8, 4.2.0 규칙
+
+Six new requests in [heldout-8.json](evals/benchmark/heldout-8.json), written after commit `99231c1`, which every plugin run used.
+
+From this set on there is one comparison, plain Claude Code at its default setting, which is medium effort for Claude Opus 5.6.
+
+Each request ran twice with the plugin and twice without it, and each of the 12 pairs was judged blind once, the first as a newcomer and the second as a senior engineer.
+
+The result is the judges' hours of work left, plain divided by plugin, and the cost is price-weighted tokens, plugin divided by plain, each summed over both runs; the measures and their targets were committed before the runs.
+
+| Request | Newcomer | Senior | Hours left, plugin / plain | Result | Cost, plugin / plain | Cost ratio | Result for each token |
+|---|---|---|---|---|---|---|---|
+| it-helpdesk (ko, server) | plugin medium (8/6.5) | **plain small (6.5/7)** | 36 / 40 | 1.11 | 774k / 748k | 1.03 | 1.07 |
+| home-inventory (en, page) | plugin medium (8/7) | plugin medium (7.8/6.5) | 14 / 21 | 1.50 | 411k / 260k | 1.58 | 0.95 |
+| sensor-data (ko, plan) | plugin large (8/6) | plugin medium (8.4/7) | 52 / 250 | 4.81 | 647k / 222k | 2.91 | 1.65 |
+| server-monitoring (en, plan) | plugin large (8/5) | plugin medium (8/6.5) | 9 / 32 | 3.56 | 416k / 172k | 2.42 | 1.47 |
+| review-groupware (ko, review) | plugin medium (8/6.5) | plugin medium (8.5/7) | 3.5 / 8 | 2.29 | 197k / 93k | 2.12 | 1.08 |
+| review-tickets (en, review) | plugin small (8/7.5) | plugin medium (8/7) | 9 / 20 | 2.22 | 134k / 75k | 1.79 | 1.24 |
+
+| Criterion | Target | Got |
+|---|---|---|
+| Plugin preferred | 70% or more | 11 of 12 (pass) |
+| Median result | 2.0 times or more | 2.25 times (pass) |
+| Median result for each token | 1.5 times or more | **1.16 times (fail)** |
+| Error blocks in one plugin run | 1 or fewer | 0 in all 12 (pass); plain showed 21 |
+| Mean score | | plugin 7.9, plain 6.6 |
+
+Read with care:
+
+- The target for each token is not met: plans come near it or pass it, while reviews, pages and the server app do not.
+- On the same measures 4.1.0 reached 1.85 and 1.09 on set 7, which had one run and one verdict for each request, so the two sets do not compare exactly.
+- The hours are a model's estimate and differ by about 30% between judges of the same result; the 100 and 150 hours for the plain sensor design rest on software it describes and does not write.
+- Plain Claude Code varied more between its two runs, up to 1.5 times in cost against 1.2 times for the plugin.
+
+The one loss was a real defect: in an open request, the page's message moved into the part that is drawn again, so from the second reply on every confirmation failed, while the answer said that the main use had been tried with no error.
+
+The browser check pressed each control once with empty forms; it now sends every form filled in twice, counts mistakes the page only writes to the console, names this defect in that very page, and reports nothing new in the 20 other products the plugin built for these sets.
+
+Before the freeze the same check had named elements that a helper or a linked script makes as missing, which cost two builds a needless message; that is fixed too, and none of the 69 pages built so far is named wrongly.
+
+Problems found, each of which became a rule after the set was recorded as seen:
+
+- All four review verdicts found the answer hard to follow: bare line numbers and fragments with no reason.
+- The ticket review did not ask about the box office and the phone selling the same seats, nor say how people who already hold a ticket get in during the change.
+- Both monitoring designs woke nobody at night and said nothing when the prober itself stops.
+- Both sensor designs stored a repeated reading twice and left the gateway, the hardest part, as a list of requirements.
+- The inventory page showed an item as added when storage had refused it, and an empty list when it could not read its data.
+- The help desk took no pictures, searched only the entries already loaded and counted nights in its time limits.
+
+The rules after `99231c1` have not been measured on new requests.
+
+### How the review and the caps were chosen
+
+On requests of set 7, already seen and so no fair measurement, a review that only answered left 1.3 and 1.7 times less work than plain Claude Code at 1.3 and 1.5 times the cost, and a review with the corrected file left 2.3 and 2.5 times less at 1.8 and 2.4 times the cost, two verdicts each.
+
+The corrected file is therefore the default again, which reverses 4.1.0.
+
+Plans with at most ten lines of notes, 1,300 words and eight files cost 170k and 272k against 231k and 363k and won both verdicts.
+
+Low effort alone saved little: thinking is 12 to 27% of a run's cost, and the larger part is what is written and read again.
+
 ## Held-out set 7 at the 4.1.0 rules / 보류 세트 7, 4.1.0 규칙
 
 Six new requests in [heldout-7.json](evals/benchmark/heldout-7.json), written after commit `61c44dd`, which every plugin run used.

@@ -511,7 +511,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertNotIn("<this computer's IP>", short)
         self.assertIn("a name with broken characters or a path with a double slash", short)
         self.assertIn("the command that starts it alone in a `bash` block and the address to open as plain text", short)
-        self.assertIn("where its data is kept and that it stays after a restart", short)
+        self.assertIn("where its data is kept, as the folder the server prints at its start, and that it stays after a restart", short)
         self.assertIn("all in the design file's own language, whatever the user's", policy.MODE_DOCUMENTS["review"][1])
         self.assertIn("a revised design stays in the language of the design file", flow)
         self.assertIn("one sentence that orders the work by when, by the numbers the block gives", flow)
@@ -535,6 +535,21 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Then hold the design against itself", review)
         self.assertIn("| `<design>-revised`, the corrected file, and a short answer |", skill_md)
         self.assertIn("and last `grep -rli -e <name>-revised <folder>`", skill_md)
+
+    def test_rules_from_held_out_set_8(self):
+        # 4.2.0: judges of the eighth set could not follow bare line numbers, found nobody woken at night, readings
+        # stored twice, an item shown as added that storage had refused, and a message that a second action broke.
+        root = ROOT / "skills" / "infra-team" / "references"
+        review, plan, short, server = ((root / f"{name}.md").read_text(encoding="utf-8")
+                                       for name in ("review", "plan", "short", "server"))
+        self.assertIn("one full sentence each that a reader follows without the original beside them", review)
+        self.assertIn("another way the same stock or seat is given out", review)
+        self.assertIn("those who already hold something, such as a sold ticket, are served all the while", review)
+        self.assertIn("which failure wakes someone at night by a phone call or a pager", plan)
+        self.assertIn("what happens to data that arrives late or twice", plan)
+        self.assertIn("What could not be saved is never shown as saved", short)
+        self.assertIn("stands outside every part of the page that is drawn again", short)
+        self.assertIn("A search goes through all entries on the server", server)
 
     def test_server_rules_are_read_only_for_a_product_with_a_server(self):
         # 4.2.0: a page paid for the server rules in every message; its test, written first, cost more than it held.
