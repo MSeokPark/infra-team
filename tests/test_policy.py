@@ -561,6 +561,7 @@ class LeanFlowTests(unittest.TestCase):
         # A sixth held-out set: self-declared names could approve their own purchase, and a seating chart had no room.
         self.assertIn("a new name counts only after the organiser confirms it with one click", short)
         self.assertIn("never changed or deleted, also by the organiser", short)
+        self.assertIn("a larger amount goes to a second one after the first", short)
         self.assertIn("Give it the form people know the thing by", short)
         self.assertIn("Undo covers every change, also a typed title, with redo", short)
         self.assertIn("it says it is on only after a first one was really shown", short)

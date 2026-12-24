@@ -55,7 +55,13 @@ Problems found, each of which became a rule after the set was recorded as seen:
 - The corrected clinic design started a worker before the step that writes it.
 - The Kubernetes plan counted on an admin PC and a file store beyond the five servers of the request.
 
-The rules after `8c55201` have not been measured on new requests.
+The two builds that lost were made once more with the changed rules and judged with the same words against the same plain results: purchase-approval 8 to 7 and seating-chart 8 to 7, both for the plugin by a small margin.
+
+They cost more than before, 567k against 467k and 382k against 262k, and showed no error block.
+
+That purchase app let one person decide each request, so a rule for a second decision on larger amounts was added after it.
+
+These reruns are no fair measurement, since the rules were changed on these very requests, and the rules after `8c55201` have not been measured on new ones.
 
 ## Held-out set 5 at the first 4.0.0 rules / 보류 세트 5, 4.0.0 초기 규칙
 

@@ -44,7 +44,7 @@ It answers the fourth held-out set, where 3.3.2 won 3 of 8 verdicts and cost abo
 - The server answers all of those requests, and what is not finished, such as a car left overnight, stays on today's list and counts against the limit.
 - What the request names, such as a reminder, is offered on the first screen and not only in the settings, and what the user types is saved as it changes.
 - The device does what the user would otherwise do by hand, such as measuring a walk, with the typed way kept for when it refuses.
-- Where some people decide for others, such as an approval, the organiser confirms each new name, those who decide sign in with a password, nobody decides on their own request, and a decision is never deleted.
+- Where some people decide for others, such as an approval, the organiser confirms each new name, those who decide sign in with a password, a larger amount takes a second decision, nobody decides on their own request, and a decision is never deleted.
 - A product takes the form people know it by, such as a room plan for a seating chart, and undo covers every change.
 - A server build's document opens with how to use, back up and restore it.
 
