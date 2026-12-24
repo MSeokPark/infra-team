@@ -14,6 +14,62 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## Held-out set 7 at the 4.1.0 rules / 보류 세트 7, 4.1.0 규칙
+
+Six new requests in [heldout-7.json](evals/benchmark/heldout-7.json), written after commit `61c44dd`, which every plugin run used.
+
+Each request ran once with the plugin, once with plain Claude Code at extra-high effort and once at medium effort, all on Claude Opus 5.6, and each pair was judged blind once, with the persona fixed beforehand and every time removed.
+
+Scores are plugin/plain, and costs are price-weighted tokens; the computer did not sleep during any run.
+
+| Request | Against extra-high | Against medium | Plugin | Extra-high | Medium |
+|---|---|---|---|---|---|
+| leave-request (ko, server) | newcomer: plugin medium (8/6.5) | senior: plugin medium (7.8/6.5) | 579k | 556k | 476k |
+| meal-planner (en, page) | senior: plugin medium (8.5/7) | newcomer: plugin medium (8/6.5) | 271k | 296k | 118k |
+| review-stock (ko, review) | newcomer: plugin medium (8.5/7) | senior: plugin medium (8.5/7.3) | 76k | 90k | 44k |
+| review-chat (en, review) | senior: plugin medium (8.5/7) | newcomer: plugin medium (8/6.5) | 60k | 54k | 38k |
+| gitlab-3vm (ko, plan) | newcomer: plugin medium (8/6) | senior: plugin medium (8.5/7) | 363k | 443k | 215k |
+| offsite-backup (en, plan) | senior: plugin medium (8/7) | newcomer: plugin large (8.5/5.5) | 231k | 181k | 66k |
+
+| Criterion | Target | Against extra-high | Against medium |
+|---|---|---|---|
+| Plugin preferred | 70% or more | 6 of 6 (pass) | 6 of 6 (pass) |
+| Median cost against plain | 2.0 times or less | 0.98 times (pass) | 1.71 times (pass) |
+| Hours of work left, plain against plugin | 1.5 times or more | 2.3 times by the median (pass) | 1.8 times by the median (pass) |
+| Error blocks in one plugin run | 1 or fewer | 0 (pass) | |
+| Mean score | | plugin 8.3, plain 6.8 | plugin 8.2, plain 6.6 |
+| Score for each token, against plain | | 1.25 times by the median | 0.7 times by the median |
+
+Read with care:
+
+- Against medium effort the plugin gives the better result but fewer points for each token, least of all for plans, which cost 1.7 and 3.5 times as much.
+- Each result is one run and one verdict by a model, and the hours are the judge's estimate.
+- The judges saw the words "follow-up request:" where the answer names the plugin's command, so that they could not tell the sides apart, and most of them counted that odd line against the plugin.
+
+The reviews are the change this version makes: without the corrected design they won all four verdicts, at 0.8 and 1.1 times the cost of extra-high effort and 1.6 and 1.7 times that of medium effort.
+
+Three reviews of earlier sets, made once more with the 4.1.0 rules, cost 71k, 71k and 76k, against 187k, 98k to 166k and 158k before, with no error block; they were not judged.
+
+A plan made once at low effort cost 242k against 295k, too little less to put its quality at risk, so the effort stays medium.
+
+Problems found, each of which became a rule after the set was recorded as seen:
+
+- The chat review put two faults that can keep pods from starting in its second group, and joined lines for several objects in one block.
+- The stock review missed everyday cases, such as an order that is cancelled or that no one store can fill.
+- The GitLab plan built images in a privileged runner that any project could use, and kept no job off the company network.
+- Both plans had a gap in the backups: no copy outside the site for GitLab, and no near copy for a file server that takes twelve hours to download.
+- The backup steps did not explain the first sign-in to the cloud account, and a restore script stopped at a value that machine does not need.
+- The meal planner emptied the ingredients when a planned meal was renamed, and changed past weeks without saying so when a dish was edited.
+- The leave app's list of public holidays for 2027 lacked two substitute days, so leave on them was deducted.
+
+Three of the requests ran once more with the changed rules of commit `dfbc492`, with no error block: gitlab-3vm at 426k against 363k, review-chat at 74k against 60k and meal-planner at 302k against 271k.
+
+That is 11 to 23% more than before and 2.0, 1.9 and 2.6 times plain Claude Code at medium effort, one run each.
+
+Read against the problems above, the new GitLab files build images without a privileged mode for named projects only, close the internal network to jobs by a firewall script and keep a backup outside the building; the review puts the uploads disk and the split Redis in its first group with one object in each block; the planner says how many meals a changed dish reaches and leaves earlier days as they were.
+
+These reruns are no fair measurement, since the rules were changed on these very requests, they were not judged, and the rules after `61c44dd` have not been measured on new ones.
+
 ## Held-out set 6 at the 4.0.0 rules / 보류 세트 6, 4.0.0 규칙
 
 Six new requests in [heldout-6.json](evals/benchmark/heldout-6.json), written after commit `8c55201`, which every plugin run used.

@@ -512,6 +512,20 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("before each message that writes, think only about what that message writes", flow)
         self.assertIn("Write the product's files in the message after the document", flow)
 
+    def test_a_review_is_its_answer_and_a_corrected_design_is_written_on_request(self):
+        # 4.1.0: the corrected design was 114k of a review's 187k weighted tokens, four times plain Claude Code.
+        root = ROOT / "skills" / "infra-team"
+        skill_md = (root / "SKILL.md").read_text(encoding="utf-8")
+        review = (root / "references" / "review.md").read_text(encoding="utf-8")
+        self.assertIn("It takes two messages: the reading and the answer", review)
+        self.assertIn("Only when the user asks for a corrected design", review)
+        self.assertIn("## The corrected design, when asked for", review)
+        self.assertIn("with the one check that shows it worked", review)
+        self.assertIn("Then hold the design against itself", review)
+        self.assertIn("never the review again", review)
+        self.assertIn("only when it also asks for a corrected design or a threat model", skill_md)
+        self.assertIn("the answer; `<design>-revised.md` only when asked for", skill_md)
+
     def test_rules_from_held_out_set_4(self):
         # 4.0.0: a fourth held-out set found plans and reviews at 3x plain, mostly thinking and an internal record,
         # reviews that lost on breadth and reading, a roster nobody could manage and a walk log that measured nothing.
@@ -805,7 +819,9 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("holds every sample value in one settings block that the page renders from", skill)
         self.assertIn("a live region on anything that changes every second", skill)
         for mode, (name, _) in policy.MODE_DOCUMENTS.items():
-            self.assertRegex(skill, rf"\| {mode} \| [^|]+ \| `{name}` \|")
+            # 4.1.0: outside the team path a review is its answer, and its document is written on request.
+            row = {"review": f"the answer; `{name}` only when asked for", "validate": "the same"}.get(mode, f"`{name}`")
+            self.assertRegex(skill, rf"\| {mode} \| [^|]+ \| {row} \|")
         for lens in policy.DESIGNERS[1:]:
             self.assertIn(f"| {lens} | ", skill)
         for depth in policy.DEPTHS:

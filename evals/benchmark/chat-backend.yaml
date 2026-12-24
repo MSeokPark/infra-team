@@ -1,0 +1,176 @@
+# Chat backend for our support team, about 400 agents and 6,000 customers a day
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: chat
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: chat-config
+  namespace: chat
+data:
+  DATABASE_URL: "postgres://postgres:example-password@chat-db:5432/chat"
+  REDIS_URL: "redis://chat-redis:6379"
+  LOG_LEVEL: "debug"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chat-api
+  namespace: chat
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: chat-api }
+  template:
+    metadata:
+      labels: { app: chat-api }
+    spec:
+      serviceAccountName: chat-api
+      initContainers:
+        - name: migrate
+          image: registry.example.com/chat-api:latest
+          command: ["npm", "run", "migrate"]
+          envFrom:
+            - configMapRef: { name: chat-config }
+      containers:
+        - name: api
+          image: registry.example.com/chat-api:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef: { name: chat-config }
+          livenessProbe:
+            httpGet: { path: /health/db, port: 8080 }
+            periodSeconds: 5
+            failureThreshold: 1
+          volumeMounts:
+            - name: uploads
+              mountPath: /data/uploads
+      volumes:
+        - name: uploads
+          persistentVolumeClaim: { claimName: chat-uploads }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: chat-uploads
+  namespace: chat
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests: { storage: 20Gi }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: chat-api
+  namespace: chat
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: chat-api }
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: chat-api
+  namespace: chat
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: chat-api-admin
+subjects:
+  - { kind: ServiceAccount, name: chat-api, namespace: chat }
+roleRef: { kind: ClusterRole, name: cluster-admin, apiGroup: rbac.authorization.k8s.io }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: chat-api
+  namespace: chat
+spec:
+  type: LoadBalancer
+  selector: { app: chat-api }
+  ports:
+    - { port: 80, targetPort: 8080 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chat-db
+  namespace: chat
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: chat-db }
+  template:
+    metadata:
+      labels: { app: chat-db }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:14
+          env:
+            - { name: POSTGRES_PASSWORD, value: "example-password" }
+            - { name: POSTGRES_DB, value: chat }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: chat-db
+  namespace: chat
+spec:
+  type: NodePort
+  selector: { app: chat-db }
+  ports:
+    - { port: 5432, nodePort: 30432 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chat-redis
+  namespace: chat
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: chat-redis }
+  template:
+    metadata:
+      labels: { app: chat-redis }
+    spec:
+      containers:
+        - name: redis
+          image: redis:7
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: chat-redis
+  namespace: chat
+spec:
+  selector: { app: chat-redis }
+  ports:
+    - { port: 6379 }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: chat-api
+  namespace: chat
+spec:
+  minAvailable: 3
+  selector:
+    matchLabels: { app: chat-api }
