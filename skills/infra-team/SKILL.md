@@ -2,7 +2,7 @@
 name: infra-team
 description: Infrastructure design, design review and building what is asked, for Claude Code and Codex, from one sentence or a design file. A request to make something that runs, such as a web page or an app, gets its working files; a goal gets a design with the files that build it; a design file gets a review with how to apply each fix, and a corrected version on request. A team of architects joins when asked for. It never touches infrastructure.
 argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
-effort: medium
+effort: low
 metadata:
   origin: https://github.com/MSeokPark/infra-team
   version: "4.1.0"
@@ -75,7 +75,7 @@ A request to run such a product another way, such as in a container, stays on th
 
 How to set up software people install, such as a wiki or a Git server, is the plan path's.
 
-Read `<skill-dir>/references/short.md` and any files the request names to change, then list the folder above the one the files go to, which may not exist yet, with `ls -la <folder above>`, and last search it once with `grep -rli -e <name> -e <name> <folder above>` for every file you will write, by its whole name without extension, which is `<topic>` for the page and its test, `<topic>_server`, `<topic>-rules` and `<topic>-design`; when the files go into the working directory itself, or that folder is your home folder or above, list and search the folder itself.
+Read, with the Read tool, `<skill-dir>/references/short.md` and any files the request names to change, then list the folder above the one the files go to, which may not exist yet, with `ls -la <folder above>`, and last search it once with `grep -rli -e <name> -e <name> <folder above>` for every file you will write, without extension, which is `<topic>` for the page and its test, `<topic>_server`, `<topic>-rules` and `<topic>-design`; when the files go into the working directory itself, or that folder is your home folder or above, list and search the folder itself.
 
 ### Plan path
 

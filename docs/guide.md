@@ -14,7 +14,7 @@
 
 The first three are the default, `quick`: one pass with no agents and no internal record.
 
-The skill runs at medium effort for the turn, whatever the session is set to, because its rules hold what a longer deliberation would have to work out; set the `CLAUDE_CODE_EFFORT_LEVEL` environment variable to choose another level.
+The skill runs at low effort for the turn, whatever the session is set to, because its rules hold what a longer deliberation would have to work out; set the `CLAUDE_CODE_EFFORT_LEVEL` environment variable to choose another level.
 
 ### The browser check
 

@@ -534,7 +534,7 @@ class LeanFlowTests(unittest.TestCase):
         review = (root / "references" / "review.md").read_text(encoding="utf-8")
         plan = (root / "references" / "plan.md").read_text(encoding="utf-8")
         short = (root / "references" / "short.md").read_text(encoding="utf-8")
-        self.assertIn("\neffort: medium\n", skill_md.split("---")[1])
+        self.assertIn("\neffort: low\n", skill_md.split("---")[1])
         self.assertIn("Default to `quick`, one pass by you alone", skill_md)
         self.assertIn("When the depth is `standard` or `deep`, or the user names a lens", skill_md)
         for path in ("flow", "review", "short", "plan"):

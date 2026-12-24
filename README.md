@@ -145,7 +145,7 @@ Set `INFRA_TEAM_BROWSER=off` to skip the browser; without one, the answer says t
 
 A setup that questions the first command of a session asks about that one once.
 
-The skill works at medium effort; set `CLAUDE_CODE_EFFORT_LEVEL` to choose another level.
+The skill works at low effort, since its rules hold what longer thinking would work out; set `CLAUDE_CODE_EFFORT_LEVEL` to choose another level.
 
 It does more than a plain request, so what it costs depends on what you compare it with, here as the range over the last test runs (`VERIFICATION.md`):
 

@@ -145,7 +145,7 @@ cd internal-wiki && cp env.example .env && chmod +x backup.sh restore.sh
 
 브라우저 단계를 건너뛰려면 `INFRA_TEAM_BROWSER=off`를 정하고, 브라우저가 없으면 답변에 열어 보지 않았다고 적는다.
 
-스킬은 medium 추론 강도로 일하며, 다른 강도는 `CLAUDE_CODE_EFFORT_LEVEL`로 정한다.
+오래 생각해서 풀 것을 규칙이 이미 담고 있어 스킬은 low 추론 강도로 일하며, 다른 강도는 `CLAUDE_CODE_EFFORT_LEVEL`로 정한다.
 
 일반 요청보다 하는 일이 많아 비용은 무엇과 비교하는지에 따라 다르며, 아래는 최근 테스트 실행의 범위이다(`VERIFICATION.md`).
 
