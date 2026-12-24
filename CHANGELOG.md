@@ -12,7 +12,8 @@ It answers the fourth held-out set, where 3.3.2 won 3 of 8 verdicts and cost abo
 
 ### One pass by default
 
-- A review takes three messages: it reads the design as an outsider, as the operator and as the people whose data it is, writes a corrected design with how to apply and check each fix, and answers with the verdict, how it would really happen, the findings grouped by when to fix them and what the design leaves out.
+- A review takes three messages: it reads the design as an outsider, as the operator, as the people whose data it is and as whoever relies on its results, writes a corrected design with how to apply and check each fix, and answers with the verdict, how it would really happen, the findings grouped by when to fix them and what the design leaves out.
+- The steps of a corrected design are in an order that a running system survives, with what a step could destroy saved before it.
 - A plan takes four to six messages: it settles what the thing asked for is there to do and designs that job completely, then writes the document with its cost per part and the files the first stage applies.
 - A question of how to set up software people install, such as a wiki, gets an existing, maintained product with a compose file to try it and a tried restore, never one written from scratch.
 - No agent starts, no review file is written and no review check runs on these paths.
@@ -26,6 +27,7 @@ It answers the fourth held-out set, where 3.3.2 won 3 of 8 verdicts and cost abo
 ### Builds are opened in a browser
 
 - The check at the end of a build opens the page in a browser already on the computer, headless, with a temporary profile and no network, carries out the product's main use at phone size, and reports script errors, a page wider than the phone, hidden parts that show, controls without a name, hard-to-read text and requests to other sites.
+- It then presses every control once, those that delete last, as the organiser when the server prints a link with a key, and names each that fails or shows a programmer's message, after a judge found a broken export button that the main use never touched.
 - It saves one picture of the phone and computer views, which the session looks at once and fixes what looks wrong.
 - A product with a server is started on a free port with its data in a temporary folder, so its command takes `--host`, `--port` and `--data`.
 - `INFRA_TEAM_BROWSER` names the browser or, set to `off`, skips the step.
@@ -33,6 +35,8 @@ It answers the fourth held-out set, where 3.3.2 won 3 of 8 verdicts and cost abo
 ### What judges missed in builds
 
 - A shared app opens to the office network from its first start, has an organiser with a key who manages what belongs to everyone, opens with what the request already tells, such as the coming weekends, and refuses what cannot be true, such as one person in two places at once.
+- A limit, such as seats or stock, is counted and taken in one write transaction, and the test sends twenty requests at once for the last place, after an app took 14 registrations for 10 places.
+- What the request names, such as a reminder, is offered on the first screen and not only in the settings, and what the user types is saved as it changes.
 - The device does what the user would otherwise do by hand, such as measuring a walk, with the typed way kept for when it refuses.
 - A server build's document opens with how to use, back up and restore it.
 

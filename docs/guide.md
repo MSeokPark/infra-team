@@ -6,7 +6,7 @@
 
 | The request | What happens | Messages |
 |---|---|---|
-| review, audit or validate a design | one pass as an outsider, an operator and the people whose data it is; a corrected design with how to apply and check each fix, then the review | 3 |
+| review, audit or validate a design | one pass as an outsider, an operator, the people whose data it is and whoever relies on its results; a corrected design with how to apply and check each fix, then the review | 3 |
 | build a page, or an app to try with a small server | the files one at a time, then a check that runs its test and opens it in a browser | 5 to 9 |
 | design from a goal, compare, migrate, analyse an incident, take a product to real operation | the document, then the files its first stage applies | 4 to 6 |
 | `--depth standard` or `deep`, `--with <lens>`, or words that ask for a team or an independent check | the team below | 6 or more |
@@ -21,7 +21,9 @@ After the last file, a build runs `policy.py built`, which checks the files, run
 
 The browser is headless, has a new temporary profile and no network, and is stopped and removed after a few seconds; a product with a server is started on a free port of this computer with its data in a temporary folder.
 
-It carries out the product's main use at phone size and reports script errors, a page wider than the phone, hidden parts that show, controls without a name, hard-to-read text in light and dark mode, and requests to other sites.
+It carries out the product's main use at phone size, then presses every control once, those that delete last, and as the organiser when the server prints a link with a key.
+
+It reports script errors, a control that fails or shows a programmer's message, a page wider than the phone, hidden parts that show, controls without a name, hard-to-read text in light and dark mode, and requests to other sites.
 
 It saves one picture of the phone and computer views, which the session looks at once before it answers.
 

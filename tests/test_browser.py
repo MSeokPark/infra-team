@@ -35,6 +35,21 @@ http.server.HTTPServer((a.host, a.port), H).serve_forever()
 """
 
 
+KEYED = """import argparse, http.server
+p = argparse.ArgumentParser(); p.add_argument('--host'); p.add_argument('--port', type=int); p.add_argument('--data')
+a = p.parse_args(); print('organiser: http://192.0.2.1:%d/?key=k123' % a.port, flush=True)
+PAGE = b'''<!doctype html><title>s</title><body><button onclick="done.textContent='saved'">Save</button><p id="done"></p>
+<button onclick="navigator.clipboard.writeText('x')">Copy</button><script>if (location.search) document.body.insertAdjacentHTML('beforeend',
+`<button onclick="try { window.URL.createObjectURL('x') } catch (e) { done.textContent = e.message }">Export</button>
+<button onclick="gone()">Close day</button><button onclick="document.body.textContent=''">Delete all</button>`)</script>'''
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200); self.send_header('Content-Type', 'text/html'); self.end_headers(); self.wfile.write(PAGE)
+    def log_message(self, *a): pass
+http.server.HTTPServer((a.host, a.port), H).serve_forever()
+"""
+
+
 class FindBrowserTests(unittest.TestCase):
     def test_off_and_missing(self):
         with mock.patch.dict(os.environ, {"INFRA_TEAM_BROWSER": "off"}):
@@ -94,6 +109,16 @@ class LookTests(unittest.TestCase):
         refused = browser.look(server, serve=True)
         self.assertFalse(refused["ran"])
         self.assertIn("unknown option --data", refused["why"])
+
+    def test_every_control_is_pressed_as_the_organiser(self):
+        server = self.path / "keyed_server.py"
+        server.write_text(KEYED, encoding="utf-8")
+        got = browser.look(server, serve=True)
+        said = "\n".join(got["errors"])
+        self.assertIn("pressing \"Export\" shows: Failed to execute 'createObjectURL'", said)
+        self.assertIn('pressing "Close day" fails: ', said)
+        self.assertIn("gone is not defined", said)
+        self.assertEqual(len(got["errors"]), 2, said)
 
 
 if __name__ == "__main__":

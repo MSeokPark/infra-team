@@ -34,7 +34,7 @@ End the message that writes or changes the last file with this check, each path 
 
 `python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> --test <the test file> --serve <the server file> --look <scratch>/look.png --try '<steps>' <every file written or changed>`
 
-It checks that the files are complete and parse, runs the test file once, then opens the page in a throwaway browser with no network, at phone and at computer size, carries out the steps and saves one picture; leave out `--test` without a test file, `--serve` without a server, and `--look` and `--try` without a page.
+It checks that the files are complete and parse, runs the test file once, then opens the page in a throwaway browser with no network, at phone and at computer size, carries out the steps, saves one picture, and presses every control, also as the organiser through the link a server prints; leave out `--test` without a test file, `--serve` without a server, and `--look` and `--try` without a page.
 
 The steps are the product's main use as a newcomer would do it, up to eight calls in the page's own visible words: `await click("<button text or selector>")`, `await fill("<label or selector>", "<value>")`, `await key("<key>", <times>)`, `await wait(<ms>)` and `await see("<words that prove it worked>")`; with a server, `printed` is what it printed at its start, such as the organiser's key.
 
@@ -68,7 +68,9 @@ A request to run such a product another way, such as in a container or as a fram
 
 Build the core use complete, as the people who use the best product of that kind would expect it on the first day: add, view, edit and delete what it keeps, the settings screen, a search or filter when a list grows past a screen, the export above, and a summary that answers what they keep it for, such as this week against the last.
 
-Let the device do what the user would otherwise do by hand: measure a distance, a route or a time, fill in today, remember who they are, notice what comes next, and let them note what happens while it happens, such as with a pause button and quick marks during a timer; keep the way to type it for when the device refuses, and say in the answer what such a part needs, such as a phone's location needing an https address.
+What the request names, such as a reminder, is offered on the first screen with what it needs, such as a button that turns notifications on, never only in the settings; what the user types is saved as it changes, so that leaving a tab loses nothing.
+
+Let the device do what the user would otherwise do by hand: measure a distance, a route or a time, multiply a price by nights and people, fill in today, remember who they are, notice what comes next, and let them note what happens while it happens, such as with a pause button and quick marks during a timer; keep the way to type it for when the device refuses, and say in the answer what such a part needs, such as a phone's location needing an https address.
 
 Add nothing that is a second product, such as accounts, multiplayer, a leaderboard or a practice lab in a lesson app, and name those in the document as later.
 
@@ -94,7 +96,7 @@ When the request says the product is shared, such as by a team, an office, a clu
 - Whoever starts it is its organiser: the first start makes a long random key, keeps only its hash, and prints it once as a link that opens the page as the organiser, with a command that makes a new one; the organiser creates, changes and removes what belongs to everyone and any entry, in the page, and sees contact details, and others see neither, unless the point is that everyone adds such things, such as a board or a poll.
 - Everyone else gives a name once, which the page remembers, then takes part in one click, sees at a glance what is theirs and what is still open, and changes or cancels only what they made, through a secret the page keeps and the server stores only as a hash.
 - It opens ready to use: what the request already tells is there at the first start with sensible values to change, such as the next four weekends of a weekend roster, never example people.
-- It refuses what cannot be true, such as one person in two places at once, a place given twice or a sign-up for what has ended, by the time and not only the date.
+- It refuses what cannot be true, such as one person in two places at once, a place given twice or a sign-up for what has ended, by the time and not only the date; a limit, such as seats or stock, is counted and taken in one write transaction (`BEGIN IMMEDIATE`), and the test sends twenty requests at once for the last place.
 
 Build its safety in, since a newcomer will not ask for it: check and cap every field and the request body on the server, use parameterised queries, show what people typed as text and never as markup, limit how often one address can write or fail a login, counting only writes it accepts, refuse a value the product cannot produce, such as a score above the number of questions, never store a total the page reports, such as a score or a price, but work it out on the server, a game's score by replaying, through the rules and with a step limit, the seed it handed out and the inputs the page sends, and an order's total from its own price table, answer 400 and never a dropped connection to a body it cannot parse or store, time out a request that stalls, keep a password only as a salted scrypt hash and a login in an HttpOnly, SameSite cookie, refuse a write sent from another site's page, keep what one person did before a login out of another person's account and leave none of an account's data in the browser after a logout or a lost session, serve only the files meant to be served, answer `/healthz`, and log no secret.
 

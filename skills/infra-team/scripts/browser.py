@@ -9,6 +9,7 @@ temporary data folder and stopped afterwards. Python 3.9 or later, standard libr
 import base64
 import json
 import os
+import re
 import select
 import shutil
 import signal
@@ -37,6 +38,8 @@ _TRAMPOLINE = ("import fcntl,os,sys\n"
                "r,w=[fcntl.fcntl(int(n),fcntl.F_DUPFD,10) for n in sys.argv[1:3]]\n"
                "os.dup2(r,3);os.dup2(w,4)\n"
                "os.execv(sys.argv[3],sys.argv[3:])\n")
+
+REFUSED = re.compile(r"NotAllowedError|AbortError|NotSupportedError|[Pp]ermission|user gesture|fullscreen")
 
 HELPERS = r"""
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -124,6 +127,29 @@ LOOK = r"""
   }
   return out.concat([...pairs.values()].slice(0, 4));
 })(PHONE, COLOURS)
+"""
+
+
+# Press the next control that was not pressed yet: its key and name, and any message only a programmer should meet.
+PRESS = r"""
+(async done => {
+  const bad = /\b(undefined|NaN|Failed to (execute|fetch|load)|is not (a function|defined|iterable)|Cannot (read|set) propert|Unexpected token|Internal Server Error)\b|\[object \w+\]/;
+  const lines = () => (document.body.innerText || '').split('\n').map(t => t.trim()).filter(t => bad.test(t));
+  const text = e => (e.getAttribute('aria-label') || e.innerText || e.value || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const key = e => [e.tagName, text(e).replace(/\d+/g, '#') || e.id || e.className].join('|');
+  const free = e => { if (e.disabled || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') return false;
+    e.scrollIntoView({block: 'center', behavior: 'instant'});
+    const b = e.getBoundingClientRect(), top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!top && (e.contains(top) || top.contains(e)); };
+  const last = /delet|remov|clear|reset|sign ?out|log ?out|leave|삭제|지우|비우|초기화|로그아웃|나가기/i;
+  const all = [...document.querySelectorAll('button,summary,[role=button],[role=tab],[role=menuitem],a[href^="#"],input[type=submit],input[type=button]')].filter(e => !done.includes(key(e)));
+  const e = all.filter(e => !last.test(text(e))).find(free) || all.find(free);
+  if (!e) return null;
+  const got = {key: key(e), name: text(e) || e.id || e.tagName.toLowerCase()}, before = lines();
+  window.print = () => {};
+  e.click();
+  for (let i = 0; i < 4; i++) { await new Promise(r => setTimeout(r, 60)); got.said = lines().find(t => !before.includes(t)); if (got.said) break; }
+  return got;
+})(DONE)
 """
 
 
@@ -278,6 +304,32 @@ class Browser:
     def picture(self):
         return self.call("Page.captureScreenshot", format="png")["data"]
 
+    def press_everything(self, look_at, presses=45, seconds=14):
+        """Press each control once, what deletes last: (what broke, what the views behind them look like)."""
+        self.call("Page.setInterceptFileChooserDialog", enabled=True)
+        self.call("Browser.setDownloadBehavior", behavior="deny")
+        done, broke, found, until = [], [], [], time.monotonic() + seconds
+        while len(done) < presses and time.monotonic() < until:
+            before = len(self.errors)
+            got, gone = self.run(PRESS.replace("DONE", json.dumps(done)))
+            self.rest(0.05)
+            new, self.errors[before:] = self.errors[before:], []
+            if gone:  # the press opened another document, such as a reload: go on there
+                done.append(f"left {len(done)}")
+                if sum(key.startswith("left ") for key in done) > 3:
+                    break
+                self.rest(0.5)
+                continue
+            if got is None:
+                break
+            done.append(got["key"])
+            # What a browser refuses without a person, such as a copy or a full screen, is not the page's fault.
+            new = [line for line in new if not REFUSED.search(line)]
+            if new or got.get("said"):
+                broke.append(f"pressing \"{got['name']}\" " + (f"fails: {new[0]}" if new else f"shows: {got['said'][:160]}"))
+            found += [line for line in self.run(look_at)[0] or [] if "text is hard to read" not in line]
+        return broke, found
+
 
 START_SECONDS = 40
 
@@ -380,7 +432,17 @@ def look(target, serve=False, steps="", picture=None, seconds=75):
         browser.run("window.scrollTo(0, 0)")
         browser.rest(0.3)
         shots.append((browser.picture(), DESKTOP))
-        saved, errors, outside = None, list(dict.fromkeys(browser.errors)), sorted(set(browser.outside))
+        errors = list(browser.errors)
+        browser.size(PHONE, True)
+        # The one who runs the product sees every control: go in by the link with a key that its server printed.
+        link = re.search(r"https?://[^\s/]+(/[^\s?#]*[?#]\S*\w)", "".join(server.lines)) if server else None
+        if link:
+            browser.open(server.url.rstrip("/") + link.group(1))
+        broke, views = browser.press_everything(look_at.replace("COLOURS", "false"))
+        found += views
+        saved, errors, outside = None, list(dict.fromkeys(errors + broke)), sorted(set(browser.outside))
+        if not serve and any("'file:///" in line for line in errors):
+            errors = ["the page asks a server for its data: run the check again with --serve <the server file>"]
         if picture:
             html, shape = _sheet(shots)
             browser.open("about:blank")

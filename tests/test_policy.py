@@ -532,6 +532,8 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("**How to apply it**", review)
         self.assertIn("**The findings, grouped by when to fix them**", review)
         self.assertIn("**What it leaves out**", review)
+        self.assertIn("**Whoever relies on its results**", review)
+        self.assertIn("what a step could destroy is saved before it", review)
         self.assertIn("with no table except for a list of versions", review)
         self.assertIn("the design does that job completely in the stage it builds", plan)
         self.assertIn("a change from the commit through staging to production with its database migration", plan)
@@ -541,6 +543,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Let the device do what the user would otherwise do by hand", short)
         self.assertIn("Whoever starts it is its organiser", short)
         self.assertIn("It opens ready to use", short)
+        self.assertIn("counted and taken in one write transaction", short)
         self.assertIn("--look <scratch>/look.png --try '<steps>'", short)
         self.assertIn("read the picture once", short)
 
