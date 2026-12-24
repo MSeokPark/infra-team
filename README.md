@@ -95,15 +95,15 @@ cd internal-wiki && cp env.example .env && chmod +x backup.sh restore.sh
 
 That run took about two minutes.
 
-**A review** answers with the verdict, how the worst problem would really happen step by step, what to fix today, before launch and later, and what is right as it is, with the setting or command for each fix and the check that shows it worked; ask for the corrected design and it is written next to yours.
+**A review** writes the corrected version next to your file and answers with the verdict, what was wrong and what it would have done to whom, in the order to fix it, what is right as it is, and what to do first.
 
 ## Keep going
 
 - **Answer the questions** in the same session, such as "we have Azure AD and 80 users", and the document is updated in place.
 - **Move to the next stage**: "take this to production" writes stage 2 into the same document.
 - **Edit it yourself**, then `/infra-team review <document>` checks your version.
-- **Review a design you already have**: `/infra-team review docs/redis-sentinel.md` answers with the review and writes no file.
-- **Get the corrected design**: add "and write the corrected design", or say so after the review, and `redis-sentinel-revised.md` is saved next to your file, with a change table at the top and how to apply and check each fix at the end.
+- **Review a design you already have**: `/infra-team review docs/redis-sentinel.md` leaves your file as it is and saves the corrected one next to it as `redis-sentinel-revised.md`, with every change marked and the steps that bring a running system there.
+- **Get only the answer**: add "just the answer, no file", and each problem comes with its fix in one line.
 - **Ask for a second opinion**: `--depth standard` or "have the team check it" brings in architects for platform, network, security and reliability, and a script that checks every quote against the design.
 
 ## Modes and options
@@ -114,7 +114,7 @@ The mode and profile are inferred from the request; options set them explicitly.
 |---|---|---|
 | `build` | something to make that runs, such as a web page, an app or a script | the working files, plus `<topic>-design.md` when it runs a server of its own |
 | `plan` | a goal to design | `<topic>-design.md` |
-| `review` (default for a file) | a design or change to inspect | the review as the answer, and `<design>-revised.md` next to the design when you ask for the corrected design |
+| `review` (default for a file) | a design, change or configuration to inspect | the corrected file as `<design>-revised` next to the original, and a short answer |
 | `validate` | a design about to be built | the same, opening with go or no-go |
 | `audit` | the security of a design | `<topic>-threat-model.md` |
 | `compare` | options to choose between | `<topic>-adr.md` |
@@ -145,17 +145,17 @@ Set `INFRA_TEAM_BROWSER=off` to skip the browser; without one, the answer says t
 
 A setup that questions the first command of a session asks about that one once.
 
-The skill works at medium effort; set `CLAUDE_CODE_EFFORT_LEVEL` to choose another level.
+The skill works at low effort, since its rules hold what longer thinking would work out; set `CLAUDE_CODE_EFFORT_LEVEL` to choose another level.
 
-It does more than a plain request, so what it costs depends on what you compare it with, here as the range over the last test runs (`VERIFICATION.md`):
+It does more than a plain request, so it costs more and leaves less to do, here as the range over the last test runs (`VERIFICATION.md`):
 
-| Request | Against plain Claude Code at extra-high effort | Against plain Claude Code at medium effort |
+| Request | Tokens against plain Claude Code | Work left before real use, plain against this |
 |---|---|---|
-| Build | 0.4 to 1.0 times | 1.0 to 2.6 times |
-| Plan | 0.8 to 1.9 times | 1.4 to 4.3 times |
-| Review | 0.8 to 1.4 times | 1.6 to 1.9 times |
+| Build | 0.8 to 1.6 times | 1.1 to 1.5 times as much |
+| Plan | 2.1 to 3.5 times | 3.6 to 4.8 times as much |
+| Review | 1.6 to 2.3 times | 2.2 to 2.3 times as much |
 
-The corrected design is not part of a review's cost: it is written, and paid for, only when you ask for it.
+Plain Claude Code ran at its default setting, and the work left is a blind judge's estimate.
 
 A game with numbers to tune is tested by playing it without a page, and a server never stores a score or a total the page reports but works it out itself.
 

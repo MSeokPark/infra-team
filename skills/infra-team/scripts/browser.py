@@ -41,6 +41,8 @@ _TRAMPOLINE = ("import fcntl,os,sys\n"
 
 REFUSED = re.compile(r"NotAllowedError|AbortError|NotSupportedError|[Pp]ermission|user gesture|fullscreen")
 
+MISTAKE = re.compile(r"(?:Uncaught )?(?:Type|Reference|Range|Syntax)Error\b(?!.*(?:fetch|network|Load failed))", re.IGNORECASE)
+
 HELPERS = r"""
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const __seen = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
@@ -131,6 +133,8 @@ LOOK = r"""
 
 
 # Press the next control that was not pressed yet: its key and name, and any message only a programmer should meet.
+# The button that sends a form is pressed three times: with the form as it stands, then filled in twice in a row, since
+# a view that breaks on the second reply or the second item looks sound after the first.
 PRESS = r"""
 (async done => {
   const bad = /\b(undefined|NaN|Failed to (execute|fetch|load)|is not (a function|defined|iterable)|Cannot (read|set) propert|Unexpected token|Internal Server Error)\b|\[object \w+\]/;
@@ -140,14 +144,33 @@ PRESS = r"""
   const free = e => { if (e.disabled || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') return false;
     e.scrollIntoView({block: 'center', behavior: 'instant'});
     const b = e.getBoundingClientRect(), top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!top && (e.contains(top) || top.contains(e)); };
-  const last = /delet|remov|clear|reset|sign ?out|log ?out|leave|삭제|지우|비우|초기화|로그아웃|나가기/i;
-  const all = [...document.querySelectorAll('button,summary,[role=button],[role=tab],[role=menuitem],a[href^="#"],input[type=submit],input[type=button]')].filter(e => !done.includes(key(e)));
-  const e = all.filter(e => !last.test(text(e))).find(free) || all.find(free);
+  const times = e => done.filter(k => k === key(e)).length;
+  const sample = x => x.type === 'number' || x.type === 'range' ? x.min || '1' : x.type === 'date' ? new Date().toISOString().slice(0, 10) : x.type === 'time' ? '09:00'
+    : x.type === 'month' ? new Date().toISOString().slice(0, 7) : x.type === 'datetime-local' ? new Date().toISOString().slice(0, 16) : x.type === 'email' ? 'check@example.com'
+    : x.type === 'url' ? 'https://example.com' : x.type === 'tel' ? '010-0000-0000' : x.type === 'password' ? 'Check-12345' : 'Check ' + (done.length + 1);
+  const fillIn = f => { for (const x of f.elements) {
+    if (x.disabled || x.readOnly || !x.getClientRects().length) continue;
+    if (x.type === 'checkbox') { if (x.required && !x.checked) x.click(); continue; }
+    if (x.type === 'radio') { if (x.name && ![...f.elements].some(y => y.name === x.name && y.checked)) x.click(); continue; }
+    if (!x.matches('select,textarea,input:not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=color]):not([type=image])') || x.value) continue;
+    if (x.tagName === 'SELECT') { const o = [...x.options].find(o => o.value && !o.disabled); if (!o) continue; x.value = o.value; }
+    else { const v = sample(x), n = x.maxLength > 0 ? x.maxLength : v.length;
+      Object.getOwnPropertyDescriptor(x.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value').set.call(x, v.slice(0, n)); }
+    for (const t of ['input', 'change']) x.dispatchEvent(new Event(t, {bubbles: true}));
+  } };
+  const last = /delet|remov|clear|reset|cancel|sign ?out|log ?out|leave|삭제|지우|비우|초기화|취소|끊|로그아웃|나가기/i;
+  // A page may send its form from a plain button, so every button of a form that has fields to fill counts.
+  const sends = e => e.form && !last.test(text(e)) && [...e.form.elements].some(x => x.matches('input:not([type=hidden]),textarea,select') && x.getClientRects().length);
+  const all = [...document.querySelectorAll('button,summary,[role=button],[role=tab],[role=menuitem],a[href^="#"],input[type=submit],input[type=button]')].filter(e => times(e) < (sends(e) ? 3 : 1));
+  const again = all.find(e => sends(e) && key(e) === done[done.length - 1] && free(e));
+  const e = again || all.filter(e => !last.test(text(e))).find(free) || all.find(free);
   if (!e) return null;
   const got = {key: key(e), name: text(e) || e.id || e.tagName.toLowerCase()}, before = lines();
   window.print = () => {};
+  if (times(e)) fillIn(e.form);
   e.click();
   for (let i = 0; i < 4; i++) { await new Promise(r => setTimeout(r, 60)); got.said = lines().find(t => !before.includes(t)); if (got.said) break; }
+  for (let i = 0; i < 15 && e.isConnected && e.disabled; i++) await new Promise(r => setTimeout(r, 60));
   return got;
 })(DONE)
 """
@@ -250,6 +273,12 @@ class Browser:
             detail = params["exceptionDetails"]
             said = (detail.get("exception") or {}).get("description") or detail.get("text", "")
             self.errors.append(f"line {detail.get('lineNumber', 0) + 1}: {said.splitlines()[0] if said else 'script error'}")
+        elif method == "Runtime.consoleAPICalled" and params.get("type") == "error":
+            # A mistake in the page's code that the page itself catches and reports only to the console.
+            for value in params.get("args", []):
+                said = (value.get("description") or "").splitlines()
+                if value.get("subtype") == "error" and said and MISTAKE.match(said[0]):
+                    self.errors.append(said[0][:200])
         elif method == "Log.entryAdded":
             entry = params["entry"]
             if entry.get("level") == "error" and entry.get("source") in ("security", "javascript"):
@@ -304,8 +333,8 @@ class Browser:
     def picture(self):
         return self.call("Page.captureScreenshot", format="png")["data"]
 
-    def press_everything(self, look_at, presses=45, seconds=14):
-        """Press each control once, what deletes last: (what broke, what the views behind them look like)."""
+    def press_everything(self, look_at, presses=80, seconds=24):
+        """Press each control, what deletes last: (what broke, what the views behind them look like)."""
         self.call("Page.setInterceptFileChooserDialog", enabled=True)
         self.call("Browser.setDownloadBehavior", behavior="deny")
         done, broke, found, until = [], [], [], time.monotonic() + seconds

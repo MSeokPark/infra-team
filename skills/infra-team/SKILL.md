@@ -2,10 +2,10 @@
 name: infra-team
 description: Infrastructure design, design review and building what is asked, for Claude Code and Codex, from one sentence or a design file. A request to make something that runs, such as a web page or an app, gets its working files; a goal gets a design with the files that build it; a design file gets a review with how to apply each fix, and a corrected version on request. A team of architects joins when asked for. It never touches infrastructure.
 argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
-effort: medium
+effort: low
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "4.1.0"
+  version: "4.2.0"
 ---
 
 # Infra Team
@@ -28,7 +28,7 @@ One sentence is enough, such as `/infra-team k8s 위에 모니터링 서버를 �
 |---|---|---|
 | build | something to make that runs, such as a page, an app or a script | the product's files, and `<topic>-design.md` when it runs a server of its own |
 | plan | a goal to design | `<topic>-design.md` |
-| review | a design or change to inspect | the answer; `<design>-revised.md` only when asked for |
+| review | a design or change to inspect | `<design>-revised`, the corrected file, and a short answer |
 | validate | a design about to be built | the same |
 | audit | the security of a design | `<topic>-threat-model.md` |
 | compare | options to choose between | `<topic>-adr.md` |
@@ -65,7 +65,7 @@ When the depth is `standard` or `deep`, or the user names a lens, read `<skill-d
 
 ### Review path
 
-To review, audit or validate a design, a change or a configuration, read `<skill-dir>/references/review.md` and the files to inspect; only when it also asks for a corrected design or a threat model, run `ls -la <folder>`, and last `grep -rli -e <document name> <folder>`.
+To review, audit or validate a design, a change or a configuration, read `<skill-dir>/references/review.md` and the files to inspect, run `ls -la <folder>`, and last `grep -rli -e <name>-revised <folder>`.
 
 ### Short path
 
@@ -75,7 +75,7 @@ A request to run such a product another way, such as in a container, stays on th
 
 How to set up software people install, such as a wiki or a Git server, is the plan path's.
 
-Read `<skill-dir>/references/short.md` and any files the request names to change, then list the folder above the one the files go to, which may not exist yet, with `ls -la <folder above>`, and last search it once with `grep -rli -e <name> -e <name> <folder above>` for every file you will write, by its whole name without extension, which is `<topic>` for the page and its test, `<topic>_server`, `<topic>-rules` and `<topic>-design`; when the files go into the working directory itself, or that folder is your home folder or above, list and search the folder itself.
+Read, with the Read tool, `<skill-dir>/references/short.md` and any files the request names to change, then list the folder above the one the files go to, which may not exist yet, with `ls -la <folder above>`, and last search it once with `grep -rli -e <name> -e <name> <folder above>` for every file you will write, without extension, which is `<topic>` for the page and its test, `<topic>_server`, `<topic>-rules` and `<topic>-design`; when the files go into the working directory itself, or that folder is your home folder or above, list and search the folder itself.
 
 ### Plan path
 

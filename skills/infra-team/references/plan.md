@@ -15,13 +15,13 @@ Say in one line for yourself what the thing asked for is there to do, such as a 
 - **Many machines** are set up by one repeatable file, such as an Ansible playbook, never by hand, and an alert names the machine.
 - **What exists already**, such as production, a domain or an account, is named where the design touches it, with how the two are joined and kept apart.
 
-Think in notes, not in sentences: fix the parts, their sizes, the flows between them and the file names, and draft neither the document nor a file in thinking.
+The choices above are already made for you, so do not weigh them again: before the document, note the parts, their sizes and the file names in at most ten short lines, then start writing at once, and settle what is still open in the section it belongs to; never go through the design, a script or a rule of this file in thinking, since a page thought out first is paid for twice.
 
 ## Write
 
 In the second message, search once for the name, without its extension, of the document and of every file the build order will apply, as `grep -rli -e <name> -e <name> <folder>`, one plain command with nothing chained or piped after it, list that same folder with `ls -la <folder>`, and write nothing; when the folder is not there yet, use the folder above it.
 
-In the third, after one sentence that says what is written and that it takes a few minutes, write the document as that message's only call.
+In the third, after one sentence that says what is written and that it takes a few minutes, write the document as that message's only call, with no more thought before it than those ten lines.
 
 In the fourth, write the files the first stage applies, the smallest first and each in full, in one folder named after the topic next to the document, or edit the existing product's files in place, then as the last call run this check:
 
@@ -31,11 +31,13 @@ Write each path out in full, never through a shell variable such as `$W`, which 
 
 Skip the fourth message when nothing in the first stage is applied as a file.
 
-Write only the files that stage needs, such as the Terraform, a compose file, a playbook, a deploy or backup script and an `env.example` with placeholders for every secret: versions pinned to ones still supported, each script stopping at the first error and asking only for the values it uses on the machine it runs on, and the first run working from an empty account or host, in the order the document gives, including what has to exist before it, such as a DNS zone, a first image, a first parameter, the first sign-in to a cloud account or a tool on the user's own computer with the command that installs it.
+Write only the files that stage needs, at most eight and as short as they work, with one script where two share their settings, such as the Terraform, a compose file, a playbook, a deploy or backup script and an `env.example` with placeholders for every secret: versions pinned to ones still supported, each script stopping at the first error and asking only for the values it uses on the machine it runs on, and the first run working from an empty account or host, in the order the document gives, including what has to exist before it, such as a DNS zone, a first image, a first parameter, the first sign-in to a cloud account or a tool on the user's own computer with the command that installs it.
 
 What a part relies on is in the files too, such as its open port, the same clock on every machine and the agent that measures what an alert watches, and the alerts of the design are a rule file its monitoring loads, not only a table.
 
 The document names those files and never repeats them; what it says of a file, a command or a number is what the file does, and a case the assumptions allow, such as a product without containers, is one the files handle or the document says they do not.
+
+What the first run reads is readable by the account that runs it, a step run twice does no harm, and no script has the name of a command the product brings.
 
 Never overwrite a file, start a service, install a package or reach the user's systems.
 
@@ -45,17 +47,17 @@ A host that asks for facts before a write gets them in one sentence that reads a
 
 ## The document
 
-`<topic>-design.md`, in the language of the request, short sections with tables where things are compared, about 1,500 words without the table specification:
+`<topic>-design.md`, in the language of the request, short sections with tables where things are compared, at most 1,300 words without the table specification, each fact in the one section it belongs to:
 
 1. **Summary**: what it is, for whom and for what scale, its monthly cost, what the first stage gives and what it does not have yet, and the one open question whose answer changes the design most.
 2. **Assumptions**: what was assumed, and what changes if it is different.
 3. **Picture**: one text diagram of the parts and the flows with their ports.
 4. **Parts**: each with its size, why this one, and when to switch to the alternative.
-5. **How it does its job**: the main flow from start to end, such as a change from the commit through staging to production with its database migration, or a log line from a server to the person who acts on it.
+5. **How it does its job**: the main flow from start to end, such as a change from the commit through staging to production with its database migration, or a log line from a server to the person who acts on it, with what happens to data that arrives late or twice, and one worked example for the part that is hardest for this user, such as reading one real machine.
 6. **Access and data**: who may do what and how they sign in, what is open to whom, where each secret lives, what data it holds, for how long, and what must never be put in it.
 7. **Cost**: a line per part with the monthly amount, marked as an estimate to confirm, and what lowers it; for a design with no bill, the hardware or the hours it needs.
 8. **Build order**: numbered steps from nothing to in use, each with the command or the file it applies and what shows it is done, also for a rule the flow relies on, such as a required review; the last ones are the first real use, such as the first application's account, topic and client settings, a message sent and read back, and one machine switched off while it runs, each with its command and the result to expect.
-9. **Running it**: updates and how to go back, backup and a restore that is tried before real use, what alerts whom, including when the watcher itself stops, and the steps, with their commands, for the two or three events most likely to happen and for each one the request is about: a break-in is cut off, rebuilt clean and every secret replaced; deleted data comes back from a copy older than the deletion, next to the live data; and after any restore, numbers already given out, such as order numbers, are not given out again and outside records, such as the payment provider's, are compared; a rehearsal reads the live backups with a key that cannot write to them, and sends no mail and takes no payment.
+9. **Running it**: updates and how to go back, backup and a restore that is tried before real use, what alerts whom, which failure wakes someone at night by a phone call or a pager, prepared in the files as a receiver the user only fills in, and which waits for the morning, what tells when the watcher or one of its probes stops, no alarm for what is not connected yet, and the steps, with their commands, for the two or three events most likely to happen and for each one the request is about: a break-in is cut off, rebuilt clean and every secret replaced; deleted data comes back from a copy older than the deletion, next to the live data; and after any restore, numbers already given out, such as order numbers, are not given out again and outside records, such as the payment provider's, are compared; a rehearsal reads the live backups with a key that cannot write to them, and sends no mail and takes no payment.
 10. **What can go wrong**: about eight rows of event, what the user notices, what the design does about it, and how to test it.
 11. **Later**: what the next stage adds and the sign that it is time.
 

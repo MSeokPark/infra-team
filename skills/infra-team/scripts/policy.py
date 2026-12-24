@@ -2449,7 +2449,9 @@ def check_built(paths):
 _ID_DEFINED = re.compile(
     r"""\bid\s*=\s*\\?["']([^"'\\${}+<>\s]+)\\?["']"""
     r"""|\.id\s*=\s*["']([^"'${}+]+)["']\s*(?![+\w])"""
-    r"""|setAttribute\(\s*["']id["']\s*,\s*["']([^"'${}+]+)["']\s*\)""")
+    r"""|setAttribute\(\s*["']id["']\s*,\s*["']([^"'${}+]+)["']\s*\)"""
+    r"""|[{,]\s*["']?id["']?\s*:\s*["'`]([^"'`${}+<>\s]+)["'`]\s*(?=[,}])""")
+_ID_PASSED = re.compile(r"""[{,]\s*["']?id["']?\s*(?::\s*[A-Za-z_$(`]|:\s*["'][^"']*["']\s*\+|[,}])""")
 _ID_BUILT = re.compile(
     r"""\bid\s*=\s*\\?["'`]?([A-Za-z][\w-]*)?(?:\$\{|["']\s*\+)"""
     r"""|\.id\s*=\s*(?:["'`]([A-Za-z][\w-]*)?(?:\$\{|["']\s*\+)|[A-Za-z_$(])"""
@@ -2457,32 +2459,63 @@ _ID_BUILT = re.compile(
 _ID_LOOKED_UP = re.compile(
     r"""getElementById\(\s*["']([^"'${}+]+)["']\s*\)"""
     r"""|querySelector(?:All)?\(\s*["']#([A-Za-z][\w-]*)["']\s*\)"""
-    r'''|\b(?:for|aria-describedby|aria-labelledby|aria-controls)\s*=\s*"([^"${}+<>]+)"''')
+    r'''|(?<![-\w])(?:for|aria-describedby|aria-labelledby|aria-controls)\s*=\s*"([^"${}+<>]+)"''')
+_LOCAL_SCRIPT = re.compile(r'''<script\b[^>]*\bsrc\s*=\s*["']?([^"'\s>?#]+)''', re.IGNORECASE)
 
 
-def page_references(text):
+def linked_scripts(path, text):
+    """The text of the scripts a page loads from its own folder, since they may make the elements it names."""
+    found = []
+    for name in _LOCAL_SCRIPT.findall(text):
+        if "://" in name or name.startswith("//"):
+            continue
+        script = path.parent / name.lstrip("/")
+        try:
+            found.append(script.read_text(encoding="utf-8", errors="replace") if script.is_file() else "")
+        except OSError:
+            continue
+    return "\n".join(found)
+
+
+def page_references(text, linked=""):
     """(missing, judged): (line, message) for each element id a page looks up by a literal name that nothing in
     the page defines, and whether the page could be judged at all.
 
     An id the page builds from parts, such as `"q-" + n`, cannot be followed: a lookup that starts with such a
     prefix is not judged, and when an id is built with no fixed start nothing is judged.
+
+    A page that makes its elements with a helper names an id as a property, such as `h("h2", {id: "title"})`, or
+    hands it to one, such as `field("title", "Title")` with `{id: name}` inside: a name that stands in quotes
+    anywhere but in a lookup may then be such an id and is not reported.
+
+    `linked` is the text of the scripts the page loads, whose elements count as the page's own.
     """
-    defined = {name for match in _ID_DEFINED.finditer(text) for name in match.groups() if name}
+    whole = text + "\n" + linked
+    defined = {name for match in _ID_DEFINED.finditer(whole) for name in match.groups() if name}
     prefixes, open_ended = set(), False
-    for match in _ID_BUILT.finditer(text):
+    for match in _ID_BUILT.finditer(whole):
         prefix = next((group for group in match.groups() if group), None)
         prefixes.add(prefix) if prefix else None
         open_ended = open_ended or not prefix
     if open_ended:
         return [], False
+    rest = _ID_LOOKED_UP.sub("", whole) if _ID_PASSED.search(whole) else ""
     missing, seen = [], set()
     for match in _ID_LOOKED_UP.finditer(text):
         for name in (match.group(1) or match.group(2) or match.group(3) or "").split():
             if name in defined or name in seen or any(name.startswith(prefix) for prefix in prefixes):
                 continue
+            if any(quote + name + quote in rest for quote in "\"'`"):
+                continue
             seen.add(name)
             missing.append((text.count("\n", 0, match.start()) + 1, f'the page looks up "{name}" but no element has that id'))
     return missing, True
+
+
+def page_file_references(path):
+    """page_references for a page on disk, with the scripts it loads from its folder."""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    return page_references(text, linked_scripts(path, text))
 
 
 TEST_TIMEOUT = 120  # seconds one run of a product's own tests may take
@@ -2557,7 +2590,7 @@ def run_built(args):
     pages = [path for path in paths if path.suffix.lower() in (".html", ".htm") and path.is_file()]
     judged = bool(pages)
     for path in pages:
-        missing, followed = page_references(path.read_text(encoding="utf-8", errors="replace"))
+        missing, followed = page_file_references(path)
         problems += [f"{path}: line {line}: {message}" for line, message in missing]
         judged = judged and followed
     test = None
@@ -2654,7 +2687,7 @@ def run_selfcheck(args):
         report["built"], problems = check_built(built)
         for path in built:
             if path.suffix.lower() in (".html", ".htm") and path.is_file():
-                missing = page_references(path.read_text(encoding="utf-8", errors="replace"))[0]
+                missing = page_file_references(path)[0]
                 problems += [f"{path}: line {line}: {message}" for line, message in missing]
         test = None
         if args.test is not None:
