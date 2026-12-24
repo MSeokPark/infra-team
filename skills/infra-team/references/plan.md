@@ -37,7 +37,7 @@ The document names those files and never repeats them; what it says of a file, a
 
 Never overwrite a file, start a service, install a package or reach the user's systems.
 
-Run no command but the listing, the search and the check: look a version up with the web search, and never try a script you wrote or look for installed tools, since a loop, a variable or such a try is refused or fails where the user sees it.
+Run no command but the listing, the search and the check: look versions up with at most one web search, name them as ones to confirm when it is refused, and never try a script you wrote or look for installed tools, since a loop, a variable or such a try is refused or fails where the user sees it.
 
 A host that asks for facts before a write gets them in one sentence that reads as a progress note, and the write once more.
 

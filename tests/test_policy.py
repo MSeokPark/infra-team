@@ -534,6 +534,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("**What it leaves out**", review)
         self.assertIn("**Whoever relies on its results**", review)
         self.assertIn("what a step could destroy is saved before it", review)
+        self.assertIn("is closed or replaced first, today if it is live", review)
         self.assertIn("with no table except for a list of versions", review)
         self.assertIn("the design does that job completely in the stage it builds", plan)
         self.assertIn("a change from the commit through staging to production with its database migration", plan)
