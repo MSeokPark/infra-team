@@ -1,6 +1,6 @@
 # Verification / 검증 기록
 
-Environment: 2026-12-07 to 2026-12-18, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332, Codex CLI 0.171.0.
+Environment: 2026-12-07 to 2026-12-24, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332 to 2.1.352, Codex CLI 0.171.0.
 
 The change list for each release is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -13,6 +13,49 @@ The checker verifies structure and consistency.
 It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
+
+## Held-out set 6 at the 4.0.0 rules / 보류 세트 6, 4.0.0 규칙
+
+Six new requests in [heldout-6.json](evals/benchmark/heldout-6.json), written after commit `8c55201`, which every plugin run used.
+
+Each request ran once with the plugin, once with plain Claude Code at extra-high effort and once at medium effort, all on Claude Opus 5.6, and each pair was judged blind once, with the persona fixed beforehand and every time removed.
+
+Scores are plugin/plain, and costs are price-weighted tokens.
+
+| Request | Against extra-high | Against medium | Plugin | Extra-high | Medium |
+|---|---|---|---|---|---|
+| purchase-approval (ko, server) | newcomer: plugin small (8/7) | senior: plain medium (5/7) | 467k | 1225k | 486k |
+| seating-chart (en, page) | senior: plain medium (6.5/8) | newcomer: plugin large (8/4) | 262k | 690k | 247k |
+| baby-log (ko, page) | newcomer: plugin small (7.5/7) | senior: plugin small (8.3/7.9) | 309k | 513k | 218k |
+| airgap-k8s (ko, plan) | senior: plugin large (8.5/6) | newcomer: plugin large (8/6) | 556k | 616k | 253k |
+| site-migration (en, plan) | newcomer: plugin large (8.5/5.5) | senior: plugin medium (8/6) | 295k | 153k | 68k |
+| review-clinic (ko, review) | senior: plugin medium (8.5/7.5) | newcomer: plugin medium (8.5/7) | 187k | 51k | 43k |
+
+| Criterion | Target | Against extra-high | Against medium |
+|---|---|---|---|
+| Plugin preferred | 70% or more | 5 of 6 (pass) | 5 of 6 (pass) |
+| Median cost against plain | 2.0 times or less | 0.53 times (pass) | 1.30 times (pass) |
+| Hours of work left, plain against plugin | 1.5 times or more | 1.9 times by the median (pass) | 1.9 times by the median (pass) |
+| Error blocks in one plugin run | 1 or fewer | 1 at most (pass) | |
+| Mean score | | plugin 7.9, plain 6.8 | plugin 7.6, plain 6.3 |
+| Score for each token, against plain | | 1.7 times by the median | 0.7 times by the median |
+
+Read with care:
+
+- The computer slept for an hour and a half during six runs: four plain runs at extra-high effort (the three builds and the Kubernetes plan), the baby log at medium effort and the plugin's Kubernetes plan; their costs may be higher than usual, which mostly favours the plugin against extra-high effort.
+- Without those runs only the migration plan and the review compare with extra-high effort, and there the plugin cost 1.9 and 3.7 times as much; the cost ranges in the README leave every interrupted run of sets 5 and 6 out.
+- Against medium effort the plugin gives the better result but fewer points for each token, above all for plans and reviews, which cost 2.2 to 4.4 times as much.
+- Each result is one run and one verdict by a model, and the hours are the judge's estimate.
+
+Problems found, each of which became a rule after the set was recorded as seen:
+
+- In the purchase app anyone could join under a second name, so an approver could approve a request of their own, and the organiser could delete an approved request.
+- The seating chart had tables as cards in a grid, not a room with tables that can be moved, and undo erased a typed title.
+- The migration plan did not start with a tested backup of the old server, and visitors met a dead address during the switch.
+- The corrected clinic design started a worker before the step that writes it.
+- The Kubernetes plan counted on an admin PC and a file store beyond the five servers of the request.
+
+The rules after `8c55201` have not been measured on new requests.
 
 ## Held-out set 5 at the first 4.0.0 rules / 보류 세트 5, 4.0.0 초기 규칙
 

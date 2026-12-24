@@ -144,7 +144,17 @@ Set `INFRA_TEAM_BROWSER=off` to skip the browser; without one, the answer says t
 
 A setup that questions the first command of a session asks about that one once.
 
-The skill works at medium effort, which keeps its cost near or below the same request without it; set `CLAUDE_CODE_EFFORT_LEVEL` to choose another level.
+The skill works at medium effort; set `CLAUDE_CODE_EFFORT_LEVEL` to choose another level.
+
+It does more than a plain request, so what it costs depends on what you compare it with, here as the range over the last test runs (`VERIFICATION.md`):
+
+| Request | Against plain Claude Code at extra-high effort | Against plain Claude Code at medium effort |
+|---|---|---|
+| Build | 0.4 to 0.9 times | 1.0 to 2.4 times |
+| Plan | 1.1 to 1.9 times | 1.4 to 4.3 times |
+| Review | 3.1 to 3.7 times | about 4 times |
+
+For a quick opinion on a design, a plain request is cheaper; the skill's review also writes the corrected design.
 
 A game with numbers to tune is tested by playing it without a page, and a server never stores a score or a total the page reports but works it out itself.
 

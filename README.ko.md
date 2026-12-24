@@ -144,7 +144,17 @@ cd internal-wiki && cp env.example .env && chmod +x backup.sh restore.sh
 
 브라우저 단계를 건너뛰려면 `INFRA_TEAM_BROWSER=off`를 정하고, 브라우저가 없으면 답변에 열어 보지 않았다고 적는다.
 
-스킬은 medium 추론 강도로 일해서 같은 요청을 스킬 없이 했을 때와 비용이 비슷하거나 더 적으며, 다른 강도는 `CLAUDE_CODE_EFFORT_LEVEL`로 정한다.
+스킬은 medium 추론 강도로 일하며, 다른 강도는 `CLAUDE_CODE_EFFORT_LEVEL`로 정한다.
+
+일반 요청보다 하는 일이 많아 비용은 무엇과 비교하는지에 따라 다르며, 아래는 최근 테스트 실행의 범위이다(`VERIFICATION.md`).
+
+| 요청 | xhigh 강도의 일반 Claude Code 대비 | medium 강도의 일반 Claude Code 대비 |
+|---|---|---|
+| 빌드 | 0.4~0.9배 | 1.0~2.4배 |
+| 설계 | 1.1~1.9배 | 1.4~4.3배 |
+| 검토 | 3.1~3.7배 | 약 4배 |
+
+설계에 대한 의견만 빨리 듣고 싶으면 일반 요청이 더 저렴하고, 스킬의 검토는 고친 설계까지 함께 쓴다.
 
 세션의 첫 명령에 묻는 환경은 그 명령에 한 번 묻는다.
 

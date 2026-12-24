@@ -544,6 +544,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("is one the files handle or the document says they do not", plan)
         self.assertIn("the last ones are the first real use", plan)
         self.assertIn("it starts with a backup of the old system that was restored once", plan)
+        self.assertIn("where the request counts its machines, those are all there are", plan)
         self.assertIn("stays well below the design's own alert thresholds", plan)
         self.assertIn("a rehearsal reads the live backups with a key that cannot write to them", plan)
         self.assertIn("Run no command but the listing, the search and the check", plan)
