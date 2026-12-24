@@ -15,6 +15,7 @@ It answers the fourth held-out set, where 3.3.2 won 3 of 8 verdicts and cost abo
 - A review takes three messages: it reads the design as an outsider, as the operator, as the people whose data it is and as whoever relies on its results, writes a corrected design with how to apply and check each fix, and answers with the verdict, how it would really happen, the findings grouped by when to fix them and what the design leaves out.
 - The steps of a corrected design are in an order that a running system survives, with what a step could destroy saved before it.
 - A plan takes four to six messages: it settles what the thing asked for is there to do and designs that job completely, then writes the document with its cost per part and the files the first stage applies.
+- A plan's files handle every case its assumptions allow, and the events the request is about, such as a break-in or deleted data, get steps with commands rather than a table row.
 - A question of how to set up software people install, such as a wiki, gets an existing, maintained product with a compose file to try it and a tried restore, never one written from scratch.
 - No agent starts, no review file is written and no review check runs on these paths.
 - `--depth standard` and `deep`, `--with <lens>`, or a request for a team or an independent check, run the team as before; the default depth is `quick` for every mode.
