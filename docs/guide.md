@@ -6,8 +6,8 @@
 
 | The request | What happens | Messages |
 |---|---|---|
-| review or validate a design | one pass as an outsider, an operator, the people whose data it is and whoever relies on its results; the answer is the review, with how to apply and check each fix | 2 |
-| the same with a corrected design, or an audit with its threat model | the document is written before the answer | 3 |
+| review or validate a design or a configuration | one pass as an outsider, an operator, the people whose data it is and whoever relies on its results; the corrected file is written next to the original, then a short answer | 3 |
+| audit the security of a design | the same pass, with the threat model as its file | 3 |
 | build a page, or an app to try with a small server | the files one at a time, then a check that runs its test and opens it in a browser | 5 to 9 |
 | design from a goal, compare, migrate, analyse an incident, take a product to real operation | the document, then the files its first stage applies | 4 to 6 |
 | `--depth standard` or `deep`, `--with <lens>`, or words that ask for a team or an independent check | the team below | 6 or more |
@@ -179,7 +179,7 @@ Measured cost and time per depth are in [VERIFICATION.md](../VERIFICATION.md).
 |---|---|---|---|
 | `build` | something to make that runs, such as a web page, an app or a script | the working files, plus `<topic>-design.md` when it runs a server of its own | files complete and working when opened, sample values marked to replace, a layout from phone to desktop, keyboard and screen-reader access and every control working, in the stack the request names; a requested document lists the ways to run it and, when its real use needs a server, plans that next stage; the answer ends with sentences to send that add the real feature or run it another way, such as in a container; a first build with a small server of its own is something to try on your own computer: one server file with nothing to install, one database file, a test, a backup command and the document with its table specification, and the answer ends with the sentence that takes it to real operation; that request, or one that names users, load or uptime, gets the plan below with the deployment files |
 | `plan` | a goal to design | `<topic>-design.md` | a summary with the assumed scale and monthly cost, assumptions with what changes otherwise, a picture of the parts, each part's size and alternative, how it does its job from start to end, access and data, the cost per part, the build order, running it, what can go wrong and how to test it, later stages, and a table specification (columns with types, NULL, key and default, indexes, expected rows, personal data and its retention) when the design defines its own database schema |
-| `review` (default) | a design or change to inspect | the review as the answer; `<design>-revised.md` when you ask for the corrected design, and always on the team path | the review; the corrected design is the design file itself with only the lines the findings require changed, a change table at the top, and how to apply and check each fix |
+| `review` (default) | a design or change to inspect | `<design>-revised`, the corrected file with the original's extension, and a short answer | the file itself with only what the findings require changed, each change marked, and the steps to apply it; on the team path a change table stands at the top |
 | `validate` | a design about to be built | the same as a review | the same, opening with go or no-go |
 | `audit` | the security of a design | `<topic>-threat-model.md` | assets and trust boundaries, the allowed flows and where each is enforced, each threat with its control |
 | `compare` | options to choose between | `<topic>-adr.md` | the options in one table against the same requirements, the choice, and what would reverse it |
@@ -223,11 +223,11 @@ Financial is an example customer policy with prescriptive controls, so confirm i
 
 ## Reading the answer
 
-A review in one pass answers in plain sentences: the verdict, how it would really happen step by step, the findings grouped by when to fix them, what the design leaves out, what is right as it is, and at most four questions.
+A review in one pass answers in plain sentences: the verdict, what was wrong with its line, cause and effect, grouped by when to fix it, what is right as it is, what to do first, and at most three questions.
 
-A fix to make before real use comes with the setting or the command and the check that shows it worked, and the fixes stand in an order that a running system survives.
+The fixes stand in the corrected file, in an order that a running system survives.
 
-The corrected design, written when you ask for it, holds a change table, the whole design corrected, and a section on how to apply each fix.
+The corrected file keeps what is sound: a configuration comes back whole and ready to use, with a short comment at each change, and a design in words with each changed or new line marked and the steps that bring a running system there.
 
 A plan in one pass answers in at most sixteen lines: what was designed and its monthly cost, the main decisions, the files, the questions that change the design most and the step to start with.
 
