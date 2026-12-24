@@ -2595,7 +2595,7 @@ def copy_base(names, folder):
     for name in names:
         source = BASE_FILES / name
         if Path(name).name != name or not source.is_file():
-            problems.append(f"--copy {name}: not a file of the base, which has " + ", ".join(sorted(p.name for p in BASE_FILES.glob("app*.*"))))
+            problems.append(f"--copy {name}: not a file of the base, which has " + ", ".join(sorted(p.name for p in BASE_FILES.iterdir() if p.is_file())))
             continue
         body = source.read_bytes()
         try:
@@ -2606,7 +2606,7 @@ def copy_base(names, folder):
             there = (folder / name).read_bytes()
             if there == body:
                 said.append(f"{name} is there already")
-            elif b"hared base of a small app" in there[:200]:
+            elif b"hared base" in there[:300]:
                 said.append(f"{name} is there in another version and was kept")
             else:
                 problems.append(f"{folder / name}: another file has this name; give the product a folder of its own")

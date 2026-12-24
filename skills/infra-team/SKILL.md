@@ -79,7 +79,7 @@ Read, with the Read tool, `<skill-dir>/references/short.md` and any files the re
 
 Every other request: a goal to design, a comparison, a migration, an incident, and a product that asks for real operation or the next stage, or names users, load or uptime to meet.
 
-Read `<skill-dir>/references/plan.md`, `<skill-dir>/references/versions.md` and any file the request names, and run `ls -la` on the folder the document goes to, or on the one above it when it may not exist yet.
+Read `<skill-dir>/references/plan.md`, `<skill-dir>/references/base-ops.md`, `<skill-dir>/references/versions.md` and any file the request names, and run `ls -la` on the folder the document goes to, or on the one above it when it may not exist yet.
 
 The document goes to the folder the user named; otherwise to the working directory, or, when that is the home directory, its `infra-team` folder; `<topic>` is two or three lowercase English words joined by hyphens, and a taken name gets `-2`.
 

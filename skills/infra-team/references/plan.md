@@ -25,11 +25,13 @@ In the third, after one sentence that says what is written and that it takes a f
 
 In the fourth, write the files the first stage applies, the smallest first and each in full, in one folder named after the topic next to the document, or edit the existing product's files in place, then as the last call run this check:
 
-`python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> [--test <test file>] <every file written or changed>`
+`python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> [--test <test file>] [--copy <base files>] <every file written or changed>`
 
 Write each path out in full, never through a shell variable such as `$W`, which the host refuses with an error the user sees; it checks that the files are complete and parse, scripts included, so check none of them another way, and it runs a product's own test once; when it prints `Product check failed`, fix only what it names and run it once more.
 
 Skip the fourth message when nothing in the first stage is applied as a file.
+
+On Linux servers of the user's own, monitoring, alerts, backups and restores are the files of `base-ops.md`, which the check copies: write only `ops.env.example` and what is the design's own beside it, and never write again what they do.
 
 Write only the files that stage needs, at most eight and as short as they work, with one script where two share their settings, such as the Terraform, a compose file, a playbook, a deploy or backup script and an `env.example` with placeholders for every secret: versions pinned in full to the ones `versions.md` lists, each script stopping at the first error and asking only for the values it uses on the machine it runs on, and the first run working from an empty account or host, in the order the document gives, including what has to exist before it, such as a DNS zone, a first image, a first parameter, the first sign-in to a cloud account or a tool on the user's own computer with the command that installs it.
 
