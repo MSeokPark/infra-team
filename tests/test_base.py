@@ -1,9 +1,11 @@
 import base64
+import contextlib
 import http.client
 import importlib.util
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -176,6 +178,26 @@ class ServerBaseTests(unittest.TestCase):
             self.assertEqual(kim.post("things/1/borrow")[0], 403)
             self.assertEqual(t.organiser.post(f"people/{kim.get('state')[1]['me']['id']}", state="ok")[0], 200)
             self.assertEqual(kim.post("things/1/borrow")[0], 200)
+
+    def test_a_mistake_in_the_product_is_named_where_it_stands(self):
+        source = (self.path / "loans_server.py").read_text(encoding="utf-8")
+        asked = "SELECT * FROM loans WHERE back IS NULL ORDER BY at"
+        self.assertEqual(source.count(asked), 1)
+        broken = source.replace(asked, "SELECT * FROM lones")
+        (self.path / "broken_server.py").write_text(broken, encoding="utf-8")
+        line = 1 + broken[:broken.index("FROM lones")].count("\n")
+        with self.base.Trial("broken_server.py", team="IT") as t:
+            with self.assertRaisesRegex(RuntimeError, "(?s)the server failed.*no such table: lones"):
+                t.organiser.get("state")
+        got = browser.look(self.path / "broken_server.py", serve=True, steps='await fill("Name", "Kim"); await fill("Team", "Sales"); await click("Start"); await wait(300);')
+        if got["ran"]:
+            self.assertIn(f"the server failed at broken_server.py line {line}: sqlite3.OperationalError: no such table: lones", got["errors"])
+
+    def test_rows_takes_its_values_one_by_one_or_together(self):
+        with contextlib.closing(sqlite3.connect(":memory:")) as db:
+            db.row_factory = sqlite3.Row
+            c = self.base.Call(None, db, None)
+            self.assertEqual(c.rows("SELECT ? AS a, ? AS b", 1, 2), c.rows("SELECT ? AS a, ? AS b", (1, 2)))
 
     def test_only_the_address_the_organiser_sends_lets_a_new_person_in(self):
         with self.trial() as t:

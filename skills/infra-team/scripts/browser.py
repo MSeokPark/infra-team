@@ -403,6 +403,17 @@ class Server:
         self.close()
         raise BrowserError(f"the server did not answer within {START_SECONDS} s of starting")
 
+    def failures(self, name):
+        """What went wrong inside a Python server, as the line of the product and the error itself."""
+        found = []
+        for block in "".join(self.lines).split("Traceback (most recent call last):\n")[1:]:
+            places = re.findall(r'^  File "([^"]+)", line (\d+)', block, re.M)
+            said = re.search(r"^\S.*", block, re.M)
+            if places and said:
+                own = [place for place in places if os.path.basename(place[0]) == name] or places
+                found.append(f"the server failed at {os.path.basename(own[-1][0])} line {own[-1][1]}: {said.group(0)[:200]}")
+        return list(dict.fromkeys(found))[:3]
+
     def close(self):
         if self.process.poll() is None:
             try:
@@ -485,6 +496,8 @@ def look(target, serve=False, steps="", picture=None, seconds=75):
             browser.run(f"document.write({json.dumps(html)}); document.close(); Promise.all([...document.images].map(i => i.decode()))")
             Path(picture).write_bytes(base64.b64decode(browser.picture()))
             saved = str(picture)
+        if server:
+            errors = server.failures(target.name) + errors
         if outside:
             found.append("asks another site for something, which an offline or strict network refuses: " + ", ".join(outside[:3]))
         return {"ran": True, "errors": errors[:5], "looks": list(dict.fromkeys(found))[:8], "stopped": stopped, "picture": saved}

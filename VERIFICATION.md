@@ -103,7 +103,9 @@ The judges of the second trial found two real defects that the browser check had
 
 Both came from the base and are fixed there, each with a test, together with what several judges named: anyone on the network could join, long lists of large cards, dates without a year and no reminder of a backup.
 
-The base after those changes has its own tests and has not been used in a run yet.
+One more run of the help desk with that third base, not judged, cost 380k, 0.89 times plain Claude Code, and showed no error block.
+
+It spent two of its eleven messages on finding a mistake that the check only reported as a server problem; the base now takes the values that way too, and the check names the failing line, which has its own test and no run behind it yet.
 
 Two reviews of set 8, run with the rules written after that set, were judged four times and won four times, with 2.4 and 2.0 times less work left at 2.0 and 1.8 times the cost, so 1.2 and 1.1 for each token, about the same as before.
 

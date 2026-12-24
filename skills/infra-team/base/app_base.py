@@ -286,6 +286,8 @@ class Call:
         return dict(found) if found else self.missing()
 
     def rows(self, sql, *values):
+        if len(values) == 1 and isinstance(values[0], (tuple, list)):
+            values = values[0]
         return [dict(row) for row in self.db.execute(sql, values)]
 
     def missing(self):
@@ -697,12 +699,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send(no.status, {"error": no.message, "field": no.field})
         except (ConnectionError, TimeoutError, socket.timeout):
             self.close_connection = True
-        except sqlite3.OperationalError:
+        except Exception as error:
             traceback.print_exc()
-            self.send(503, {"error": app.say("busy")})
-        except Exception:
-            traceback.print_exc()
-            self.send(500, {"error": app.say("broke")})
+            busy = isinstance(error, sqlite3.OperationalError) and ("locked" in str(error) or "busy" in str(error))
+            self.send(503 if busy else 500, {"error": app.say("busy" if busy else "broke")})
 
     def do_GET(self):
         self.guard(self.read)
@@ -831,8 +831,8 @@ class Trial:
     """
 
     class Person:
-        def __init__(self, port):
-            self.port, self.cookie = port, ""
+        def __init__(self, port, said=()):
+            self.port, self.said, self.cookie = port, said, ""
 
         def ask(self, method, path, body=None, **headers):
             headers = {"Cookie": self.cookie, **headers}
@@ -846,9 +846,20 @@ class Trial:
                 raw, kind = got.read(), got.getheader("Content-Type", "")
                 if got.getheader("Set-Cookie"):
                     self.cookie = got.getheader("Set-Cookie").split(";")[0]
+                if got.status == 500:
+                    raise RuntimeError(f"{method} {path}: the server failed\n" + self.why())
                 return got.status, json.loads(raw) if kind.startswith("application/json") else raw
             finally:
                 link.close()
+
+        def why(self):
+            """The server's own last traceback, which it prints a moment before it answers."""
+            for _ in range(50):
+                said = "".join(self.said)
+                if "Traceback" in said and not said.splitlines()[-1].startswith(" "):
+                    return said[said.rindex("Traceback"):]
+                time.sleep(0.02)
+            return "".join(self.said)
 
         def get(self, path):
             return self.ask("GET", path)
@@ -884,7 +895,9 @@ class Trial:
             said += line
         found = re.search(r"#key=(\S+)", said)
         self.key = found[1] if found else getattr(self, "key", "")
-        self.reader = threading.Thread(target=self.process.stdout.read, daemon=True)
+        self.said = getattr(self, "said", [])
+        self.said.clear()
+        self.reader = threading.Thread(target=lambda: self.said.extend(self.process.stdout), daemon=True)
         self.reader.start()
 
     def stop(self):
@@ -898,7 +911,7 @@ class Trial:
         self.start()
 
     def person(self, name, **data):
-        someone = self.Person(self.port)
+        someone = self.Person(self.port, self.said)
         if "key" not in data:
             data = {"invite": self.organiser.get("state")[1]["invite"], **data}
         status, got = someone.post("join", name=name, **data)
