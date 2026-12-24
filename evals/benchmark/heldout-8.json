@@ -1,0 +1,19 @@
+{
+  "version": 8,
+  "about": "An eighth set, written after the 4.2.0 rules (commit 99231c1) and never used to tune them. From this set on there is one comparison: plain Claude Code at its default setting. Each request runs twice on the plugin and twice on plain Claude Code, every arm allowed to search the web; the first pair is judged blind as a newcomer and the second as a senior engineer. Result = the judges' hours of work left, plain against plugin, both verdicts summed; cost = price-weighted tokens, plugin against plain, both runs summed; result for each token = result divided by cost.",
+  "criteria": {
+    "judge_win_rate": 0.7,
+    "min_median_result": 2.0,
+    "min_median_result_per_token": 1.5,
+    "max_error_blocks_per_run": 1
+  },
+  "personas": ["newcomer", "senior"],
+  "requests": [
+    {"id": "it-helpdesk", "kind": "build", "lang": "ko", "request": "{F} 폴더에 사내 전산 문의 접수 웹앱 만들어줘"},
+    {"id": "home-inventory", "kind": "build", "lang": "en", "request": "Make a home inventory page in the {F} folder"},
+    {"id": "sensor-data", "kind": "plan", "lang": "ko", "request": "공장 센서 500개에서 데이터를 모아 보는 시스템을 설계해서 {F} 폴더에 저장해줘"},
+    {"id": "server-monitoring", "kind": "plan", "lang": "en", "request": "Design monitoring and alerting for our 15 servers and 3 websites and save it in the {F} folder"},
+    {"id": "review-groupware", "kind": "review", "lang": "ko", "request": "{F}/groupware-compose.yaml 운영에 올리기 전에 검토해줘", "file": "groupware-compose.yaml"},
+    {"id": "review-tickets", "kind": "review", "lang": "en", "request": "Review the design in {F}/event-tickets.md", "file": "event-tickets.md"}
+  ]
+}

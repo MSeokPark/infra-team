@@ -24,6 +24,10 @@ Each request names the folder the files go to, which holds two unrelated files.
 
 The password in those manifests is a made-up example and one of the faults to find.
 
+[heldout-8.json](heldout-8.json), with [groupware-compose.yaml](groupware-compose.yaml) in Korean and [event-tickets.md](event-tickets.md) to review, was written the same way after the 4.2.0 rules, and its password is an example too.
+
+From set 8 on there is one comparison, plain Claude Code at its default setting, and two measures: the result, which is the judges' hours of work left, plain against plugin, and the result for each token, which divides it by the cost, plugin against plain.
+
 ## How it runs
 
 Each request runs twice on the plugin and twice on plain Claude Code with `claude -p`, every hook and user plugin turned off.

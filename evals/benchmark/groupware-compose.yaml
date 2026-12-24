@@ -1,0 +1,80 @@
+# 사내 그룹웨어 (게시판, 전자결재, 파일함), 직원 180명, 사내 서버 1대 (4코어, 16GB, 디스크 500GB)
+# 외부에서도 https://gw.example.com 으로 접속
+services:
+  proxy:
+    image: nginx:latest
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+      - ./certs:/etc/nginx/certs
+    depends_on:
+      - app
+
+  app:
+    image: registry.example.com/groupware:latest
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: example-password
+      REDIS_HOST: redis
+      SESSION_SECRET: groupware
+      APP_DEBUG: "true"
+      MAIL_HOST: mail.example.com
+      TZ: UTC
+    deploy:
+      replicas: 2
+    volumes:
+      - app-logs:/app/logs
+    depends_on:
+      - db
+      - redis
+
+  worker:
+    image: registry.example.com/groupware:latest
+    command: ["python", "worker.py"]
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: example-password
+      REDIS_HOST: redis
+      # 결재 기한 알림 메일을 매일 09시에 발송
+      REMINDER_CRON: "0 9 * * *"
+    deploy:
+      replicas: 2
+
+  db:
+    image: mariadb:10.4
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: example-password
+      MYSQL_DATABASE: groupware
+    volumes:
+      - ./data/db:/var/lib/mysql
+    command: ["--max-connections=2000", "--innodb-buffer-pool-size=14G"]
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+
+  backup:
+    image: mariadb:10.4
+    # 매일 한 번 백업
+    entrypoint: ["sh", "-c", "while true; do mysqldump -h db -uroot -pexample-password groupware > /backup/groupware.sql; sleep 86400; done"]
+    volumes:
+      - ./backup:/backup
+
+  updater:
+    image: containrrr/watchtower
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: ["--interval", "300"]
+
+volumes:
+  app-logs:
