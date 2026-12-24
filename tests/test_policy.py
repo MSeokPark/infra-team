@@ -543,6 +543,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("is a maintained product people already use, never one you write", plan)
         self.assertIn("is one the files handle or the document says they do not", plan)
         self.assertIn("the last ones are the first real use", plan)
+        self.assertIn("stays well below the design's own alert thresholds", plan)
         self.assertIn("a rehearsal reads the live backups with a key that cannot write to them", plan)
         self.assertIn("Run no command but the listing, the search and the check", plan)
         for text in (plan, short):
