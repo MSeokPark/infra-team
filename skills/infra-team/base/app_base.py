@@ -34,7 +34,7 @@ WORDS = {
     "en": {
         "form": "{0}: this value cannot be used.", "need": "{0}: please fill this in.", "long": "{0}: at most {1} characters.",
         "pick": "{0}: please choose from the list.", "whole": "{0}: please enter a whole number.", "number": "{0}: please enter a number.",
-        "range": "{0}: from {1} to {2}.", "day": "{0}: please enter a date.", "picture": "{0}: a JPG, PNG or WebP picture up to {1} MB.",
+        "range": "{0}: from {1} to {2}.", "day": "{0}: please enter a date.", "picture": "{0}: a JPG, PNG or WebP picture up to {1} MB.", "file": "{0}: a picture, PDF, text, CSV or office file up to {1} MB.",
         "name": "Please give your name first.", "wait": "The organiser has not confirmed your name yet.", "off": "This name is switched off. Ask the organiser.",
         "right": "You are not allowed to do this.", "sign": "Please enter your password first.", "gone": "This no longer exists.",
         "key": "The organiser link is wrong or was replaced by a new one.", "joined": "This device already has a name.",
@@ -54,7 +54,7 @@ WORDS = {
     "ko": {
         "form": "{0}: 쓸 수 없는 값입니다.", "need": "{0}: 입력해 주세요.", "long": "{0}: {1}자까지 쓸 수 있습니다.",
         "pick": "{0}: 목록에서 골라 주세요.", "whole": "{0}: 정수를 입력해 주세요.", "number": "{0}: 숫자를 입력해 주세요.",
-        "range": "{0}: {1}부터 {2}까지입니다.", "day": "{0}: 날짜를 입력해 주세요.", "picture": "{0}: {1}MB 이하의 JPG, PNG, WebP 사진만 됩니다.",
+        "range": "{0}: {1}부터 {2}까지입니다.", "day": "{0}: 날짜를 입력해 주세요.", "picture": "{0}: {1}MB 이하의 JPG, PNG, WebP 사진만 됩니다.", "file": "{0}: {1}MB 이하의 사진, PDF, 텍스트, CSV, 문서 파일만 됩니다.",
         "name": "이름을 먼저 입력해 주세요.", "wait": "운영자가 아직 이름을 확인하지 않았습니다.", "off": "사용이 중지된 이름입니다. 운영자에게 문의해 주세요.",
         "right": "이 일을 할 권한이 없습니다.", "sign": "비밀번호를 먼저 입력해 주세요.", "gone": "이미 없어진 항목입니다.",
         "key": "운영자 링크가 틀렸거나 새 링크로 바뀌었습니다.", "joined": "이 기기에는 이미 등록된 이름이 있습니다.",
@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS codes(code TEXT PRIMARY KEY, person INTEGER NOT NULL 
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT NOT NULL, person INTEGER, who TEXT NOT NULL, what TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS history_item ON history(item);
-CREATE TABLE IF NOT EXISTS pictures(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, bytes BLOB NOT NULL, person INTEGER, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS files(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, kind TEXT NOT NULL, bytes BLOB NOT NULL, person INTEGER, created INTEGER NOT NULL);
 """
 
 
@@ -153,6 +153,10 @@ def lan_address():
             return probe.getsockname()[0]
         except OSError:
             return "127.0.0.1"
+
+
+PICTURES = {"jpeg": b"\xff\xd8\xff", "png": b"\x89PNG\r\n\x1a\n", "webp": b"RIFF"}
+DOCUMENTS = ("pdf", "txt", "log", "csv", "docx", "xlsx", "pptx", "hwp", "hwpx", "odt", "ods")
 
 
 class _Limit:
@@ -245,16 +249,34 @@ class Call:
             raw = base64.b64decode(found[2], validate=True) if found else b""
         except ValueError:
             raw = b""
-        starts = {"jpeg": b"\xff\xd8\xff", "png": b"\x89PNG\r\n\x1a\n", "webp": b"RIFF"}
-        if not raw or len(raw) > most_mb * 1024 * 1024 or not raw.startswith(starts[found[1]]):
+        if not raw or len(raw) > most_mb * 1024 * 1024 or not raw.startswith(PICTURES[found[1]]):
             raise self.refuse("picture", label, most_mb, field=key)
-        return self.db.execute("INSERT INTO pictures(kind, bytes, person, created) VALUES(?,?,?,?)",
-                               ("image/" + found[1], raw, self.me and self.me["id"], now())).lastrowid
+        return self._keep(key + "." + found[1].replace("jpeg", "jpg"), "image/" + found[1], raw)
 
-    def send_picture(self, number):
-        """Answer with a kept picture; the route has checked that this person may see the entry it belongs to."""
-        row = self.db.execute("SELECT kind, bytes FROM pictures WHERE id=?", (number,)).fetchone()
-        return Reply(row["bytes"], row["kind"]) if row else self.missing()
+    def file(self, key, label, need=False, most_mb=5):
+        """Keep a picture or a document the page sent as {name, data} and return its number, or None."""
+        value = self.data.get(key)
+        if not value and not need:
+            return None
+        try:
+            name = re.sub(r"[\x00-\x1f\x7f/\\]", "", value["name"].encode("utf-8", "ignore").decode("utf-8")).strip()[-120:]
+            raw = base64.b64decode(value["data"].partition(";base64,")[2], validate=True)
+        except (TypeError, KeyError, AttributeError, ValueError):
+            name, raw = "", b""
+        kind = next((f"image/{k}" for k, start in PICTURES.items() if raw.startswith(start)), "application/octet-stream")
+        ending = name.rpartition(".")[2].lower()
+        if not raw or len(raw) > most_mb * 1024 * 1024 or ending not in DOCUMENTS and (ending not in ("jpg", *PICTURES) or kind[:5] != "image"):
+            raise self.refuse("file", label, most_mb, field=key)
+        return self._keep(name, "application/octet-stream" if ending in DOCUMENTS else kind, raw)
+
+    def _keep(self, name, kind, raw):
+        return self.db.execute("INSERT INTO files(name, kind, bytes, person, created) VALUES(?,?,?,?,?)",
+                               (name, kind, raw, self.me and self.me["id"], now())).lastrowid
+
+    def send_file(self, number):
+        """Answer with a kept file; the route has checked that this person may see the entry it belongs to."""
+        row = self.db.execute("SELECT name, kind, bytes FROM files WHERE id=?", (number,)).fetchone()
+        return Reply(row["bytes"], row["kind"], None if row["kind"].startswith("image/") else row["name"]) if row else self.missing()
 
     def row(self, table, number):
         """One row as a dict, or the answer that it no longer exists."""
@@ -414,7 +436,7 @@ class App:
     def _person_fields(self, c, mine=0):
         name = c.text("name", self.say("label_name"), 40)
         for row in c.db.execute("SELECT id, name FROM people WHERE state<>'off' AND id<>?", (mine,)):
-            if row["name"].casefold() == name.casefold():
+            if "".join(row["name"].split()).casefold() == "".join(name.split()).casefold():
                 raise Refused(self.say("taken"), "name", 409)
         info = {key: c.text(key, label, most, need) for key, label, most, need in self.fields}
         return name, json.dumps(info, ensure_ascii=False)
@@ -695,7 +717,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             return self.page(app)
         kinds = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png"}
-        if path[1:] in ("app-base.js", "app-base.css", *app.static) and Path(path).suffix in kinds:
+        if path[1:] in ("app-base.js", "app-base.css", "app-team.js", *app.static) and Path(path).suffix in kinds:
             return self.send(200, (HERE / path[1:]).read_bytes(), kinds[Path(path).suffix])
         if path == "/api/version":
             return self.send(200, {"version": app.version})
@@ -767,7 +789,8 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 me = app.who(db, self.token())
                 account = guess and me and me["id"]
-                if server.writes.full(address) or guess and server.misses.full(address) or account and server.logins.full(account):
+                writer = me["id"] if me else address  # an office behind one address is many people
+                if server.writes.full(writer) or guess and server.misses.full(address) or account and server.logins.full(account):
                     raise Refused(app.say("many"), status=429)
                 app.check(me, who)
                 c = Call(app, db, me, data=data, args=args)
@@ -780,7 +803,7 @@ class Handler(BaseHTTPRequestHandler):
                     if account:
                         server.logins.add(account)
                 raise
-        server.writes.add(address)
+        server.writes.add(writer)
         app.version += 1
         self.answer(got, c.cookie)
 

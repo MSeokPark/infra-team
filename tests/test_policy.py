@@ -709,7 +709,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertNotIn("Run no command", short)
         self.assertNotIn("written and not yet run", short)
         self.assertIn("End the message that writes or changes the last file with this check", short)
-        self.assertIn("--copy app-base.js,app-base.css,app_base.py --test <the test file> --serve <the server file> --look", short)
+        self.assertIn("--copy app-base.js,app-base.css,app-team.js,app_base.py --test <the test file> --serve <the server file> --look", short)
         self.assertIn("`--test` without a test file, `--serve` without a server", short)
         self.assertIn("A host may question the first command of a session once: give its facts in one sentence", short)
         self.assertIn("when it names none, fix what it names", short)
@@ -1790,7 +1790,7 @@ class LeanFlowTests(unittest.TestCase):
             compose = folder / "compose.yaml"
             compose.write_text("services:\n  app:\n    image: app:1\n", encoding="utf-8")
             applied = self.run_cli("built", str(compose))
-            self.assertIn("Checked: all 1 files are complete", applied.stdout)
+            self.assertIn("Checked: every file is complete", applied.stdout)
             self.assertIn("Nothing was started or applied.", applied.stdout)
             self.assertNotIn("browser", applied.stdout)
 

@@ -34,9 +34,9 @@ Write a Python test for `python3 -m unittest` or a JavaScript one for `node --te
 
 End the message that writes or changes the last file with this check, each path in full, never through a shell variable, which the host refuses, as that message's last call:
 
-`python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> --copy app-base.js,app-base.css,app_base.py --test <the test file> --serve <the server file> --look <scratch>/look.png --try '<steps>' <every file written or changed>`
+`python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> --copy app-base.js,app-base.css,app-team.js,app_base.py --test <the test file> --serve <the server file> --look <scratch>/look.png --try '<steps>' <every file written or changed>`
 
-It puts the named files of the base next to the first file, never over one that is there, checks that the files are complete and parse, runs the test file once, then opens the page in a throwaway browser with no network, at phone and at computer size, carries out the steps, saves one picture, and presses every control, also as the organiser through the link a server prints; leave out `--copy` without the base and its `app_base.py` without a server, `--test` without a test file, `--serve` without a server, and `--look` and `--try` without a page.
+It puts the named files of the base next to the first file, never over one that is there, checks that the files are complete and parse, runs the test file once, then opens the page in a throwaway browser with no network, at phone and at computer size, carries out the steps, saves one picture, and presses every control, also as the organiser through the link a server prints; leave out `--copy` without the base and its last two files without a server, `--test` without a test file, `--serve` without a server, and `--look` and `--try` without a page.
 
 The steps are the product's main use as a newcomer would do it, up to eight calls in the page's own visible words: `await click("<button text or selector>")`, `await fill("<label or selector>", "<value>")`, `await key("<key>", <times>)`, `await wait(<ms>)` and `await see("<words that prove it worked>")`; with a server, `printed` is what it printed at its start, such as the organiser's key.
 
@@ -58,7 +58,7 @@ A site that others visit, such as an event page or a shop front, holds every sam
 
 A tool its user fills in, such as a ledger, a tracker, a timer with tasks or a booking app, never asks that user to edit code: everything the user sets, such as a club's name, the dues, the rooms or the timer lengths, is set on the product's own settings screen, or on a short first-run screen where it cannot work without it, and saved; it starts with no sample records, offering a button that loads an example to try and a way to clear it.
 
-When the records the user relies on live only in this browser, such as a ledger's entries or a habit log, the settings hold the base's backup card, a list someone may open in a spreadsheet is exported as CSV, and the answer says in one line that clearing the browser's data erases them.
+When the records the user relies on live only in this browser, such as a ledger's entries or a habit log, the settings hold the base's backup card, a list someone may open in a spreadsheet is exported as CSV, and the answer says in one line that clearing the browser's data erases them and that the files stay together in one folder.
 
 Keep the user's own state that a return visit needs, such as progress, scores or settings, in the browser's storage, so that a reload does not lose it, with a control that resets it, and fall back to memory where storage is refused.
 
@@ -72,7 +72,7 @@ A game whose play rests on numbers to tune, such as waves, enemy health and cost
 
 A request to run such a product another way, such as in a container or as a framework's project, stays on this path: add only the files that way needs, such as a `compose.yaml` whose pinned web-server image serves the folder read-only on a localhost port, keep what works and say how to start it.
 
-Build the core use complete, as the people who use the best product of that kind would expect it on the first day: add, view, edit and delete what it keeps, the settings screen, a search or filter when a list grows past a screen, the export above, and a summary that answers what they keep it for, such as this week against the last.
+Build the core use complete, as the people who use the best product of that kind would expect it on the first day: add, view, edit and delete what it keeps, the settings screen, a search with filters and an order to choose when a list grows past a screen, the export above, the fields that whoever receives the list asks for, such as an insurer the brand and the model, and a summary that answers what they keep it for, such as this week against the last, in one short row so that the first entries still show on a phone's first screen.
 
 What the request names, such as a reminder, is offered on the first screen with what it needs, such as a button that turns notifications on, never only in the settings; it says it is on only after a first one was really shown, says so when the device refuses, and a calendar file starts at the next time still to come; what the user types is saved as it changes, so that leaving a tab loses nothing.
 

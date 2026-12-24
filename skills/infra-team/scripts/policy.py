@@ -2026,11 +2026,11 @@ LABELS = {
         "more_defaults": "and {n} more, built with the defaults the document lists",
         "built": "Files made: {n}, each written in full; {checked} parsed without a syntax error{skipped}. Nothing was started or run.",
         "built_skipped": ", {n} of a kind this check does not parse",
-        "tried": "Checked: {tests}, and all {n} files are complete{parsed}{refs}. {opened}",
+        "tried": "Checked: {tests}, and every file is complete{parsed}{refs}. {opened}",
         "opened": "Opened in a real browser at phone and computer size, with no script error.",
         "opened_steps": "Opened in a real browser at phone and computer size and tried its main use, with no script error.",
         "not_opened": "Not opened in a browser.",
-        "tried_files": "Checked: all {n} files are complete{parsed}. Nothing was started or applied.",
+        "tried_files": "Checked: every file is complete{parsed}. Nothing was started or applied.",
         "tried_parsed": " with no syntax error",
         "tried_refs": "",
         "tests_passed": "its {n} tests pass",
@@ -2595,7 +2595,7 @@ def copy_base(names, folder):
     for name in names:
         source = BASE_FILES / name
         if Path(name).name != name or not source.is_file():
-            problems.append(f"--copy {name}: not a file of the base, which has " + ", ".join(sorted(p.name for p in BASE_FILES.glob("app*base.*"))))
+            problems.append(f"--copy {name}: not a file of the base, which has " + ", ".join(sorted(p.name for p in BASE_FILES.glob("app*.*"))))
             continue
         body = source.read_bytes()
         try:

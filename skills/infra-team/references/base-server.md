@@ -1,6 +1,6 @@
 # The base for a server
 
-`app_base.py` is a tested file that the check copies next to the product's server file, with `app-base.js` and `app-base.css` for the page; the server file imports it and holds only its tables, its rules and its routes.
+`app_base.py` is a tested file that the check copies next to the product's server file, with `app-base.js`, `app-base.css` and `app-team.js` for the page; the server file imports it and holds only its tables, its rules and its routes, and this text says all that is needed to use it, so never open or search it.
 
 It already has, so write none of it and describe it in one line: the page with its headers, `/healthz`, the addresses it prints, an organiser's link with a key shown once, names with a cookie that scripts cannot read, a one-time code or link for a second device, confirmation of new names, roles, passwords with scrypt, limits on writes and guesses, requests from other sites refused, body limits, one write transaction for each POST, history, settings, pictures, and the commands `--host --port --data --https --new-key --backup --restore --remove`.
 
@@ -38,7 +38,7 @@ def add_thing(c):
 
 @app.get("photo/#")
 def photo(c):
-    return c.send_picture(c.row("things", c.args[0])["photo"])
+    return c.send_file(c.row("things", c.args[0])["photo"])
 
 
 @app.post("things/#/borrow")
@@ -78,10 +78,10 @@ if __name__ == "__main__":
 ```
 
 - `who` is `"person"` (anyone with a name, the default), `"organiser"`, a role, several of them, `"anyone"`, or `"signed"`, which also needs the password entered within 12 hours, for decisions and money.
-- The call `c` has `c.me` (`id name role organiser signed` and the fields), `c.args` (the numbers for each `#`), `c.query`, `c.db`, `c.settings`, and the checks `c.text(key, label, longest, need, lines)`, `c.number(key, label, low, high, need, whole)`, `c.choice(key, label, allowed)`, `c.day(key, label, need)`, `c.picture(key, label)`; `c.row(table, id)` refuses what is gone, `c.rows(sql, ...)` gives dicts, `c.note(item, words)` keeps who did what and when, and `c.history(item)` gives it as a list of `{at, who, what}`, the oldest first.
+- The call `c` has `c.me` (`id name role organiser signed` and the fields), `c.args` (the numbers for each `#`), `c.query`, `c.db`, `c.settings`, and the checks `c.text(key, label, longest, need, lines)`, `c.number(key, label, low, high, need, whole)`, `c.choice(key, label, allowed)`, `c.day(key, label, need)`, `c.picture(key, label)`, and `c.file(key, label)` for a picture or a document, both of which give a number for `c.send_file(number)` and need `body=7_000_000`; `c.row(table, id)` refuses what is gone, `c.rows(sql, ...)` gives dicts, `c.note(item, words)` keeps who did what and when, and `c.history(item)` gives it as a list of `{at, who, what}`, the oldest first.
 - `App(first=work)` fills the first start with `work(c)`; `shared=False` keeps it to this computer; `static=("rules.js",)` serves another file.
 - `work_due(start, hours, opens=9, closes=18, days=(0, 1, 2, 3, 4), holidays=())` gives the second when that many working hours have passed, with Monday as day 0 and holidays as `YYYY-MM-DD`.
-- Its own tables, for a join: `people(id, name, role, organiser, state, created)` with `state` `ok`, `new` or `off` and the asked fields as JSON in `info`, `settings`, `history` and `pictures`; times are whole seconds.
+- Its own tables, for a join: `people(id, name, role, organiser, state, created)` with `state` `ok`, `new` or `off` and the asked fields as JSON in `info`, `settings`, `history` and `files(id, name, kind)`; times are whole seconds.
 
 ## Page
 
@@ -89,12 +89,13 @@ if __name__ == "__main__":
 
 ```html
 <script src="app-base.js"></script>
+<script src="app-team.js"></script>
 <script>
 const s = remote({fields: [{name: 'team', label: 'Team', need: true, max: 40}], draw: () => page.draw(), waits: v => v.loans.length});
 const page = s.frame = frame({
   title: () => s.v.app.name, notes: s.note, actions: () => s.alerts(),
   tabs: [{id: 'things', label: 'Things', draw: () => el('ul', {class: 'cols'}, s.v.things.map(t => el('li', {class: 'card stack'},
-      t.photo && el('img', {class: 'pic', src: '/api/photo/' + t.id, alt: ''}), el('h2', {}, t.name), el('p', {}, `${t.free} of ${t.stock} free`),
+      t.photo && photo('/api/photo/' + t.id, t.name), el('h2', {}, t.name), el('p', {}, `${t.free} of ${t.stock} free`),
       button('Borrow', () => s.send(`things/${t.id}/borrow`, {}, `${t.name} is yours.`), 'main', {disabled: !t.free}))))},
     {id: 'manage', label: 'Manage', when: () => s.v.me.organiser, draw: () => [el('section', {class: 'card stack'}, el('h2', {}, 'New thing'),
       form({clear: true, fields: [{name: 'name', label: 'Name', need: true, max: 80}, {name: 'stock', label: 'Pieces', type: 'number', need: true, min: 1, max: 999}, {name: 'photo', label: 'Photo', type: 'picture', full: true}],
@@ -106,7 +107,8 @@ s.start();
 ```
 
 - `s.v` is the answer of `state`, loaded again when anyone changes something; `s.send(path, data, words)` writes, loads and draws; `api(path)` reads anything else, such as one entry for a dialog.
-- `waits(v)` counts what waits for this person, which the tab's title shows and `s.alerts()` offers as a notification.
+- `waits(v)` counts what waits for this person, which the tab's title shows and `s.alerts()` offers as a notification, which a browser allows only on the same computer or over HTTPS.
+- A form field of the `type` `file` sends a picture or a document for `c.file`, and `attached(src, name)` shows it, large or as a download.
 - `s.people()` is the organiser's card with the address to share, confirming, roles, codes and switching off; `s.mine({password: true})` is a person's own; `s.signed(() => s.send(...))` asks for the password first.
 
 ## Test

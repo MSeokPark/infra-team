@@ -1,3 +1,4 @@
+import base64
 import http.client
 import importlib.util
 import os
@@ -39,7 +40,7 @@ class ServerBaseTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         cls.addClassCleanup(folder.cleanup)
         cls.path = Path(folder.name)
-        for name in ("app_base.py", "app-base.js", "app-base.css"):
+        for name in ("app_base.py", "app-base.js", "app-base.css", "app-team.js"):
             shutil.copy(BASE / name, cls.path)
         (cls.path / "loans_server.py").write_text(example("base-server.md", "python"), encoding="utf-8")
         (cls.path / "test_loans.py").write_text(example("base-server.md", "python", 1), encoding="utf-8")
@@ -110,7 +111,7 @@ class ServerBaseTests(unittest.TestCase):
             self.assertEqual(t.Person(t.port).get("photo/1")[0], 401)
             t.organiser.post("things/1/borrow")
             self.assertIn("'=1+1", t.organiser.get("loans.csv")[1].decode("utf-8-sig"))
-            for path, wanted in (("/healthz", 200), ("/", 200), ("/app-base.js", 200), ("/app_base.py", 404), ("/loans_server.py", 404),
+            for path, wanted in (("/healthz", 200), ("/", 200), ("/app-base.js", 200), ("/app-team.js", 200), ("/app_base.py", 404), ("/loans_server.py", 404),
                                  ("/../loans_server.py", 404), ("/api/none", 404), ("/data/loans.db", 404)):
                 self.assertEqual(t.organiser.get(path)[0], wanted, path)
             ask = t.organiser.ask
@@ -118,6 +119,41 @@ class ServerBaseTests(unittest.TestCase):
             self.assertEqual(ask("POST", "things", {"name": "B", "stock": 1}, **{"Content-Type": "text/plain"})[0], 403)
             self.assertEqual(ask("POST", "things/1/borrow", {"x": "y" * 70000})[0], 413)
             self.assertEqual(t.organiser.get("state")[0], 200)
+
+    def test_a_file_is_kept_and_handed_out_safely(self):
+        source = (self.path / "loans_server.py").read_text(encoding="utf-8").replace('c.picture("photo", "Photo")', 'c.file("photo", "Photo")')
+        (self.path / "files_server.py").write_text(source, encoding="utf-8")
+        data = lambda raw: "data:text/html;base64," + base64.b64encode(raw).decode()
+        with self.base.Trial("files_server.py", team="IT") as t:
+            for number, name in enumerate(("report 1분기.pdf", "../notes.txt"), 1):
+                self.assertEqual(t.organiser.post("things", name=f"T{number}", stock=1, photo={"name": name, "data": data(b"<script>alert(1)</script>")})[0], 200)
+                link = http.client.HTTPConnection("127.0.0.1", t.port, timeout=10)
+                link.request("GET", f"/api/photo/{number}", headers={"Cookie": t.organiser.cookie})
+                got = link.getresponse()
+                self.assertEqual((got.status, got.getheader("Content-Type"), got.getheader("X-Content-Type-Options")), (200, "application/octet-stream", "nosniff"))
+                self.assertTrue(got.getheader("Content-Disposition").startswith("attachment;"))
+                self.assertNotIn("/", got.getheader("Content-Disposition"))
+                link.close()
+            for bad in ({"name": "page.html", "data": data(b"<p>")}, {"name": "fake.png", "data": data(b"<p>")}, {"name": "big.pdf", "data": data(b"x" * (5 * 1024 * 1024 + 1))},
+                        {"name": "x.pdf"}, {"name": 7, "data": data(b"x")}, "x.pdf", {"name": "x.pdf", "data": "%%%"}):
+                status, got = t.organiser.post("things", name="Bad", stock=1, photo=bad)
+                self.assertIn(status, (400, 413), str(bad)[:60])
+
+    def test_a_name_that_only_looks_different_is_taken(self):
+        with self.trial() as t:
+            t.person("Kim Hana", team="Sales")
+            self.assertEqual(t.Person(t.port).post("join", name="kimhana", team="Sales")[1]["field"], "name")
+
+    def test_an_office_behind_one_address_is_not_one_person(self):
+        app = self.base.App("limits", "loans.html")
+        server = self.base.Server(("127.0.0.1", 0), app)
+        try:
+            for _ in range(600):
+                server.writes.add(1)
+            self.assertTrue(server.writes.full(1))
+            self.assertFalse(server.writes.full(2))
+        finally:
+            server.server_close()
 
     def test_a_body_that_cannot_be_read_gets_an_answer(self):
         with self.trial() as t:
@@ -247,6 +283,56 @@ class PageBaseTests(unittest.TestCase):
                         'const cell = document.querySelector("td"), one = document.createRange(); one.selectNodeContents(cell);'
                         'if (one.getClientRects().length !== 1) throw new Error("a word is broken in the table");')
         self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
+
+    def test_search_filters_and_folds_away_on_a_phone(self):
+        got = self.look('for (const [n, p] of [["Red drill", "Shelf"], ["Blue box", "Garage"], ["Red box", "Garage"]]) s.change(v => { if (!v.places.includes(p)) v.places.push(p); v.items.push({id: Math.random(), name: n, place: p}); return v; });'
+                        'const names = () => [...document.querySelectorAll("li h2")].map(e => e.textContent).join();'
+                        'await fill("#s-find", "box red"); if (names() !== "Red box") throw new Error("search: " + names());'
+                        'const place = document.getElementById("s-findplace"); if (place.getClientRects().length) throw new Error("the filters fill the phone");'
+                        'await click("Filters"); if (!place.getClientRects().length) throw new Error("the filters do not open");'
+                        'await click("Clear filters"); place.value = "Garage"; place.dispatchEvent(new Event("change")); if (names() !== "Blue box,Red box") throw new Error("filter: " + names());'
+                        'await click("Edit Red box"); await fill("Thing", "Red crate"); await click("Save"); await see("Red crate saved.");'
+                        'if (names() !== "Blue box,Red crate") throw new Error("the filter is lost: " + names());')
+        self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
+
+    def test_the_keyboard_comes_back_to_the_entry_it_opened(self):
+        got = self.look('for (const n of ["One", "Two"]) s.change(v => { v.items.push({id: Math.random(), name: n, place: "Shelf"}); return v; });'
+                        'const second = [...document.querySelectorAll("li button")].filter(b => b.textContent === "Edit")[1]; second.focus(); second.click();'
+                        'await fill("Thing", "Second"); await click("Save"); await see("Second saved."); await wait(100);'
+                        'const at = document.activeElement; if (at.getAttribute("aria-label") !== "Edit Second") throw new Error("focus is on " + at.outerHTML.slice(0, 80));')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_a_cleared_form_drops_its_picture_too_and_a_draft_keeps_an_added_choice(self):
+        got = self.look('const dot = document.createElement("canvas"); dot.width = dot.height = 4; const png = await new Promise(r => dot.toBlob(r));'
+                        'const sent = []; const f = form({clear: true, draft: "t", fields: [{name: "a", label: "A", need: true}, {name: "p", label: "P", type: "picture"}, {name: "d", label: "D", type: "file"},'
+                        '{name: "c", label: "C", type: "check"}, {name: "r", label: "R", type: "select", options: ["x"], add: true}], submit: v => { sent.push(v); }});'
+                        'document.querySelector("main").replaceChildren(f); const give = (q, file) => { const t = new DataTransfer(); t.items.add(file); const i = f.querySelector(`[name=${q}]`); i.files = t.files; i.dispatchEvent(new Event("change")); };'
+                        'give("p", new File([png], "a.png", {type: "image/png"})); give("d", new File(["hello"], "a.txt", {type: "text/plain"})); await wait(300);'
+                        'await fill("A", "one"); f.querySelector("[name=c]").checked = true; const r = f.querySelector("[name=r]"); r.value = "\u0001"; r.dispatchEvent(new Event("change"));'
+                        'const extra = r.nextElementSibling; extra.value = "new"; extra.dispatchEvent(new Event("input", {bubbles: true}));'
+                        'if (JSON.parse(sessionStorage.getItem("draft-t")).r !== "new") throw new Error("the added choice is not kept");'
+                        'f.requestSubmit(); await wait(200); await fill("A", "two"); f.requestSubmit(); await wait(200);'
+                        'if (!sent[0].p.startsWith("data:image/jpeg") || sent[0].d.name !== "a.txt" || !sent[0].c || sent[0].r !== "new") throw new Error("first: " + JSON.stringify(sent[0]).slice(0, 200));'
+                        'if (sent[1].p || sent[1].d || sent[1].c || sent[1].r) throw new Error("second: " + JSON.stringify(sent[1]).slice(0, 200));')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_pictures_have_room_of_their_own_and_come_back(self):
+        got = self.look('const noise = () => { const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = c.height = 420; const d = x.createImageData(420, 420); for (let i = 0; i < d.data.length; i += 65536) crypto.getRandomValues(d.data.subarray(i, i + 65536)); x.putImageData(d, 0, 0); return c.toDataURL(); };'
+                        'const keep = fields => form({fields: [{name: "p", label: "P", type: "picture"}], submit() {}}); let first;'
+                        'for (let n = 0; n < 12; n++) { const f = keep(); const blob = await (await fetch(noise())).blob(); const t = new DataTransfer(); t.items.add(new File([blob], "a.png", {type: "image/png"})); const i = f.querySelector("input"); i.files = t.files; i.dispatchEvent(new Event("change"));'
+                        'for (let k = 0; k < 40 && !f.values().p; k++) await wait(50); const p = f.values().p; first = first || p; if (!s.change(v => { v.items.push({id: n, name: "T" + n, place: "Shelf", p}); return v; })) throw new Error("full at " + n); }'
+                        'const raw = localStorage.getItem("lending"); if (raw.includes("data:image") || raw.length > 5000) throw new Error("the pictures are in the text: " + raw.length);'
+                        'let drawn = 0; const again = local({key: "lending", fresh, clean, draw: () => { drawn++; }}); for (let k = 0; k < 40 && !drawn; k++) await wait(50);'
+                        'if (again.v.items.length !== 12 || again.v.items[0].p !== first) throw new Error("they do not come back");'
+                        'const db = await new Promise((ok, no) => { const r = indexedDB.open("lending-pictures"); r.onsuccess = () => ok(r.result); r.onerror = no; }); db.close();')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_pictures_that_cannot_be_read_are_never_saved_over(self):
+        got = self.look('localStorage.setItem("lending", JSON.stringify({v: 1, places: ["Shelf"], items: [{id: 1, name: "Drill", place: "Shelf", p: "idb:x-1"}]}));'
+                        'indexedDB.open = () => { throw new Error("refused"); }; let drawn = 0; const again = local({key: "lending", fresh, clean, draw: () => { drawn++; }}); for (let k = 0; k < 40 && !drawn; k++) await wait(50);'
+                        'if (again.v.items.length !== 1) throw new Error("the entries are gone"); if (again.change(v => { v.items = []; return v; })) throw new Error("saved over the pictures");'
+                        'if (!localStorage.getItem("lending").includes("idb:x-1")) throw new Error("the picture is forgotten"); await see("could not be loaded");')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
 
     def test_a_full_storage_refuses_the_change_and_says_so(self):
         got = self.look('await click("Add the first thing"); await fill("Thing", "Drill"); await fill("Place", "Shelf"); await click("Save"); await see("Drill saved.");'
