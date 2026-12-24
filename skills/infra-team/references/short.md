@@ -70,7 +70,7 @@ A request to run such a product another way, such as in a container or as a fram
 
 Build the core use complete, as the people who use the best product of that kind would expect it on the first day: add, view, edit and delete what it keeps, the settings screen, a search or filter when a list grows past a screen, the export above, and a summary that answers what they keep it for, such as this week against the last.
 
-What the request names, such as a reminder, is offered on the first screen with what it needs, such as a button that turns notifications on, never only in the settings; what the user types is saved as it changes, so that leaving a tab loses nothing.
+What the request names, such as a reminder, is offered on the first screen with what it needs, such as a button that turns notifications on, never only in the settings; it says it is on only after a first one was really shown, says so when the device refuses, and a calendar file starts at the next time still to come; what the user types is saved as it changes, so that leaving a tab loses nothing.
 
 Let the device do what the user would otherwise do by hand: measure a distance, a route or a time, multiply a price by nights and people, fill in today, remember who they are, notice what comes next, and let them note what happens while it happens, such as with a pause button and quick marks during a timer; keep the way to type it for when the device refuses, and say in the answer what such a part needs, such as a phone's location needing an https address.
 
