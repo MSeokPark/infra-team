@@ -114,7 +114,10 @@ LOOK = r"""
         || (e.matches('input[type=submit],input[type=button],input[type=reset]') && e.value) || e.querySelector('img[alt]:not([alt=""]),svg title')));
     if (bare.length) out.push(`${bare.length} control(s) with no name a screen reader can say, such as ${name(bare[0])}`);
   }
-  const rgb = c => { const m = c.match(/^rgba?\(([^)]+)\)$/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).map(Number); return p.length > 3 ? p : [...p, 1]; };
+  // A mixed colour comes back as color(srgb ...) or oklch(...): a pixel painted with it says what it is.
+  const dot = Object.assign(document.createElement('canvas'), {width: 1, height: 1}).getContext('2d', {willReadFrequently: true});
+  const paint = c => { dot.clearRect(0, 0, 1, 1); dot.fillStyle = c; dot.fillRect(0, 0, 1, 1); const p = dot.getImageData(0, 0, 1, 1).data; return [p[0], p[1], p[2], p[3] / 255]; };
+  const rgb = c => { const m = c.match(/^rgba?\(([^)]+)\)$/); if (!m) return dot ? paint(c) : null; const p = m[1].split(/[ ,\/]+/).map(Number); return p.length > 3 ? p : [...p, 1]; };
   const lum = c => { const f = c.slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
   const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
   const behind = e => { const layers = []; for (let n = e; n; n = n.parentElement) { const s = getComputedStyle(n), c = rgb(s.backgroundColor); if (s.backgroundImage !== 'none' || !c || +s.opacity < 1) return null; if (c[3] > 0) layers.push(c); if (c[3] === 1) break; }
@@ -400,6 +403,17 @@ class Server:
         self.close()
         raise BrowserError(f"the server did not answer within {START_SECONDS} s of starting")
 
+    def failures(self, name):
+        """What went wrong inside a Python server, as the line of the product and the error itself."""
+        found = []
+        for block in "".join(self.lines).split("Traceback (most recent call last):\n")[1:]:
+            places = re.findall(r'^  File "([^"]+)", line (\d+)', block, re.M)
+            said = re.search(r"^\S.*", block, re.M)
+            if places and said:
+                own = [place for place in places if os.path.basename(place[0]) == name] or places
+                found.append(f"the server failed at {os.path.basename(own[-1][0])} line {own[-1][1]}: {said.group(0)[:200]}")
+        return list(dict.fromkeys(found))[:3]
+
     def close(self):
         if self.process.poll() is None:
             try:
@@ -443,13 +457,16 @@ def look(target, serve=False, steps="", picture=None, seconds=75):
         browser = Browser(binary, os.path.join(folder, "profile"), time.monotonic() + seconds)
         browser.size(PHONE, True)
         browser.colours("light")
-        browser.open(server.url if server else target.as_uri())
+        links = re.findall(r"https?://[^\s/]+(/[^\s?#]*[?#]\S*\w)", "".join(server.lines)) if server else []
+        # A colleague comes in by the invitation, where the server prints one.
+        invited = next((link for link in links if "#join=" in link), "")
+        browser.open(server.url.rstrip("/") + invited if invited else server.url if server else target.as_uri())
         look_at = LOOK.replace("PHONE", str(PHONE[0]))
         found = list(browser.run(look_at.replace("COLOURS", "false"))[0] or [])
         shots, stopped = [(browser.picture(), PHONE)], None
         if steps:
             printed = json.dumps("".join(server.lines) if server else "")
-            stopped = browser.run(f"(async () => {{ {HELPERS}\nconst printed = {printed};\n{steps}\n}})()")[1]
+            stopped = browser.run(f"(async () => {{ {HELPERS}\nconst printed = {printed};\n{{\n{steps}\n}}\n}})()")[1]
             browser.rest(0.4)
             found += browser.run(look_at.replace("COLOURS", "false"))[0] or []
             shots.append((browser.picture(), PHONE))
@@ -464,9 +481,9 @@ def look(target, serve=False, steps="", picture=None, seconds=75):
         errors = list(browser.errors)
         browser.size(PHONE, True)
         # The one who runs the product sees every control: go in by the link with a key that its server printed.
-        link = re.search(r"https?://[^\s/]+(/[^\s?#]*[?#]\S*\w)", "".join(server.lines)) if server else None
+        link = next((link for link in links if "#join=" not in link), None)
         if link:
-            browser.open(server.url.rstrip("/") + link.group(1))
+            browser.open(server.url.rstrip("/") + link)
         broke, views = browser.press_everything(look_at.replace("COLOURS", "false"))
         found += views
         saved, errors, outside = None, list(dict.fromkeys(errors + broke)), sorted(set(browser.outside))
@@ -479,6 +496,8 @@ def look(target, serve=False, steps="", picture=None, seconds=75):
             browser.run(f"document.write({json.dumps(html)}); document.close(); Promise.all([...document.images].map(i => i.decode()))")
             Path(picture).write_bytes(base64.b64decode(browser.picture()))
             saved = str(picture)
+        if server:
+            errors = server.failures(target.name) + errors
         if outside:
             found.append("asks another site for something, which an offline or strict network refuses: " + ", ".join(outside[:3]))
         return {"ran": True, "errors": errors[:5], "looks": list(dict.fromkeys(found))[:8], "stopped": stopped, "picture": saved}

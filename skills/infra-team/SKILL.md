@@ -5,7 +5,7 @@ argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audi
 effort: low
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "4.2.0"
+  version: "4.3.0"
 ---
 
 # Infra Team
@@ -21,8 +21,6 @@ Answer in the user's language, defaulting to Korean when none is apparent.
 `<goal or artifact> [mode] [--depth quick|standard|deep] [--profile default|air-gapped|financial|kubernetes|ai-infrastructure] [--with <lens>]`
 
 Invoke it as `/infra-team <arguments>` in Claude Code, as `/infra-team:infra-team <arguments>` when another skill has the same name, or as `$infra-team <arguments>` in Codex.
-
-One sentence is enough, such as `/infra-team k8s 위에 모니터링 서버를 설계해줘`.
 
 | Mode | The request is | You write |
 |---|---|---|
@@ -55,7 +53,7 @@ Run scripts as `python3 -B "<skill-dir>/scripts/policy.py" …` (`py -3` or `pyt
 
 Never use a relative `scripts/` path: the working directory is the user's project.
 
-Write and change files only with the host's file-writing and editing tools, never through a shell command such as a redirect, a heredoc or a script, so that every hook or permission prompt that guards writes sees each file; never force an overwrite.
+Write and change files only with the host's file-writing and editing tools, never through a shell command such as a redirect, a heredoc or a script, so that every hook or permission prompt that guards writes sees each file, but for the base files the check names after `--copy`; never force an overwrite.
 
 Take the first path that fits, send its first message, which writes nothing, then follow its file and read no other reference.
 

@@ -114,6 +114,12 @@ class LookTests(unittest.TestCase):
             self.assertIn(words, said)
         self.assertIn("nothing visible to click: Nowhere", got["stopped"])
 
+    def test_a_mixed_colour_is_measured_too(self):
+        page = GOOD.replace("</head>", "<style>button{background:color-mix(in srgb,#1f4fa3 12%,#fff)!important;color:#fff!important}</style></head>", 1)
+        self.assertNotEqual(page, GOOD)
+        (self.path / "mixed.html").write_text(page, encoding="utf-8")
+        self.assertIn("hard to read", "\n".join(browser.look(self.path / "mixed.html")["looks"]))
+
     def test_a_server_is_started_on_its_own_port_and_stopped(self):
         server = self.path / "list_server.py"
         server.write_text(SERVER, encoding="utf-8")

@@ -12,7 +12,7 @@ Write nothing in the first two messages.
 
 Write each new file under the very name the first message searched for, never a longer or a different one, so that the host counts that search for it; a file named otherwise is asked about and written twice.
 
-In the second message, first read `<skill-dir>/references/server.md` with the Read tool when the product has a server; then, when the first listing shows the folder the files go to, list it with `ls -la <folder>` and search it once for the name, without its extension, of every file already there that you will change and of every file you will write, as `grep -rli -e <name> -e <name> <folder>`, exactly that one command with nothing chained, piped or echoed after it, since it prints nothing when no file uses a name; when the folder is not there yet, list and search nothing, since a listing or search of a folder that is not there fails, and send the second message's sentence with a new listing of the folder above it; read the files you will change in that message, before the search, when they are not read yet.
+In the second message, first read with the Read tool what the product stands on: `<skill-dir>/references/base-page.md` for a tool its user fills in, such as a ledger, a tracker or a planner, and with it `<skill-dir>/references/server.md` and `<skill-dir>/references/base-server.md` when the product has a server; a site, a game or a product in a stack the request names reads none of them; then, when the first listing shows the folder the files go to, list it with `ls -la <folder>` and search it once for the name, without its extension, of every file already there that you will change and of every file you will write, as `grep -rli -e <name> -e <name> <folder>`, exactly that one command with nothing chained, piped or echoed after it, since it prints nothing when no file uses a name; when the folder is not there yet, list and search nothing, since a listing or search of a folder that is not there fails, and send the second message's sentence with a new listing of the folder above it; read the files you will change in that message, before the search, when they are not read yet.
 
 A name the search shows in use by something else gets another name.
 
@@ -26,7 +26,7 @@ A host that asks for facts before a new or changed file lets it pass without a q
 
 When the folder already holds the product's document, add the change to it as a section and correct the lines the change makes untrue, instead of writing a second document.
 
-Keep each file as small as its job allows, since what is written is most of the cost: a page of a tool or a site stays under about 28 KB and a server under about 34 KB, reached by one helper for what repeats, such as building an element, a dialog, a list row or a checked field, by one table of the screens, fields and routes that the code walks through, and by short names, never by leaving out what the user needs, checks or wording.
+Keep each file as small as its job allows, since what is written is most of the cost: a page on the base stays under about 18 KB, its rules included, and a site or a page without it under about 28 KB, reached by one table of the screens and fields that the code walks through, one helper for what repeats, and short names, never by leaving out what the user needs, checks or wording.
 
 Check the logic as you write it, such as each state a countdown or a schedule passes through and every message a form shows, so that nothing needs an edit afterwards; each later edit costs a turn.
 
@@ -34,9 +34,9 @@ Write a Python test for `python3 -m unittest` or a JavaScript one for `node --te
 
 End the message that writes or changes the last file with this check, each path in full, never through a shell variable, which the host refuses, as that message's last call:
 
-`python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> --test <the test file> --serve <the server file> --look <scratch>/look.png --try '<steps>' <every file written or changed>`
+`python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> --copy app-base.js,app-base.css,app-team.js,app_base.py --test <the test file> --serve <the server file> --look <scratch>/look.png --try '<steps>' <every file written or changed>`
 
-It checks that the files are complete and parse, runs the test file once, then opens the page in a throwaway browser with no network, at phone and at computer size, carries out the steps, saves one picture, and presses every control, also as the organiser through the link a server prints; leave out `--test` without a test file, `--serve` without a server, and `--look` and `--try` without a page.
+It puts the named files of the base next to the first file, never over one that is there, checks that the files are complete and parse, runs the test file once, then opens the page in a throwaway browser with no network, at phone and at computer size, carries out the steps, saves one picture, and presses every control, also as the organiser through the link a server prints; leave out `--copy` without the base and its last two files without a server, `--test` without a test file, `--serve` without a server, and `--look` and `--try` without a page.
 
 The steps are the product's main use as a newcomer would do it, up to eight calls in the page's own visible words: `await click("<button text or selector>")`, `await fill("<label or selector>", "<value>")`, `await key("<key>", <times>)`, `await wait(<ms>)` and `await see("<words that prove it worked>")`; with a server, `printed` is what it printed at its start, such as the organiser's key.
 
@@ -58,7 +58,7 @@ A site that others visit, such as an event page or a shop front, holds every sam
 
 A tool its user fills in, such as a ledger, a tracker, a timer with tasks or a booking app, never asks that user to edit code: everything the user sets, such as a club's name, the dues, the rooms or the timer lengths, is set on the product's own settings screen, or on a short first-run screen where it cannot work without it, and saved; it starts with no sample records, offering a button that loads an example to try and a way to clear it.
 
-When the records the user relies on live only in this browser, such as a ledger's entries or a habit log, the product exports them to a backup file and imports that file back after checking it, exports a table as CSV where the records are a list someone may open in a spreadsheet, and the answer says in one line that clearing the browser's data erases them.
+When the records the user relies on live only in this browser, such as a ledger's entries or a habit log, the settings hold the base's backup card, a list someone may open in a spreadsheet is exported as CSV, and the answer says in one line that clearing the browser's data erases them and that the files stay together in one folder.
 
 Keep the user's own state that a return visit needs, such as progress, scores or settings, in the browser's storage, so that a reload does not lose it, with a control that resets it, and fall back to memory where storage is refused.
 
@@ -72,7 +72,7 @@ A game whose play rests on numbers to tune, such as waves, enemy health and cost
 
 A request to run such a product another way, such as in a container or as a framework's project, stays on this path: add only the files that way needs, such as a `compose.yaml` whose pinned web-server image serves the folder read-only on a localhost port, keep what works and say how to start it.
 
-Build the core use complete, as the people who use the best product of that kind would expect it on the first day: add, view, edit and delete what it keeps, the settings screen, a search or filter when a list grows past a screen, the export above, and a summary that answers what they keep it for, such as this week against the last.
+Build the core use complete, as the people who use the best product of that kind would expect it on the first day: add, view, edit and delete what it keeps, the settings screen, a search with filters and an order to choose when a list grows past a screen, the export above, the fields that whoever receives the list asks for, such as an insurer the brand and the model, and a summary that answers what they keep it for, such as this week against the last, in one short row so that the first entries still show on a phone's first screen.
 
 What the request names, such as a reminder, is offered on the first screen with what it needs, such as a button that turns notifications on, never only in the settings; it says it is on only after a first one was really shown, says so when the device refuses, and a calendar file starts at the next time still to come; what the user types is saved as it changes, so that leaving a tab loses nothing.
 

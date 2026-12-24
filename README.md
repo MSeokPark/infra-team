@@ -47,7 +47,9 @@ A request to make something that runs gets the working files.
 /infra-team Make a guestbook web app in this folder.
 ```
 
-A page is one file to open; a small app that keeps data comes with one server file that needs nothing installed, a test and a backup command, and colleagues on the office network can use it from the first start.
+A page opens with a double click; a small app that keeps data for several people comes with one server file that needs nothing installed, a test and a backup command, and colleagues on the office network who have the invitation address can use it from the first start.
+
+What such products have in common, such as forms, undo, backups, names and sign-in, comes from tested files of the plugin that the check puts beside the product, such as `app-base.js`; keep them in the same folder.
 
 Before it answers, it runs the app's test and opens the app in a browser at phone and computer size to try its main use.
 
@@ -138,6 +140,8 @@ The document goes to the folder you name, otherwise next to the design or into y
 While it works, each step starts with one short sentence that says what is happening and how long it takes.
 
 Before it writes, the skill lists the folder and searches it for the names it will use, so a setup that asks before a new or changed file, through a hook or a permission prompt, has seen that search and has nothing to ask.
+
+The plugin's own files beside a build are copied by the checking script and not written by Claude, so a hook that looks at each new file does not see them; their names stand in the command before it runs, and a file that is already there is never replaced.
 
 A build runs the checking script after the last file: it checks the files, runs the test and opens the page in a browser already on your computer (Chrome, Chromium, Edge or Brave), with a temporary profile and no network, so the answer says what was tried.
 

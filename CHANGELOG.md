@@ -4,6 +4,24 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 4.3.0 (2026-12-25)
+
+A minor release: builds stand on tested files of the plugin instead of writing the same parts again each time.
+
+- `app-base.js` and `app-base.css` hold what every page needs: checked forms, drafts, dialogs, messages, undo and redo, search with filters, pictures, printing, light and dark, and a backup that asks to be made.
+- `app-team.js` and `app_base.py` hold what an app for several people needs: names, roles, passwords, a second device, limits, history, files, backup and restore, with only the Python standard library.
+- The check copies them beside the product with `--copy`, which names every file on the command line, and never replaces a file that is there.
+- A new person joins only through the invitation address, which the organiser can replace.
+- Pictures of a page without a server go to the browser's larger store, so hundreds fit instead of some thirty.
+- The check names the line where a product's server failed, and comes in as an invited colleague.
+- A review's answer says in a few words how each problem is fixed, and nothing opens again before its first group is done.
+
+In trials on two requests seen before, one run each, the help desk cost 0.8 times and the inventory page 1.2 times as much as plain Claude Code, and left 1.5 and 2.0 times less work.
+
+That is 1.8 and 1.7 for each token, against 1.1 and 0.9 with 4.2.0; reviews stay at 1.1 to 1.2, below the target of 1.5.
+
+None of this has been measured on new requests, and the changes made after those trials were tried in one more run without a verdict.
+
 ## 4.2.0 (2026-12-24)
 
 A minor release: one way of working, a review that comes with the corrected file, and a browser check that uses a product more than once.

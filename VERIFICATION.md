@@ -47,6 +47,8 @@ Read with care:
 - On the same measures 4.1.0 reached 1.85 and 1.09 on set 7, which had one run and one verdict for each request, so the two sets do not compare exactly.
 - The hours are a model's estimate and differ by about 30% between judges of the same result; the 100 and 150 hours for the plain sensor design rest on software it describes and does not write.
 - Plain Claude Code varied more between its two runs, up to 1.5 times in cost against 1.2 times for the plugin.
+- Every hook and every other plugin of the computer was off in all 24 runs, as in sets 5 to 7, so the costs and the count of error blocks do not say what a hook that guards writes would add to either side.
+- A cache write is counted at 1.25 here, while these runs wrote one-hour entries, which cost 2; counted that way the median for each token is 1.19, which fails the target as well.
 
 The one loss was a real defect: in an open request, the page's message moved into the part that is drawn again, so from the second reply on every confirmation failed, while the answer said that the main use had been tried with no error.
 
@@ -74,6 +76,38 @@ The corrected file is therefore the default again, which reverses 4.1.0.
 Plans with at most ten lines of notes, 1,300 words and eight files cost 170k and 272k against 231k and 363k and won both verdicts.
 
 Low effort alone saved little: thinking is 12 to 27% of a run's cost, and the larger part is what is written and read again.
+
+After set 8, a wording meant to shorten a review's thinking cost 189k and 136k for two runs of each review against 197k and 134k before, so it was dropped.
+
+### How the base files were tried
+
+The base files of 4.3.0 were tried on the two builds of set 8, which are seen requests, so nothing here is a fair measurement.
+
+Each trial is one run with the plugin, judged blind against both plain runs of set 8, once as a newcomer and once as a senior engineer; costs count a one-hour cache write at 2, and the plain cost is the mean of its two runs.
+
+| Trial | Request | Hours left, plugin / plain | Result | Cost, plugin / plain | Cost ratio | Result for each token |
+|---|---|---|---|---|---|---|
+| 4.2.0, no base | it-helpdesk | 36 / 40 | 1.11 | 446k / 426k | 1.05 | 1.06 |
+| 4.2.0, no base | home-inventory | 14 / 21 | 1.50 | 244k / 153k | 1.59 | 0.94 |
+| first base | it-helpdesk | 31 / 53 | 1.71 | 350k / 426k | 0.82 | 2.08 |
+| first base | home-inventory | 15 / 20 | 1.33 | 175k / 153k | 1.14 | 1.17 |
+| second base | it-helpdesk | 27 / 41 | 1.52 | 354k / 426k | 0.83 | 1.83 |
+| second base | home-inventory | 10 / 20 | 2.00 | 183k / 153k | 1.20 | 1.67 |
+
+- The plugin won all eight verdicts, one of them by a small margin and seven by a medium one.
+- The products of the first trial were judged with visual faults of the base already corrected, so what the judges saw is not exactly what the run wrote.
+- The first trial showed three error blocks, because the guide did not name some shapes and the run searched the plugin's folder for them; the second showed none.
+- The hours for the same plain products differ between judges by up to 40%, so a single row says little.
+
+The judges of the second trial found two real defects that the browser check had passed: a reply came back into its field after it was sent and could be sent twice, and the sort field went blank on a second tab.
+
+Both came from the base and are fixed there, each with a test, together with what several judges named: anyone on the network could join, long lists of large cards, dates without a year and no reminder of a backup.
+
+One more run of the help desk with that third base, not judged, cost 380k, 0.89 times plain Claude Code, and showed no error block.
+
+It spent two of its eleven messages on finding a mistake that the check only reported as a server problem; the base now takes the values that way too, and the check names the failing line, which has its own test and no run behind it yet.
+
+Two reviews of set 8, run with the rules written after that set, were judged four times and won four times, with 2.4 and 2.0 times less work left at 2.0 and 1.8 times the cost, so 1.2 and 1.1 for each token, about the same as before.
 
 ## Held-out set 7 at the 4.1.0 rules / 보류 세트 7, 4.1.0 규칙
 

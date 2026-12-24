@@ -4,7 +4,7 @@ This is the path for a design, a change or a configuration to inspect; `SKILL.md
 
 It takes three messages: the reading, one file with every fix in place, and a short answer.
 
-What a fix needs is written once, in that file, never again in the answer: the user gets something to use, not a list of work.
+What a fix needs is written out once, in that file, and named in the answer in a few words: the user gets something to use, not a list of work.
 
 ## Read it as four people
 
@@ -39,7 +39,7 @@ The comment at the top, at most twelve lines, holds what must exist first, such 
 
 **A design in words** comes back as the design to build from, in its language, in its own order, at most twice as long as the original and never over 700 words: lines the findings do not touch stay as they are, the others are corrected in place and marked `(변경)` or `(changed)`, what was missing stands where it belongs marked `(추가)` or `(new)`, each with its values, and a setting, a statement or a command that is easy to get wrong stands in a short block.
 
-It ends with at most six steps that bring a running system there, each one line with its check, in which nobody reads from a place that is no longer written, those who already hold something, such as a sold ticket, are served all the while, and the last names the way back.
+It ends with at most six steps that bring a running system there, each one line with its check, in which nobody reads from a place that is no longer written, those who already hold something, such as a sold ticket, are served all the while, it opens again only after everything of the answer's first group is fixed, and the last names the way back, never to what was open to anyone.
 
 A backup shows the command that copies it to the other place and says who deletes old copies there.
 
@@ -47,18 +47,18 @@ An audit writes `<topic>-threat-model.md` instead: what is worth protecting, who
 
 ## The answer
 
-It starts with the verdict, with no sentence before it: at most 350 words, in the user's language, in plain sentences, with no table, no settings and no severity words:
+It starts with the verdict, with no sentence before it: at most 400 words, in the user's language, in plain sentences, with no table, no settings and no severity words:
 
 1. **Verdict**, in two or three sentences: whether it can be built or opened as it is, the worst that would really happen, from which ordinary event and to whom; for a validate, go or no-go and what is left before go.
-2. **What was wrong and is fixed in the file**, one full sentence each that a reader follows without the original beside them: the line, the cause and what it does to whom, such as "Line 19: every import empties the table, so a run with no new file shows everything as sold out", one problem in each, since the file shows the fix; what depends on something you cannot see, such as the application's code, is said as "if"; whatever the file fixes is named here, nothing is fixed in silence; in three groups: before it starts or anyone can reach it, before real use, soon after; the first group holds what keeps it from starting or working at all and what one ordinary event turns into a break-in, lost data or an outage.
+2. **What was wrong and is fixed in the file**, one full sentence each that a reader follows without the original beside them: the line, the cause, what it does to whom and the fix in a few words, such as "Line 19: every import empties the table, so a run with no new file shows everything as sold out; it now fills a second table and swaps them", one problem in each; what depends on something you cannot see, such as the application's code, is said as "if"; whatever the file fixes is named here, nothing is fixed in silence; in three groups: before it starts or anyone can reach it, before real use, soon after; the first group holds what keeps it from starting or working at all and what one ordinary event turns into a break-in, lost data or an outage.
 3. **Right as it is**: one line.
 4. The file's full path, what to fill in, what has to be bought or set up first, what to do first, today if it already runs, and that the person who will run the system confirms it, since this review is automated and nothing was applied.
-5. **Questions**, at most three, each with what the file assumes until then, first what a fix rests on, such as stores with a fixed address.
+5. **Questions**, at most three, each with what the file assumes until then, first what a fix rests on, such as stores with a fixed address, a program inside the user's own image or the time zone of times already stored.
 
 ## Fixes
 
 The fixes stand in an order that a system already running survives: what is open to anyone or already leaked, such as a public bucket or a password, is closed or replaced first, today if it is live; what a step could destroy is saved before it, such as a database file inside a container it recreates, a version change says how the existing data moves, no step uses what a later one makes, and nobody is locked out between two steps, such as by a password changed for all at once or a remote access closed before its replacement works.
 
-Write only syntax you are sure of for the version named, order rules so that they take effect, and write a placeholder for every secret and address.
+Write only syntax you are sure of for the version named, which is still right when it runs twice, such as a payment notice sent again, order rules so that they take effect, and write a placeholder for every secret and address.
 
 Fix what is wrong at the size the design has: never add a part, such as a second server or a cluster, that no finding needs.
