@@ -1,0 +1,137 @@
+# The base for a server
+
+`app_base.py` is a tested file that the check copies next to the product's server file, with `app-base.js` and `app-base.css` for the page; the server file imports it and holds only its tables, its rules and its routes.
+
+It already has, so write none of it and describe it in one line: the page with its headers, `/healthz`, the addresses it prints, an organiser's link with a key shown once, names with a cookie that scripts cannot read, a one-time code or link for a second device, confirmation of new names, roles, passwords with scrypt, limits on writes and guesses, requests from other sites refused, body limits, one write transaction for each POST, history, settings, pictures, and the commands `--host --port --data --https --new-key --backup --restore --remove`.
+
+## Server file
+
+```python
+"""Loans of the team's equipment. Start: python3 loans_server.py"""
+from app_base import App, Refused, csv_file, now
+
+app = App(
+    "loans", "loans.html", lang="en", port=8420,
+    settings={"name": "Equipment loans", "days": 14},
+    roles={"member": "Member", "keeper": "Keeper"},     # the first is what a new name gets
+    fields=[("team", "Team", 40, True)],                # asked with the name: key, label, longest, needed
+    confirm=False,                                      # True: a new name waits for the organiser
+    schema="""
+CREATE TABLE IF NOT EXISTS things(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, stock INTEGER NOT NULL, photo INTEGER);
+CREATE TABLE IF NOT EXISTS loans(id INTEGER PRIMARY KEY AUTOINCREMENT, thing INTEGER NOT NULL REFERENCES things(id),
+  person INTEGER NOT NULL REFERENCES people(id), who TEXT NOT NULL, at INTEGER NOT NULL, back INTEGER);
+CREATE INDEX IF NOT EXISTS loans_open ON loans(thing, back);
+""")
+
+
+@app.get("state")                                       # joined with me, app, roles, share, now, people (organiser only)
+def state(c):
+    return {"things": c.rows("SELECT t.*, t.stock - (SELECT count(*) FROM loans WHERE thing=t.id AND back IS NULL) AS free FROM things t ORDER BY name"),
+            "loans": c.rows("SELECT * FROM loans WHERE back IS NULL ORDER BY at")}
+
+
+@app.post("things", who=("organiser", "keeper"), body=5_000_000)
+def add_thing(c):
+    c.db.execute("INSERT INTO things(name, stock, photo) VALUES(?,?,?)",
+                 (c.text("name", "Name", 80), c.number("stock", "Pieces", 1, 999), c.picture("photo", "Photo")))
+
+
+@app.get("photo/#")
+def photo(c):
+    return c.send_picture(c.row("things", c.args[0])["photo"])
+
+
+@app.post("things/#/borrow")
+def borrow(c):
+    thing = c.row("things", c.args[0])
+    if c.db.execute("SELECT count(*) FROM loans WHERE thing=? AND back IS NULL", (thing["id"],)).fetchone()[0] >= thing["stock"]:
+        raise Refused(f"{thing['name']}: none left.", status=409)
+    c.db.execute("INSERT INTO loans(thing, person, who, at) VALUES(?,?,?,?)", (thing["id"], c.me["id"], c.me["name"], now()))
+    c.note(f"thing {thing['id']}", "borrowed")
+
+
+@app.post("loans/#/return")
+def give_back(c):
+    loan = c.row("loans", c.args[0])
+    c.allow(loan["person"] == c.me["id"] or c.me["organiser"])
+    c.db.execute("UPDATE loans SET back=? WHERE id=? AND back IS NULL", (now(), loan["id"]))
+
+
+@app.post("settings", who="organiser")
+def settings(c):
+    c.save_settings(name=c.text("name", "Name", 60), days=c.number("days", "Days", 1, 365))
+
+
+@app.get("loans.csv", who="organiser")
+def export(c):
+    return csv_file("loans.csv", ["Thing", "Who"], [(r["name"], r["who"]) for r in c.rows(
+        "SELECT t.name, l.who FROM loans l JOIN things t ON t.id=l.thing ORDER BY l.at")])
+
+
+@app.remove
+def remove(db, number):
+    return db.execute("DELETE FROM loans WHERE id=?", (number,)).rowcount
+
+
+if __name__ == "__main__":
+    app.run()
+```
+
+- `who` is `"person"` (anyone with a name, the default), `"organiser"`, a role, several of them, `"anyone"`, or `"signed"`, which also needs the password entered within 12 hours, for decisions and money.
+- The call `c` has `c.me` (`id name role organiser signed` and the fields), `c.args` (the numbers for each `#`), `c.query`, `c.db`, `c.settings`, and the checks `c.text(key, label, longest, need, lines)`, `c.number(key, label, low, high, need, whole)`, `c.choice(key, label, allowed)`, `c.day(key, label, need)`, `c.picture(key, label)`; `c.row(table, id)` refuses what is gone, `c.rows(sql, ...)` gives dicts, `c.note(item, words)` and `c.history(item)` keep who did what and when.
+- `App(first=work)` fills the first start with `work(c)`; `shared=False` keeps it to this computer; `static=("rules.js",)` serves another file.
+- `work_due(start, hours, opens, closes, days, holidays)` counts working hours only.
+
+## Page
+
+`remote` takes the place of `local`; the rest is as in `base-page.md`:
+
+```html
+<script src="app-base.js"></script>
+<script>
+const s = remote({fields: [{name: 'team', label: 'Team', need: true, max: 40}], draw: () => page.draw(), waits: v => v.loans.length});
+const page = s.frame = frame({
+  title: () => s.v.app.name, notes: s.note, actions: () => s.alerts(),
+  tabs: [{id: 'things', label: 'Things', draw: () => el('ul', {class: 'cols'}, s.v.things.map(t => el('li', {class: 'card stack'},
+      t.photo && el('img', {class: 'pic', src: '/api/photo/' + t.id, alt: ''}), el('h2', {}, t.name), el('p', {}, `${t.free} of ${t.stock} free`),
+      button('Borrow', () => s.send(`things/${t.id}/borrow`, {}, `${t.name} is yours.`), 'main', {disabled: !t.free}))))},
+    {id: 'manage', label: 'Manage', when: () => s.v.me.organiser, draw: () => [el('section', {class: 'card stack'}, el('h2', {}, 'New thing'),
+      form({clear: true, fields: [{name: 'name', label: 'Name', need: true, max: 80}, {name: 'stock', label: 'Pieces', type: 'number', need: true, min: 1, max: 999}, {name: 'photo', label: 'Photo', type: 'picture', full: true}],
+        submit: v => s.send('things', v, `${v.name} added.`)})), s.people(), el('a', {class: 'button', href: '/api/loans.csv'}, 'Spreadsheet')]},
+    {id: 'me', label: 'Me', draw: () => s.mine()}],
+});
+s.start();
+</script>
+```
+
+- `s.v` is the answer of `state`, loaded again when anyone changes something; `s.send(path, data, words)` writes, loads and draws; `api(path)` reads anything else, such as one entry for a dialog.
+- `waits(v)` counts what waits for this person, which the tab's title shows and `s.alerts()` offers as a notification.
+- `s.people()` is the organiser's card with the address to share, confirming, roles, codes and switching off; `s.mine({password: true})` is a person's own; `s.signed(() => s.send(...))` asks for the password first.
+
+## Test
+
+```python
+"""Run: python3 -m unittest test_loans.py"""
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from app_base import Trial
+
+
+class Loans(unittest.TestCase):
+    def test_the_last_one_goes_to_one_person(self):
+        with Trial("loans_server.py", team="IT") as t:
+            self.assertEqual(t.organiser.post("things", name="Camera", stock=1)[0], 200)
+            people = [t.person(f"P{n}", team="Sales") for n in range(20)]
+            with ThreadPoolExecutor(20) as pool:
+                got = sorted(status for status, _ in pool.map(lambda p: p.post("things/1/borrow"), people))
+            self.assertEqual(got, [200] + [409] * 19)
+            self.assertEqual(people[0].post("things", name="X", stock=1)[0], 403)
+            t.restart()
+            self.assertEqual(t.organiser.get("state")[1]["things"][0]["free"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
+`Trial` starts the real server on a free port with data in a temporary folder; test the product's own rules, not the base.

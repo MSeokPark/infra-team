@@ -2582,11 +2582,47 @@ BUILT_FIX_HINT = ("Fix only what is named above in the product's files, then run
                   "if it still fails, answer and say what fails.")
 
 
+BASE_FILES = Path(__file__).resolve().parent.parent / "base"
+
+
+def copy_base(names, folder):
+    """(said, problems) after putting the named files of the skill's tested base into the product's folder.
+
+    The command names them, so a permission prompt shows them before anything is written; a file that is
+    there already is never touched.
+    """
+    said, problems = [], []
+    for name in names:
+        source = BASE_FILES / name
+        if Path(name).name != name or not source.is_file():
+            problems.append(f"--copy {name}: not a file of the base, which has " + ", ".join(sorted(p.name for p in BASE_FILES.glob("app*base.*"))))
+            continue
+        body = source.read_bytes()
+        try:
+            with open(folder / name, "xb") as target:
+                target.write(body)
+            said.append(f"copied {folder / name}")
+        except FileExistsError:
+            there = (folder / name).read_bytes()
+            if there == body:
+                said.append(f"{name} is there already")
+            elif b"hared base of a small app" in there[:200]:
+                said.append(f"{name} is there in another version and was kept")
+            else:
+                problems.append(f"{folder / name}: another file has this name; give the product a folder of its own")
+    return said, problems
+
+
 def run_built(args):
     """The built command: check the files a build wrote, run its own test file once, and print the answer's line."""
     labels = LABELS["ko" if args.lang == "ko" else "en"]
     paths = [path.resolve() for path in args.files]
     result, problems = check_built(paths)
+    if args.copy:
+        said, wrong = copy_base([name for name in args.copy.split(",") if name], paths[0].parent)
+        problems += wrong
+        if said:
+            print("Base: " + "; ".join(said) + ".")
     pages = [path for path in paths if path.suffix.lower() in (".html", ".htm") and path.is_file()]
     judged = bool(pages)
     for path in pages:
@@ -2814,6 +2850,7 @@ def main():
     tried.add_argument("--lang", default="en", help="The answer line's language: ko or en")
     tried.add_argument("--look", type=Path, help="open the product in a throwaway offline browser and save a picture here")
     tried.add_argument("--serve", type=Path, help="the product's server file, which takes --host, --port and --data")
+    tried.add_argument("--copy", default="", help="files of the tested base to put next to the first file, separated by commas")
     tried.add_argument("--try", dest="steps", default="", help="steps to carry out in the page: click, fill, key, see, wait")
     fingerprint = commands.add_parser("hash")
     fingerprint.add_argument("candidate", type=Path)

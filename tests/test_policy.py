@@ -506,11 +506,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertNotIn("cloud account, identity provider or secrets store", policy.PLATFORM_RULE)
         self.assertIn("never an assumed existing Kubernetes cluster or cloud account, though people at an organization",
                       flow)
-        self.assertIn("with this computer's own network address, which the server finds itself", short)
-        self.assertIn("never from 127.0.0.1 or localhost", short)
         self.assertNotIn("<this computer's IP>", short)
-        self.assertIn("a name with broken characters or a path with a double slash", short)
-        self.assertIn("the command that starts it alone in a `bash` block and the address to open as plain text", short)
         self.assertIn("where its data is kept, as the folder the server prints at its start, and that it stays after a restart", short)
         self.assertIn("all in the design file's own language, whatever the user's", policy.MODE_DOCUMENTS["review"][1])
         self.assertIn("a revised design stays in the language of the design file", flow)
@@ -549,15 +545,15 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("what happens to data that arrives late or twice", plan)
         self.assertIn("What could not be saved is never shown as saved", short)
         self.assertIn("stands outside every part of the page that is drawn again", short)
-        self.assertIn("A search goes through all entries on the server", server)
+        self.assertIn("goes through all entries on the server", server)
 
     def test_server_rules_are_read_only_for_a_product_with_a_server(self):
         # 4.2.0: a page paid for the server rules in every message; its test, written first, cost more than it held.
         root = ROOT / "skills" / "infra-team" / "references"
         short, server = ((root / f"{name}.md").read_text(encoding="utf-8") for name in ("short", "server"))
-        self.assertIn("read `<skill-dir>/references/server.md` with the Read tool when the product has a server", short)
-        self.assertNotIn("BEGIN IMMEDIATE", short)
-        self.assertIn("BEGIN IMMEDIATE", server)
+        self.assertIn("and with it `<skill-dir>/references/server.md` and `<skill-dir>/references/base-server.md` when the product has a server", short)
+        # 4.3.0: what every shared product needs is code the plugin tests (tests/test_base.py), not a rule to follow.
+        self.assertIn("What the base does is not written, tested or explained again", server)
         self.assertIn("without a server the page comes first and its test last", short)
         self.assertIn("a document is itself where the parts are decided", short)
         self.assertIn("make the fix together with the improvement above", short)
@@ -602,13 +598,10 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("are a rule file its monitoring loads, not only a table", plan)
         self.assertIn("numbers already given out, such as order numbers, are not given out again", plan)
         self.assertIn("Let the device do what the user would otherwise do by hand", short)
-        self.assertIn("Whoever starts it is its organiser", short)
         self.assertIn("It opens ready to use", short)
-        self.assertIn("counted and taken in one write transaction", short)
-        self.assertIn("`request_queue_size = 128` on the server class", short)
+        self.assertIn("is counted and taken in the one transaction of its route", short)
         self.assertIn("What is not finished stays in sight", short)
         # A sixth held-out set: self-declared names could approve their own purchase, and a seating chart had no room.
-        self.assertIn("a new name counts only after the organiser confirms it with one click", short)
         self.assertIn("never changed or deleted, also by the organiser", short)
         self.assertIn("a larger amount goes to a second one after the first", short)
         self.assertIn("Give it the form people know the thing by", short)
@@ -648,10 +641,6 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Build the core use complete, as the people who use the best product of that kind would expect it", short_ref)
         self.assertIn("never asks that user to edit code", short_ref)
         self.assertIn("it starts with no sample records, offering a button that loads an example to try", short_ref)
-        self.assertIn("exports them to a backup file and imports that file back after checking it", short_ref)
-        self.assertIn("listens on 127.0.0.1 unless its host setting says otherwise", short_ref)
-        self.assertIn("It listens on the office network unless `--host 127.0.0.1` keeps it to this computer", short_ref)
-        self.assertIn("the address for this computer and the one colleagues open", short_ref)
         self.assertIn("changes or cancels only what they made", short_ref)
         # 3.2.5: the writing message spent 20k to 30k output tokens thinking before about 9k of files; code is not
         # drafted in thinking, and the next stage in a server build's document is about twelve lines.
@@ -663,11 +652,9 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("in about twelve lines a non-developer can follow", short_ref)
         # Found by blind judges reading 3.2.0 builds: a sample banner that stayed, a dropped connection, a document naming code that was not there.
         self.assertIn("from a flag in that block, so that the marks go when the values are real", short_ref)
-        self.assertIn("answer 400 and never a dropped connection to a body it cannot parse or store, time out a request that stalls", short_ref)
         self.assertIn("it names only functions, files and settings that the files contain", short_ref)
         self.assertIn("a skip link or other in-page anchor that a hash router takes for a route", short_ref)
         self.assertIn("add the change to it as a section and correct the lines the change makes untrue, instead of writing a second document", short_ref)
-        self.assertIn("keep what one person did before a login out of another person's account", short_ref)
         self.assertIn("It claims nothing the default does not do, such as use from another device while it listens on this computer only", short_ref)
         # Two blind beginner judges preferred the reading without a server for "progress saved per user": a third of the wait and nothing to start.
         self.assertIn("build it without one, in the page, with names and no passwords, unless it names other devices, a login, accounts or a server", short_ref)
@@ -676,10 +663,8 @@ class LeanFlowTests(unittest.TestCase):
         # A first build with a small server is something to try: it takes the short path, and real operation the plan path.
         self.assertIn("or a first build of a product with a small server of its own, as something to try", skill_md)
         self.assertIn("a product that asks for real operation or the next stage, or names users, load or uptime", skill_md)
-        self.assertIn("one server file on the standard library of Python or Node.js", short_ref)
-        self.assertIn("listens on 127.0.0.1 unless its host setting says otherwise", short_ref)
-        self.assertIn("Build its safety in, since a newcomer will not ask for it", short_ref)
-        self.assertIn("Add one test file that the runtime's own test runner runs with one command", short_ref)
+        self.assertIn("one server file on Node's standard library", short_ref)
+        self.assertIn("Add one test file with `Trial`", short_ref)
         self.assertIn("Add no container or deployment file unless the request asks", short_ref)
         # 3.3.2: judges read "2단계(실제 운영)" as jargon; the sentence says the need in the user's words.
         self.assertIn("<folder>를 회사 서버에 올려서 계속 쓸 수 있게 해줘", short_ref)
@@ -724,8 +709,8 @@ class LeanFlowTests(unittest.TestCase):
         self.assertNotIn("Run no command", short)
         self.assertNotIn("written and not yet run", short)
         self.assertIn("End the message that writes or changes the last file with this check", short)
-        self.assertIn("built --lang <ko or en> --test <the test file> --serve <the server file> --look", short)
-        self.assertIn("leave out `--test` without a test file, `--serve` without a server", short)
+        self.assertIn("--copy app-base.js,app-base.css,app_base.py --test <the test file> --serve <the server file> --look", short)
+        self.assertIn("`--test` without a test file, `--serve` without a server", short)
         self.assertIn("A host may question the first command of a session once: give its facts in one sentence", short)
         self.assertIn("when it names none, fix what it names", short)
         # 3.3.0: a newcomer's answer gives the check's line, not a test runner's command.

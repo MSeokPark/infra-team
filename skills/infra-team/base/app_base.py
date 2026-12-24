@@ -1,0 +1,862 @@
+"""Shared base of a small app for a team: page, sign-in, safety, history, pictures, backup.
+
+The product's own server file imports this one; both stay in the same folder. Standard library only, Python 3.9 or later.
+"""
+import argparse
+import base64
+import csv
+import hashlib
+import http.client
+import io
+import json
+import os
+import re
+import secrets
+import signal
+import socket
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import traceback
+from contextlib import closing
+from datetime import date, datetime, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+HERE = Path(__file__).resolve().parent
+CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+SIGNED_SECONDS = 12 * 3600
+WORDS = {
+    "en": {
+        "form": "{0}: this value cannot be used.", "need": "{0}: please fill this in.", "long": "{0}: at most {1} characters.",
+        "pick": "{0}: please choose from the list.", "whole": "{0}: please enter a whole number.", "number": "{0}: please enter a number.",
+        "range": "{0}: from {1} to {2}.", "day": "{0}: please enter a date.", "picture": "{0}: a JPG, PNG or WebP picture up to {1} MB.",
+        "name": "Please give your name first.", "wait": "The organiser has not confirmed your name yet.", "off": "This name is switched off. Ask the organiser.",
+        "right": "You are not allowed to do this.", "sign": "Please enter your password first.", "gone": "This no longer exists.",
+        "key": "The organiser link is wrong or was replaced by a new one.", "joined": "This device already has a name.",
+        "taken": "This name is in use. If it is you, join with a code from your other device; if not, add something to tell you apart.",
+        "code": "The code is wrong or too old. Ask for a new one.", "password": "The password is wrong.", "short": "Password: at least 8 characters.",
+        "last": "At least one organiser has to stay.", "busy": "The data is busy. Please try again in a moment.", "broke": "Something went wrong on the server.",
+        "many": "Too many requests in a short time. Please try again in 10 minutes.", "length": "The request has no length.", "big": "This is too large to send.",
+        "read": "The request could not be read.", "site": "Requests from another site are refused.", "address": "There is no such address.",
+        "label_name": "Name", "about": "Small shared app", "h_host": "127.0.0.1 keeps it to this computer", "h_data": "folder of the data",
+        "h_https": "a proxy serves this over HTTPS", "h_key": "make a new organiser link and end the old one", "h_backup": "copy the data safely, also while it runs",
+        "h_restore": "put a backup back; stop the server first", "h_remove": "remove one entry by its number", "exists": "This file is there already. Choose another name.",
+        "saved": "Backup saved: {0}", "bad": "This file is not a backup of this app.", "restored": "Restored. The data before it is kept at {0}", "running": "Stop the server first.",
+        "none": "There is no entry {0}.", "removed": "Entry {0} was removed.", "newkey": "New organiser link: {0}", "port": "Port {0} cannot be used ({1}). Choose another with --port.",
+        "here": "Open on this computer: {0}", "share": "Address for the others: {0}", "organiser": "Organiser link, shown only once: {0}",
+        "given": "The organiser link was given at the first start. If it is lost, make a new one with --new-key.", "data": "Data folder: {0}", "stop": "Press Ctrl+C to stop.",
+    },
+    "ko": {
+        "form": "{0}: 쓸 수 없는 값입니다.", "need": "{0}: 입력해 주세요.", "long": "{0}: {1}자까지 쓸 수 있습니다.",
+        "pick": "{0}: 목록에서 골라 주세요.", "whole": "{0}: 정수를 입력해 주세요.", "number": "{0}: 숫자를 입력해 주세요.",
+        "range": "{0}: {1}부터 {2}까지입니다.", "day": "{0}: 날짜를 입력해 주세요.", "picture": "{0}: {1}MB 이하의 JPG, PNG, WebP 사진만 됩니다.",
+        "name": "이름을 먼저 입력해 주세요.", "wait": "운영자가 아직 이름을 확인하지 않았습니다.", "off": "사용이 중지된 이름입니다. 운영자에게 문의해 주세요.",
+        "right": "이 일을 할 권한이 없습니다.", "sign": "비밀번호를 먼저 입력해 주세요.", "gone": "이미 없어진 항목입니다.",
+        "key": "운영자 링크가 틀렸거나 새 링크로 바뀌었습니다.", "joined": "이 기기에는 이미 등록된 이름이 있습니다.",
+        "taken": "이미 쓰고 있는 이름입니다. 본인이면 다른 기기에서 받은 연결 코드로 들어오고, 아니면 구분할 말을 붙여 주세요.",
+        "code": "연결 코드가 틀렸거나 시간이 지났습니다. 새 코드를 받아 주세요.", "password": "비밀번호가 틀렸습니다.", "short": "비밀번호: 8자 이상이어야 합니다.",
+        "last": "운영자가 한 명은 있어야 합니다.", "busy": "저장소가 바쁩니다. 잠시 뒤 다시 해 주세요.", "broke": "서버에 문제가 생겼습니다.",
+        "many": "짧은 시간에 요청이 너무 많습니다. 10분 뒤 다시 해 주세요.", "length": "보낸 내용의 길이를 알 수 없습니다.", "big": "보낸 내용이 너무 큽니다.",
+        "read": "보낸 내용을 읽을 수 없습니다.", "site": "다른 사이트에서 보낸 요청은 받지 않습니다.", "address": "없는 주소입니다.",
+        "label_name": "이름", "about": "함께 쓰는 작은 앱", "h_host": "127.0.0.1이면 이 컴퓨터에서만 열립니다", "h_data": "저장 폴더",
+        "h_https": "앞단 프록시가 HTTPS로 제공합니다", "h_key": "운영자 링크를 새로 만들고 이전 링크를 끝냅니다", "h_backup": "실행 중에도 안전하게 백업합니다",
+        "h_restore": "백업을 되돌립니다. 서버를 먼저 끄세요", "h_remove": "번호로 항목 하나를 지웁니다", "exists": "같은 이름의 파일이 이미 있습니다. 다른 이름을 적어 주세요.",
+        "saved": "백업했습니다: {0}", "bad": "이 앱의 백업 파일이 아닙니다.", "restored": "되돌렸습니다. 이전 데이터는 여기에 남겨 두었습니다: {0}", "running": "서버를 먼저 끄세요.",
+        "none": "{0}번 항목이 없습니다.", "removed": "{0}번 항목을 지웠습니다.", "newkey": "새 운영자 링크: {0}", "port": "{0}번 포트를 쓸 수 없습니다({1}). --port로 다른 번호를 적어 주세요.",
+        "here": "이 컴퓨터에서 열기: {0}", "share": "함께 쓸 사람에게 보낼 주소: {0}", "organiser": "운영자 링크(이번 한 번만 표시): {0}",
+        "given": "운영자 링크는 처음 시작할 때 드렸습니다. 잃어버렸다면 --new-key로 새로 만드세요.", "data": "저장 폴더: {0}", "stop": "끝내려면 Ctrl+C를 누르세요.",
+    },
+}
+TABLES = """
+CREATE TABLE IF NOT EXISTS people(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, info TEXT NOT NULL DEFAULT '{}',
+  role TEXT NOT NULL DEFAULT '', organiser INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL DEFAULT 'ok', password TEXT, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS devices(token TEXT PRIMARY KEY, person INTEGER NOT NULL REFERENCES people(id), signed INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS codes(code TEXT PRIMARY KEY, person INTEGER NOT NULL REFERENCES people(id), expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT NOT NULL, person INTEGER, who TEXT NOT NULL, what TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS history_item ON history(item);
+CREATE TABLE IF NOT EXISTS pictures(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, bytes BLOB NOT NULL, person INTEGER, created INTEGER NOT NULL);
+"""
+
+
+class Refused(Exception):
+    """A request the product says no to: the page shows the message, at the field when one is named."""
+
+    def __init__(self, message, field=None, status=400):
+        super().__init__(message)
+        self.message, self.field, self.status = message, field, status
+
+
+class Reply:
+    """An answer that is not JSON, such as a file."""
+
+    def __init__(self, body, kind, filename=None):
+        self.body, self.kind, self.filename = body, kind, filename
+
+
+def now():
+    return int(time.time())
+
+
+def digest(secret):
+    return hashlib.sha256(secret.encode("utf-8", "replace")).hexdigest()
+
+
+def csv_file(filename, head, rows):
+    """A CSV a spreadsheet opens with its letters intact and never runs as a formula."""
+    def cell(value):
+        value = "" if value is None else value
+        return "'" + value if isinstance(value, str) and value[:1] in tuple("=+-@\t\r") else value
+    out = io.StringIO()
+    csv.writer(out).writerows([[cell(v) for v in row] for row in [head, *rows]])
+    return Reply(("\ufeff" + out.getvalue()).encode("utf-8", "replace"), "text/csv; charset=utf-8", filename)
+
+
+def work_due(start, hours, opens=9, closes=18, days=(0, 1, 2, 3, 4), holidays=()):
+    """The moment `hours` working hours after `start` (seconds), skipping nights, free days and `holidays` (YYYY-MM-DD)."""
+    at, left = datetime.fromtimestamp(start), timedelta(hours=hours)
+    for _ in range(4000):
+        first, last = (at.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(hours=h) for h in (opens, closes))
+        if at.weekday() in days and at.date().isoformat() not in holidays and at < last:
+            at = max(at, first)
+            if at + left <= last:
+                return int((at + left).timestamp())
+            left -= last - at
+        at = first + timedelta(days=1)
+    return int(at.timestamp())
+
+
+def _hash_password(password):
+    salt = secrets.token_bytes(16)
+    if hasattr(hashlib, "scrypt"):
+        return "scrypt$" + salt.hex() + "$" + hashlib.scrypt(password.encode("utf-8", "replace"), salt=salt, n=2 ** 14, r=8, p=1).hex()
+    return "pbkdf2$" + salt.hex() + "$" + hashlib.pbkdf2_hmac("sha256", password.encode("utf-8", "replace"), salt, 600000).hex()
+
+
+def _password_ok(password, stored):
+    kind, salt, known = stored.split("$")
+    raw, salt = password.encode("utf-8", "replace"), bytes.fromhex(salt)
+    got = hashlib.scrypt(raw, salt=salt, n=2 ** 14, r=8, p=1) if kind == "scrypt" else hashlib.pbkdf2_hmac("sha256", raw, salt, 600000)
+    return secrets.compare_digest(got.hex(), known)
+
+
+def lan_address():
+    """This computer's address on its network; nothing is sent."""
+    with closing(socket.socket(socket.AF_INET, socket.SOCK_DGRAM)) as probe:
+        try:
+            probe.connect(("192.0.2.1", 9))
+            return probe.getsockname()[0]
+        except OSError:
+            return "127.0.0.1"
+
+
+class _Limit:
+    """How often one key did something in the last ten minutes."""
+
+    def __init__(self, most):
+        self.most, self.seen, self.lock = most, {}, threading.Lock()
+
+    def full(self, key):
+        with self.lock:
+            old = time.monotonic() - 600
+            self.seen = {k: v for k, v in ((k, [t for t in v if t > old]) for k, v in self.seen.items()) if v}
+            return len(self.seen.get(key, ())) >= self.most
+
+    def add(self, key):
+        with self.lock:
+            self.seen.setdefault(key, []).append(time.monotonic())
+
+
+class Call:
+    """One request: `db`, `me` (or None), `data` or `query`, `args` (the numbers in the path), and checks of what was sent."""
+
+    def __init__(self, app, db, me, data=None, query=None, args=()):
+        self.app, self.db, self.me, self.data, self.query, self.args = app, db, me, data or {}, query or {}, args
+        self.cookie, self._settings = None, None
+
+    def refuse(self, key, *values, field=None, status=400):
+        return Refused(self.app.say(key, *values), field, status)
+
+    def text(self, key, label, most=200, need=True, lines=False):
+        value = self.data.get(key)
+        value = "" if value is None else value
+        if not isinstance(value, str):
+            raise self.refuse("form", label, field=key)
+        value = value.replace("\r\n", "\n")
+        value = re.sub(r"[\x00-\x09\x0b-\x1f\x7f]" if lines else r"[\x00-\x1f\x7f]", " ", value).strip()
+        try:
+            value.encode("utf-8")
+        except UnicodeError:
+            raise self.refuse("form", label, field=key)
+        if need and not value:
+            raise self.refuse("need", label, field=key)
+        if len(value) > most:
+            raise self.refuse("long", label, most, field=key)
+        return value
+
+    def number(self, key, label, low=0, high=10 ** 9, need=True, whole=True):
+        value = self.data.get(key)
+        if value is None or value == "":
+            if need:
+                raise self.refuse("need", label, field=key)
+            return None
+        if isinstance(value, str):
+            try:
+                value = float(value.replace(",", "")) if "." in value or not whole else int(value.replace(",", ""))
+            except ValueError:
+                raise self.refuse("whole" if whole else "number", label, field=key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value or (whole and value != int(value)):
+            raise self.refuse("whole" if whole else "number", label, field=key)
+        if not low <= value <= high:
+            raise self.refuse("range", label, low, high, field=key)
+        return int(value) if whole else value
+
+    def choice(self, key, label, allowed, need=True):
+        value = self.data.get(key)
+        if not need and value in (None, ""):
+            return ""
+        if not isinstance(value, (str, int)) or isinstance(value, bool) or value not in allowed:
+            raise self.refuse("pick", label, field=key)
+        return value
+
+    def day(self, key, label, need=True):
+        value = self.data.get(key)
+        if not need and value in (None, ""):
+            return ""
+        try:
+            if not re.fullmatch(r"\d{4}-\d\d-\d\d", value):
+                raise ValueError
+            return date.fromisoformat(value).isoformat()
+        except (TypeError, ValueError):
+            raise self.refuse("day", label, field=key)
+
+    def picture(self, key, label, need=False, most_mb=3):
+        """Keep a picture the page sent (its form shrinks it) and return its number, or None; the route needs a larger `body`."""
+        value = self.data.get(key)
+        if not value and not need:
+            return None
+        found = re.fullmatch(r"data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)", value) if isinstance(value, str) else None
+        try:
+            raw = base64.b64decode(found[2], validate=True) if found else b""
+        except ValueError:
+            raw = b""
+        starts = {"jpeg": b"\xff\xd8\xff", "png": b"\x89PNG\r\n\x1a\n", "webp": b"RIFF"}
+        if not raw or len(raw) > most_mb * 1024 * 1024 or not raw.startswith(starts[found[1]]):
+            raise self.refuse("picture", label, most_mb, field=key)
+        return self.db.execute("INSERT INTO pictures(kind, bytes, person, created) VALUES(?,?,?,?)",
+                               ("image/" + found[1], raw, self.me and self.me["id"], now())).lastrowid
+
+    def send_picture(self, number):
+        """Answer with a kept picture; the route has checked that this person may see the entry it belongs to."""
+        row = self.db.execute("SELECT kind, bytes FROM pictures WHERE id=?", (number,)).fetchone()
+        return Reply(row["bytes"], row["kind"]) if row else self.missing()
+
+    def row(self, table, number):
+        """One row as a dict, or the answer that it no longer exists."""
+        found = self.db.execute(f"SELECT * FROM {table} WHERE id=?", (number,)).fetchone()
+        return dict(found) if found else self.missing()
+
+    def rows(self, sql, *values):
+        return [dict(row) for row in self.db.execute(sql, values)]
+
+    def missing(self):
+        raise self.refuse("gone", status=404)
+
+    def allow(self, yes):
+        if not yes:
+            raise self.refuse("right", status=403)
+
+    def note(self, item, what):
+        """Add a line to the history of an entry, such as `note("ticket 12", "...")`."""
+        self.db.execute("INSERT INTO history(item, person, who, what, at) VALUES(?,?,?,?,?)",
+                        (str(item), self.me and self.me["id"], self.me["name"] if self.me else "-", what, now()))
+
+    def history(self, item):
+        return self.rows("SELECT who, what, at FROM history WHERE item=? ORDER BY id", str(item))
+
+    @property
+    def settings(self):
+        if self._settings is None:
+            self._settings = self.app.read_settings(self.db)
+        return self._settings
+
+    def save_settings(self, **values):
+        for key, value in values.items():
+            self.app.put(self.db, key, value)
+        self._settings = None
+
+    def sign_in(self, person, signed=False):
+        token = secrets.token_urlsafe(32)
+        self.db.execute("INSERT INTO devices VALUES(?,?,?,?)", (digest(token), person, now() + SIGNED_SECONDS if signed else 0, now()))
+        self.cookie = token
+
+
+class App:
+    """The product: its tables, settings and routes. See `references/base-server.md` of the plugin for its use."""
+
+    def __init__(self, name, page, lang="en", port=8420, schema="", settings=None, roles=None, fields=(), confirm=False,
+                 static=(), shared=True, first=None):
+        self.name, self.page, self.lang, self.port = name, HERE / page, lang if lang in WORDS else "en", port
+        self.schema, self.defaults, self.roles = schema, settings or {}, roles or {}
+        self.fields, self.confirm, self.static, self.shared, self.first = tuple(fields), confirm, tuple(static), shared, first
+        self.routes, self.remover, self.version, self.data = [], None, now(), None
+        self.post("join", "anyone", guess=True)(self._join)
+        self.post("claim", "person", guess=True)(self._claim)
+        self.post("link", "anyone", guess=True)(self._link)
+        self.post("code", "person")(self._code)
+        self.post("me", "person")(self._me)
+        self.post("password", "person", guess=True)(self._password)
+        self.post("login", "person", guess=True)(self._login)
+        self.post("logout", "anyone")(self._logout)
+        self.post("people/#", "organiser")(self._people)
+
+    def say(self, key, *values):
+        return WORDS[self.lang][key].format(*values)
+
+    # ----- what the product adds -----
+    def get(self, path, who="person"):
+        return lambda work: self._route("GET", path, who, 0, False, work)
+
+    def post(self, path, who="person", body=64 * 1024, guess=False):
+        return lambda work: self._route("POST", path, who, body, guess, work)
+
+    def remove(self, work):
+        """`work(db, number)` removes one entry for the command --remove and returns whether it was there."""
+        self.remover = work
+        return work
+
+    def _route(self, method, path, who, body, guess, work):
+        pattern = re.compile("/api/" + re.escape(path).replace(re.escape("#"), "([0-9]{1,12})"))
+        self.routes.insert(0, (method, pattern, who, body, guess, work))
+        return work
+
+    # ----- data -----
+    @property
+    def file(self):
+        return self.data / f"{self.name}.db"
+
+    def open(self):
+        db = sqlite3.connect(self.file, timeout=20, isolation_level=None)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        return db
+
+    def prepare(self, folder):
+        self.data = Path(folder).resolve()
+        self.data.mkdir(parents=True, exist_ok=True)
+        with closing(self.open()) as db:
+            db.execute("PRAGMA journal_mode=WAL")
+            db.executescript(TABLES + self.schema)
+            if self.first and not self.get_value(db, "first_done"):
+                db.execute("BEGIN IMMEDIATE")
+                self.first(Call(self, db, None))
+                self.put(db, "first_done", True)
+                db.execute("COMMIT")
+        try:
+            os.chmod(self.file, 0o600)
+        except OSError:
+            pass
+
+    def get_value(self, db, key):
+        row = db.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+        return json.loads(row["value"]) if row else None
+
+    def put(self, db, key, value):
+        db.execute("INSERT INTO settings VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                   (key, json.dumps(value, ensure_ascii=False)))
+
+    def read_settings(self, db):
+        out = json.loads(json.dumps(self.defaults))
+        out.update({r["key"]: json.loads(r["value"]) for r in db.execute("SELECT key, value FROM settings") if r["key"] in out})
+        return out
+
+    def new_key(self, db):
+        key = secrets.token_urlsafe(32)
+        self.put(db, "key_hash", digest(key))
+        return key
+
+    # ----- people -----
+    def person(self, row):
+        return row and {"id": row["id"], "name": row["name"], **json.loads(row["info"]), "role": row["role"],
+                        "organiser": bool(row["organiser"]), "state": row["state"], "has_password": bool(row["password"])}
+
+    def who(self, db, token):
+        row = token and db.execute("SELECT p.*, d.signed AS until FROM devices d JOIN people p ON p.id=d.person WHERE d.token=?",
+                                   (digest(token),)).fetchone()
+        me = self.person(row) if row else None
+        if me:
+            me["signed"], me["token"] = row["until"] > now(), digest(token)
+        return me
+
+    def check(self, me, who):
+        if who == "anyone":
+            return
+        if not me:
+            raise Refused(self.say("name"), status=401)
+        if me["state"] != "ok":
+            raise Refused(self.say("wait" if me["state"] == "new" else "off"), status=403)
+        roles = (who,) if isinstance(who, str) else tuple(who)
+        if "person" not in roles and not (me["organiser"] and "organiser" in roles) and me["role"] not in roles and "signed" not in roles:
+            raise Refused(self.say("right"), status=403)
+        if "signed" in roles and not me["signed"]:
+            raise Refused(self.say("sign"), "password", 403)
+
+    def _key(self, c):
+        key = c.data.get("key")
+        if not isinstance(key, str) or not secrets.compare_digest(digest(key), self.get_value(c.db, "key_hash") or ""):
+            raise Refused(self.say("key"), status=403)
+
+    def _person_fields(self, c, mine=0):
+        name = c.text("name", self.say("label_name"), 40)
+        for row in c.db.execute("SELECT id, name FROM people WHERE state<>'off' AND id<>?", (mine,)):
+            if row["name"].casefold() == name.casefold():
+                raise Refused(self.say("taken"), "name", 409)
+        info = {key: c.text(key, label, most, need) for key, label, most, need in self.fields}
+        return name, json.dumps(info, ensure_ascii=False)
+
+    def _join(self, c):
+        if c.me:
+            raise c.refuse("joined", status=409)
+        organiser = bool(c.data.get("key"))
+        if organiser:
+            self._key(c)
+        name, info = self._person_fields(c)
+        state = "new" if self.confirm and not organiser else "ok"
+        role = next(iter(self.roles), "")
+        c.sign_in(c.db.execute("INSERT INTO people(name, info, role, organiser, state, created) VALUES(?,?,?,?,?,?)",
+                               (name, info, role, organiser, state, now())).lastrowid)
+
+    def _claim(self, c):
+        self._key(c)
+        c.db.execute("UPDATE people SET organiser=1 WHERE id=?", (c.me["id"],))
+
+    def _code(self, c):
+        person = c.me["id"]
+        if c.data.get("person") not in (None, person):
+            c.allow(c.me["organiser"])
+            person = c.row("people", c.number("person", "ID"))["id"]
+        code = "".join(secrets.choice(CODE_CHARS) for _ in range(8))
+        c.db.execute("DELETE FROM codes WHERE person=? OR expires<?", (person, now()))
+        c.db.execute("INSERT INTO codes VALUES(?,?,?)", (digest(code), person, now() + 1800))
+        return {"code": code[:4] + "-" + code[4:]}
+
+    def _link(self, c):
+        code = re.sub(r"[\s-]", "", c.text("code", "Code", 20)).upper()
+        row = c.db.execute("SELECT person FROM codes WHERE code=? AND expires>=?", (digest(code), now())).fetchone()
+        if not row:
+            raise c.refuse("code", field="code")
+        c.db.execute("DELETE FROM codes WHERE code=?", (digest(code),))
+        if c.me:
+            c.db.execute("DELETE FROM devices WHERE token=?", (c.me["token"],))
+        c.sign_in(row["person"])
+
+    def _me(self, c):
+        c.db.execute("UPDATE people SET name=?, info=? WHERE id=?", (*self._person_fields(c, c.me["id"]), c.me["id"]))
+
+    def _logout(self, c):
+        if c.me:
+            c.db.execute("DELETE FROM devices WHERE token=?", (c.me["token"],))
+        c.cookie = ""
+
+    def _sign(self, c):
+        c.db.execute("UPDATE devices SET signed=? WHERE token=?", (now() + SIGNED_SECONDS, c.me["token"]))
+
+    def _login(self, c):
+        stored = c.db.execute("SELECT password FROM people WHERE id=?", (c.me["id"],)).fetchone()["password"]
+        password = c.data.get("password")
+        if not stored or not isinstance(password, str) or not _password_ok(password[:200], stored):
+            raise c.refuse("password", field="password", status=403)
+        self._sign(c)
+
+    def _password(self, c):
+        password = c.data.get("password")
+        if c.me["has_password"] and not c.me["signed"]:
+            raise c.refuse("sign", field="password", status=403)
+        if not isinstance(password, str) or not 8 <= len(password) <= 200:
+            raise c.refuse("short", field="password")
+        c.db.execute("UPDATE people SET password=? WHERE id=?", (_hash_password(password), c.me["id"]))
+        c.db.execute("UPDATE devices SET signed=0 WHERE person=?", (c.me["id"],))
+        self._sign(c)
+
+    def _people(self, c):
+        row = c.row("people", c.args[0])
+        put = {}
+        if "state" in c.data:
+            put["state"] = c.choice("state", self.say("label_name"), ("ok", "off"))
+        if "role" in c.data:
+            put["role"] = c.choice("role", self.say("label_name"), self.roles)
+        if "organiser" in c.data:
+            put["organiser"] = int(c.data["organiser"] is True)
+        if c.data.get("reset") is True:
+            put["password"] = None
+        for key, value in put.items():
+            c.db.execute(f"UPDATE people SET {key}=? WHERE id=?", (value, row["id"]))
+        if put.get("state") == "off":
+            c.db.execute("DELETE FROM devices WHERE person=?", (row["id"],))
+        if "password" in put:
+            c.db.execute("UPDATE devices SET signed=0 WHERE person=?", (row["id"],))
+        if row["organiser"] and not c.db.execute("SELECT 1 FROM people WHERE organiser=1 AND state='ok'").fetchone():
+            raise c.refuse("last", status=409)
+        c.note("people", f"{row['name']}: " + ", ".join(f"{k}={'-' if k == 'password' else v}" for k, v in put.items()))
+
+    def state(self, c, server):
+        me = c.me and {k: v for k, v in c.me.items() if k != "token"}
+        out = {"me": me, "app": c.settings, "roles": self.roles, "share": server.share, "now": now(), "version": self.version}
+        if me and me["organiser"] and me["state"] == "ok":
+            out["people"] = [self.person(r) for r in c.db.execute("SELECT * FROM people ORDER BY state='new' DESC, name")]
+        return out
+
+    # ----- running it -----
+    def run(self, argv=None):
+        say = self.say
+        for stream in (sys.stdout, sys.stderr):
+            if hasattr(stream, "reconfigure"):
+                stream.reconfigure(encoding="utf-8", errors="replace")
+        p = argparse.ArgumentParser(description=say("about"))
+        p.add_argument("--host", default="0.0.0.0" if self.shared else "127.0.0.1", help=say("h_host"))
+        p.add_argument("--port", type=int, default=self.port)
+        p.add_argument("--data", default=str(HERE / "data"), help=say("h_data"))
+        p.add_argument("--https", action="store_true", help=say("h_https"))
+        p.add_argument("--new-key", action="store_true", help=say("h_key"))
+        p.add_argument("--backup", metavar="FILE", help=say("h_backup"))
+        p.add_argument("--restore", metavar="FILE", help=say("h_restore"))
+        if self.remover:
+            p.add_argument("--remove", metavar="N", type=int, help=say("h_remove"))
+        a = p.parse_args(argv)
+        if a.restore:
+            return self._restore(Path(a.restore), Path(a.data))
+        self.prepare(a.data)
+        everyone = a.host in ("", "0.0.0.0")
+        local = f"http://{'127.0.0.1' if everyone else a.host}:{a.port}/"
+        with closing(self.open()) as db:
+            if a.backup:
+                if Path(a.backup).exists():
+                    sys.exit(say("exists"))
+                with closing(sqlite3.connect(a.backup)) as copy:
+                    db.backup(copy)
+                os.chmod(a.backup, 0o600)
+                return print(say("saved", a.backup))
+            if a.new_key:
+                return print(say("newkey", f"{local}#key={self.new_key(db)}"))
+            if self.remover and a.remove is not None:
+                db.execute("BEGIN IMMEDIATE")
+                gone = 0 < a.remove < 10 ** 12 and self.remover(db, a.remove)
+                db.execute("COMMIT")
+                return print(say("removed", a.remove)) if gone else sys.exit(say("none", a.remove))
+        try:
+            server = Server((a.host, a.port), self, a.https)
+        except OSError as error:
+            sys.exit(say("port", a.port, error.strerror))
+        print(say("here", server.local))
+        if everyone:
+            print(say("share", server.share))
+        with closing(self.open()) as db:
+            print(say("given") if self.get_value(db, "key_hash") else say("organiser", f"{server.local}#key={self.new_key(db)}"))
+        print(say("data", self.data))
+        print(say("stop"), flush=True)
+        try:
+            signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.server_close()
+
+    def _restore(self, source, folder):
+        self.data = folder.resolve()
+        try:
+            with closing(sqlite3.connect(f"{source.resolve().as_uri()}?immutable=1", uri=True)) as db:
+                sound = db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+                sound = sound and {"people", "settings"} <= {r[0] for r in db.execute("SELECT name FROM sqlite_master")}
+        except sqlite3.Error:
+            sound = False
+        if not sound:
+            sys.exit(self.say("bad"))
+        self.data.mkdir(parents=True, exist_ok=True)
+        kept = self.data / f"{self.name}-before-{datetime.now():%Y%m%d-%H%M%S}.db"
+        if self.file.exists():
+            try:
+                with closing(self.open()) as db:  # leaves one whole file, and fails while a server holds it
+                    db.execute("PRAGMA busy_timeout=500")
+                    if db.execute("PRAGMA journal_mode=DELETE").fetchone()[0] != "delete":
+                        sys.exit(self.say("running"))
+            except sqlite3.OperationalError:
+                sys.exit(self.say("running"))
+            os.replace(self.file, kept)
+        with closing(sqlite3.connect(source)) as db, closing(sqlite3.connect(self.file)) as copy:
+            db.backup(copy)
+        print(self.say("restored", kept) if kept.exists() else self.say("saved", self.file))
+
+
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128
+    daemon_threads = True
+    allow_reuse_address = os.name != "nt"
+
+    def __init__(self, address, app, https=False):
+        self.app, self.https = app, https
+        self.writes, self.misses, self.logins = _Limit(600), _Limit(50), _Limit(10)
+        super().__init__(address, Handler)
+        host, port = address[0], self.server_address[1]
+        everyone = host in ("", "0.0.0.0")
+        self.local = f"http://{'127.0.0.1' if everyone else host}:{port}/"
+        self.share = f"http://{lan_address()}:{port}/" if everyone else self.local
+
+    def server_bind(self):  # without the name lookup of http.server, which takes seconds where DNS is slow
+        self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1 if self.allow_reuse_address else 0)
+        self.socket.bind(self.server_address)
+        self.server_address = self.socket.getsockname()
+        self.server_name, self.server_port = self.server_address[:2]
+
+
+class Handler(BaseHTTPRequestHandler):
+    timeout = 20
+    server_version, sys_version = "App", ""
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *args):
+        pass
+
+    def send(self, status, body, kind="application/json; charset=utf-8", extra=()):
+        if not isinstance(body, bytes):
+            body = json.dumps(body, ensure_ascii=False).encode("utf-8", "replace")
+        self.send_response(status)
+        for key, value in (("Content-Type", kind), ("Content-Length", str(len(body))), ("Cache-Control", "no-store"),
+                           ("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer"), ("X-Frame-Options", "DENY"), *extra):
+            self.send_header(key, value)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def answer(self, got, cookie=None):
+        extra = []
+        if cookie is not None:
+            extra.append(("Set-Cookie", f"{self.server.app.name}={cookie}; Path=/; HttpOnly; SameSite=Strict; Max-Age={31536000 if cookie else 0}"
+                          + ("; Secure" if self.server.https else "")))
+        if isinstance(got, Reply):
+            if got.filename:
+                extra.append(("Content-Disposition", "attachment; filename*=UTF-8''" + "".join(
+                    chr(b) if chr(b).isalnum() and b < 128 or b in b"-_." else f"%{b:02X}" for b in got.filename.encode("utf-8"))))
+            return self.send(200, got.body, got.kind, extra)
+        self.send(200, {} if got is None else got, extra=extra)
+
+    def token(self):
+        for part in self.headers.get("Cookie", "").split(";"):
+            key, _, value = part.strip().partition("=")
+            if key == self.server.app.name:
+                return value
+        return ""
+
+    def guard(self, work):
+        app = self.server.app
+        try:
+            work(app)
+        except Refused as no:
+            self.send(no.status, {"error": no.message, "field": no.field})
+        except (ConnectionError, TimeoutError, socket.timeout):
+            self.close_connection = True
+        except sqlite3.OperationalError:
+            traceback.print_exc()
+            self.send(503, {"error": app.say("busy")})
+        except Exception:
+            traceback.print_exc()
+            self.send(500, {"error": app.say("broke")})
+
+    def do_GET(self):
+        self.guard(self.read)
+
+    do_HEAD = do_GET
+
+    def do_POST(self):
+        self.guard(self.write)
+
+    def find(self, app, method, path):
+        for wanted, pattern, who, body, guess, work in app.routes:
+            found = wanted == method and pattern.fullmatch(path)
+            if found:
+                return who, body, guess, work, tuple(int(n) for n in found.groups())
+        return None
+
+    def page(self, app):
+        text = app.page.read_text(encoding="utf-8")
+        hashes = " ".join("'sha256-" + base64.b64encode(hashlib.sha256(s.encode()).digest()).decode() + "'"
+                          for s in re.findall(r"<script(?![^>]*\ssrc=)[^>]*>(.*?)</script>", text, re.S))
+        policy = (f"default-src 'none'; script-src 'self' {hashes}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+                  "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        self.send(200, text.encode(), "text/html; charset=utf-8", [("Content-Security-Policy", policy)])
+
+    def read(self, app):
+        path, _, raw = self.path.partition("?")
+        if path == "/":
+            return self.page(app)
+        kinds = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png"}
+        if path[1:] in ("app-base.js", "app-base.css", *app.static) and Path(path).suffix in kinds:
+            return self.send(200, (HERE / path[1:]).read_bytes(), kinds[Path(path).suffix])
+        if path == "/api/version":
+            return self.send(200, {"version": app.version})
+        with closing(app.open()) as db:
+            if path == "/healthz":
+                db.execute("SELECT 1 FROM settings").fetchone()
+                return self.send(200, {"ok": True})
+            try:
+                query = {k: v[0] for k, v in parse_qs(raw, max_num_fields=30).items()}
+            except ValueError:
+                raise Refused(app.say("read"))
+            db.execute("BEGIN")
+            found, me = self.find(app, "GET", path), app.who(db, self.token())
+            if path == "/api/state":
+                c = Call(app, db, me, query=query)
+                base = app.state(c, self.server)
+                if found and me and me["state"] == "ok" or found and found[0] == "anyone":
+                    base.update(found[3](c) or {})
+                return self.send(200, base)
+            if not found:
+                raise Refused(app.say("address"), status=404)
+            app.check(me, found[0])
+            self.answer(found[3](Call(app, db, me, query=query, args=found[4])))
+
+    def body(self, app, most):
+        size = self.headers.get("Content-Length", "")
+        if not re.fullmatch(r"[0-9]{1,12}", size):
+            self.close_connection = True
+            raise Refused(app.say("length"))
+        size = int(size)
+        if size > most:
+            self.close_connection = True
+            left = min(size, 8 * 1024 * 1024)
+            while left > 0:
+                part = self.rfile.read(min(left, 65536))
+                if not part:
+                    break
+                left -= len(part)
+            raise Refused(app.say("big"), status=413)
+        try:
+            data = json.loads(self.rfile.read(size).decode("utf-8"))
+        except (ValueError, RecursionError):
+            data = None
+        if not isinstance(data, dict):
+            raise Refused(app.say("read"))
+        return data
+
+    def write(self, app):
+        found = self.find(app, "POST", self.path.partition("?")[0])
+        data = self.body(app, found[1] if found else 64 * 1024)
+        origin = self.headers.get("Origin")
+        try:
+            same = origin is None or urlsplit(origin).netloc == self.headers.get("Host", "")
+        except ValueError:
+            same = False
+        if not same or self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
+            raise Refused(app.say("site"), status=403)
+        if not found:
+            raise Refused(app.say("address"), status=404)
+        who, _, guess, work, args = found
+        address, server = self.client_address[0], self.server
+        with closing(app.open()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                me = app.who(db, self.token())
+                account = guess and me and me["id"]
+                if server.writes.full(address) or guess and server.misses.full(address) or account and server.logins.full(account):
+                    raise Refused(app.say("many"), status=429)
+                app.check(me, who)
+                c = Call(app, db, me, data=data, args=args)
+                got = work(c)
+                db.execute("COMMIT")
+            except BaseException as no:
+                db.execute("ROLLBACK")
+                if guess and isinstance(no, Refused) and no.status in (400, 403) and no.field != "name":
+                    server.misses.add(address)
+                    if account:
+                        server.logins.add(account)
+                raise
+        server.writes.add(address)
+        app.version += 1
+        self.answer(got, c.cookie)
+
+
+class Trial:
+    """For tests: the product's real server on a free port with its data in a temporary folder.
+
+    `with Trial("desk_server.py") as t:` then `t.organiser`, `t.person("Kim", dept="Sales")` and on each `.get("state")`,
+    `.post("tickets", title="...")`, both giving (status, data); `t.restart()` keeps the data.
+    """
+
+    class Person:
+        def __init__(self, port):
+            self.port, self.cookie = port, ""
+
+        def ask(self, method, path, body=None, **headers):
+            headers = {"Cookie": self.cookie, **headers}
+            if body is not None:
+                body = json.dumps(body).encode()
+                headers.setdefault("Content-Type", "application/json")
+            link = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
+            try:
+                link.request(method, path if path.startswith("/") else "/api/" + path, body, headers)
+                got = link.getresponse()
+                raw, kind = got.read(), got.getheader("Content-Type", "")
+                if got.getheader("Set-Cookie"):
+                    self.cookie = got.getheader("Set-Cookie").split(";")[0]
+                return got.status, json.loads(raw) if kind.startswith("application/json") else raw
+            finally:
+                link.close()
+
+        def get(self, path):
+            return self.ask("GET", path)
+
+        def post(self, path, **data):
+            return self.ask("POST", path, data)
+
+    def __init__(self, server, **organiser):
+        self.server, self.about = HERE / server, organiser
+        self.folder = tempfile.TemporaryDirectory()
+
+    def __enter__(self):
+        with closing(socket.socket()) as probe:
+            probe.bind(("127.0.0.1", 0))
+            self.port = probe.getsockname()[1]
+        self.start()
+        self.organiser = self.person("Organiser", key=self.key, **self.about)
+        return self
+
+    def __exit__(self, *_):
+        self.stop()
+        self.folder.cleanup()
+
+    def start(self):
+        self.process = subprocess.Popen([sys.executable, "-B", str(self.server), "--host", "127.0.0.1", "--port", str(self.port), "--data", self.folder.name],
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                                        env=dict(os.environ, PYTHONUNBUFFERED="1"))
+        said = ""
+        while "Ctrl+C" not in said:
+            line = self.process.stdout.readline()
+            if not line:
+                raise RuntimeError("the server did not start: " + said)
+            said += line
+        found = re.search(r"#key=(\S+)", said)
+        self.key = found[1] if found else getattr(self, "key", "")
+        self.reader = threading.Thread(target=self.process.stdout.read, daemon=True)
+        self.reader.start()
+
+    def stop(self):
+        self.process.terminate()
+        self.process.wait(timeout=10)
+        self.reader.join(timeout=5)
+        self.process.stdout.close()
+
+    def restart(self):
+        self.stop()
+        self.start()
+
+    def person(self, name, **data):
+        someone = self.Person(self.port)
+        status, got = someone.post("join", name=name, **data)
+        if status != 200:
+            raise RuntimeError(f"{name} could not join: {got}")
+        return someone
