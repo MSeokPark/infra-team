@@ -76,6 +76,10 @@ Let the device do what the user would otherwise do by hand: measure a distance, 
 
 Add nothing that is a second product, such as accounts, multiplayer, a leaderboard or a practice lab in a lesson app, and name those in the document as later.
 
+Give it the form people know the thing by, not a list that stands in for it: a seating chart is the room seen from above with tables that can be moved and names at the seats, a schedule a calendar, a floor or a route a map; and what is printed or handed on has that form too.
+
+Undo covers every change, also a typed title, with redo, and a pasted list may have a header row and quoted names.
+
 Give it a look of its own that suits its subject: one accent colour, a clear main action on the first screen, headings and cards on one line, and light and dark colours.
 
 When a request can be met with or without a server, such as progress saved per user, build it without one, in the page, with names and no passwords, unless it names other devices, a login, accounts or a server or the data must reach someone else, such as entries an organiser collects; the answer's second line then says so and gives the sentence that asks for the server version.
@@ -97,6 +101,8 @@ When the request says the product is shared, such as by a team, an office, a clu
 - It listens on the office network unless `--host 127.0.0.1` keeps it to this computer, and prints the address for this computer and the one colleagues open, with this computer's own network address, which the server finds itself, such as the local address of a UDP socket connected to a public address with nothing sent; a link the page offers to share is built from the address the server reports, never from 127.0.0.1 or localhost.
 - Whoever starts it is its organiser: the first start makes a long random key, keeps only its hash, and prints it once as a link that opens the page as the organiser, with a command that makes a new one; the organiser creates, changes and removes what belongs to everyone and any entry, in the page, and sees contact details, and others see neither, unless the point is that everyone adds such things, such as a board or a poll.
 - Everyone else gives a name once, which the page remembers, then takes part in one click, sees at a glance what is theirs and what is still open, and changes or cancels only what they made, through a secret the page keeps and the server stores only as a hash.
+- When some decide for others or about money, such as an approval, a typed name is not enough: a new name counts only after the organiser confirms it with one click, the organiser names those who decide and for which group and amount, each of them signs in with a password set through a one-time link, and nobody decides on a request of their own.
+- A decision stays: a decided entry is cancelled with a reason, never changed or deleted, also by the organiser, and the page shows who did what and when, the organiser's own changes included; someone who leaves is switched off and their open decisions go to another.
 - It opens ready to use: what the request already tells is there at the first start with sensible values to change, such as the next four weekends of a weekend roster, never example people.
 - It refuses what cannot be true, such as one person in two places at once, a place given twice or a sign-up for what has ended, by the time and not only the date; a limit, such as seats or stock, is counted and taken in one write transaction (`BEGIN IMMEDIATE`), and the test sends twenty requests at once for the last place, all of which get an answer (in Python, `request_queue_size = 128` on the server class).
 - What is not finished stays in sight: a car still inside or a thing still lent from an earlier day is on today's list, counts against the limit and is not cleaned away.

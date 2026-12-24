@@ -556,6 +556,11 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("counted and taken in one write transaction", short)
         self.assertIn("`request_queue_size = 128` on the server class", short)
         self.assertIn("What is not finished stays in sight", short)
+        # A sixth held-out set: self-declared names could approve their own purchase, and a seating chart had no room.
+        self.assertIn("a new name counts only after the organiser confirms it with one click", short)
+        self.assertIn("never changed or deleted, also by the organiser", short)
+        self.assertIn("Give it the form people know the thing by", short)
+        self.assertIn("Undo covers every change, also a typed title, with redo", short)
         self.assertIn("it says it is on only after a first one was really shown", short)
         self.assertIn("--look <scratch>/look.png --try '<steps>'", short)
         self.assertIn("read the picture once", short)

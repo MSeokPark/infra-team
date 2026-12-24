@@ -14,6 +14,51 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## Held-out set 5 at the first 4.0.0 rules / 보류 세트 5, 4.0.0 초기 규칙
+
+Six requests in [heldout-5.json](evals/benchmark/heldout-5.json), written after commit `b56c39c`, which every plugin run used, and judged blind as set 4 was.
+
+Plain Claude Code ran at extra-high effort; costs are price-weighted tokens for run 1 and run 2.
+
+The default model changed between the runs: in run 1 both sides used Claude Opus 5.5 and in run 2 both used Claude Opus 5.6, so each pair is fair but the two runs are not one sample.
+
+| Request | Newcomer, run 1 | Senior, run 2 | Plugin cost | Plain cost |
+|---|---|---|---|---|
+| visitor-parking (ko, server) | plugin medium (7.5/6) | plugin small (7.4/7) | 391k, 457k | 438k, 586k |
+| trip-budget (en, page) | plugin small (7/6.5) | plugin medium (8/6.5) | 285k, 291k | 659k, 373k |
+| plant-water (ko, page) | plain small (7/7.5) | plugin small (7.6/7) | 330k, 222k | 555k, 250k |
+| kafka-3vm (ko, plan) | plain small (7/8) | plugin medium (8.5/7) | 348k, 426k | 1010k, 269k |
+| store-dr (en, plan) | plugin medium (7.5/6) | plugin medium (8/6.5) | 266k, 208k | 375k, 187k |
+| review-reporting (en, review) | plugin medium (8/7) | plugin medium (8.7/7.5) | 98k, 166k | 100k, 54k |
+
+| Criterion | Target | Result |
+|---|---|---|
+| Plugin preferred | 70% or more | 10 of 12, 83% (pass) |
+| Median cost against plain | 2.0 times or less | 0.77 times, 288k against 374k (pass) |
+| Hours of work left, plain against plugin | 1.5 times or more | 2.0 times by the median (pass) |
+| Error blocks in one plugin run | 1 or fewer | 2 and 3 in two plan runs (fail) |
+| Mean score | | plugin 7.7, plain 6.9 |
+
+Read with care:
+
+- The computer slept for 18 minutes during run 1, so the times of six runs are not used, and plain Claude's first Kafka run, which was cut off and written again, cost far more than its second.
+- Without that Kafka pair the plugin's total cost was 0.82 times plain's, and in run 2 plans and reviews cost more on the plugin, up to three times for the review.
+- At medium effort plain Claude cost about half as much as the plugin, 137k by the median of six runs, and its results were not judged in this set.
+
+Problems found, each of which became a rule or a check:
+
+- An export button failed although the main use worked, so the check now presses every control.
+- The error blocks came from shortened paths in shell variables and from trying a written script, which the host refuses.
+- The first Kafka plan stopped at the installation, without a first application, client settings or alert rules.
+- A rehearsal of the recovery plan could write into the live backups.
+- Half of twenty simultaneous connections to the parking app were dropped, and a car left overnight fell off the day's list.
+
+Three requests were run once more with the changed rules and judged against the same plain results: trip-budget 8.3 to 6.5, visitor-parking 9 to 6 and kafka-3vm 8 to 6.5, all for the plugin.
+
+Those three runs are no measurement of the change: the rules were changed on these very requests, and the plugin ran on Claude Opus 5.6 while the plain results it was compared with came from Claude Opus 5.5.
+
+Set 6 checks the changed rules on new requests, with every arm on the same model.
+
 ## Held-out set 4 at 3.3.2 / 보류 세트 4, 3.3.2
 
 Six requests written after the 3.3.2 rules, in [heldout-4.json](evals/benchmark/heldout-4.json), run and judged as set 3 was.
