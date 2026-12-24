@@ -50,6 +50,21 @@ http.server.HTTPServer((a.host, a.port), H).serve_forever()
 """
 
 
+# The first reply works; its message moves into the thread, which the second reply redraws, so the third line has no toast.
+TWICE = """<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width"><title>Desk</title></head><body>
+<h1>Desk</h1><main id="box"></main><div id="toast" role="status"></div><script>
+const $ = i => document.getElementById(i), said = [];
+function draw() {
+  $('box').innerHTML = said.map(() => '<p>reply</p>').join('') + '<form><label>Reply <input name="text" maxlength="40"></label><button KIND>Send</button></form>';
+  const form = $('box').querySelector('form'); form.onsubmit = e => e.preventDefault();
+  form.querySelector('button').onclick = () => { try {
+    const text = form.elements.text.value; if (!text) return; said.push(text); draw(); $('toast').textContent = 'Sent'; MOVE
+  } catch (error) { REPORT } };
+}
+draw();</script></body></html>
+"""
+
+
 class FindBrowserTests(unittest.TestCase):
     def test_off_and_missing(self):
         with mock.patch.dict(os.environ, {"INFRA_TEAM_BROWSER": "off"}):
@@ -119,6 +134,18 @@ class LookTests(unittest.TestCase):
         self.assertIn('pressing "Close day" fails: ', said)
         self.assertIn("gone is not defined", said)
         self.assertEqual(len(got["errors"]), 2, said)
+
+    def test_a_form_is_sent_twice_so_that_the_second_reply_is_seen_to_fail(self):
+        # 4.2.0: a help desk page passed the check and failed for its user from the second reply in an open request on.
+        page, moved = self.path / "desk.html", "$('box').append($('toast'));"
+        page.write_text(TWICE.replace("MOVE", "").replace("REPORT", "throw error").replace("KIND", ""), encoding="utf-8")
+        self.assertEqual(browser.look(page)["errors"], [])
+        for report, kind in (("throw error", ""), ("console.error(error)", 'type="button"')):
+            page.write_text(TWICE.replace("MOVE", moved).replace("REPORT", report).replace("KIND", kind), encoding="utf-8")
+            errors = browser.look(page)["errors"]
+            self.assertEqual(len(errors), 1, errors)
+            self.assertIn('pressing "Send" fails: ', errors[0])
+            self.assertIn("TypeError", errors[0])
 
 
 if __name__ == "__main__":
