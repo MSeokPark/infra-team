@@ -279,6 +279,9 @@ class Browser:
         return self.call("Page.captureScreenshot", format="png")["data"]
 
 
+START_SECONDS = 40
+
+
 class Server:
     """A product's own server on a free port of 127.0.0.1 with its data in a temporary folder."""
 
@@ -296,22 +299,25 @@ class Server:
             command, cwd=str(path.parent), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, encoding="utf-8", errors="replace", start_new_session=True,
             env=dict(os.environ, PYTHONUNBUFFERED="1", PYTHONDONTWRITEBYTECODE="1"))
-        threading.Thread(target=lambda: self.lines.extend(self.process.stdout), daemon=True).start()
-        until = time.monotonic() + 10
+        self.reader = threading.Thread(target=lambda: self.lines.extend(self.process.stdout), daemon=True)
+        self.reader.start()
+        # http.server looks up its own name before it listens, which takes many seconds where DNS is slow.
+        until = time.monotonic() + START_SECONDS
+        direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # never through a company proxy
         while time.monotonic() < until:
             if self.process.poll() is not None:
-                time.sleep(0.1)
+                self.close()  # waits for its last lines
                 said = next((line.strip() for line in reversed(self.lines) if line.strip()), "it stopped at once")
                 raise BrowserError(f"the server did not start with --host, --port and --data: {said[:200]}")
             try:
-                urllib.request.urlopen(self.url, timeout=2).close()
+                direct.open(self.url, timeout=2).close()
                 return
             except urllib.error.HTTPError:
                 return
             except OSError:
                 time.sleep(0.1)
-        _stop(self.process)
-        raise BrowserError("the server did not answer within 10 s of starting")
+        self.close()
+        raise BrowserError(f"the server did not answer within {START_SECONDS} s of starting")
 
     def close(self):
         if self.process.poll() is None:
@@ -320,6 +326,9 @@ class Server:
                 self.process.wait(timeout=3)
             except (OSError, subprocess.TimeoutExpired):
                 _stop(self.process)
+        self.reader.join(timeout=2)
+        if not self.reader.is_alive():
+            self.process.stdout.close()
 
 
 def _sheet(shots):

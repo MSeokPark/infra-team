@@ -89,7 +89,7 @@ class LookTests(unittest.TestCase):
         server.write_text(SERVER, encoding="utf-8")
         got = browser.look(server, serve=True, steps='await fill("Key", printed.match(/key: (\\w+)/)[1]); await click("Open"); '
                                                      'await see("got k123")')
-        self.assertEqual((got["ran"], got["stopped"]), (True, None), got)
+        self.assertEqual((got["ran"], got.get("stopped")), (True, None), got)
         server.write_text("import sys; sys.exit('unknown option --data')", encoding="utf-8")
         refused = browser.look(server, serve=True)
         self.assertFalse(refused["ran"])
