@@ -18,7 +18,7 @@ A name the search shows in use by something else gets another name.
 
 From the third message, write one new file per message, in full, each message starting with one sentence that names the file it writes: the design document first when there is one, since it fixes the parts the others follow, then the rules or server file, its test, and the page last; without a server the page comes first and its test last, since the page fixes the names the test uses; change no existing file in these messages.
 
-Before the first of them, note the parts, such as the routes, the tables and the page's screens, in at most ten short lines, then start writing at once, and before each later one think no more than that file's open points; never draft a file's code in thinking: each file is written once, straight into its write, since code drafted first is paid for twice, and a message that plans or holds several files leaves the user many minutes with nothing on the screen and can run out of room.
+Start writing the first of them at once: a document is itself where the parts are decided, so settle each route, table and screen in its text, not before it, and a page without one gets its screens, stored fields and helpers noted in at most ten short lines; before each later one think no more than that file's open points; never draft a file's code in thinking: each file is written once, straight into its write, since code drafted first is paid for twice, and a message that plans or holds several files leaves the user many minutes with nothing on the screen and can run out of room.
 
 After the new files, only when the folder holds files to change, in one message that starts with one sentence that says what is being changed, make every change to them as edits in place, never by writing a whole file again; when the request adds no new file, read the files to change in the third message instead of the second.
 
@@ -48,7 +48,7 @@ Never install packages, create environments or start the product yourself in any
 
 A host may question the first command of a session once: give its facts in one sentence that reads as a progress note and run the same command again.
 
-When it prints `Product check failed`, fix what it names, or a step that named the page wrongly, and run it once more, and put the line it gives into the answer as it is.
+When it prints `Product check failed` and names a picture, read the picture next and make the fix together with the improvement above; when it names none, fix what it names, or a step that named the page wrongly, and run it once more, and put the line it gives into the answer as it is.
 
 Every message before the answer starts with one short plain sentence in the user's language that says what you are doing, also when the skill is used again in the same conversation, and the one in the message that searches also says what is written next, one file at a time, and that each takes a minute or two, such as `같은 이름의 파일이 있는지 확인합니다. 이어서 설계서와 게임을 한 파일씩 작성하며, 파일마다 1~2분쯤 걸립니다.`; name no file of this skill, and say nothing else until the answer.
 

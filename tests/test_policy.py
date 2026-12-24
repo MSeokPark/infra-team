@@ -544,7 +544,8 @@ class LeanFlowTests(unittest.TestCase):
         self.assertNotIn("BEGIN IMMEDIATE", short)
         self.assertIn("BEGIN IMMEDIATE", server)
         self.assertIn("without a server the page comes first and its test last", short)
-        self.assertIn("in at most ten short lines, then start writing at once", short)
+        self.assertIn("a document is itself where the parts are decided", short)
+        self.assertIn("make the fix together with the improvement above", short)
 
     def test_rules_from_held_out_set_4(self):
         # 4.0.0: a fourth held-out set found plans and reviews at 3x plain, mostly thinking and an internal record,
@@ -711,7 +712,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("built --lang <ko or en> --test <the test file> --serve <the server file> --look", short)
         self.assertIn("leave out `--test` without a test file, `--serve` without a server", short)
         self.assertIn("A host may question the first command of a session once: give its facts in one sentence", short)
-        self.assertIn("When it prints `Product check failed`, fix what it names", short)
+        self.assertIn("when it names none, fix what it names", short)
         # 3.3.0: a newcomer's answer gives the check's line, not a test runner's command.
         self.assertIn("where it has a test file the line the check gave, the defaults to confirm as questions", short)
         self.assertIn("the test file's first comment gives the command that runs it", short)
@@ -1722,7 +1723,23 @@ class LeanFlowTests(unittest.TestCase):
         self.assertTrue(judged)
         self.assertEqual([(line, message.split('"')[1]) for line, message in missing],
                          [(1, "hint"), (5, "lst"), (7, "total")])
+        # An attribute of the page's own, such as data-error-for, is no lookup, and a script it loads may make elements.
+        self.assertEqual(policy.page_references('<p data-error-for="plate"></p>'), ([], True))
+        with tempfile.TemporaryDirectory() as directory:
+            page = Path(directory) / "page.html"
+            page.write_text('<dialog aria-labelledby="t"></dialog><script src="app.js"></script>', encoding="utf-8")
+            self.assertEqual(len(policy.page_file_references(page)[0]), 1)
+            (Path(directory) / "app.js").write_text("h('h2', { id: 't' }, title)", encoding="utf-8")
+            self.assertEqual(policy.page_file_references(page), ([], True))
         # An id built with no fixed start cannot be followed, so nothing is claimed about the page.
+        # 4.2.0: an id handed to a helper that makes the element is one; the check named it as missing in two builds.
+        dialog = '<dialog id="dlg" aria-labelledby="dlgT"></dialog><script>%s</script>'
+        for script in ("h('h2',{id:'dlgT'},title)", 'h("h2", {class: "t", id: "dlgT"}, title)',
+                       "const field=(name,text)=>h('h2',{id:name},text);field('dlgT','Title')"):
+            self.assertEqual(policy.page_references(dialog % script), ([], True), script)
+        for script in ("h('h2',{id:'dlgTitle'},title)", "const field=name=>h('h2',{id:name});field('other')", ""):
+            self.assertEqual([message for _, message in policy.page_references(dialog % script)[0]],
+                             ['the page looks up "dlgT" but no element has that id'], script)
         self.assertEqual(policy.page_references('<script>item.id = next; document.getElementById("x")</script>'),
                          ([], False))
 
