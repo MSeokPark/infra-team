@@ -13,105 +13,132 @@ groups:
         for: 5m
         labels: {severity: critical}
         annotations:
-          en: "A part of the monitoring does not answer: {{ $labels.instance }}."
-          ko: "모니터링의 일부가 응답하지 않습니다: {{ $labels.instance }}."
+          en: "A part of the monitoring does not answer: {{ $labels.instance }}. Look: docker ps, then docker logs of that part."
+          ko: "모니터링의 일부가 응답하지 않습니다: {{ $labels.instance }}. 확인: docker ps, 그다음 그 부분의 docker logs"
       - alert: AlertsNotDelivered
         expr: sum by (integration) (increase(alertmanager_notifications_failed_total[15m])) > 0
-        for: 5m
+        for: 20m
         labels: {severity: critical}
         annotations:
-          en: "Alerts cannot be delivered by {{ $labels.integration }}."
-          ko: "{{ $labels.integration }}(으)로 알림이 전달되지 않습니다."
+          en: "Alerts cannot be delivered by {{ $labels.integration }}. Look: docker logs ops-alertmanager-1."
+          ko: "{{ $labels.integration }}(으)로 알림이 전달되지 않습니다. 확인: docker logs ops-alertmanager-1"
   - name: servers
     rules:
       - alert: ServerDown
-        expr: up{job="server",wake="yes"} == 0
+        expr: up{job="server",wake="yes"} == 0 and max_over_time(up{job="server"}[7d]) == 1
         for: 3m
         labels: {severity: critical, about: up}
         annotations:
-          en: "{{ $labels.instance }} does not answer."
-          ko: "{{ $labels.instance }} 서버가 응답하지 않습니다."
+          en: "{{ $labels.instance }} does not answer. Try ssh, then the console of its host; after that the network."
+          ko: "{{ $labels.instance }} 서버가 응답하지 않습니다. 확인: ssh 접속, 안 되면 콘솔, 그다음 네트워크"
       - alert: ServerDownCanWait
-        expr: up{job="server",wake!="yes"} == 0
-        for: 10m
+        expr: up{job="server",wake!="yes"} == 0 and max_over_time(up{job="server"}[7d]) == 1
+        for: 5m
         labels: {severity: warning, about: up}
         annotations:
           en: "{{ $labels.instance }} does not answer; it can wait for the morning."
           ko: "{{ $labels.instance }} 서버가 응답하지 않습니다. 아침에 확인해도 됩니다."
+      - alert: ServerNotConnected
+        expr: up{job="server"} == 0 and max_over_time(up{job="server"}[7d]) == 0
+        for: 30m
+        labels: {severity: warning, about: up}
+        annotations:
+          en: "{{ $labels.instance }} has never been measured. Run: sudo bash ops.sh agents <ssh user>."
+          ko: "{{ $labels.instance }} 서버가 아직 연결되지 않았습니다. 실행: sudo bash ops.sh agents <ssh 사용자>"
       - alert: ServerRestarted
         expr: time() - node_boot_time_seconds < 600
         labels: {severity: warning, about: boot}
         annotations:
-          en: "{{ $labels.instance }} restarted in the last ten minutes."
-          ko: "{{ $labels.instance }} 서버가 10분 안에 다시 시작했습니다."
+          en: "{{ $labels.instance }} restarted in the last ten minutes. Look: last -x, journalctl -b -1 -e."
+          ko: "{{ $labels.instance }} 서버가 10분 안에 다시 시작했습니다. 확인: last -x, journalctl -b -1 -e"
       - alert: DiskAlmostFull
         expr: node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs|iso9660|fuse.*",mountpoint!~"/boot.*"} / node_filesystem_size_bytes < 0.05
         for: 5m
         labels: {severity: critical, about: disk}
         annotations:
-          en: "{{ $labels.instance }} {{ $labels.mountpoint }} has {{ $value | humanizePercentage }} free."
-          ko: "{{ $labels.instance }} {{ $labels.mountpoint }} 디스크가 {{ $value | humanizePercentage }}만 남았습니다."
+          en: "{{ $labels.instance }} {{ $labels.mountpoint }} has {{ $value | humanizePercentage }} free. Look: df -h, du -xh -d 2 <mount> | sort -h | tail; empty logs and old images first."
+          ko: "{{ $labels.instance }} {{ $labels.mountpoint }} 디스크가 {{ $value | humanizePercentage }}만 남았습니다. 확인: df -h, du -xh -d 2 <경로> | sort -h | tail, 로그와 안 쓰는 이미지부터 정리"
       - alert: DiskFilling
         expr: node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs|iso9660|fuse.*",mountpoint!~"/boot.*"} / node_filesystem_size_bytes < 0.15
         for: 15m
         labels: {severity: warning, about: disk}
         annotations:
-          en: "{{ $labels.instance }} {{ $labels.mountpoint }} has {{ $value | humanizePercentage }} free."
-          ko: "{{ $labels.instance }} {{ $labels.mountpoint }} 디스크가 {{ $value | humanizePercentage }} 남았습니다."
+          en: "{{ $labels.instance }} {{ $labels.mountpoint }} has {{ $value | humanizePercentage }} free. Look: du -xh -d 2 <mount> | sort -h | tail."
+          ko: "{{ $labels.instance }} {{ $labels.mountpoint }} 디스크가 {{ $value | humanizePercentage }} 남았습니다. 확인: du -xh -d 2 <경로> | sort -h | tail"
+      - alert: DiskFullSoon
+        expr: predict_linear(node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs|iso9660|fuse.*",mountpoint!~"/boot.*"}[3h], 8 * 3600) < 0 and node_filesystem_avail_bytes / node_filesystem_size_bytes < 0.3
+        for: 30m
+        labels: {severity: warning, about: disk}
+        annotations:
+          en: "{{ $labels.instance }} {{ $labels.mountpoint }} will be full within eight hours at this speed. Look: du -xh -d 2 <mount> | sort -h | tail."
+          ko: "{{ $labels.instance }} {{ $labels.mountpoint }} 디스크가 지금 속도면 8시간 안에 가득 찹니다. 확인: du -xh -d 2 <경로> | sort -h | tail"
+      - alert: DiskReadOnly
+        expr: node_filesystem_readonly{fstype=~"ext4|xfs|btrfs",mountpoint!~"/boot.*"} == 1
+        for: 5m
+        labels: {severity: critical, about: disk}
+        annotations:
+          en: "{{ $labels.instance }} {{ $labels.mountpoint }} can only be read, often a failing disk. Look: dmesg -T | tail -50, and save the data first."
+          ko: "{{ $labels.instance }} {{ $labels.mountpoint }} 디스크가 읽기 전용이 됐습니다. 디스크 고장일 때가 많습니다. 확인: dmesg -T | tail -50, 데이터부터 옮길 것"
+      - alert: MemoryKill
+        expr: increase(node_vmstat_oom_kill[10m]) > 0
+        labels: {severity: warning, about: memory}
+        annotations:
+          en: "{{ $labels.instance }} ran out of memory and stopped a program. Look: journalctl -k | grep -i 'killed process'."
+          ko: "{{ $labels.instance }} 메모리가 모자라 프로그램이 강제로 종료됐습니다. 확인: journalctl -k | grep -i 'killed process'"
       - alert: DiskFileEntriesLow
         expr: node_filesystem_files_free{fstype=~"ext4|xfs"} / node_filesystem_files < 0.1
         for: 15m
         labels: {severity: warning, about: inodes}
         annotations:
-          en: "{{ $labels.instance }} {{ $labels.mountpoint }} runs out of file entries (inodes)."
-          ko: "{{ $labels.instance }} {{ $labels.mountpoint }}에 만들 수 있는 파일 수(inode)가 거의 남지 않았습니다."
+          en: "{{ $labels.instance }} {{ $labels.mountpoint }} runs out of file entries (inodes). Look: df -i, then the folder with the most small files."
+          ko: "{{ $labels.instance }} {{ $labels.mountpoint }}에 만들 수 있는 파일 수(inode)가 거의 남지 않았습니다. 확인: df -i, 작은 파일이 가장 많은 폴더"
       - alert: MemoryLow
         expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.1
         for: 15m
         labels: {severity: warning, about: memory}
         annotations:
-          en: "{{ $labels.instance }} has {{ $value | humanizePercentage }} of its memory available."
-          ko: "{{ $labels.instance }} 메모리가 {{ $value | humanizePercentage }} 남았습니다."
+          en: "{{ $labels.instance }} has {{ $value | humanizePercentage }} of its memory available. Look: ps aux --sort=-rss | head."
+          ko: "{{ $labels.instance }} 메모리가 {{ $value | humanizePercentage }} 남았습니다. 확인: ps aux --sort=-rss | head"
       - alert: CpuBusy
         expr: 1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) > 0.9
         for: 30m
         labels: {severity: warning, about: cpu}
         annotations:
-          en: "{{ $labels.instance }} CPU has been {{ $value | humanizePercentage }} busy for half an hour."
-          ko: "{{ $labels.instance }} CPU 사용률이 30분째 {{ $value | humanizePercentage }}입니다."
+          en: "{{ $labels.instance }} CPU has been {{ $value | humanizePercentage }} busy for half an hour. Look: top."
+          ko: "{{ $labels.instance }} CPU 사용률이 30분째 {{ $value | humanizePercentage }}입니다. 확인: top"
       - alert: ServiceFailed
         expr: node_systemd_unit_state{state="failed"} == 1
         for: 5m
         labels: {severity: warning, about: service}
         annotations:
-          en: "{{ $labels.instance }}: the service {{ $labels.name }} failed."
-          ko: "{{ $labels.instance }}: {{ $labels.name }} 서비스가 실패했습니다."
+          en: "{{ $labels.instance }}: the service {{ $labels.name }} failed. Look: systemctl status and journalctl -u of it."
+          ko: "{{ $labels.instance }}: {{ $labels.name }} 서비스가 실패했습니다. 확인: systemctl status, journalctl -u"
       - alert: ClockWrong
         expr: node_timex_sync_status == 0
         for: 30m
         labels: {severity: warning, about: clock}
         annotations:
-          en: "{{ $labels.instance }}: the clock is not synchronized."
-          ko: "{{ $labels.instance }}: 시계가 동기화되지 않고 있습니다."
+          en: "{{ $labels.instance }}: the clock is not synchronized. Look: timedatectl."
+          ko: "{{ $labels.instance }}: 시계가 동기화되지 않고 있습니다. 확인: timedatectl"
       - alert: ContainerDown
         expr: ops_container_up == 0
         for: 3m
         labels: {severity: critical, about: container}
         annotations:
-          en: "{{ $labels.instance }}: the container {{ $labels.container }} is stopped or unhealthy."
-          ko: "{{ $labels.instance }}: {{ $labels.container }} 컨테이너가 멈췄거나 비정상입니다."
+          en: "{{ $labels.instance }}: the container {{ $labels.container }} is stopped or unhealthy. Look: docker logs --tail 50 of it; a container stopped on purpose is removed or gets restart=no."
+          ko: "{{ $labels.instance }}: {{ $labels.container }} 컨테이너가 멈췄거나 비정상입니다. 확인: docker logs --tail 50, 일부러 멈춘 컨테이너는 지우거나 restart=no로 변경"
       - alert: ContainerRestarting
         expr: increase(ops_container_restarts_total[30m]) > 3
         labels: {severity: warning, about: container}
         annotations:
-          en: "{{ $labels.instance }}: the container {{ $labels.container }} keeps restarting."
-          ko: "{{ $labels.instance }}: {{ $labels.container }} 컨테이너가 계속 다시 시작합니다."
+          en: "{{ $labels.instance }}: the container {{ $labels.container }} keeps restarting. Look: docker logs --tail 50 of it."
+          ko: "{{ $labels.instance }}: {{ $labels.container }} 컨테이너가 계속 다시 시작합니다. 확인: docker logs --tail 50"
       - alert: ContainersNotSeen
         expr: time() - node_textfile_mtime_seconds{file=~".*containers.prom"} > 900
         labels: {severity: warning, about: note}
         annotations:
-          en: "{{ $labels.instance }}: containers have not been looked at for 15 minutes."
-          ko: "{{ $labels.instance }}: 15분 동안 컨테이너 상태를 확인하지 못했습니다."
+          en: "{{ $labels.instance }}: containers have not been looked at for 15 minutes. Look: systemctl status ops-note docker."
+          ko: "{{ $labels.instance }}: 15분 동안 컨테이너 상태를 확인하지 못했습니다. 확인: systemctl status ops-note docker"
   - name: sites
     rules:
       - alert: SiteDown
@@ -119,8 +146,8 @@ groups:
         for: 3m
         labels: {severity: critical, about: site}
         annotations:
-          en: "{{ $labels.instance }} does not answer as it should."
-          ko: "{{ $labels.instance }} 사이트가 정상으로 응답하지 않습니다."
+          en: "{{ $labels.instance }} does not answer as it should. Open it in a browser, then look at its server and its log."
+          ko: "{{ $labels.instance }} 사이트가 정상으로 응답하지 않습니다. 확인: 브라우저로 열어 보고, 그 서버와 로그"
       - alert: SiteSlow
         expr: avg_over_time(probe_duration_seconds[10m]) > 3
         for: 10m
@@ -133,33 +160,33 @@ groups:
         for: 15m
         labels: {severity: critical, about: certificate}
         annotations:
-          en: "The certificate of {{ $labels.instance }} ends in {{ $value | humanizeDuration }}."
-          ko: "{{ $labels.instance }} 인증서가 {{ $value | humanizeDuration }} 뒤에 만료됩니다."
+          en: "The certificate of {{ $labels.instance }} ends in {{ $value | humanizeDuration }}. Renew it now and reload the web server."
+          ko: "{{ $labels.instance }} 인증서가 {{ $value | humanizeDuration }} 뒤에 만료됩니다. 지금 갱신하고 웹 서버를 다시 읽힐 것"
       - alert: CertificateEndsSoon
         expr: probe_ssl_earliest_cert_expiry - time() < 21 * 86400
         for: 15m
         labels: {severity: warning, about: certificate}
         annotations:
-          en: "The certificate of {{ $labels.instance }} ends in {{ $value | humanizeDuration }}."
-          ko: "{{ $labels.instance }} 인증서가 {{ $value | humanizeDuration }} 뒤에 만료됩니다."
+          en: "The certificate of {{ $labels.instance }} ends in {{ $value | humanizeDuration }}. Look why the renewal did not run."
+          ko: "{{ $labels.instance }} 인증서가 {{ $value | humanizeDuration }} 뒤에 만료됩니다. 확인: 자동 갱신이 돌지 않은 이유"
   - name: backups
     rules:
       - alert: BackupOld
         expr: time() - ops_backup_seconds > 26 * 3600
         labels: {severity: critical, about: backup}
         annotations:
-          en: "{{ $labels.instance }}: the last good backup to the {{ $labels.place }} place is {{ $value | humanizeDuration }} old."
-          ko: "{{ $labels.instance }}: {{ $labels.place }} 위치의 마지막 정상 백업이 {{ $value | humanizeDuration }} 전입니다."
+          en: "{{ $labels.instance }}: the last good backup to the {{ $labels.place }} place is {{ $value | humanizeDuration }} old. Look: journalctl -u ops-backup -e, then sudo bash ops.sh backup."
+          ko: "{{ $labels.instance }}: {{ $labels.place }} 위치의 마지막 정상 백업이 {{ $value | humanizeDuration }} 전입니다. 확인: journalctl -u ops-backup -e, 그다음 sudo bash ops.sh backup"
       - alert: BackupNeverRan
         expr: node_systemd_unit_state{name="ops-backup.timer",state="active"} == 1 unless on (instance) ops_backup_seconds
         for: 26h
         labels: {severity: critical, about: backup}
         annotations:
-          en: "{{ $labels.instance }}: no backup has worked yet."
-          ko: "{{ $labels.instance }}: 아직 성공한 백업이 없습니다."
+          en: "{{ $labels.instance }}: no backup has worked yet. Look: journalctl -u ops-backup -e, then sudo bash ops.sh backup."
+          ko: "{{ $labels.instance }}: 아직 성공한 백업이 없습니다. 확인: journalctl -u ops-backup -e, 그다음 sudo bash ops.sh backup"
       - alert: RestoreNotTried
         expr: time() - ops_verify_seconds > 9 * 86400
         labels: {severity: warning, about: verify}
         annotations:
-          en: "{{ $labels.instance }}: no backup of the {{ $labels.place }} place was brought back for {{ $value | humanizeDuration }}."
-          ko: "{{ $labels.instance }}: {{ $labels.place }} 위치의 백업을 {{ $value | humanizeDuration }} 동안 복구해 보지 못했습니다."
+          en: "{{ $labels.instance }}: no backup of the {{ $labels.place }} place was brought back for {{ $value | humanizeDuration }}. Look: journalctl -u ops-verify -e, then sudo bash ops.sh verify."
+          ko: "{{ $labels.instance }}: {{ $labels.place }} 위치의 백업을 {{ $value | humanizeDuration }} 동안 복구해 보지 못했습니다. 확인: journalctl -u ops-verify -e, 그다음 sudo bash ops.sh verify"

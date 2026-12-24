@@ -178,14 +178,16 @@ routing() { # who hears of an alert: mail for all, a call for the critical ones
     cat <<'EOF'
 route:
   receiver: morning
-  group_by: [alertname, instance]
+  group_by: [alertname, instance, about]
   repeat_interval: 24h
   routes:
     - {receiver: heartbeat, matchers: ['alertname="Heartbeat"'], group_wait: 0s, group_interval: 1m, repeat_interval: 4m}
+    - {receiver: morning, matchers: ['wake="no"']}
     - {receiver: wake, matchers: ['severity="critical"'], repeat_interval: 4h}
 inhibit_rules:
   - {source_matchers: ['alertname="ServerDown"'], target_matchers: ['alertname!="ServerDown"'], equal: [instance]}
-  - {source_matchers: ['severity="critical"'], target_matchers: ['severity="warning"'], equal: [instance, about]}
+  # Only where both say what they are about: without the label every alert of one server would count as the same.
+  - {source_matchers: ['severity="critical"', 'about!=""'], target_matchers: ['severity="warning"', 'about!=""'], equal: [instance, about]}
 receivers:
 EOF
     printf '  - name: morning\n%s\n%s\n  - name: wake\n%s\n%s\n%s\n  - name: heartbeat\n' "$mail" "$chat" "$mail" "$chat" "$call"

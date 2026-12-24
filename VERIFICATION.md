@@ -109,6 +109,34 @@ It spent two of its eleven messages on finding a mistake that the check only rep
 
 Two reviews of set 8, run with the rules written after that set, were judged four times and won four times, with 2.4 and 2.0 times less work left at 2.0 and 1.8 times the cost, so 1.2 and 1.1 for each token, about the same as before.
 
+### How the operations base was tried
+
+The two plans of set 8, which are seen requests, ran once for each idea with every hook off, against the mean cost of the two plain runs of set 8.
+
+| Trial | server-monitoring, plain 105k | sensor-data, plain 132k |
+|---|---|---|
+| 4.2.0, mean of two runs | 245k, 190 s | 373k, 317 s |
+| a table of supported versions instead of a web search | 256k, 203 s | 392k, 323 s |
+| the same, files written before the document | 279k, 222 s | 383k, 332 s |
+| the table and the operations base | 130k, 75 s | 370k, 319 s |
+
+- The table did not lower the cost; it stays because all four runs without it pinned a Grafana whose support had ended, and those with it did not.
+- Writing the files first did not lower the cost and was dropped.
+- The operations base halved the cost of the monitoring plan; the sensor plan wrote more functions of its own instead.
+
+The one run with the base was judged blind against both plain runs, as a newcomer and as a senior engineer.
+
+| Request | Hours left, plugin / plain | Result | Cost ratio | Result for each token | 4.2.0 |
+|---|---|---|---|---|---|
+| server-monitoring | 11.5 / 34 | 2.96 | 1.24 | 2.38 | 1.52 |
+| sensor-data | 66 / 250 | 3.79 | 2.80 | 1.35 | 1.70 |
+
+- The plugin won all four verdicts, one by a large margin, two by a medium one and one by a small one.
+- The judges found two faults in the base, both corrected after the run: a critical alert silenced unrelated warnings, and every server not yet connected would have called someone on the first day.
+- They also found a broker limit in the sensor plan's own files that would have held back four fifths of the readings; a rule now asks for such limits.
+
+`scripts/try_ops.py` installed the base on Ubuntu 24.04 servers in containers and checked mail, chat, a heartbeat, backups of files, PostgreSQL and MariaDB to two places, their restores, a damaged backup and wrong settings; a phone call, a store on the internet and other systems than Ubuntu were not tried.
+
 ## Held-out set 7 at the 4.1.0 rules / 보류 세트 7, 4.1.0 규칙
 
 Six new requests in [heldout-7.json](evals/benchmark/heldout-7.json), written after commit `61c44dd`, which every plugin run used.

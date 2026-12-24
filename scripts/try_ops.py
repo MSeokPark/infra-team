@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[1] / "skills" / "infra-team" / "base"
+RULES = Path(__file__).resolve().parents[1] / "tests" / "ops-rules.yml"
 FILES = ("ops.sh", "ops-compose.yaml", "ops-alerts.yml", "ops-dashboard.json")
 IMAGE = """FROM ubuntu:24.04
 RUN apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -yq systemd systemd-sysv dbus curl openssh-server sudo iproute2 ca-certificates \\
@@ -63,7 +64,7 @@ CHAT_WEBHOOK='http://ops-try-sink/chat'
 HEARTBEAT_URL='http://ops-try-sink/heartbeat'
 GRAFANA_PASSWORD='gr$fana"1'
 MONITOR_IP='{monitor}'
-SERVERS='web1={other}'
+SERVERS='web1={other} later={other}9'
 SITES='
 http://ops-try-sink/ Welcome (v1.0)
 '
@@ -76,7 +77,8 @@ DUMPS='postgres:pg:orders mariadb:maria:crm'
 OWN = """groups:
   - name: own
     rules:
-      - {alert: QueueLong, expr: "vector(7) > 5", labels: {severity: warning, about: queue}, annotations: {summary: "QUEUE {{ $value }}"}}
+      - {alert: QueueStuck, expr: "vector(9) > 5", labels: {severity: critical}, annotations: {summary: "STUCK {{ $value }}"}}
+      - {alert: QueueLong, expr: "vector(7) > 5", labels: {severity: warning}, annotations: {summary: "QUEUE {{ $value }}"}}
 """
 failed = []
 
@@ -124,7 +126,7 @@ def wait_mail(what, words, minutes=7):
 def start():
     with tempfile.TemporaryDirectory() as folder:
         (Path(folder) / "Dockerfile").write_text(IMAGE)
-        docker("build", "-q", "-t", "ops-try", folder)
+        docker("build", "-q", "--force-rm", "-t", "ops-try", folder)
     docker("network", "create", "ops-try")
     docker("run", "-d", "--name", "ops-try-sink", "--network", "ops-try", "python:3-alpine", "python", "-u", "-c", SINK)
     server = ("run", "-d", "--network", "ops-try", "--privileged", "--cgroupns=private", "--tmpfs", "/run", "--tmpfs", "/tmp")
@@ -144,8 +146,11 @@ def start():
 def trial():
     code, said = ops("setup")
     expect("setup installs Docker and starts every part", code == 0 and run("docker ps -q | wc -l")[1].strip() == "4", said)
+    put("/srv/rules/test.yml", RULES.read_text(encoding="utf-8"))
+    code, said = run("docker run --rm -v /var/lib/ops/config/alerts:/etc/prometheus/alerts:ro -v /srv/rules:/t:ro --entrypoint promtool $(docker inspect -f '{{.Config.Image}}' ops-prometheus-1) test rules /t/test.yml")
+    expect("the alert rules answer made-up measurements as they should", code == 0 and "SUCCESS" in said, said)
     code, said = ops("agents")
-    expect("the second server is measured over SSH", code == 0 and run("systemctl is-active node_exporter", "web1")[1].strip() == "active", said)
+    expect("the second server is measured over SSH, and one that is not there is named", code != 0 and "not set up: later;" in said and run("systemctl is-active node_exporter", "web1")[1].strip() == "active", said)
     code, said = run("curl -fsS -u 'admin:gr$fana\"1' http://127.0.0.1:3000/api/search")
     expect("Grafana takes the password and has the dashboard", '"uid":"ops"' in said, said)
     code, said = run("""docker run -d --name pg --restart unless-stopped -e POSTGRES_PASSWORD=x postgres:18-alpine
@@ -176,7 +181,7 @@ docker exec maria mariadb -uroot -prootpw crm -e "CREATE TABLE c(n varchar(20));
 
     ops("test")
     wait_mail("the test alert arrives by mail", ["Test shop", "시험 알림입니다"], 2)
-    wait_mail("the design's own alert arrives", ["QueueLong", "QUEUE 7"], 2)
+    wait_mail("the design's own warning arrives beside its critical one", ["QueueLong", "QUEUE 7"], 2)
     docker("exec", "ops-try-sink", "touch", "/out/down")
     run("docker stop maria")
     run("systemctl stop node_exporter", "web1")
@@ -187,6 +192,7 @@ docker exec maria mariadb -uroot -prootpw crm -e "CREATE TABLE c(n varchar(20));
     run("docker start maria")
     run("systemctl start node_exporter", "web1")
     wait_mail("the end of a trouble is reported", ["해결됨: SiteDown"], 9)
+    expect("nobody is called for a server never connected", not any("ServerDown later" in one for one in mails()))
     web = docker("exec", "ops-try-sink", "cat", "/out/web").stdout
     expect("chat and heartbeat are reached", "/chat " in web and "/heartbeat " in web, web)
 

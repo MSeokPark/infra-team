@@ -51,6 +51,8 @@ A page opens with a double click; a small app that keeps data for several people
 
 What such products have in common, such as forms, undo, backups, names and sign-in, comes from tested files of the plugin that the check puts beside the product, such as `app-base.js`; keep them in the same folder.
 
+A design for your own Linux servers gets its operations the same way: `ops.sh` and its three files watch servers, sites, containers and certificates, alert by mail, chat and phone, back up to two places and try the newest backup every week, and you fill in one settings file.
+
 Before it answers, it runs the app's test and opens the app in a browser at phone and computer size to try its main use.
 
 When it is time for real users, send `/infra-team take this folder to stage 2 (real operation)`: it adds HTTPS, the deployment files, backups kept elsewhere and monitoring.

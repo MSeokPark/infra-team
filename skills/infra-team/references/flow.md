@@ -65,6 +65,8 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
      A value the page and the server both need, such as an entry period or a size limit, is set in one place that the other reads as data, such as a JSON block in the page or a settings file both load, never by cutting code out of a file and running it, so that the user never has to keep two copies the same; rules both run, such as a game's, sit in one module file both load.
    - In plan mode, when the stage it builds is applied as files, such as Helm values, Kubernetes manifests, a compose file or Terraform, write those files as well, the fewest that stage needs, each complete with its versions pinned, in a new folder named after the topic next to the document, and have the build order apply them by name instead of holding a copy.
 
+     On Linux servers of the user's own, read `<skill-dir>/references/base-ops.md` and take monitoring, alerts, backups and restores from its files, with its `--copy` in the `built` command, instead of writing them.
+
      When the stage puts an agent or a setting on many hosts, such as every server in a fleet, one of those files sets each host up the same way, such as an Ansible playbook, and the alert for a host that goes quiet names that host, so that a quiet but healthy host does not raise it.
 
      Name in the document and those files only alerts, rules, metrics and settings that the pinned version of the chart or tool has by default or that a file you write defines, and fit them to the platform the plan assumes, such as no scraping of a managed cluster's control plane.
