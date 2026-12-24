@@ -554,6 +554,8 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Whoever starts it is its organiser", short)
         self.assertIn("It opens ready to use", short)
         self.assertIn("counted and taken in one write transaction", short)
+        self.assertIn("`request_queue_size = 128` on the server class", short)
+        self.assertIn("What is not finished stays in sight", short)
         self.assertIn("it says it is on only after a first one was really shown", short)
         self.assertIn("--look <scratch>/look.png --try '<steps>'", short)
         self.assertIn("read the picture once", short)

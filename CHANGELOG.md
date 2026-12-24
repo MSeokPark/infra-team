@@ -39,6 +39,7 @@ It answers the fourth held-out set, where 3.3.2 won 3 of 8 verdicts and cost abo
 
 - A shared app opens to the office network from its first start, has an organiser with a key who manages what belongs to everyone, opens with what the request already tells, such as the coming weekends, and refuses what cannot be true, such as one person in two places at once.
 - A limit, such as seats or stock, is counted and taken in one write transaction, and the test sends twenty requests at once for the last place, after an app took 14 registrations for 10 places.
+- The server answers all of those requests, and what is not finished, such as a car left overnight, stays on today's list and counts against the limit.
 - What the request names, such as a reminder, is offered on the first screen and not only in the settings, and what the user types is saved as it changes.
 - The device does what the user would otherwise do by hand, such as measuring a walk, with the typed way kept for when it refuses.
 - A server build's document opens with how to use, back up and restore it.

@@ -29,7 +29,7 @@ Write each path out in full, never through a shell variable such as `$W`, which 
 
 Skip the fourth message when nothing in the first stage is applied as a file.
 
-Write only the files that stage needs, such as the Terraform, a compose file, a playbook, a deploy or backup script and an `env.example` with placeholders for every secret: versions pinned to ones still supported, each script stopping at the first error, and the first run working from an empty account or host, in the order the document gives, including what has to exist before it, such as a DNS zone, a first image or a first parameter.
+Write only the files that stage needs, such as the Terraform, a compose file, a playbook, a deploy or backup script and an `env.example` with placeholders for every secret: versions pinned to ones still supported, each script stopping at the first error, and the first run working from an empty account or host, in the order the document gives, including what has to exist before it, such as a DNS zone, a first image, a first parameter or a tool on the user's own computer with the command that installs it.
 
 What a part relies on is in the files too, such as its open port, the same clock on every machine and the agent that measures what an alert watches, and the alerts of the design are a rule file its monitoring loads, not only a table.
 
