@@ -78,9 +78,10 @@ if __name__ == "__main__":
 ```
 
 - `who` is `"person"` (anyone with a name, the default), `"organiser"`, a role, several of them, `"anyone"`, or `"signed"`, which also needs the password entered within 12 hours, for decisions and money.
-- The call `c` has `c.me` (`id name role organiser signed` and the fields), `c.args` (the numbers for each `#`), `c.query`, `c.db`, `c.settings`, and the checks `c.text(key, label, longest, need, lines)`, `c.number(key, label, low, high, need, whole)`, `c.choice(key, label, allowed)`, `c.day(key, label, need)`, `c.picture(key, label)`; `c.row(table, id)` refuses what is gone, `c.rows(sql, ...)` gives dicts, `c.note(item, words)` and `c.history(item)` keep who did what and when.
+- The call `c` has `c.me` (`id name role organiser signed` and the fields), `c.args` (the numbers for each `#`), `c.query`, `c.db`, `c.settings`, and the checks `c.text(key, label, longest, need, lines)`, `c.number(key, label, low, high, need, whole)`, `c.choice(key, label, allowed)`, `c.day(key, label, need)`, `c.picture(key, label)`; `c.row(table, id)` refuses what is gone, `c.rows(sql, ...)` gives dicts, `c.note(item, words)` keeps who did what and when, and `c.history(item)` gives it as a list of `{at, who, what}`, the oldest first.
 - `App(first=work)` fills the first start with `work(c)`; `shared=False` keeps it to this computer; `static=("rules.js",)` serves another file.
-- `work_due(start, hours, opens, closes, days, holidays)` counts working hours only.
+- `work_due(start, hours, opens=9, closes=18, days=(0, 1, 2, 3, 4), holidays=())` gives the second when that many working hours have passed, with Monday as day 0 and holidays as `YYYY-MM-DD`.
+- Its own tables, for a join: `people(id, name, role, organiser, state, created)` with `state` `ok`, `new` or `off` and the asked fields as JSON in `info`, `settings`, `history` and `pictures`; times are whole seconds.
 
 ## Page
 

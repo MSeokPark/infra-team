@@ -297,7 +297,7 @@ class Call:
 
 
 class App:
-    """The product: its tables, settings and routes. See `references/base-server.md` of the plugin for its use."""
+    """The product: its tables, settings and routes."""
 
     def __init__(self, name, page, lang="en", port=8420, schema="", settings=None, roles=None, fields=(), confirm=False,
                  static=(), shared=True, first=None):

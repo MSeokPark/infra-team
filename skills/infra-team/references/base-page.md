@@ -8,13 +8,13 @@ They already see to colours in light and dark, phone width, contrast, focus, scr
 
 ## What there is
 
-- `el(tag, {class, onclick, ...}, ...kids)` builds an element, with text always as text; `button(label, work, kind)` waits for its work and shows a failure, `kind` is `main`, `bad`, `plain` or empty.
+- `el(tag, {class, onclick, ...}, ...kids)` builds an element, with text always as text, leaving out what is `null`, `false` or empty but showing a `0`, so a number from a table that decides needs `!!` before its `&&`; `button(label, work, kind)` waits for its work and shows a failure, `kind` is `main`, `bad`, `plain` or empty.
 - `form({fields, value, submit, label, more, draft, clear})` is a checked form; a field is `{name, label, type, need, hint, max, min, options, add, full, list, step, place, check, on}`, its `type` one of `text area number money date time month email tel password select radio check picture color`; `options` is a list or `[value, text]` pairs, or a function; `add: true` lets the user add a choice there; `check: (x, all) => 'message' or ''`; `picture` gives a small JPEG as a data URL; an empty number is `null`; `submit(values)` may throw `{message, field}`, which keeps the form open; `draft: 'name'` keeps what is typed; `clear: true` empties it after saving, except fields with `keep: true`.
 - `dialog(title, d => [nodes])` with `d.close()` and `d.redraw()`; `await ask('Delete it?', 'Delete')`; `toast(words, undo)`.
 - `frame({title, tabs: [{id, label, draw, when}], actions, notes})` draws the header, the tabs and the main part from what each `draw()` returns; `.draw()` draws again and keeps the focus, `.go(id)` changes the tab.
 - `local({key, fresh, clean, draw})` keeps the data in this browser: `.v`, `.change(v => { ...; return v; }, 'message')`, which gives `false` and changes nothing when it cannot be saved, `.buttons()` for undo and redo, `.note()` for its notices, `.panel()` for the backup card in the settings; `clean(v)` returns stored or imported data in the right shape, or `null` when it is something else.
 - `today(add)`, `addDays(day, n)`, `daysTo(day)`, `showDay(day)`, `showTime(seconds)`, `ago(seconds)`, `num(n)`, `money(n, 'EUR')`, `josa('사과', '을/를')`, `download(name, text, type)`, `csv(rows)`; a day is `YYYY-MM-DD`.
-- Classes: `card stack row sp grow cols tile mute empty note tag ok warn bad fields full num scroll sr noprint`; `cols` is a grid whose column width is `--col`; colours are `--acc --on --soft --ink --mute --line --card --bg --ok --warn --bad`.
+- Classes: `card stack row sp grow cols tile mute empty note tag ok warn bad fields full num scroll sr noprint`; `cols` is a grid whose column width is `--col`; a `tile` holds a `span` label, its number in a `b` and a `span` note, one below the other; a table stands in a `scroll`; colours are `--acc --on --soft --ink --mute --line --card --bg --ok --warn --bad`.
 
 ## A whole page
 

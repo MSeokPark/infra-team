@@ -230,6 +230,16 @@ class PageBaseTests(unittest.TestCase):
                         'await click("Settings"); await see("There is no backup yet.");')
         self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
 
+    def test_what_the_base_styles_can_be_read(self):
+        got = self.look('document.querySelector("main").replaceChildren(button("Chosen 1", null, "main", {"aria-pressed": "true"}),'
+                        'el("div", {class: "tile"}, el("span", {class: "mute"}, "Total"), el("b", {}, "$3,050"), el("span", {class: "mute"}, "1 without a price")),'
+                        'el("div", {class: "scroll"}, el("table", {}, el("tr", {}, ["Television", "SAMPLE-TV-001", "Tue, Oct 15, 2024", "Refrigerator"].map(t => el("td", {}, t))))));'
+                        'const kids = [...document.querySelector(".tile").children].map(e => e.getBoundingClientRect());'
+                        'if (kids[1].top < kids[0].bottom || kids[2].top < kids[1].bottom) throw new Error("the tile runs together");'
+                        'const cell = document.querySelector("td"), one = document.createRange(); one.selectNodeContents(cell);'
+                        'if (one.getClientRects().length !== 1) throw new Error("a word is broken in the table");')
+        self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
+
     def test_a_full_storage_refuses_the_change_and_says_so(self):
         got = self.look('await click("Add the first thing"); await fill("Thing", "Drill"); await fill("Place", "Shelf"); await click("Save"); await see("Drill saved.");'
                         'Storage.prototype.setItem = () => { throw new Error("full"); };'

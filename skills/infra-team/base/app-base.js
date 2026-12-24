@@ -1,5 +1,5 @@
 /* Shared base of a small app: elements, forms, dialogs, messages, storage with undo, and the link to app_base.py.
-   The page loads this file before its own script. See references/base-page.md of the plugin. */
+   The page loads this file before its own script and uses what the last lines hand out. */
 (() => {
 const ko = document.documentElement.lang === 'ko';
 const W = ko ? {
@@ -131,7 +131,7 @@ function form({fields, value = {}, submit, label = W.save, more = [], draft, cle
       put(data); get[f.name] = () => data; show = [el('div', {class: 'row'}, img, input, drop)];
     } else {
       const kinds = {number: 'text', money: 'text', area: null};
-      input = type === 'area' ? el('textarea', {...about, maxlength: f.max || 2000}, now ?? '')
+      input = type === 'area' ? el('textarea', {...about, maxlength: f.max || 2000, rows: Math.min(10, Math.max(3, String(now ?? '').split('\n').length + 1))}, now ?? '')
         : el('input', {...about, type: type in kinds ? kinds[type] : type, value: now ?? '', autocomplete: f.auto || (type === 'password' ? 'current-password' : 'off'),
           ...(type === 'number' || type === 'money' ? {inputmode: f.step || type === 'money' ? 'decimal' : 'numeric'} : type === 'date' ? {min: f.min, max: f.max} : {maxlength: f.max || 200}),
           ...(f.list ? {list: id + 'o'} : {}), ...(f.place ? {placeholder: f.place} : {})});

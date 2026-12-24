@@ -114,7 +114,10 @@ LOOK = r"""
         || (e.matches('input[type=submit],input[type=button],input[type=reset]') && e.value) || e.querySelector('img[alt]:not([alt=""]),svg title')));
     if (bare.length) out.push(`${bare.length} control(s) with no name a screen reader can say, such as ${name(bare[0])}`);
   }
-  const rgb = c => { const m = c.match(/^rgba?\(([^)]+)\)$/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).map(Number); return p.length > 3 ? p : [...p, 1]; };
+  // A mixed colour comes back as color(srgb ...) or oklch(...): a pixel painted with it says what it is.
+  const dot = Object.assign(document.createElement('canvas'), {width: 1, height: 1}).getContext('2d', {willReadFrequently: true});
+  const paint = c => { dot.clearRect(0, 0, 1, 1); dot.fillStyle = c; dot.fillRect(0, 0, 1, 1); const p = dot.getImageData(0, 0, 1, 1).data; return [p[0], p[1], p[2], p[3] / 255]; };
+  const rgb = c => { const m = c.match(/^rgba?\(([^)]+)\)$/); if (!m) return dot ? paint(c) : null; const p = m[1].split(/[ ,\/]+/).map(Number); return p.length > 3 ? p : [...p, 1]; };
   const lum = c => { const f = c.slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
   const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
   const behind = e => { const layers = []; for (let n = e; n; n = n.parentElement) { const s = getComputedStyle(n), c = rgb(s.backgroundColor); if (s.backgroundImage !== 'none' || !c || +s.opacity < 1) return null; if (c[3] > 0) layers.push(c); if (c[3] === 1) break; }
