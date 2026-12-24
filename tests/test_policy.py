@@ -521,7 +521,7 @@ class LeanFlowTests(unittest.TestCase):
         skill_md = (root / "SKILL.md").read_text(encoding="utf-8")
         review = (root / "references" / "review.md").read_text(encoding="utf-8")
         self.assertIn("It takes three messages: the reading, one file with every fix in place, and a short answer", review)
-        self.assertIn("What a fix needs is written once, in that file, never again in the answer", review)
+        self.assertIn("What a fix needs is written out once, in that file, and named in the answer in a few words", review)
         self.assertIn("never change the original", review)
         self.assertIn("Only when the user asks for the answer alone, write no file", review)
         self.assertIn("It stays under twice the original's length", review)
