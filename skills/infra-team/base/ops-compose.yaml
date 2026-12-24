@@ -1,0 +1,97 @@
+# Shared base, started by ops.sh: the monitoring of this server and of those in ops.env.
+# Every part listens on 127.0.0.1 only; open Grafana through SSH or behind your own proxy with a sign-in.
+name: ops
+
+x-common: &common
+  network_mode: host
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+
+services:
+  prometheus:
+    <<: *common
+    image: ${IMAGE_PREFIX:-}prom/prometheus:v3.13.7
+    mem_limit: 1g
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${KEEP_METRICS:-90d}
+      - --storage.tsdb.retention.size=${KEEP_METRICS_SIZE:-20GB}
+      - --web.listen-address=127.0.0.1:9090
+    configs: [{source: prometheus, target: /etc/prometheus/prometheus.yml}]
+    volumes:
+      - ${CONFIG}/alerts:/etc/prometheus/alerts:ro
+      - ${CONFIG}/targets:/etc/prometheus/targets:ro
+      - prometheus:/prometheus
+
+  alertmanager:
+    <<: *common
+    image: ${IMAGE_PREFIX:-}prom/alertmanager:v0.35.1
+    mem_limit: 256m
+    command: [--config.file=/config/alertmanager.yml, --storage.path=/alertmanager, "--web.listen-address=127.0.0.1:9093", --cluster.listen-address=]
+    volumes:
+      - ${CONFIG}/alertmanager.yml:/config/alertmanager.yml:ro
+      - ${STATE}/secrets:/secrets:ro
+      - alertmanager:/alertmanager
+
+  blackbox:
+    <<: *common
+    image: ${IMAGE_PREFIX:-}prom/blackbox-exporter:v0.30.0
+    mem_limit: 128m
+    command: [--config.file=/config/blackbox.yml, "--web.listen-address=127.0.0.1:9115"]
+    volumes: ["${CONFIG}/blackbox.yml:/config/blackbox.yml:ro"]
+
+  grafana:
+    <<: *common
+    image: ${IMAGE_PREFIX:-}grafana/grafana:13.4.1
+    mem_limit: 512m
+    environment:
+      GF_SERVER_HTTP_ADDR: 127.0.0.1
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-}
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/ops.json
+    configs:
+      - {source: datasource, target: /etc/grafana/provisioning/datasources/ops.yaml}
+      - {source: dashboards, target: /etc/grafana/provisioning/dashboards/ops.yaml}
+    volumes:
+      - ${CONFIG}/dashboard.json:/dashboards/ops.json:ro
+      - ${STATE}/secrets/grafana:/run/secrets/grafana:ro
+      - grafana:/var/lib/grafana
+
+configs:
+  prometheus:
+    content: |
+      global: {scrape_interval: 30s, evaluation_interval: 30s}
+      rule_files: [/etc/prometheus/alerts/*.yml]
+      alerting: {alertmanagers: [{static_configs: [{targets: ["127.0.0.1:9093"]}]}]}
+      scrape_configs:
+        - job_name: server
+          file_sd_configs: [{files: [/etc/prometheus/targets/servers.json]}]
+        - job_name: site
+          metrics_path: /probe
+          scrape_interval: 1m
+          scrape_timeout: 15s
+          file_sd_configs: [{files: [/etc/prometheus/targets/sites.json]}]
+          relabel_configs:
+            - {source_labels: [__address__], target_label: __param_target}
+            - {source_labels: [__address__], target_label: instance}
+            - {target_label: __address__, replacement: "127.0.0.1:9115"}
+        - job_name: ops
+          static_configs: [{targets: ["127.0.0.1:9090", "127.0.0.1:9093", "127.0.0.1:9115", "127.0.0.1:3000"]}]
+        - job_name: own
+          file_sd_configs: [{files: [/etc/prometheus/targets/own-*.yml]}]
+  datasource:
+    content: |
+      apiVersion: 1
+      datasources: [{name: Prometheus, uid: ops, type: prometheus, url: "http://127.0.0.1:9090", isDefault: true}]
+  dashboards:
+    content: |
+      apiVersion: 1
+      providers: [{name: ops, folder: "", type: file, options: {path: /dashboards}}]
+
+volumes: {prometheus: {}, alertmanager: {}, grafana: {}}

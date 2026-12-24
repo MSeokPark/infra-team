@@ -625,4 +625,8 @@ python3 -m unittest discover -s tests -v
 
 `python3 scripts/set_version.py <버전>`이 `VERSION`, `SKILL.md`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`에 버전을 쓰며, CI는 `set_version.py --check`를 실행한다.
 
+릴리스 전에 `python3 scripts/update_versions.py`도 실행한다: 자주 쓰는 소프트웨어의 지원 중인 버전을 endoflife.date와 GitHub에서 받아 `references/versions.md`에 쓰고, 설계는 웹 검색 대신 이 표를 읽으며, `--check`는 표가 60일보다 오래되면 실패한다.
+
+`base/`의 운영 파일이나 그 버전을 바꾸면 `python3 scripts/try_ops.py`를 실행한다: Docker 안의 우분투 서버 두 대에 설치하고, 사이트, 컨테이너, 서버, 백업을 일부러 망가뜨려 어떤 알림이 오는지 확인하며, 20분쯤 걸리고 띄운 것은 지운다.
+
 아카이브에는 릴리스용 빌드 단계가 필요 없다.

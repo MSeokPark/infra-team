@@ -6,7 +6,7 @@ This is the path for a goal to design, for options to compare, a move to plan or
 
 Say in one line for yourself what the thing asked for is there to do, such as a staging environment to rehearse a release, a backup to bring the data back, monitoring to tell someone in time: the design does that job completely in the stage it builds, and only what goes beyond it waits for a later stage.
 
-- **Size** it for the scale the request gives, or else for its first real users, stated as an assumption: the fewest parts one person can build and run, never a part whose need the request does not show, such as a queue, a cache or a second region, and never one so small that it cannot do its job; the assumed load stays well below the design's own alert thresholds, and what can grow without limit, such as a topic, a log or an upload, has a cap.
+- **Size** it for the scale the request gives, or else for its first real users, stated as an assumption: the fewest parts one person can build and run, never a part whose need the request does not show, such as a queue, a cache or a second region, and never one so small that it cannot do its job; the assumed load stays well below the design's own alert thresholds and below what each hop takes with its default limits, such as the messages a broker hands out before the store has confirmed the last ones, and what can grow without limit, such as a topic, a log or an upload, has a cap.
 - **Platform**: the one the request names, or the simplest that runs it; do not assume a cluster, a cloud account or a tool the user did not mention, and where the request counts its machines, those are all there are: the design places everything on them, and what would be better on another, such as an admin PC or a file store, is an option with what it adds.
 - **Software** for a common need, such as a wiki, is a maintained product people already use, never one you write; to try it first, it runs on one computer with one compose file and moves to a server with its data.
 - **People** at an organization of more than a few dozen sign in through the directory it already has, such as Microsoft Entra ID or Google Workspace, and get access by their group; a small team gets one account each.
@@ -25,13 +25,15 @@ In the third, after one sentence that says what is written and that it takes a f
 
 In the fourth, write the files the first stage applies, the smallest first and each in full, in one folder named after the topic next to the document, or edit the existing product's files in place, then as the last call run this check:
 
-`python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> [--test <test file>] <every file written or changed>`
+`python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> [--test <test file>] [--copy <base files>] <every file written or changed>`
 
 Write each path out in full, never through a shell variable such as `$W`, which the host refuses with an error the user sees; it checks that the files are complete and parse, scripts included, so check none of them another way, and it runs a product's own test once; when it prints `Product check failed`, fix only what it names and run it once more.
 
 Skip the fourth message when nothing in the first stage is applied as a file.
 
-Write only the files that stage needs, at most eight and as short as they work, with one script where two share their settings, such as the Terraform, a compose file, a playbook, a deploy or backup script and an `env.example` with placeholders for every secret: versions pinned to ones still supported, each script stopping at the first error and asking only for the values it uses on the machine it runs on, and the first run working from an empty account or host, in the order the document gives, including what has to exist before it, such as a DNS zone, a first image, a first parameter, the first sign-in to a cloud account or a tool on the user's own computer with the command that installs it.
+On Linux servers of the user's own, monitoring, alerts, backups and restores are the files of `base-ops.md`, which the check copies: write only `ops.env.example` and what is the design's own beside it, and never write again what they do.
+
+Write only the files that stage needs, at most eight and as short as they work, with one script where two share their settings, such as the Terraform, a compose file, a playbook, a deploy or backup script and an `env.example` with placeholders for every secret: versions pinned in full to the ones `versions.md` lists, each script stopping at the first error and asking only for the values it uses on the machine it runs on, and the first run working from an empty account or host, in the order the document gives, including what has to exist before it, such as a DNS zone, a first image, a first parameter, the first sign-in to a cloud account or a tool on the user's own computer with the command that installs it.
 
 What a part relies on is in the files too, such as its open port, the same clock on every machine and the agent that measures what an alert watches, and the alerts of the design are a rule file its monitoring loads, not only a table.
 
@@ -41,7 +43,7 @@ What the first run reads is readable by the account that runs it, a step run twi
 
 Never overwrite a file, start a service, install a package or reach the user's systems.
 
-Run no command but the listing, the search and the check: look versions up with at most one web search, name them as ones to confirm when it is refused, and never try a script you wrote or look for installed tools, since a loop, a variable or such a try is refused or fails where the user sees it.
+Run no command but the listing, the search and the check: take versions from `versions.md` and search the web only when the request turns on a fact that is not there, such as a price or a version the user names, once at most, and never try a script you wrote or look for installed tools, since a loop, a variable or such a try is refused or fails where the user sees it.
 
 A host that asks for facts before a write gets them in one sentence that reads as a progress note, and the write once more.
 

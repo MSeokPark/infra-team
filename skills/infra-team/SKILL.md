@@ -1,11 +1,11 @@
 ---
 name: infra-team
-description: Infrastructure design, design review and building what is asked, for Claude Code and Codex, from one sentence or a design file. A request to make something that runs, such as a web page or an app, gets its working files; a goal gets a design with the files that build it; a design file gets a review with how to apply each fix, and a corrected version on request. A team of architects joins when asked for. It never touches infrastructure.
+description: Infrastructure design, design review and building what is asked, for Claude Code and Codex, from one sentence or a design file. A request to make something that runs, such as a web page or an app, gets its working files; a goal gets a design with the files that build it; a design file gets a review and a corrected version. A team of architects joins when asked for. It never touches infrastructure.
 argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audit|compare|migration|incident|validate] [--depth quick|standard|deep] [--profile <name>] [--with <lens>]"
 effort: low
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "4.3.0"
+  version: "4.4.0"
 ---
 
 # Infra Team
@@ -79,7 +79,7 @@ Read, with the Read tool, `<skill-dir>/references/short.md` and any files the re
 
 Every other request: a goal to design, a comparison, a migration, an incident, and a product that asks for real operation or the next stage, or names users, load or uptime to meet.
 
-Read `<skill-dir>/references/plan.md` and any file the request names, and run `ls -la` on the folder the document goes to, or on the one above it when it may not exist yet.
+Read `<skill-dir>/references/plan.md`, `<skill-dir>/references/base-ops.md`, `<skill-dir>/references/versions.md` and any file the request names, and run `ls -la` on the folder the document goes to, or on the one above it when it may not exist yet.
 
 The document goes to the folder the user named; otherwise to the working directory, or, when that is the home directory, its `infra-team` folder; `<topic>` is two or three lowercase English words joined by hyphens, and a taken name gets `-2`.
 

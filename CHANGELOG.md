@@ -4,6 +4,22 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 4.4.0 (2026-12-25)
+
+A minor release: a design for your own Linux servers stands on tested files for its operations.
+
+- `ops.sh` with its compose file, alerts and dashboard watches servers, sites, containers and certificates, alerts by mail, chat and phone in Korean or English, and says in every alert what to look at first.
+- It backs up files and PostgreSQL, MariaDB and MySQL databases to two places, brings them back beside the live data and never over it, and tries the newest backup every week.
+- The design writes one settings file and only what is its own; the check copies the rest, names every file on the command line and never replaces one that is there.
+- A plan takes supported versions from a table in the plugin instead of a web search, so it no longer pins versions whose support has ended.
+- `scripts/try_ops.py` installs the operations files for real in Docker before a release that changes them, and `scripts/update_versions.py` renews the table.
+
+In trials on two requests seen before, one run each, the monitoring plan cost 130k instead of 245k tokens and took 75 seconds instead of 190, while the sensor plan cost the same as before.
+
+They left 3.0 and 3.8 times less work than plain Claude Code, which is 2.4 and 1.4 for each token, against 1.5 and 1.7 with 4.2.0.
+
+The judges' findings on the operations files were corrected after those runs, and none of this has been measured on new requests.
+
 ## 4.3.0 (2026-12-25)
 
 A minor release: builds stand on tested files of the plugin instead of writing the same parts again each time.
