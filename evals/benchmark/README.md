@@ -16,7 +16,9 @@ Each request names the folder the files go to, which holds two unrelated files.
 
 [heldout-4.json](heldout-4.json), with [community-site.md](community-site.md) to review, was written the same way after the 3.3.2 rules, with the review's design in Korean.
 
-[heldout-5.json](heldout-5.json), with [reporting-platform.md](reporting-platform.md) to review, was written the same way after the 4.0.0 rules.
+[heldout-5.json](heldout-5.json), with [reporting-platform.md](reporting-platform.md) to review, was written the same way after the first 4.0.0 rules.
+
+[heldout-6.json](heldout-6.json), with [clinic-booking.md](clinic-booking.md) to review, in Korean, was written the same way after those rules changed on set 5's results, and adds plain Claude Code at medium effort, the default most users have.
 
 ## How it runs
 
