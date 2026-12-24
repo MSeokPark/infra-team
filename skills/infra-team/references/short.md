@@ -76,9 +76,13 @@ Let the device do what the user would otherwise do by hand: measure a distance, 
 
 Add nothing that is a second product, such as accounts, multiplayer, a leaderboard or a practice lab in a lesson app, and name those in the document as later.
 
-Give it the form people know the thing by, not a list that stands in for it: a seating chart is the room seen from above with tables that can be moved and names at the seats, a schedule a calendar, a floor or a route a map; and what is printed or handed on has that form too.
+Give it the form people know the thing by, not a list that stands in for it: a seating chart is the room seen from above with tables that can be moved and names at the seats, a schedule a calendar, a floor or a route a map; and what is printed or handed on has that form too, starting at the top of the first sheet.
 
 Undo covers every change, also a typed title, with redo, and a pasted list may have a header row and quoted names.
+
+A change to one field never empties another the user typed, and a change to something used in several places, such as a saved dish or a price, says where else it shows and leaves past records as they were.
+
+Facts it comes with that a result rests on, such as public holidays with their substitute days, are complete for every year it accepts, and the screen says which to check.
 
 Give it a look of its own that suits its subject: one accent colour, a clear main action on the first screen, headings and cards on one line, and light and dark colours.
 

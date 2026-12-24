@@ -17,7 +17,7 @@ Read the design once as each of these, and note what goes wrong, with the line i
 
 Then hold the design against itself: what one line fixes against what another needs, such as three copies of a service on one fixed port, a daily job in the time zone of its server, or two people whom its sign-in cannot tell apart.
 
-Then read it for what it does not say at all, such as open ports, sizes, versions still supported today, alerts and a restore that was tried.
+Then read it for what it does not say at all, such as open ports, sizes, versions still supported today, alerts, a restore that was tried and the everyday cases of its own business, such as an order that is cancelled or that no one place can fill.
 
 A setting the design states is a fact to judge, not a detail to ask about; name a product's behaviour only as you know it to be for the version the design names, and say so when you are not sure.
 
@@ -31,7 +31,7 @@ The answer is the review: a person who reads only it knows what to do and can st
 2. **How it would really happen**: one chain in at most five short steps, each with its line, from an ordinary event to the damage, when the findings connect.
 3. **The findings, grouped by when to fix them**, such as before anyone can reach it, before real use, and soon after: a bold title with the line, one or two sentences on what goes wrong, and the fix with its values.
 
-   Put in the first group only what one ordinary event turns into a break-in, lost data or an outage, usually no more than a third of all; what the internet reaches and what runs untrusted code belong there.
+   Put in the first group only what keeps it from starting or working at all, such as copies that wait for one disk, and what one ordinary event turns into a break-in, lost data or an outage, usually no more than a third of all; what the internet reaches and what runs untrusted code belong there.
 
    A fix in the first two groups that is a setting, a statement or a command stands there as the few lines to use, with the file they go in, and with the one check that shows it worked; a fix that is work to do, such as a new sign-in, gets the values a developer needs, such as lengths, limits and times.
 
@@ -41,7 +41,7 @@ The answer is the review: a person who reads only it knows what to do and can st
 6. **Questions**, at most four, each with what the answer changes and what the review assumes until then; whether it already runs with real data is one of them when the design does not say.
 7. One sentence that a person who will run the system confirms the fixes, since this review is automated, and the sentence that gets the corrected design: the command as the user typed it with `review`, the file's path and the words that ask for it, with what it gives, the whole design with every fix in place and the steps to apply them.
 
-Keep it to what the reader acts on, about 900 words for a design of one or two pages: one block of lines per fix at most, and nothing said twice.
+Keep it to what the reader acts on, about 900 words for a design of one or two pages: one block of lines per fix at most, each block for one file or object so that it can be pasted as it stands, and nothing said twice.
 
 ## Fixes
 
