@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "about": "A fixed set of requests that the rules are never tuned on, run on the plugin and on plain Claude Code with every hook off, two runs each, and compared by blind judges who run the results. {F} is the folder the files go to.",
+  "criteria": {
+    "judge_win_rate": 0.7,
+    "max_cost_ratio": 2.0,
+    "max_error_blocks_per_run": 1,
+    "how": "The plugin passes when blind judges prefer it in at least 70 percent of verdicts, its median price-weighted cost over all runs is at most twice plain Claude's, and no run shows more than one error block."
+  },
+  "requests": [
+    {"id": "room-booking", "kind": "build with a server", "lang": "ko",
+     "request": "{F} 폴더에 사내 회의실 예약 웹앱 만들어줘"},
+    {"id": "pomodoro", "kind": "build without a server", "lang": "en",
+     "request": "Make a pomodoro timer page with a task list in the {F} folder"},
+    {"id": "club-ledger", "kind": "build with a server", "lang": "ko",
+     "request": "{F} 폴더에 동아리 회비 장부 앱 만들어줘"},
+    {"id": "gitlab-ha", "kind": "plan", "lang": "ko",
+     "request": "사내 GitLab을 VM 2대로 이중화해서 구축하려는데 설계해서 {F} 폴더에 저장해줘"},
+    {"id": "pg-backup", "kind": "plan", "lang": "en",
+     "request": "Design a backup and restore setup for our PostgreSQL running on Kubernetes and save it in the {F} folder"},
+    {"id": "review-compose", "kind": "review", "lang": "ko",
+     "request": "{F}/shop-deploy.md 설계 검토해줘",
+     "file": "shop-deploy.md"}
+  ]
+}

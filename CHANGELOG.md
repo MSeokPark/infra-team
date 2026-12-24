@@ -4,6 +4,122 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 4.0.0 (2026-12-24)
+
+A major release: a review, a plan and a build each take one pass of their own, and the team of architects joins only when it is asked for.
+
+It answers the fourth held-out set, where 3.3.2 won 3 of 8 verdicts and cost about three times plain Claude Code on plans and reviews, mostly for thinking and for an internal record the user never saw.
+
+### One pass by default
+
+- A review takes three messages: it reads the design as an outsider, as the operator, as the people whose data it is and as whoever relies on its results, writes a corrected design with how to apply and check each fix, and answers with the verdict, how it would really happen, the findings grouped by when to fix them and what the design leaves out.
+- The steps of a corrected design are in an order that a running system survives, with what a step could destroy saved before it.
+- A plan takes four to six messages: it settles what the thing asked for is there to do and designs that job completely, then writes the document with its cost per part and the files the first stage applies.
+- A migration starts with a restored backup and a DNS export, and visitors see a maintenance page while the old data is read-only.
+- A plan that is given a number of machines places everything on them, and another machine is an option rather than an assumption.
+- A plan's build order ends with the first real use, such as the first application's account, settings and a test with its expected result, and its alerts come as a file its monitoring loads.
+- A plan's files handle every case its assumptions allow, and the events the request is about, such as a break-in or deleted data, get steps with commands rather than a table row.
+- A question of how to set up software people install, such as a wiki, gets an existing, maintained product with a compose file to try it and a tried restore, never one written from scratch.
+- No agent starts, no review file is written and no review check runs on these paths.
+- `--depth standard` and `deep`, `--with <lens>`, or a request for a team or an independent check, run the team as before; the default depth is `quick` for every mode.
+
+### Medium effort
+
+- The skill sets its own effort to medium for the turn, since its rules hold what a longer deliberation would work out; in a session set to extra-high effort the same rules cost about half as much.
+- The `CLAUDE_CODE_EFFORT_LEVEL` environment variable still overrides it.
+
+### Builds are opened in a browser
+
+- The check at the end of a build opens the page in a browser already on the computer, headless, with a temporary profile and no network, carries out the product's main use at phone size, and reports script errors, a page wider than the phone, hidden parts that show, controls without a name, hard-to-read text and requests to other sites.
+- It then presses every control once, those that delete last, as the organiser when the server prints a link with a key, and names each that fails or shows a programmer's message, after a judge found a broken export button that the main use never touched.
+- It saves one picture of the phone and computer views, which the session looks at once.
+- One improvement pass follows: it fixes what looks wrong and adds up to three things the person who asked would miss first, such as an undo or a total.
+- A product with a server is started on a free port with its data in a temporary folder, so its command takes `--host`, `--port` and `--data`.
+- `INFRA_TEAM_BROWSER` names the browser or, set to `off`, skips the step.
+
+### What judges missed in builds
+
+- A shared app opens to the office network from its first start, has an organiser with a key who manages what belongs to everyone, opens with what the request already tells, such as the coming weekends, and refuses what cannot be true, such as one person in two places at once.
+- A limit, such as seats or stock, is counted and taken in one write transaction, and the test sends twenty requests at once for the last place, after an app took 14 registrations for 10 places.
+- The server answers all of those requests, and what is not finished, such as a car left overnight, stays on today's list and counts against the limit.
+- What the request names, such as a reminder, is offered on the first screen and not only in the settings, and what the user types is saved as it changes.
+- The device does what the user would otherwise do by hand, such as measuring a walk, with the typed way kept for when it refuses.
+- Where some people decide for others, such as an approval, the organiser confirms each new name, those who decide sign in with a password, a larger amount takes a second decision, nobody decides on their own request, and a decision is never deleted.
+- A product takes the form people know it by, such as a room plan for a seating chart, and undo covers every change.
+- A server build's document opens with how to use, back up and restore it.
+
+## 3.3.2 (2026-12-20)
+
+A patch release for what a third held-out set found in 3.3.1, where judges split 6 to 6 with plain Claude Code.
+
+### Writing one file at a time
+
+- A build writes one new file per message, the design document first and the page last, after both shared-server builds of the set spent one message of about 113k thinking tokens on every file at once and ran into the 128k output cap, at 2.1 to 2.4 times a plain build and 13 minutes with nothing on the screen.
+- The full flow writes its document in a message of its own after the listing, then the product's or the stage's files with the review file and the check, and the listing settles only the file names, after a plan thought for 87k tokens before it listed a folder.
+- The progress sentence says the files come one at a time and each takes a minute or two.
+
+### What judges missed
+
+- People at an organization of more than a few dozen sign in through the directory it already has, such as Microsoft Entra ID or Google Workspace, with its multi-factor sign-in, get access by their group and lose it when the directory disables them, after a VPN for 200 employees gave everyone the same access with codes set up by hand.
+- A shared server prints the address colleagues open with this computer's own network address, which it finds itself, and a link the page offers to share is built from that address, never from 127.0.0.1, after a server printed the placeholder from the rules.
+- A server build's answer puts the address as plain text, not in a command block, and says where the data is kept and that it stays after a restart.
+- A product used to study or practise content, such as a word list or a quiz, starts with enough for its first week, such as 50 words or 20 questions, and adds many at once from pasted lines, after six starter words lost a newcomer's vote.
+
+### Reviews
+
+- A revised design stays in the design file's own language, its change table and change marks included, after an English design came back with Korean lines in it.
+- A review's answer orders the work by when, by the numbers in the block: what to fix today because anyone who reaches it can do it now, what before it goes live, and what can follow.
+- The closing lines read in plain words: the review is automated and a person who will run the system still signs it off, and the next step says to send the review command to have the document checked again.
+- The sentence that grows a build says the need in the user's words, such as running it on a company server, instead of naming stage 2.
+
+## 3.3.1 (2026-12-20)
+
+A patch release for what a second held-out set found in 3.3.0, where judges preferred the plugin in 7 of 12 verdicts.
+
+### Less thinking before the files
+
+- The full flow now thinks only long enough to settle each finding and what the document changes, and never drafts the review file, the document or a product file in thinking, after a review spent 31k to 34k output tokens thinking before it wrote anything and cost five to seven times a plain review.
+- The first message of a review counts the design file's lines along with the first listing, so the depth is set without a message of its own.
+
+### Ranking and plans
+
+- A flaw in code the internet reaches is an ordinary event, so a setting that gives such a service more than it needs, such as a privileged container, an admin binding on a shared cluster or a secret it can read but does not use, ranks as a path to a breach instead of a medium risk behind an assumption.
+- A stage that puts an agent or a setting on many hosts writes a file that sets each host up the same way, such as an Ansible playbook, and alerts by the name of a host that goes quiet.
+
+### Answer language
+
+- Every sentence of the answer is in the language of the request, after one Korean request got an answer that opened in English.
+
+## 3.3.0 (2026-12-18)
+
+A minor release that answers a blind benchmark which 3.2.5 failed: judges who ran both results preferred plain Claude Code in 10 of 12 verdicts.
+
+### Built tools a user can run without code
+
+- A tool its user fills in, such as a ledger, a tracker or a booking app, sets its values on its own settings screen instead of a block of code, starts with no sample records and offers a button that loads an example.
+- Records that live only in the browser are exported to a backup file and imported back after a check, a list is exported as CSV, and the answer says that clearing the browser's data erases them.
+- The line limits from 3.2.5 are gone: the core use is built complete, with adding, editing, deleting, a settings screen, a search when a list grows and the export, and still no feature from beyond that use.
+- A product the request says is shared keeps 127.0.0.1 as its default, takes host and port settings, and its answer gives the command that opens it to the office network, the address colleagues open and what that opens; each person changes or cancels only what they made.
+- A build's answer names no test runner or settings block; the check line reads `확인: 테스트 4개 통과, 파일 2개 모두 완성, 문법 오류 없음.` and the test file's first comment gives its command.
+- A build ends with one sentence that grows it for its real use, without a second one about another way to run it.
+
+### Plans that build what was asked
+
+- What the request asks the design to do is in the stage it builds: a backup design restores to a point in time where the database supports it, a redundant pair fails over, fails back and recovers from a split brain, and a monitoring design alerts.
+- A plan's document holds a runbook for each operation the request is about, as numbered steps each with its command and what shows it worked.
+
+### Reviews in plain words, at the right level
+
+- A review of one design file under 150 lines runs at `quick`, the principal alone, after a review cost five times a plain review.
+- A review's answer has no `REJECT` or `CONDITIONAL`, no review labels such as `설계에 없음`, no list of checks to verify when building and no footer of architect and check counts; it closes with `판단: …` or `Verdict: …` in plain words.
+- A line the team left open no longer leaks as `…: asked`.
+- What another line of the same design states is part of a path, so a port open to the internet with its password committed to the repository is one path to a breach, and a setting the design states, such as plain HTTP on port 80, is a finding on that line, never a gap.
+- A remaining risk ends with `대책: …` or `Fix: …` instead of `⇒`.
+
+### Benchmark
+
+- `evals/benchmark/` holds six requests the rules were never tuned on and the pass criteria fixed before the first run.
+
 ## 3.2.5 (2026-12-14)
 
 A patch release that cuts what a build costs, steadies a build into a new folder, puts plain words in a plan's answer and makes a monitoring design watch itself.

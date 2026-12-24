@@ -1,6 +1,6 @@
 # Verification / 검증 기록
 
-Environment: 2026-12-07 to 2026-12-13, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332, Codex CLI 0.171.0.
+Environment: 2026-12-07 to 2026-12-24, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332 to 2.1.352, Codex CLI 0.171.0.
 
 The change list for each release is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -13,6 +13,237 @@ The checker verifies structure and consistency.
 It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
+
+## Held-out set 6 at the 4.0.0 rules / 보류 세트 6, 4.0.0 규칙
+
+Six new requests in [heldout-6.json](evals/benchmark/heldout-6.json), written after commit `8c55201`, which every plugin run used.
+
+Each request ran once with the plugin, once with plain Claude Code at extra-high effort and once at medium effort, all on Claude Opus 5.6, and each pair was judged blind once, with the persona fixed beforehand and every time removed.
+
+Scores are plugin/plain, and costs are price-weighted tokens.
+
+| Request | Against extra-high | Against medium | Plugin | Extra-high | Medium |
+|---|---|---|---|---|---|
+| purchase-approval (ko, server) | newcomer: plugin small (8/7) | senior: plain medium (5/7) | 467k | 1225k | 486k |
+| seating-chart (en, page) | senior: plain medium (6.5/8) | newcomer: plugin large (8/4) | 262k | 690k | 247k |
+| baby-log (ko, page) | newcomer: plugin small (7.5/7) | senior: plugin small (8.3/7.9) | 309k | 513k | 218k |
+| airgap-k8s (ko, plan) | senior: plugin large (8.5/6) | newcomer: plugin large (8/6) | 556k | 616k | 253k |
+| site-migration (en, plan) | newcomer: plugin large (8.5/5.5) | senior: plugin medium (8/6) | 295k | 153k | 68k |
+| review-clinic (ko, review) | senior: plugin medium (8.5/7.5) | newcomer: plugin medium (8.5/7) | 187k | 51k | 43k |
+
+| Criterion | Target | Against extra-high | Against medium |
+|---|---|---|---|
+| Plugin preferred | 70% or more | 5 of 6 (pass) | 5 of 6 (pass) |
+| Median cost against plain | 2.0 times or less | 0.53 times (pass) | 1.30 times (pass) |
+| Hours of work left, plain against plugin | 1.5 times or more | 1.9 times by the median (pass) | 1.9 times by the median (pass) |
+| Error blocks in one plugin run | 1 or fewer | 1 at most (pass) | |
+| Mean score | | plugin 7.9, plain 6.8 | plugin 7.6, plain 6.3 |
+| Score for each token, against plain | | 1.7 times by the median | 0.7 times by the median |
+
+Read with care:
+
+- The computer slept for an hour and a half during six runs: four plain runs at extra-high effort (the three builds and the Kubernetes plan), the baby log at medium effort and the plugin's Kubernetes plan; their costs may be higher than usual, which mostly favours the plugin against extra-high effort.
+- Without those runs only the migration plan and the review compare with extra-high effort, and there the plugin cost 1.9 and 3.7 times as much; the cost ranges in the README leave every interrupted run of sets 5 and 6 out.
+- Against medium effort the plugin gives the better result but fewer points for each token, above all for plans and reviews, which cost 2.2 to 4.4 times as much.
+- Each result is one run and one verdict by a model, and the hours are the judge's estimate.
+
+Problems found, each of which became a rule after the set was recorded as seen:
+
+- In the purchase app anyone could join under a second name, so an approver could approve a request of their own, and the organiser could delete an approved request.
+- The seating chart had tables as cards in a grid, not a room with tables that can be moved, and undo erased a typed title.
+- The migration plan did not start with a tested backup of the old server, and visitors met a dead address during the switch.
+- The corrected clinic design started a worker before the step that writes it.
+- The Kubernetes plan counted on an admin PC and a file store beyond the five servers of the request.
+
+The two builds that lost were made once more with the changed rules and judged with the same words against the same plain results: purchase-approval 8 to 7 and seating-chart 8 to 7, both for the plugin by a small margin.
+
+They cost more than before, 567k against 467k and 382k against 262k, and showed no error block.
+
+That purchase app let one person decide each request, so a rule for a second decision on larger amounts was added after it.
+
+These reruns are no fair measurement, since the rules were changed on these very requests, and the rules after `8c55201` have not been measured on new ones.
+
+## Held-out set 5 at the first 4.0.0 rules / 보류 세트 5, 4.0.0 초기 규칙
+
+Six requests in [heldout-5.json](evals/benchmark/heldout-5.json), written after commit `b56c39c`, which every plugin run used, and judged blind as set 4 was.
+
+Plain Claude Code ran at extra-high effort; costs are price-weighted tokens for run 1 and run 2.
+
+The default model changed between the runs: in run 1 both sides used Claude Opus 5.5 and in run 2 both used Claude Opus 5.6, so each pair is fair but the two runs are not one sample.
+
+| Request | Newcomer, run 1 | Senior, run 2 | Plugin cost | Plain cost |
+|---|---|---|---|---|
+| visitor-parking (ko, server) | plugin medium (7.5/6) | plugin small (7.4/7) | 391k, 457k | 438k, 586k |
+| trip-budget (en, page) | plugin small (7/6.5) | plugin medium (8/6.5) | 285k, 291k | 659k, 373k |
+| plant-water (ko, page) | plain small (7/7.5) | plugin small (7.6/7) | 330k, 222k | 555k, 250k |
+| kafka-3vm (ko, plan) | plain small (7/8) | plugin medium (8.5/7) | 348k, 426k | 1010k, 269k |
+| store-dr (en, plan) | plugin medium (7.5/6) | plugin medium (8/6.5) | 266k, 208k | 375k, 187k |
+| review-reporting (en, review) | plugin medium (8/7) | plugin medium (8.7/7.5) | 98k, 166k | 100k, 54k |
+
+| Criterion | Target | Result |
+|---|---|---|
+| Plugin preferred | 70% or more | 10 of 12, 83% (pass) |
+| Median cost against plain | 2.0 times or less | 0.77 times, 288k against 374k (pass) |
+| Hours of work left, plain against plugin | 1.5 times or more | 2.0 times by the median (pass) |
+| Error blocks in one plugin run | 1 or fewer | 2 and 3 in two plan runs (fail) |
+| Mean score | | plugin 7.7, plain 6.9 |
+
+Read with care:
+
+- The computer slept for 18 minutes during run 1, so the times of six runs are not used, and plain Claude's first Kafka run, which was cut off and written again, cost far more than its second.
+- Without that Kafka pair the plugin's total cost was 0.82 times plain's, and in run 2 plans and reviews cost more on the plugin, up to three times for the review.
+- At medium effort plain Claude cost about half as much as the plugin, 137k by the median of six runs, and its results were not judged in this set.
+
+Problems found, each of which became a rule or a check:
+
+- An export button failed although the main use worked, so the check now presses every control.
+- The error blocks came from shortened paths in shell variables and from trying a written script, which the host refuses.
+- The first Kafka plan stopped at the installation, without a first application, client settings or alert rules.
+- A rehearsal of the recovery plan could write into the live backups.
+- Half of twenty simultaneous connections to the parking app were dropped, and a car left overnight fell off the day's list.
+
+Three requests were run once more with the changed rules and judged against the same plain results: trip-budget 8.3 to 6.5, visitor-parking 9 to 6 and kafka-3vm 8 to 6.5, all for the plugin.
+
+Those three runs are no measurement of the change: the rules were changed on these very requests, and the plugin ran on Claude Opus 5.6 while the plain results it was compared with came from Claude Opus 5.5.
+
+Set 6 checks the changed rules on new requests, with every arm on the same model.
+
+## Held-out set 4 at 3.3.2 / 보류 세트 4, 3.3.2
+
+Six requests written after the 3.3.2 rules, in [heldout-4.json](evals/benchmark/heldout-4.json), run and judged as set 3 was.
+
+The set was stopped after 8 of 12 verdicts, when they already showed that 3.3.2 did not pass; both plugin runs of the file server and the first of the sign-up app were not finished.
+
+| Request | Newcomer | Senior | Plugin cost | Plain cost |
+|---|---|---|---|---|
+| volunteer-shifts (en, server) | not judged | plain medium (7/8) | 680k | 631k, 596k |
+| typing-game (en, page) | plugin small (8/7) | plugin small (7/6) | 382k, 366k | 220k, 240k |
+| dog-walk (ko, page) | plain small (7/8) | not judged | 515k, 646k | 633k, 690k |
+| file-server (ko, plan) | not judged | not judged | not finished | 492k, 385k |
+| aws-staging (en, plan) | plugin medium (8/6) | plain small (7/8) | 682k, 521k | 195k, 171k |
+| review-community (ko, review) | plain small (7/8) | plain medium (7/8) | 299k, 353k | 92k, 142k |
+
+| Criterion | Target | Result |
+|---|---|---|
+| Plugin preferred | 70% or more | 3 of 8, 38% (fail) |
+| Mean score | | plugin 7.25, plain 7.38 |
+| Cost ratio | 2.0 or less | builds 0.8 to 1.7, but 3.3 for the AWS plan and 2.8 for the review |
+
+Problems found:
+
+- Plans and reviews spent most of their cost on thinking and on an internal record that no user reads, and their answers were longer and more template-like than plain Claude Code's.
+- The staging design put everything on one host, so it could not rehearse a production release.
+- The sign-up app had no organiser, opened on an empty screen and could be reached only from the computer it ran on.
+- The walk app asked for a distance that a phone can measure.
+
+These requests were then used to tune the 4.0.0 rules, where one run each cost 431k for the sign-up app, 313k for the walk app, 290k for the AWS plan and 158k for the review.
+
+## Held-out set 3 at 3.3.1 / 보류 세트 3, 3.3.1
+
+Six requests written after the 3.3.1 rules, in [heldout-3.json](evals/benchmark/heldout-3.json), run and judged as set 2 was.
+
+Two judge folders for the vocabulary app were first built while plain Claude Code's runs were still going; those two verdicts were thrown away and the pairs judged again after the runs ended.
+
+| Request | Newcomer | Senior | Plugin cost | Plain cost |
+|---|---|---|---|---|
+| lunch-vote (ko, server) | plain small (6/7) | plugin medium (8/6) | 1040k, 1059k | 439k, 511k |
+| workout-log (en, page) | plugin small (8/7) | plugin medium (8/6) | 578k, 489k | 559k, 633k |
+| vocab-cards (ko, page) | plain medium (6/8) | plugin medium (8/6) | 492k, 590k | 1561k, 1199k |
+| keycloak-sso (ko, plan) | plugin medium (8/6) | plugin small (8/7) | 583k, 571k | 444k, 540k |
+| remote-vpn (en, plan) | plain small (6/7) | plain medium (6/8) | 1049k, 650k | 276k, 339k |
+| review-webhook (ko, review) | plain medium (7/8) | plain medium (7/8) | 302k, 246k | 104k, 89k |
+
+| Criterion | Target | Result |
+|---|---|---|
+| Plugin preferred | 70% or more | 6 of 12, 50% (fail); newcomer 2 of 6, senior 4 of 6 |
+| Mean score | | plugin 7.17, plain 7.00 |
+| Median cost ratio | 2.0 or less | 1.62, total 1.14 (pass), but 2.1 to 2.4 for the shared server build, 1.9 to 3.8 for the VPN plan and 2.8 to 2.9 for the review |
+| Error blocks per run | 1 or fewer | plugin 0 in 12 runs; plain more than 1 in 8 of 12 (pass) |
+
+The review fell from five to seven times a plain review to 2.8 to 2.9 times, with thinking before the files down from 31k to 34k output tokens to 14k to 22k.
+
+Problems found:
+
+- Three of four shared server builds in sets 2 and 3 spent the 128,000-token output limit in one message while writing about 50,000 characters of files, and a plan thought for up to 87k tokens before writing anything.
+- Judges preferred plain Claude Code's review, which ordered the work as today, before launch and after launch, while the plugin rated seven of ten findings critical.
+- The rule against assuming an existing identity provider left a VPN for 200 employees without company sign-in or per-group access.
+- A shared server printed the placeholder address from the rules instead of finding its own, and its share box offered a 127.0.0.1 link.
+- A revised design of an English file wrote its changed lines in Korean for a Korean request.
+- Senior judges preferred the plugin's personal tools for checked data and shipped tests; newcomer judges preferred plain Claude Code's for starter content and features such as bulk import.
+
+## Held-out set 2 at 3.3.0 / 보류 세트 2, 3.3.0
+
+Six requests written after the 3.3.0 rules, in [heldout-2.json](evals/benchmark/heldout-2.json), each run twice by 3.3.0 and by plain Claude Code with hooks off, and each pair judged blind once as a newcomer and once as a senior engineer.
+
+| Request | Newcomer | Senior | Plugin cost | Plain cost |
+|---|---|---|---|---|
+| equip-lending (ko, server) | plugin small (8/7) | plugin small (7/6) | 818k, 1041k | 664k, 832k |
+| recipe-box (en, page) | plain small (7/8) | plugin medium (8/6) | 561k, 593k | 459k, 414k |
+| reading-log (ko, page) | plain small (7/8) | plugin medium (8/6) | 456k, 565k | 743k, 520k |
+| harbor (ko, plan) | plugin medium (8/6) | plugin small (8/7) | 856k, 685k | 920k, 727k |
+| central-logging (en, plan) | plain medium (6/8) | plain small (7/8) | 748k, 782k | 1018k, 938k |
+| review-k8s (ko, review) | plugin small (8/7) | plain medium (7/8) | 408k, 435k | 81k, 65k |
+
+| Criterion | Target | Result |
+|---|---|---|
+| Plugin preferred | 70% or more | 7 of 12, 58% (fail); 3.2.5 had 17% on set 1 |
+| Mean score | | plugin 7.42, plain 7.08 |
+| Median cost ratio | 2.0 or less | 1.15, total 1.08 (pass) |
+| Error blocks per run | 1 or fewer | plugin 0 in 11 runs and 1 in one; plain more than 1 in 10 of 12 (pass) |
+
+Judges preferred the plugin for safe defaults on a shared server (refusing cross-site writes and other Host names, per-record keys, rate limits, an online backup), validation and recovery of saved data with shipped tests, and plans sized for a first build with a working backup script and restore runbook.
+
+They preferred plain Claude Code for more features in a personal tool, onboarding automation and per-host alerts in the logging plan, and a review that ranked a privileged container and secrets in a ConfigMap as blockers at a sixth of the cost.
+
+Problems left after 3.3.0:
+
+- A review still costs 5 to 7 times a plain review at `quick`, because the review record took 34k output tokens and the revised design 11k, against 8k to 11k for plain's whole answer.
+- The review rated a privileged container on a shared cluster as medium behind an assumed compromise.
+- One of seven Korean requests got an answer that opened in English (plain: none of eight).
+- The logging plan onboarded twenty servers by hand and alerted on a fleet count instead of naming the silent host.
+
+The set was read after 3.3.0 was written, so it now counts as seen; a further change needs a third set.
+
+## Benchmark 1 at 3.2.5 / 벤치마크 1, 3.2.5
+
+The [benchmark](evals/benchmark/README.md) ran on 2026-12-18 with every hook and user plugin off, each request twice on the plugin and twice on plain Claude Code.
+
+Each pair went to a judge who was not told which tool made which result; run 1 was judged as a newcomer and run 2 as a senior engineer.
+
+| Request | Plugin s / price-weighted / error blocks | Plain s / price-weighted / error blocks | Newcomer verdict | Senior verdict |
+|---|---|---|---|---|
+| room booking, server | 582 / 515k / 0 and 542 / 482k / 0 | 573 / 701k / 9 and 912 / 1001k / 7 | plain, small | plugin, small |
+| pomodoro page, English | 484 / 425k / 0 and 386 / 351k / 0 | 273 / 292k / 3 and 475 / 438k / 4 | plugin, small | plain, small |
+| club dues ledger | 395 / 360k / 0 and 507 / 449k / 0 | 790 / 845k / 8 and 910 / 1069k / 4 | plain, large | plain, small |
+| GitLab on two VMs, plan | 998 / 855k / 0 and 957 / 811k / 0 | 1733 / 1671k / 8 and 1700 / 1749k / 6 | plain, medium | plain, medium |
+| PostgreSQL backup on Kubernetes, plan, English | 1293 / 835k / 0 and 1176 / 830k / 0 | 1313 / 1252k / 6 and 1196 / 1316k / 17 | plain, small | plain, large |
+| design review | 655 / 426k / 0 and 570 / 395k / 0 | 111 / 86k / 0 and 93 / 74k / 0 | plain, medium | plain, medium |
+
+| Criterion | Target | Result | Pass |
+|---|---|---|---|
+| Blind judges prefer the plugin | at least 70 percent | 2 of 12, 17 percent; mean score 6.25 against 7.58 | no |
+| Median price-weighted cost against plain Claude | at most 2 times | 466k against 923k, 0.50 times; a review costs 5 times | yes |
+| Error blocks in a plugin run | at most 1 | 0 in all 12 plugin runs; plain Claude showed more than 1 in 10 of 12 | yes |
+
+3.2.5 fails the benchmark on quality.
+
+The judges' reasons repeated across requests:
+
+- A built app put its settings, such as a club's name and dues, in a block of code instead of a screen, filled it with sample data, and kept data that lives only in the browser without an export or backup.
+
+- A shared office app listened only on the user's own computer, and the answer did not say how colleagues would reach it.
+
+- The size limits from 3.2.5 left built apps narrower than plain Claude's, which had editing, setup screens and exports.
+
+- A plan deferred what the request was about to a later stage, such as point-in-time recovery in a database backup design, and gave shorter runbooks than plain Claude, with no split-brain recovery for the two-VM GitLab.
+
+- A review still printed `REJECT`, review labels such as `설계에 없음`, an unfilled requirement line ending in `asked` and a footer of architect and check counts, ranked an exposed database port as medium although its own first finding was the leaked password, and cost five times a plain review.
+
+Judges credited the plugin with safer defaults in built servers, such as listening on 127.0.0.1, refusing cross-site writes and hashed cancel tokens, with no error blocks, and with lower cost than plain Claude on builds and plans.
+
+Plain Claude's built apps had defects the judges confirmed by running them: anyone could cancel another person's booking by sending that person's name, and a crafted backup file ran script in a ledger.
+
+These are twelve verdicts from Claude judges on one run pair per persona, so a difference of one pair is within noise; the gap of ten to two is not.
 
 ## 3.2.5
 

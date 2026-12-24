@@ -937,7 +937,14 @@ QUOTE_RULE = (f"A quote is one unbroken run of words copied exactly from the des
               "the script searches the design for every quote, rejects a finding whose quote is not there, and "
               "turns a PASS without one into UNKNOWN.")
 EVENT_RULE = ("A path uses only what the design states and one ordinary event: a single failure, a routine change, "
-              "or the theft of one credential the design names, with only the access the design gives it.")
+              "or the theft of one credential the design names, with only the access the design gives it; what "
+              "another line of the same design states is part of the path, never an assumption, so a port open to "
+              "the internet and the password the design commits to a repository make one path that the theft of a "
+              "repository copy takes to BREACH, and someone on a user's network, such as public Wi-Fi, reading "
+              "plain HTTP is an ordinary event for a service on the internet; so is a flaw in code the internet "
+              "reaches, so a setting that gives such a service more than it needs, such as a privileged container, "
+              "an admin binding on a shared cluster or a secret it can read but does not use, makes a path to "
+              "BREACH of what that setting opens, never an assumption.")
 ASSUME_RULE = ("Whatever else the path cannot do without, such as another actor, a permission or a setting the "
                "design does not state, is an assumption: name it under ASSUMES, `assumes` in the review file, and "
                "the script then counts the path as a GAP; so is a second failure, and a failure wider than the one "
@@ -945,7 +952,9 @@ ASSUME_RULE = ("Whatever else the path cannot do without, such as another actor,
                "in words as the wider trigger and what the requirement covers, so the user can say whether it "
                "should cover more; how a product or a cloud service behaves is knowledge, not an assumption.")
 GAP_RULE = ("When the design says nothing about a step, the path ends in GAP: leave its quote empty and never fail a "
-            "check on it; a design that states one node, one copy or no standby has said it, so when those stated "
+            "check on it; a setting the design states, such as a web server on port 80 with no TLS, is a stated "
+            "line the path quotes, never a GAP; a design that states one node, one copy or no standby has said it, "
+            "so when those stated "
             "parts cannot meet a stated objective after one ordinary event, the path quotes them and ends in "
             "MISS, OUTAGE or LOSS, not GAP.")
 GAP_SEVERITY_RULE = ("A GAP is HIGH only when the design leaves out the control itself, so that its check cannot be "
@@ -1024,7 +1033,11 @@ STAGE_RULE = ("In a plan, design what the request asks for at the size it asks: 
               "state, such as user accounts, multiplayer, payments or a leaderboard, while the controls that protect "
               "what it does have, such as backups and a restore test, are not features and stay, and list one the "
               "product usually grows into as "
-              "an open decision with what it would add; when the product as asked needs no server of its own, such "
+              "an open decision with what it would add; what the request asks the design to do is in the stage it "
+              "builds, never put off to a later one: a backup and restore design restores to a point in time where "
+              "the database supports it and tests a restore from stage 1, a redundant pair fails over, fails back "
+              "and recovers from a split brain, and a monitoring design alerts; stages split only what goes beyond "
+              "the request, such as a second site or more nodes; when the product as asked needs no server of its own, such "
               "as a single-player browser game or a static site, stage 1 is static hosting with no server, database "
               "or backup of its own, the document is the application design in full followed by one short section "
               "on where to host it, a short test table and a short list of what a stated need would add, without a "
@@ -1042,10 +1055,13 @@ STAGE_RULE = ("In a plan, design what the request asks for at the size it asks: 
               "on lies above the scale the design assumes, and when that scale already needs the next stage, "
               "stage 1 is a pilot for a named part of it, such as one department.")
 PLATFORM_RULE = ("Take the platform from what the request names or the resources it gives; when it names none, do not "
-                 "assume an existing Kubernetes cluster, cloud account, identity provider or secrets store, use the "
-                 "simplest platform that runs the product, such as one VM with packages or Docker Compose, ask about "
-                 "the platform with that default, and say in the decisions what changes on Kubernetes or a managed "
-                 "service.")
+                 "assume an existing Kubernetes cluster, cloud account or secrets store, use the simplest platform "
+                 "that runs the product, such as one VM with packages or Docker Compose, ask about the platform with "
+                 "that default, and say in the decisions what changes on Kubernetes or a managed service; people at an "
+                 "organization of more than a few dozen sign in through the directory it already has, such as "
+                 "Microsoft Entra ID or Google Workspace, with its multi-factor sign-in, get access by their group in "
+                 "it and lose it when the directory disables them, and the design asks which directory and says what "
+                 "stage 1 uses without one.")
 # The document the principal writes in each mode: (file name, what it holds).
 MODE_DOCUMENTS = {
     "plan": ("<topic>-design.md", "the design, in this order: a summary with the platform, the scale it "
@@ -1065,7 +1081,9 @@ MODE_DOCUMENTS = {
              "or alerting, from stage 1 an outside check that alerts when it stops, such as an always-firing alert "
              "sent to a heartbeat service, and the collection of logs with their retention, unless the request leaves "
              "logs out; the backup lists every file and "
-             "secret a restore on a new host needs and where the backup key is kept off the host); a failure and "
+             "secret a restore on a new host needs and where the backup key is kept off the host); a runbook for "
+             "each operation the request is about, such as a failover, a failback, a split-brain recovery, a "
+             "restore and an upgrade, as numbered steps each with its command and what shows it worked; a failure and "
              "test table (each row named after the event in plain words, never after a check's name; event, "
              "what happens, loss and time, the test and the result that passes); and the build order of the "
              "stage it builds, each step with when it is done, and for stage 1 the minimal configuration to "
@@ -1094,9 +1112,9 @@ MODE_DOCUMENTS = {
              "database, the collections and their fields in the same way"),
     "review": ("<design>-revised.md", "the revised design: the design file itself, every line you do not change "
                "copied exactly, a change table at the top (where in the original, the new value, the reason in a "
-               "few words, never the original text), each changed or added line ending with (changed) or (added) "
-               "in the user's language, and only the changes your findings and your failed or open design checks "
-               "require"),
+               "few words, never the original text), all in the design file's own language, whatever the user's, so "
+               "that it reads as one document, each changed or added line ending with (changed) or (added) in that "
+               "language, and only the changes your findings and your failed or open design checks require"),
     "validate": ("<design>-revised.md", "the revised design, as for a review"),
     "audit": ("<topic>-threat-model.md", "a threat model: assets and trust boundaries, the allowed flows and where "
               "each is enforced, and each threat with its control"),
@@ -1988,13 +2006,13 @@ GATE_EN = {
 # The answer's fixed words. Labels follow --lang; what the review wrote stays in the user's language.
 LABELS = {
     "en": {
-        "label": SELF_LABEL,
-        "reject": "REJECT: {n} problem(s) break the design as written",
-        "conditional": "CONDITIONAL: no single event breaks the design as written; settle the items below first",
-        "conditional_first": "CONDITIONAL: fix the {n} item(s) under Fix first before building",
         "newer": "infra-team {new} is installed, but this session still runs {old}: start a new session to use it.",
-        "plan_status": "Verdict: {meaning}. This is the team's own review, not an independent audit or an approval.",
+        "plan_status": "Verdict: {meaning}. This review is automated: a person who will run the system still signs it off.",
         "plan_risk": "{s} risk",
+        "fix_label": "Fix",
+        "review_meaning": {"REJECT": "do not build it as written until the {n} item(s) under Fix first are fixed",
+                           "FIRST": "fix the {n} item(s) under Fix first before building",
+                           "CONDITIONAL": "no single event breaks it as written; settle the items above, then build"},
         "meaning": {"CONDITIONAL": "build this stage if the defaults above and the remaining risks are acceptable",
                     "REJECT": "fix the remaining risks that end in loss or exposure first",
                     "APPROVE": "build within what was checked"},
@@ -2002,52 +2020,48 @@ LABELS = {
         "reviewed": "Design reviewed: {path}", "doc": "Document: {path}",
         "fix_first": "Fix first", "conditional_risks": "Fix next",
         "missing": "Missing from the design", "requirements": "Requirements: original and revision",
-        "kept": "Kept on purpose", "later": "Verify when building", "questions": "For you to decide",
-        "later_line": "{names}: not design gaps, they need a test, a document or an approval",
-        "later_rows": "each has a row in the document's verification table",
-        "later_no_rows": "no verification row yet for: {names}",
+        "kept": "Kept on purpose", "questions": "For you to decide",
         "plan_no_row": "no row in the test table yet: {what}",
         "more_doc": "and {n} more in the document",
         "more_defaults": "and {n} more, built with the defaults the document lists",
         "built": "Files made: {n}, each written in full; {checked} parsed without a syntax error{skipped}. Nothing was started or run.",
         "built_skipped": ", {n} of a kind this check does not parse",
-        "tried": "Checked after writing: all {n} files are complete{parsed}{refs}; {tests}. The product was not opened in a browser.",
-        "tried_parsed": ", the {n} code and data files among them have no syntax error",
-        "tried_refs": ", every element the page's script looks up is there",
-        "tests_passed": "its {n} tests were run and all passed",
+        "tried": "Checked: {tests}, and all {n} files are complete{parsed}{refs}. {opened}",
+        "opened": "Opened in a real browser at phone and computer size, with no script error.",
+        "opened_steps": "Opened in a real browser at phone and computer size and tried its main use, with no script error.",
+        "not_opened": "Not opened in a browser.",
+        "tried_files": "Checked: all {n} files are complete{parsed}. Nothing was started or applied.",
+        "tried_parsed": " with no syntax error",
+        "tried_refs": "",
+        "tests_passed": "its {n} tests pass",
         "tests_none": "it has no test file to run",
         "tests_not_run": "its tests were not run ({why})",
         "default": "default", "if_not": "otherwise",
         "summary": "What to build", "pitfalls": "Risks already designed out", "risks": "Remaining risks",
         "next_steps": "Later stages and security steps",
         "not_yet": "To confirm", "more": "and {n} more, all in the document",
-        "next": "Next: answer the questions above and the document is updated; after editing it yourself, run "
-                "`{cmd} review {path}`.",
-        "next_review": "Next: after editing the document, run `{cmd} review {path}`.",
-        "unconfirmed": "{u} not found in the document", "impl_failed": "already failed by a finding: {names}",
-        "line": "line {n}", "changed": "changed in the document", "assumes": "assumes",
+        "next": "Next: answer the questions above and the document is updated; to have it reviewed again after "
+                "editing it yourself, send `{cmd} review {path}`.",
+        "next_review": "Next: to have the document reviewed again after editing it, send `{cmd} review {path}`.",
+        "unconfirmed": "{u} not found in the document", "line": "line {n}", "changed": "changed in the document", "assumes": "assumes",
         "columns": ("#", "Original", "What breaks", "Fix", "Revision"),
         "req_columns": ("Requirement", "Original", "Revision"),
         "met": "met, line {n}", "miss": "not met ({ids})", "gap": "not in the design", "untraced": "not traced: {ids}",
         "rev_written": "fix written, line {lines}", "rev_absent": "no fix written", "rev_open": "needs your decision",
         "rev_kept": "kept, line {n}", "rev_changed": "words changed",
-        "team": "{a}/{t} architects replied", "alone": "principal alone on every lens",
         "risk_ref": "remaining risk #{n} below",
-        "checks": "design checks {n}: {p} pass, {f} fail, {u} open",
-        "revision": "revision: fix written for {w} of {n} findings, {k} of {o} original lines kept",
-        "decide": "{n} need your decision", "notes": "{n} rulings adjusted, listed in the record",
         "severity": {"BLOCKER": "blocker", "CRITICAL": "critical", "HIGH": "high", "MEDIUM": "medium", "LOW": "low"},
         "ends": {"LOSS": "data loss", "BREACH": "unintended access", "OUTAGE": "outage",
                  "STUCK": "cannot finish or roll back", "MISS": "requirement not met", "GAP": "not in the design"},
     },
     "ko": {
-        "label": "자체 검토, 독립 감사 아님, 승인 아님",
-        "reject": "REJECT: 이대로 구축하면 깨지는 문제 {n}건",
-        "conditional": "CONDITIONAL: 사건 하나로 바로 깨지는 문제는 없음, 아래 항목을 정리한 뒤 진행",
-        "conditional_first": "CONDITIONAL: 구축 전에 '먼저 고칠 것' {n}건을 고쳐야 함",
         "newer": "infra-team {new}이 설치되어 있지만 이 세션은 아직 {old}로 실행 중이다. 새 세션에서 실행하면 새 버전이 적용된다.",
-        "plan_status": "판단: {meaning}. 팀이 스스로 검토한 결과이며 독립 감사나 승인이 아닙니다.",
+        "plan_status": "판단: {meaning}. 자동으로 한 검토이므로 운영을 맡을 사람이 최종 확인해야 합니다.",
         "plan_risk": "위험도 {s}",
+        "fix_label": "대책",
+        "review_meaning": {"REJECT": "'먼저 고칠 것' {n}건을 고치기 전에는 이대로 만들면 안 됩니다",
+                           "FIRST": "만들기 전에 '먼저 고칠 것' {n}건을 고쳐야 합니다",
+                           "CONDITIONAL": "사건 하나로 바로 깨지는 문제는 없으니 위 항목을 정리한 뒤 만들어도 됩니다"},
         "meaning": {"CONDITIONAL": "위 기본값과 남은 위험을 받아들이면 이 단계를 만들어도 됩니다",
                     "REJECT": "남은 위험 중 데이터 손실이나 노출로 이어지는 것을 먼저 고쳐야 합니다",
                     "APPROVE": "확인한 범위 안에서 만들어도 됩니다"},
@@ -2055,40 +2069,36 @@ LABELS = {
         "reviewed": "검토한 설계: {path}", "doc": "문서: {path}",
         "fix_first": "먼저 고칠 것", "conditional_risks": "그다음 고칠 것",
         "missing": "설계에 빠진 것", "requirements": "요구사항: 원안과 개정본",
-        "kept": "일부러 그대로 둔 것", "later": "구축할 때 확인할 것", "questions": "정해 주셔야 할 것",
-        "later_line": "{names}: 설계 결함이 아니라 시험, 문서, 승인으로 확인할 항목",
-        "later_rows": "모두 문서의 검증 표에 행이 있음",
-        "later_no_rows": "검증 표에 아직 행이 없음: {names}",
+        "kept": "일부러 그대로 둔 것", "questions": "정해 주셔야 할 것",
         "plan_no_row": "테스트 표에 아직 행이 없음: {what}",
         "more_doc": "외 {n}건은 문서에 있음",
         "more_defaults": "외 {n}건은 문서에 적은 기본값으로 만들었음",
         "built": "만든 파일 {n}개 검사: 모두 끝까지 작성됨, {checked}개는 문법 오류 없음{skipped}. 실행해 보지는 않았음.",
         "built_skipped": ", {n}개는 문법 검사 대상이 아닌 형식",
-        "tried": "작성 후 검사: 파일 {n}개가 모두 끝까지 작성됨{parsed}{refs}. {tests}. 브라우저로 열어 보지는 않았음.",
-        "tried_parsed": ", 그중 코드·데이터 파일 {n}개에 문법 오류 없음",
-        "tried_refs": ", 스크립트가 찾는 화면 요소가 모두 있음",
-        "tests_passed": "테스트 {n}개를 실행했고 모두 통과함",
+        "tried": "확인: {tests}, 파일 {n}개 모두 완성{parsed}{refs}. {opened}",
+        "opened": "실제 브라우저에서 휴대폰과 컴퓨터 화면 크기로 열어 오류가 없는 것을 확인했습니다.",
+        "opened_steps": "실제 브라우저에서 휴대폰과 컴퓨터 화면 크기로 열고 주요 기능을 써 보아 오류가 없는 것을 확인했습니다.",
+        "not_opened": "브라우저로 열어 보지는 않았습니다.",
+        "tried_files": "확인: 파일 {n}개 모두 끝까지 작성됨{parsed}. 실제로 띄우거나 적용해 보지는 않았습니다.",
+        "tried_parsed": ", 문법 오류 없음",
+        "tried_refs": "",
+        "tests_passed": "테스트 {n}개 통과",
         "tests_none": "실행할 테스트 파일은 없음",
         "tests_not_run": "테스트는 실행하지 못함({why})",
         "default": "기본값", "if_not": "다르면",
         "summary": "구성 요약", "pitfalls": "설계에 미리 반영한 위험", "risks": "남은 위험",
         "next_steps": "다음 단계와 보안 강화",
         "not_yet": "확인 필요 사항", "more": "외 {n}건도 모두 문서에 반영됨",
-        "next": "다음 단계: 위 질문에 답하면 문서를 고친다. 직접 고친 뒤에는 `{cmd} review {path}`로 다시 "
-                "검토한다.",
-        "next_review": "다음 단계: 문서를 고친 뒤 `{cmd} review {path}`로 다시 검토한다.",
-        "unconfirmed": "{u}개는 문서에서 대책 문구를 찾지 못함", "impl_failed": "지적으로 이미 실패: {names}",
-        "line": "{n}행", "changed": "문서에서 바뀜", "assumes": "가정",
+        "next": "다음 단계: 위 질문에 답해 주시면 문서를 고칩니다. 직접 고친 뒤 다시 검토받으려면 "
+                "`{cmd} review {path}`를 보내세요.",
+        "next_review": "다음 단계: 문서를 고친 뒤 다시 검토받으려면 `{cmd} review {path}`를 보내세요.",
+        "unconfirmed": "{u}개는 문서에서 대책 문구를 찾지 못함", "line": "{n}행", "changed": "문서에서 바뀜", "assumes": "가정",
         "columns": ("#", "원문", "무엇이 깨지나", "고칠 내용", "개정본"),
         "req_columns": ("요구사항", "원안", "개정본"),
         "met": "충족, {n}행", "miss": "미충족 ({ids})", "gap": "설계에 없음", "untraced": "추적 안 됨: {ids}",
         "rev_written": "수정 문구 있음, {lines}행", "rev_absent": "수정 문구 없음", "rev_open": "사용자 결정 필요",
         "rev_kept": "유지, {n}행", "rev_changed": "문구 바뀜",
-        "team": "아키텍트 {a}/{t}명 응답", "alone": "총괄 혼자 모든 관점 검토",
         "risk_ref": "아래 남은 위험 #{n}",
-        "checks": "설계 점검 {n}개: 통과 {p}, 실패 {f}, 미정 {u}",
-        "revision": "개정본: 지적 {n}건 중 {w}건 수정 문구 있음, 원문 {o}줄 중 {k}줄 유지",
-        "decide": "{n}건은 사용자 결정 필요", "notes": "조정된 판정 {n}건, 검사 기록에 있음",
         "severity": {"BLOCKER": "차단", "CRITICAL": "치명", "HIGH": "높음", "MEDIUM": "중간", "LOW": "낮음"},
         "ends": {"LOSS": "데이터 손실", "BREACH": "권한 밖 접근", "OUTAGE": "서비스 중단",
                  "STUCK": "변경·롤백 불가", "MISS": "요구사항 미충족", "GAP": "설계에 없음"},
@@ -2142,33 +2152,8 @@ def _questions_lines(report, labels, numbers):
     return ["", f"### {labels['questions']} ({len(out)})", *out]
 
 
-def _open_checks(report, labels):
-    """Design checks still open that no finding names, with the principal's reason."""
-    catalog = {c["id"]: c for c in profile(report["profile"])["checks"]}
-    named = {c for f in report["findings"].values() for c in f["checks"]}
-    statuses, reasons = report["checks"], report["reasons"]
-    return [f"- {_check_name(c, labels, catalog)}: {_cell(reasons.get(c) or '-')}"
-            for c in report["stages"]["design"] if statuses[c] == "UNKNOWN" and c not in named]
-
-
-def _later_lines(report, labels):
-    catalog = {c["id"]: c for c in profile(report["profile"])["checks"]}
-    later = [c for c in report["stages"]["implementation"] if report["checks"][c] == "UNKNOWN"]
-    if not later:
-        return []
-    names = lambda checks: ", ".join(_check_name(c, labels, catalog) for c in checks)
-    missing = [c for c in report["verification"]["missing"] if c in later]
-    rows = labels["later_no_rows"].format(names=names(missing)) if missing else labels["later_rows"]
-    return ["", f"### {labels['later']}", labels["later_line"].format(names=names(later)) + f"; {rows}."]
-
-
-def _finding_text(item, labels):
-    text = f"{labels['severity'][item['severity']]} · {labels['ends'][item['ends']]}: {_cell(item['path'])}"
-    return text + (f" ({labels['assumes']}: {_cell(item['assumes'])})" if item.get("assumes") else "")
-
-
 def _plan_risk_text(item, labels):
-    """A plan's remaining risk for a newcomer: its level in words and its path, without the review's end labels."""
+    """A finding for a newcomer: its level in words and its path, without the end labels of the check record."""
     text = f"{labels['plan_risk'].format(s=labels['severity'][item['severity']])}: {_cell(item['path'])}"
     return text + (f" ({labels['assumes']}: {_cell(item['assumes'])})" if item.get("assumes") else "")
 
@@ -2208,6 +2193,24 @@ def _requirement_rows(report, labels, numbers, written):
     return rows
 
 
+def _team_open(report, labels):
+    """What the team itself left to confirm, in the principal's plain words, never a check's name or `asked`."""
+    findings = report["findings"]
+    catalog = {c["id"]: c for c in profile(report["profile"])["checks"]}
+    named = {c for f in findings.values() for c in f["checks"]}
+    # Only what the team itself left open: a PASS the script set to UNKNOWN for a missing quote stays in the record.
+    claimed = {c for c, r in (report.get("review", {}).get("checks") or {}).items()
+               if isinstance(r, dict) and r.get("status") == "UNKNOWN"
+               and not ASKED.search(fold(str(r.get("reason") or "")))}
+    gaps = [f"- {_cell(report['reasons'].get(c) or _check_name(c, labels, catalog))}"
+            for c in report["stages"]["design"]
+            if report["checks"][c] == "UNKNOWN" and c not in named and c in claimed]
+    missing = [c for c in report["verification"]["missing"] if report["checks"][c] == "UNKNOWN"]
+    gaps += ["- " + labels["plan_no_row"].format(what=_cell(report["reasons"].get(c) or _check_name(c, labels, catalog)))
+             for c in missing]
+    return list(dict.fromkeys(gaps))  # one line per reason, however many checks share it
+
+
 def _render_review(report, labels, paths):
     """A review's answer: what breaks first, then what needs a second event, then what the design leaves out."""
     findings = report["findings"]
@@ -2217,26 +2220,26 @@ def _render_review(report, labels, paths):
     later = [i for i in order if i not in first and findings[i]["line"]]
     absent = [i for i in order if i not in first and not findings[i]["line"]]
     numbers = {i: n for n, i in enumerate(first + later + absent, 1)}
-    head = (labels["reject"].format(n=len(first)) if report["decision"] == "REJECT"
-            else labels["conditional_first"].format(n=len(first)) if first else labels["conditional"])
+    meaning = labels["review_meaning"]["REJECT" if report["decision"] == "REJECT" else "FIRST" if first
+                                       else "CONDITIONAL"].format(n=len(first))
     # The document's path comes first: an answer copied from this block keeps its first lines.
     name = ("doc" if report["mode"] not in ("review", "validate") else "revised" if written else "reviewed")
-    lines = [labels[name].format(path=paths["document"]), ""] if paths.get("document") else []
-    lines.append(f"**{head}** ({labels['label']})")
+    lines = [labels[name].format(path=paths["document"])] if paths.get("document") else []
     table = [f"| {' | '.join(labels['columns'])} |", "|---|---|---|---|---|"]
     row = lambda i: (f"| {numbers[i]} | {_line(labels, findings[i]['line'])} "
                      f"`{_short(findings[i]['quote'], QUOTE_SHOWN).replace('`', chr(39))}` | "
-                     f"{_finding_text(findings[i], labels)} | {_cell(findings[i]['fix']) or '-'} | "
+                     f"{_plan_risk_text(findings[i], labels)} | {_cell(findings[i]['fix']) or '-'} | "
                      f"{_revision_cell(findings[i], labels, written)} |")
     if first:
         lines += ["", f"### {labels['fix_first']} ({len(first)})", *table, *map(row, first)]
     if later:
         lines += ["", f"### {labels['conditional_risks']} ({len(later)})", *table, *map(row, later)]
-    gaps = [f"- #{numbers[i]} {_finding_text(findings[i], labels)} ⇒ {_cell(findings[i]['fix']) or '-'}"
+    gaps = [f"- #{numbers[i]} {_plan_risk_text(findings[i], labels)}. {labels['fix_label']}: "
+            f"{_cell(findings[i]['fix']) or '-'}"
             + (f" ({_revision_cell(findings[i], labels, written)})" if written else "") for i in absent]
     if gaps:
         lines += ["", f"### {labels['missing']} ({len(gaps)})", *gaps]
-    unsure = _open_checks(report, labels)  # a check nobody could confirm is not something the design lacks
+    unsure = _team_open(report, labels)  # a check nobody could confirm is not something the design lacks
     if unsure:
         lines += ["", f"### {labels['not_yet']} ({len(unsure)})", *unsure]
     lines += _requirement_rows(report, labels, numbers, written)
@@ -2245,30 +2248,14 @@ def _render_review(report, labels, paths):
         lines += ["", f"### {labels['kept']} ({len(sound)})",
                   *[f"- {_line(labels, s['line'])}: {_cell(s['why'] or '-')}"
                     + (f" ({labels['changed']})" if s.get("kept") is False else "") for s in sound]]
-    lines += _later_lines(report, labels)
-    lines += _questions_lines(report, labels, numbers)
-    statuses, design = report["checks"], report["stages"]["design"]
-    team_, architects = report["team"], report["architects"]
-    parts = [labels["team"].format(a=len(architects), t=len(team_)) if team_ else labels["alone"]]
-    count = lambda status: sum(statuses[c] == status for c in design)
-    parts.append(labels["checks"].format(n=len(design), p=count("PASS"), f=count("FAIL"), u=count("UNKNOWN")))
-    failed_later = [c for c in report["stages"]["implementation"] if statuses[c] == "FAIL"]
-    if failed_later:
-        catalog = {c["id"]: c for c in profile(report["profile"])["checks"]}
-        parts.append(labels["impl_failed"].format(names=", ".join(_check_name(c, labels, catalog)
-                                                                   for c in failed_later)))
-    if report["revision"]:
-        # A finding that waits for the user's decision is not counted as fixed, whatever words the revision has.
-        parts.append(labels["revision"].format(w=sum(bool(f.get("fixed_line")) and not f.get("open")
-                                                     for f in findings.values()),
-                                               n=len(findings), k=report["revision"]["kept"],
-                                               o=report["revision"]["of"]))
-    deciding = sum(bool(f.get("open")) for f in findings.values())
-    if deciding:
-        parts.append(labels["decide"].format(n=deciding))
-    lines += ["", " · ".join(parts)]
+    asked = _questions_lines(report, labels, numbers)
+    lines += asked
+    # Who traced it, the check counts and the script's notes stay in the record: the reader needs the verdict.
+    lines += ["", labels["plan_status"].format(decision=report["decision"], meaning=meaning)]
+    if paths.get("document") and report["mode"] in ("review", "validate"):
+        lines += ["", labels["next_review"].format(path=paths["document"], cmd=paths.get("command") or "/infra-team")]
     # The check record stays in the scratch directory: the answer names only the user's own document.
-    return "\n".join(lines)
+    return "\n".join(lines).lstrip("\n")
 
 
 def _render_plan(report, labels, paths):
@@ -2277,9 +2264,6 @@ def _render_plan(report, labels, paths):
     order = sorted(findings, key=lambda i: (-SEVERITY_RANK[findings[i]["severity"]], i))
     numbers = {i: n for n, i in enumerate(order, 1)}
     lines = [labels["document"].format(path=paths["document"])] if paths.get("document") else []
-    first = [i for i in order if defeats(findings[i])]
-    if report["decision"] == "REJECT":
-        lines += ["", f"**{labels['reject'].format(n=len(first))}** ({labels['label']})"]
     # A build's answer is read by someone who wants to try the product: each list is cut short, the document holds all.
     built = report.get("built")
     cut = (lambda items, n=BUILD_SHOWN: items[:n]) if built else (lambda items, n=None: items)
@@ -2313,23 +2297,10 @@ def _render_plan(report, labels, paths):
             lines.append(labels["more_doc"].format(n=len(steps) - len(cut(steps))))
     if order:
         lines += ["", f"### {labels['risks']} ({len(order)})",
-                  *[f"- #{numbers[i]} {_plan_risk_text(findings[i], labels)} ⇒ {_cell(findings[i]['fix']) or '-'}"
-                    for i in order]]
+                  *[f"- #{numbers[i]} {_plan_risk_text(findings[i], labels)}. {labels['fix_label']}: "
+                    f"{_cell(findings[i]['fix']) or '-'}" for i in order]]
     # A newcomer reads the plan: what is left to confirm, in the principal's plain words, without the check names.
-    catalog = {c["id"]: c for c in profile(report["profile"])["checks"]}
-    named = {c for f in findings.values() for c in f["checks"]}
-    # Only what the team itself left open: a PASS the script set to UNKNOWN for a missing quote stays in the record.
-    claimed = {c for c, r in (report.get("review", {}).get("checks") or {}).items()
-               if isinstance(r, dict) and r.get("status") == "UNKNOWN"
-               and not ASKED.search(fold(str(r.get("reason") or "")))}
-    gaps = [f"- {_cell(report['reasons'].get(c) or _check_name(c, labels, catalog))}"
-            for c in report["stages"]["design"]
-            if report["checks"][c] == "UNKNOWN" and c not in named and c in claimed]
-    missing = [c for c in report["verification"]["missing"] if report["checks"][c] == "UNKNOWN"]
-    # In the principal's words where there are any: a check's name means nothing to a newcomer.
-    gaps += ["- " + labels["plan_no_row"].format(what=_cell(report["reasons"].get(c) or _check_name(c, labels, catalog)))
-             for c in missing]
-    gaps = list(dict.fromkeys(gaps))  # one line per reason, however many checks share it
+    gaps = _team_open(report, labels)
     if gaps:
         lines += ["", f"### {labels['not_yet']} ({len(gaps)})", *gaps]
     if built:
@@ -2338,7 +2309,7 @@ def _render_plan(report, labels, paths):
         if tests:
             ran = (labels["tests_passed"].format(n=tests["passed"]) if "passed" in tests
                    else labels["tests_not_run"].format(why=tests["not_run"]))
-            lines += ["", labels["tried"].format(n=built["files"], refs="", tests=ran,
+            lines += ["", labels["tried"].format(n=built["files"], refs="", tests=ran, opened=labels["not_opened"],
                                                  parsed=labels["tried_parsed"].format(n=built["parsed"]))]
         else:
             lines += ["", labels["built"].format(n=built["files"], checked=built["parsed"], skipped=skipped)]
@@ -2603,6 +2574,12 @@ def run_built(args):
         said = f"Tests: not run ({test['why']})"
     else:
         said = "Tests: none named" if args.test is None else "Tests: not run (the test file has a problem above)"
+    seen = None
+    if args.look is not None and not problems:
+        seen = open_built(args, pages)
+        if seen["ran"]:
+            problems += [f"{seen['name']}: script error in the browser: {error}" for error in seen["errors"]]
+            problems += [f"{seen['name']}: the steps stopped: {seen['stopped']}"] if seen["stopped"] else []
     if problems or (test and test["ran"] and not test["ok"]):
         print("Product check failed:")
         for problem in problems:
@@ -2610,6 +2587,7 @@ def run_built(args):
         print(said)
         if test and test["ran"] and not test["ok"] and test["tail"]:
             print(test["tail"])
+        _print_seen(seen)
         print(BUILT_FIX_HINT)
         return 0  # a host shows a non-zero exit as an error, and this is a result to act on
     parsed = labels["tried_parsed"].format(n=result["parsed"]) if result["parsed"] else ""
@@ -2621,9 +2599,43 @@ def run_built(args):
     else:
         tests = labels["tests_none"]
     print(f"Product check passed: {result['files']} files, {result['parsed']} parsed. {said}.")
+    _print_seen(seen)
+    opened = "not_opened" if not (seen and seen["ran"]) else "opened_steps" if args.steps else "opened"
     print("Give this line in the answer as it is:")
-    print(labels["tried"].format(n=result["files"], parsed=parsed, refs=refs, tests=tests))
+    if test is None and not any(path.suffix.lower() in (".html", ".htm", ".py", ".js", ".mjs", ".cjs") for path in paths):
+        # Files a design applies, such as a compose file: a missing test or browser is nothing to report.
+        print(labels["tried_files"].format(n=result["files"], parsed=parsed))
+        return 0
+    print(labels["tried"].format(n=result["files"], parsed=parsed, refs=refs, tests=tests, opened=labels[opened]))
     return 0
+
+
+def open_built(args, pages):
+    """Open the product in a throwaway browser: the page itself, or the server file that serves it."""
+    target = args.serve or (pages[0] if pages else None)
+    if target is None:
+        return {"ran": False, "why": "no page among the files"}
+    if not args.look.resolve().parent.is_dir():
+        raise ValueError("--look must name a picture in a folder that exists, such as the scratch folder")
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import browser  # beside this file; only this command needs it
+    return dict(browser.look(target, serve=args.serve is not None, steps=args.steps, picture=args.look),
+                name=Path(target).name)
+
+
+def _print_seen(seen):
+    """What the browser showed, for the one who has to judge and fix it."""
+    if seen is None:
+        return
+    if not seen["ran"]:
+        print(f"Browser: not opened ({seen['why']})")
+        return
+    if seen["looks"]:
+        print("Worth fixing on the page:")
+        for line in seen["looks"]:
+            print(f"- {line}")
+    print(f"Picture: {seen['picture']}\nIt shows the first screen on a phone, the phone after the steps when there were any, "
+          "and a computer. Read it once: fix what a user would find broken, cramped, misaligned or empty with edits.")
 
 
 def run_selfcheck(args):
@@ -2767,6 +2779,9 @@ def main():
     tried.add_argument("files", type=Path, nargs="+", help="Every file the build wrote or changed")
     tried.add_argument("--test", type=Path, help="The build's own test file, one of the files listed")
     tried.add_argument("--lang", default="en", help="The answer line's language: ko or en")
+    tried.add_argument("--look", type=Path, help="open the product in a throwaway offline browser and save a picture here")
+    tried.add_argument("--serve", type=Path, help="the product's server file, which takes --host, --port and --data")
+    tried.add_argument("--try", dest="steps", default="", help="steps to carry out in the page: click, fill, key, see, wait")
     fingerprint = commands.add_parser("hash")
     fingerprint.add_argument("candidate", type=Path)
     args = parser.parse_args()

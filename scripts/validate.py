@@ -54,8 +54,8 @@ def package():
     header = frontmatter(skill)
     check(header.get("name") == "infra-team", "Skill name")
     check(0 < len(header.get("description", "")) <= 1024, "Skill description length")
-    check(set(header) <= {"name", "description", "argument-hint", "metadata"},
-          f"Unexpected skill frontmatter keys: {sorted(set(header) - {'name', 'description', 'argument-hint', 'metadata'})}")
+    check(set(header) <= {"name", "description", "argument-hint", "effort", "metadata"},
+          f"Unexpected skill frontmatter keys: {sorted(set(header) - {'name', 'description', 'argument-hint', 'effort', 'metadata'})}")
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     check(re.fullmatch(r"\d+\.\d+\.\d+", version), "VERSION must be MAJOR.MINOR.PATCH")
     check(header.get("metadata", {}).get("version") == version, "SKILL.md metadata version differs from VERSION")

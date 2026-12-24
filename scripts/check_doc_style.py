@@ -30,9 +30,10 @@ TRAILING = ")]}\"'`*_"
 def documents():
     """Every Markdown document the style applies to.
 
-    Report templates are forms, and examples/*.md are frozen review candidates whose bytes are hashed.
+    Report templates are forms, and examples/*.md and the benchmark's review input are frozen candidates.
     """
     paths = [*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md"), *(ROOT / "evals").glob("*.md"),
+             ROOT / "evals" / "benchmark" / "README.md",
              ROOT / "skills" / "infra-team" / "SKILL.md",
              *(ROOT / "skills" / "infra-team" / "references").rglob("*.md")]
     return sorted(path for path in paths if path.is_file())

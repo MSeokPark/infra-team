@@ -1,0 +1,67 @@
+{
+  "version": 6,
+  "about": "A sixth set, written after the rules changed on set 5's results and never used to tune them; it checks the rules 4.0.0 ships with. Each request runs once on the plugin, once on plain Claude Code at extra-high effort and once at medium effort. The plugin's run is judged against each of the two, one as a newcomer and one as a senior engineer, taking turns from request to request. Every arm may search the web.",
+  "criteria": {
+    "judge_win_rate": 0.7,
+    "max_cost_ratio": 2.0,
+    "max_error_blocks_per_run": 1,
+    "min_hours_left_ratio": 1.5
+  },
+  "personas": {
+    "xhigh": [
+      "newcomer",
+      "senior",
+      "newcomer",
+      "senior",
+      "newcomer",
+      "senior"
+    ],
+    "medium": [
+      "senior",
+      "newcomer",
+      "senior",
+      "newcomer",
+      "senior",
+      "newcomer"
+    ]
+  },
+  "requests": [
+    {
+      "id": "purchase-approval",
+      "kind": "build",
+      "lang": "ko",
+      "request": "{F} 폴더에 사내 구매 요청 승인 웹앱 만들어줘"
+    },
+    {
+      "id": "seating-chart",
+      "kind": "build",
+      "lang": "en",
+      "request": "Make a wedding seating chart planner page in the {F} folder"
+    },
+    {
+      "id": "baby-log",
+      "kind": "build",
+      "lang": "ko",
+      "request": "{F} 폴더에 아기 수유랑 수면 기록 앱 만들어줘"
+    },
+    {
+      "id": "airgap-k8s",
+      "kind": "plan",
+      "lang": "ko",
+      "request": "인터넷이 안 되는 사내망에 서버 5대로 쿠버네티스를 구축하려는데 설계해서 {F} 폴더에 저장해줘"
+    },
+    {
+      "id": "site-migration",
+      "kind": "plan",
+      "lang": "en",
+      "request": "Plan the move of our company website and its MySQL database from an old office server to the cloud and save it in the {F} folder"
+    },
+    {
+      "id": "review-clinic",
+      "kind": "review",
+      "lang": "ko",
+      "request": "{F}/clinic-booking.md 설계 검토해줘",
+      "file": "clinic-booking.md"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "version": 3,
+  "about": "A third set, written after the 3.3.1 rules and never used to tune them; it checks whether 3.3.1's fixes generalise. Same criteria and procedure as benchmark.json.",
+  "criteria": {"judge_win_rate": 0.7, "max_cost_ratio": 2.0, "max_error_blocks_per_run": 1},
+  "requests": [
+    {"id": "lunch-vote", "kind": "build with a server", "lang": "ko",
+     "request": "{F} 폴더에 사내 점심 메뉴 투표 웹앱 만들어줘"},
+    {"id": "workout-log", "kind": "build without a server", "lang": "en",
+     "request": "Make a workout log page in the {F} folder"},
+    {"id": "vocab-cards", "kind": "build without a server", "lang": "ko",
+     "request": "{F} 폴더에 영어 단어장 암기 앱 만들어줘"},
+    {"id": "keycloak-sso", "kind": "plan", "lang": "ko",
+     "request": "사내 Keycloak SSO를 구축하려는데 설계해서 {F} 폴더에 저장해줘"},
+    {"id": "remote-vpn", "kind": "plan", "lang": "en",
+     "request": "Design a VPN for our 200 remote employees and save it in the {F} folder"},
+    {"id": "review-webhook", "kind": "review", "lang": "ko",
+     "request": "{F}/webhook-service.md 설계 검토해줘",
+     "file": "webhook-service.md"}
+  ]
+}

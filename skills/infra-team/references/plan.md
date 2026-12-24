@@ -1,0 +1,79 @@
+# Plan path
+
+This is the path for a goal to design, for options to compare, a move to plan or a failure to analyse, and for taking a product that already exists to real operation; `SKILL.md` says when to take it and what the first message does.
+
+## Settle first
+
+Say in one line for yourself what the thing asked for is there to do, such as a staging environment to rehearse a release, a backup to bring the data back, monitoring to tell someone in time: the design does that job completely in the stage it builds, and only what goes beyond it waits for a later stage.
+
+- **Size** it for the scale the request gives, or else for its first real users, stated as an assumption: the fewest parts one person can build and run, never a part whose need the request does not show, such as a queue, a cache or a second region, and never one so small that it cannot do its job; the assumed load stays well below the design's own alert thresholds, and what can grow without limit, such as a topic, a log or an upload, has a cap.
+- **Platform**: the one the request names, or the simplest that runs it; do not assume a cluster, a cloud account or a tool the user did not mention, and where the request counts its machines, those are all there are: the design places everything on them, and what would be better on another, such as an admin PC or a file store, is an option with what it adds.
+- **Software** for a common need, such as a wiki, is a maintained product people already use, never one you write; to try it first, it runs on one computer with one compose file and moves to a server with its data.
+- **People** at an organization of more than a few dozen sign in through the directory it already has, such as Microsoft Entra ID or Google Workspace, and get access by their group; a small team gets one account each.
+- **Many machines** are set up by one repeatable file, such as an Ansible playbook, never by hand, and an alert names the machine.
+- **What exists already**, such as production, a domain or an account, is named where the design touches it, with how the two are joined and kept apart.
+
+Think in notes, not in sentences: fix the parts, their sizes, the flows between them and the file names, and draft neither the document nor a file in thinking.
+
+## Write
+
+In the second message, search once for the name, without its extension, of the document and of every file the build order will apply, as `grep -rli -e <name> -e <name> <folder>`, one plain command with nothing chained or piped after it, list that same folder with `ls -la <folder>`, and write nothing; when the folder is not there yet, use the folder above it.
+
+In the third, after one sentence that says what is written and that it takes a few minutes, write the document as that message's only call.
+
+In the fourth, write the files the first stage applies, the smallest first and each in full, in one folder named after the topic next to the document, or edit the existing product's files in place, then as the last call run this check:
+
+`python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> [--test <test file>] <every file written or changed>`
+
+Write each path out in full, never through a shell variable such as `$W`, which the host refuses with an error the user sees; it checks that the files are complete and parse, scripts included, so check none of them another way, and it runs a product's own test once; when it prints `Product check failed`, fix only what it names and run it once more.
+
+Skip the fourth message when nothing in the first stage is applied as a file.
+
+Write only the files that stage needs, such as the Terraform, a compose file, a playbook, a deploy or backup script and an `env.example` with placeholders for every secret: versions pinned to ones still supported, each script stopping at the first error, and the first run working from an empty account or host, in the order the document gives, including what has to exist before it, such as a DNS zone, a first image, a first parameter or a tool on the user's own computer with the command that installs it.
+
+What a part relies on is in the files too, such as its open port, the same clock on every machine and the agent that measures what an alert watches, and the alerts of the design are a rule file its monitoring loads, not only a table.
+
+The document names those files and never repeats them; what it says of a file, a command or a number is what the file does, and a case the assumptions allow, such as a product without containers, is one the files handle or the document says they do not.
+
+Never overwrite a file, start a service, install a package or reach the user's systems.
+
+Run no command but the listing, the search and the check: look versions up with at most one web search, name them as ones to confirm when it is refused, and never try a script you wrote or look for installed tools, since a loop, a variable or such a try is refused or fails where the user sees it.
+
+A host that asks for facts before a write gets them in one sentence that reads as a progress note, and the write once more.
+
+## The document
+
+`<topic>-design.md`, in the language of the request, short sections with tables where things are compared, about 1,500 words without the table specification:
+
+1. **Summary**: what it is, for whom and for what scale, its monthly cost, what the first stage gives and what it does not have yet, and the one open question whose answer changes the design most.
+2. **Assumptions**: what was assumed, and what changes if it is different.
+3. **Picture**: one text diagram of the parts and the flows with their ports.
+4. **Parts**: each with its size, why this one, and when to switch to the alternative.
+5. **How it does its job**: the main flow from start to end, such as a change from the commit through staging to production with its database migration, or a log line from a server to the person who acts on it.
+6. **Access and data**: who may do what and how they sign in, what is open to whom, where each secret lives, what data it holds, for how long, and what must never be put in it.
+7. **Cost**: a line per part with the monthly amount, marked as an estimate to confirm, and what lowers it; for a design with no bill, the hardware or the hours it needs.
+8. **Build order**: numbered steps from nothing to in use, each with the command or the file it applies and what shows it is done; the last ones are the first real use, such as the first application's account, topic and client settings, a message sent and read back, and one machine switched off while it runs, each with its command and the result to expect.
+9. **Running it**: updates and how to go back, backup and a restore that is tried before real use, what alerts whom, including when the watcher itself stops, and the steps, with their commands, for the two or three events most likely to happen and for each one the request is about: a break-in is cut off, rebuilt clean and every secret replaced; deleted data comes back from a copy older than the deletion, next to the live data; and after any restore, numbers already given out, such as order numbers, are not given out again and outside records, such as the payment provider's, are compared; a rehearsal reads the live backups with a key that cannot write to them, and sends no mail and takes no payment.
+10. **What can go wrong**: about eight rows of event, what the user notices, what the design does about it, and how to test it.
+11. **Later**: what the next stage adds and the sign that it is time.
+
+An application to build also gets, after the summary, what the user does and sees with the numbers a developer needs, and at the end, when it keeps data in a database of its own, such as MariaDB or PostgreSQL, a table specification: for each table a table of its columns with type, NULL, key, default and description, its indexes, the rows expected and how long they are kept.
+
+A comparison writes `<topic>-adr.md`: the options against the same needs in one table, the choice, and what would reverse it.
+
+A migration writes `<topic>-migration-plan.md`: phases with the check and the way back for each, the point of no return, and how long users are affected; it starts with a backup of the old system that was restored once and an export of its DNS records, and during the switch visitors see a maintenance page, the old data is read-only and the old address forwards to the new one, while a rehearsal reaches no real customer by mail or payment.
+
+An incident writes `<topic>-incident.md`: a timeline, what is known apart from what is guessed, how to recover now, and what stops it from happening again.
+
+## The answer
+
+At most sixteen lines, in the user's language, in words a person new to the platform follows:
+
+- one or two sentences: what was designed, for what scale, at what monthly cost;
+- the four to six decisions that matter, each in one line with its reason;
+- the document's full path, and each file's with what it does in a few words;
+- the two or three questions whose answers change the design most, each with the default used;
+- what was checked and what was not, such as nothing applied and prices to confirm;
+- the step to start with, and one sentence the user can send to go on, the command as they typed it.
+
+No list of risks, no counts and no label from these rules; everything else is in the document.
