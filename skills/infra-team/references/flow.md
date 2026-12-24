@@ -1,6 +1,12 @@
 # Flow
 
-This is the full path of the skill, for every request the short path in `SKILL.md` does not cover; the mode table, depth defaults and boundary in `SKILL.md` still apply.
+This is the team path of the skill, for a request at `standard` or `deep` or with a lens the user names; the mode table and boundary in `SKILL.md` still apply.
+
+The script knows `build` as `plan`: pass `plan` wherever a command below takes the mode.
+
+Use the `kubernetes` or `ai-infrastructure` profile when the request is clearly about that platform, and `air-gapped` or `financial` only when the user identifies such a customer; otherwise use `default`.
+
+Add a lens the goal centres on with `--with <lens>`, such as `--with database`.
 
 ## Team
 

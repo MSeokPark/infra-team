@@ -1,0 +1,49 @@
+{
+  "version": 5,
+  "about": "A fifth set, written after the 4.0.0 rules and never used to tune them; it checks whether the one-pass paths, the browser check and the shared-app rules generalise. Same procedure as benchmark.json; the judge also estimates the hours of work left before real use.",
+  "criteria": {
+    "judge_win_rate": 0.7,
+    "max_cost_ratio": 2.0,
+    "max_error_blocks_per_run": 1,
+    "min_hours_left_ratio": 1.5
+  },
+  "requests": [
+    {
+      "id": "visitor-parking",
+      "kind": "build",
+      "lang": "ko",
+      "request": "{F} 폴더에 사내 방문자 주차 등록 웹앱 만들어줘"
+    },
+    {
+      "id": "trip-budget",
+      "kind": "build",
+      "lang": "en",
+      "request": "Make a travel budget planner page in the {F} folder"
+    },
+    {
+      "id": "plant-water",
+      "kind": "build",
+      "lang": "ko",
+      "request": "{F} 폴더에 화분 물주기 알림 앱 만들어줘"
+    },
+    {
+      "id": "kafka-3vm",
+      "kind": "plan",
+      "lang": "ko",
+      "request": "사내 Kafka를 VM 3대로 구축하려는데 설계해서 {F} 폴더에 저장해줘"
+    },
+    {
+      "id": "store-dr",
+      "kind": "plan",
+      "lang": "en",
+      "request": "Design a disaster recovery setup for our small online store that runs on one server and save it in the {F} folder"
+    },
+    {
+      "id": "review-reporting",
+      "kind": "review",
+      "lang": "en",
+      "request": "Review the design in {F}/reporting-platform.md",
+      "file": "reporting-platform.md"
+    }
+  ]
+}

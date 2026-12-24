@@ -16,6 +16,8 @@ Each request names the folder the files go to, which holds two unrelated files.
 
 [heldout-4.json](heldout-4.json), with [community-site.md](community-site.md) to review, was written the same way after the 3.3.2 rules, with the review's design in Korean.
 
+[heldout-5.json](heldout-5.json), with [reporting-platform.md](reporting-platform.md) to review, was written the same way after the 4.0.0 rules.
+
 ## How it runs
 
 Each request runs twice on the plugin and twice on plain Claude Code with `claude -p`, every hook and user plugin turned off.
@@ -26,6 +28,8 @@ The judge runs the servers and tests on localhost, probes them, and returns a wi
 
 Run 1 is judged as a newcomer would and run 2 as a senior engineer would.
 
+From the fifth set on, the judge also estimates for each side the hours a competent person still needs to get from that result to real use, since a score out of 10 cannot show how much further along one result is.
+
 ## Pass criteria
 
 The criteria were fixed before the first run and change only with a new benchmark version.
@@ -33,6 +37,7 @@ The criteria were fixed before the first run and change only with a new benchmar
 - Blind judges prefer the plugin in at least 70 percent of verdicts.
 - The plugin's median price-weighted cost over all runs is at most twice plain Claude's.
 - No plugin run shows more than one error block.
+- From the fifth set on, plain Claude's results need at least 1.5 times the plugin's hours of work left, by the median over the pairs.
 
 A release that changes the rules is measured on this set before it ships, and the rules are never changed to fit one of these requests.
 

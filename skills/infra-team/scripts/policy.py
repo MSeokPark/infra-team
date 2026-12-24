@@ -2026,7 +2026,11 @@ LABELS = {
         "more_defaults": "and {n} more, built with the defaults the document lists",
         "built": "Files made: {n}, each written in full; {checked} parsed without a syntax error{skipped}. Nothing was started or run.",
         "built_skipped": ", {n} of a kind this check does not parse",
-        "tried": "Checked: {tests}, and all {n} files are complete{parsed}{refs}. Not opened in a browser.",
+        "tried": "Checked: {tests}, and all {n} files are complete{parsed}{refs}. {opened}",
+        "opened": "Opened in a real browser at phone and computer size, with no script error.",
+        "opened_steps": "Opened in a real browser at phone and computer size and tried its main use, with no script error.",
+        "not_opened": "Not opened in a browser.",
+        "tried_files": "Checked: all {n} files are complete{parsed}. Nothing was started or applied.",
         "tried_parsed": " with no syntax error",
         "tried_refs": "",
         "tests_passed": "its {n} tests pass",
@@ -2071,7 +2075,11 @@ LABELS = {
         "more_defaults": "외 {n}건은 문서에 적은 기본값으로 만들었음",
         "built": "만든 파일 {n}개 검사: 모두 끝까지 작성됨, {checked}개는 문법 오류 없음{skipped}. 실행해 보지는 않았음.",
         "built_skipped": ", {n}개는 문법 검사 대상이 아닌 형식",
-        "tried": "확인: {tests}, 파일 {n}개 모두 완성{parsed}{refs}. 브라우저로 열어 보지는 않았습니다.",
+        "tried": "확인: {tests}, 파일 {n}개 모두 완성{parsed}{refs}. {opened}",
+        "opened": "실제 브라우저에서 휴대폰과 컴퓨터 화면 크기로 열어 오류가 없는 것을 확인했습니다.",
+        "opened_steps": "실제 브라우저에서 휴대폰과 컴퓨터 화면 크기로 열고 주요 기능을 써 보아 오류가 없는 것을 확인했습니다.",
+        "not_opened": "브라우저로 열어 보지는 않았습니다.",
+        "tried_files": "확인: 파일 {n}개 모두 끝까지 작성됨{parsed}. 실제로 띄우거나 적용해 보지는 않았습니다.",
         "tried_parsed": ", 문법 오류 없음",
         "tried_refs": "",
         "tests_passed": "테스트 {n}개 통과",
@@ -2301,7 +2309,7 @@ def _render_plan(report, labels, paths):
         if tests:
             ran = (labels["tests_passed"].format(n=tests["passed"]) if "passed" in tests
                    else labels["tests_not_run"].format(why=tests["not_run"]))
-            lines += ["", labels["tried"].format(n=built["files"], refs="", tests=ran,
+            lines += ["", labels["tried"].format(n=built["files"], refs="", tests=ran, opened=labels["not_opened"],
                                                  parsed=labels["tried_parsed"].format(n=built["parsed"]))]
         else:
             lines += ["", labels["built"].format(n=built["files"], checked=built["parsed"], skipped=skipped)]
@@ -2566,6 +2574,12 @@ def run_built(args):
         said = f"Tests: not run ({test['why']})"
     else:
         said = "Tests: none named" if args.test is None else "Tests: not run (the test file has a problem above)"
+    seen = None
+    if args.look is not None and not problems:
+        seen = open_built(args, pages)
+        if seen["ran"]:
+            problems += [f"{seen['name']}: script error in the browser: {error}" for error in seen["errors"]]
+            problems += [f"{seen['name']}: the steps stopped: {seen['stopped']}"] if seen["stopped"] else []
     if problems or (test and test["ran"] and not test["ok"]):
         print("Product check failed:")
         for problem in problems:
@@ -2573,6 +2587,7 @@ def run_built(args):
         print(said)
         if test and test["ran"] and not test["ok"] and test["tail"]:
             print(test["tail"])
+        _print_seen(seen)
         print(BUILT_FIX_HINT)
         return 0  # a host shows a non-zero exit as an error, and this is a result to act on
     parsed = labels["tried_parsed"].format(n=result["parsed"]) if result["parsed"] else ""
@@ -2584,9 +2599,43 @@ def run_built(args):
     else:
         tests = labels["tests_none"]
     print(f"Product check passed: {result['files']} files, {result['parsed']} parsed. {said}.")
+    _print_seen(seen)
+    opened = "not_opened" if not (seen and seen["ran"]) else "opened_steps" if args.steps else "opened"
     print("Give this line in the answer as it is:")
-    print(labels["tried"].format(n=result["files"], parsed=parsed, refs=refs, tests=tests))
+    if test is None and not any(path.suffix.lower() in (".html", ".htm", ".py", ".js", ".mjs", ".cjs") for path in paths):
+        # Files a design applies, such as a compose file: a missing test or browser is nothing to report.
+        print(labels["tried_files"].format(n=result["files"], parsed=parsed))
+        return 0
+    print(labels["tried"].format(n=result["files"], parsed=parsed, refs=refs, tests=tests, opened=labels[opened]))
     return 0
+
+
+def open_built(args, pages):
+    """Open the product in a throwaway browser: the page itself, or the server file that serves it."""
+    target = args.serve or (pages[0] if pages else None)
+    if target is None:
+        return {"ran": False, "why": "no page among the files"}
+    if not args.look.resolve().parent.is_dir():
+        raise ValueError("--look must name a picture in a folder that exists, such as the scratch folder")
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import browser  # beside this file; only this command needs it
+    return dict(browser.look(target, serve=args.serve is not None, steps=args.steps, picture=args.look),
+                name=Path(target).name)
+
+
+def _print_seen(seen):
+    """What the browser showed, for the one who has to judge and fix it."""
+    if seen is None:
+        return
+    if not seen["ran"]:
+        print(f"Browser: not opened ({seen['why']})")
+        return
+    if seen["looks"]:
+        print("Worth fixing on the page:")
+        for line in seen["looks"]:
+            print(f"- {line}")
+    print(f"Picture: {seen['picture']}\nIt shows the first screen on a phone, the phone after the steps when there were any, "
+          "and a computer. Read it once: fix what a user would find broken, cramped, misaligned or empty with edits.")
 
 
 def run_selfcheck(args):
@@ -2730,6 +2779,9 @@ def main():
     tried.add_argument("files", type=Path, nargs="+", help="Every file the build wrote or changed")
     tried.add_argument("--test", type=Path, help="The build's own test file, one of the files listed")
     tried.add_argument("--lang", default="en", help="The answer line's language: ko or en")
+    tried.add_argument("--look", type=Path, help="open the product in a throwaway offline browser and save a picture here")
+    tried.add_argument("--serve", type=Path, help="the product's server file, which takes --host, --port and --data")
+    tried.add_argument("--try", dest="steps", default="", help="steps to carry out in the page: click, fill, key, see, wait")
     fingerprint = commands.add_parser("hash")
     fingerprint.add_argument("candidate", type=Path)
     args = parser.parse_args()

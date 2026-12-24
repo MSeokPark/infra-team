@@ -4,6 +4,38 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 4.0.0 (2026-12-24)
+
+A major release: a review, a plan and a build each take one pass of their own, and the team of architects joins only when it is asked for.
+
+It answers the fourth held-out set, where 3.3.2 won 3 of 8 verdicts and cost about three times plain Claude Code on plans and reviews, mostly for thinking and for an internal record the user never saw.
+
+### One pass by default
+
+- A review takes three messages: it reads the design as an outsider, as the operator and as the people whose data it is, writes a corrected design with how to apply and check each fix, and answers with the verdict, how it would really happen, the findings grouped by when to fix them and what the design leaves out.
+- A plan takes four to six messages: it settles what the thing asked for is there to do and designs that job completely, then writes the document with its cost per part and the files the first stage applies.
+- A question of how to set up software people install, such as a wiki, gets an existing, maintained product with a compose file to try it and a tried restore, never one written from scratch.
+- No agent starts, no review file is written and no review check runs on these paths.
+- `--depth standard` and `deep`, `--with <lens>`, or a request for a team or an independent check, run the team as before; the default depth is `quick` for every mode.
+
+### Medium effort
+
+- The skill sets its own effort to medium for the turn, since its rules hold what a longer deliberation would work out; in a session set to extra-high effort the same rules cost about half as much.
+- The `CLAUDE_CODE_EFFORT_LEVEL` environment variable still overrides it.
+
+### Builds are opened in a browser
+
+- The check at the end of a build opens the page in a browser already on the computer, headless, with a temporary profile and no network, carries out the product's main use at phone size, and reports script errors, a page wider than the phone, hidden parts that show, controls without a name, hard-to-read text and requests to other sites.
+- It saves one picture of the phone and computer views, which the session looks at once and fixes what looks wrong.
+- A product with a server is started on a free port with its data in a temporary folder, so its command takes `--host`, `--port` and `--data`.
+- `INFRA_TEAM_BROWSER` names the browser or, set to `off`, skips the step.
+
+### What judges missed in builds
+
+- A shared app opens to the office network from its first start, has an organiser with a key who manages what belongs to everyone, opens with what the request already tells, such as the coming weekends, and refuses what cannot be true, such as one person in two places at once.
+- The device does what the user would otherwise do by hand, such as measuring a walk, with the typed way kept for when it refuses.
+- A server build's document opens with how to use, back up and restore it.
+
 ## 3.3.2 (2026-12-20)
 
 A patch release for what a third held-out set found in 3.3.1, where judges split 6 to 6 with plain Claude Code.

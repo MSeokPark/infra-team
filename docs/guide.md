@@ -2,9 +2,34 @@
 
 [한국어](guide.ko.md) · [README](../README.md) · [Verification](../VERIFICATION.md) · [Changelog](../CHANGELOG.md)
 
-## How a review works
+## Which way a request goes
 
-Infra Team reviews a design by following paths through it.
+| The request | What happens | Messages |
+|---|---|---|
+| review, audit or validate a design | one pass as an outsider, an operator and the people whose data it is; a corrected design with how to apply and check each fix, then the review | 3 |
+| build a page, or an app to try with a small server | the files one at a time, then a check that runs its test and opens it in a browser | 5 to 9 |
+| design from a goal, compare, migrate, analyse an incident, take a product to real operation | the document, then the files its first stage applies | 4 to 6 |
+| `--depth standard` or `deep`, `--with <lens>`, or words that ask for a team or an independent check | the team below | 6 or more |
+
+The first three are the default, `quick`: one pass with no agents and no internal record.
+
+The skill runs at medium effort for the turn, whatever the session is set to, because its rules hold what a longer deliberation would have to work out; set the `CLAUDE_CODE_EFFORT_LEVEL` environment variable to choose another level.
+
+### The browser check
+
+After the last file, a build runs `policy.py built`, which checks the files, runs the product's own test once and opens the page in a browser already on the computer: Chrome, Chromium, Edge or Brave.
+
+The browser is headless, has a new temporary profile and no network, and is stopped and removed after a few seconds; a product with a server is started on a free port of this computer with its data in a temporary folder.
+
+It carries out the product's main use at phone size and reports script errors, a page wider than the phone, hidden parts that show, controls without a name, hard-to-read text in light and dark mode, and requests to other sites.
+
+It saves one picture of the phone and computer views, which the session looks at once before it answers.
+
+Set `INFRA_TEAM_BROWSER` to a browser's path to choose one, or to `off` to skip this step; without a browser, or on Windows, the answer says the page was not opened.
+
+## How the team works
+
+At `standard` and `deep`, Infra Team reviews a design by following paths through it.
 
 Each architect takes one lens, follows its kind of path step by step through what the design says, and reports where the path ends.
 
@@ -129,8 +154,8 @@ Every ruling the script changed is listed under `notes` in the report.
 
 | Depth | Who runs | Result |
 |---|---|---|
-| quick (default for a plan from a goal in a sentence or two) | the principal alone on every lens, plus any `--with` architect | self-review |
-| standard (default otherwise) | one architect per lens: the core four, the profile's and any `--with` | self-review |
+| quick (default) | the session alone, in one pass | the document and the answer |
+| standard | one architect per lens: the core four, the profile's and any `--with` | self-review |
 | deep | the standard team and the independent design auditor | gate report on the auditor's own evidence |
 
 At deep, a fresh auditor reads the same design without seeing the review, the rulings or the architects' replies.
@@ -147,9 +172,9 @@ Measured cost and time per depth are in [VERIFICATION.md](../VERIFICATION.md).
 
 | Mode | The request is | Document | It holds |
 |---|---|---|---|
-| `build` | something to make that runs, such as a web page, an app or a script | the working files, plus `<topic>-design.md` when it runs a server of its own | files complete and working when opened, sample values marked to replace, a layout from phone to desktop, keyboard and screen-reader access and every control working, in the stack the request names; a requested document lists the ways to run it and, when its real use needs a server, plans that next stage; the answer ends with sentences to send that add the real feature or run it another way, such as in a container; a first build with a small server of its own is something to try on your own computer: one server file with nothing to install, one database file, a test, a backup command and the document with its table specification, and the answer ends with the sentence that takes it to real operation; that request, or one that names users, load or uptime, gets the plan below, traced and checked by the team, with the deployment files, and its answer says how many built files the script checked for completeness and syntax |
-| `plan` | a goal to design | `<topic>-design.md` | a summary with the assumed scale and sizes, assumptions and open decisions with defaults, decisions with the alternative and when to switch, topology and flows, security and access, day-two operations, a failure and test table, the build order, and a table specification (columns with types, NULL, key and default, indexes, expected rows, personal data and its retention) when the design defines its own database schema |
-| `review` (default) | a design or change to inspect | `<design>-revised.md` | the design file itself with only the lines the findings require changed, a change table at the top, and each changed or added line marked |
+| `build` | something to make that runs, such as a web page, an app or a script | the working files, plus `<topic>-design.md` when it runs a server of its own | files complete and working when opened, sample values marked to replace, a layout from phone to desktop, keyboard and screen-reader access and every control working, in the stack the request names; a requested document lists the ways to run it and, when its real use needs a server, plans that next stage; the answer ends with sentences to send that add the real feature or run it another way, such as in a container; a first build with a small server of its own is something to try on your own computer: one server file with nothing to install, one database file, a test, a backup command and the document with its table specification, and the answer ends with the sentence that takes it to real operation; that request, or one that names users, load or uptime, gets the plan below with the deployment files |
+| `plan` | a goal to design | `<topic>-design.md` | a summary with the assumed scale and monthly cost, assumptions with what changes otherwise, a picture of the parts, each part's size and alternative, how it does its job from start to end, access and data, the cost per part, the build order, running it, what can go wrong and how to test it, later stages, and a table specification (columns with types, NULL, key and default, indexes, expected rows, personal data and its retention) when the design defines its own database schema |
+| `review` (default) | a design or change to inspect | `<design>-revised.md` | the design file itself with only the lines the findings require changed, a change table at the top, and how to apply and check each fix |
 | `validate` | a design about to be built | `<design>-revised.md` | the same as a review |
 | `audit` | the security of a design | `<topic>-threat-model.md` | assets and trust boundaries, the allowed flows and where each is enforced, each threat with its control |
 | `compare` | options to choose between | `<topic>-adr.md` | the options in one table against the same requirements, the choice, and what would reverse it |
@@ -158,11 +183,11 @@ Measured cost and time per depth are in [VERIFICATION.md](../VERIFICATION.md).
 
 A plan is saved in the working directory and a revised design next to the design file, never over an existing file; run from the home directory, a plan goes to `~/infra-team/`, and the scratch directory holds the document only when none of these can be written.
 
-Every implementation check has a row with what to test or collect and the result that passes: in a verification table, or in a plan's failure and test table or build order.
+On the team path, every implementation check has a row with what to test or collect and the result that passes: in a verification table, or in a plan's failure and test table or build order.
 
-A revised design keeps every line that no finding touches, and the script lists the original lines that are gone.
+A revised design keeps every line that no finding touches; on the team path the script lists the original lines that are gone.
 
-With only a goal, the principal sends every architect the same shared baseline of at most ten lines, each architect traces it and proposes changes for its lens, the principal writes the design, and the findings quote that written design.
+On the team path with only a goal, the principal sends every architect the same shared baseline of at most ten lines, each architect traces it and proposes changes for its lens, the principal writes the design, and the findings quote that written design.
 
 ### Checks and profiles
 
@@ -193,7 +218,13 @@ Financial is an example customer policy with prescriptive controls, so confirm i
 
 ## Reading the answer
 
-The answer starts with one or two plain sentences, then the block the script printed, unchanged.
+A review in one pass answers in plain sentences: the verdict, how it would really happen step by step, the findings grouped by when to fix them, what the design leaves out, what is right as it is, and at most four questions.
+
+Its revised design holds a change table, the whole design corrected, and a section on how to apply each fix, with the setting or the command and the check that shows it worked.
+
+A plan in one pass answers in at most sixteen lines: what was designed and its monthly cost, the main decisions, the files, the questions that change the design most and the step to start with.
+
+The rest of this section is about the team's answer, which starts with one or two plain sentences, then the block the script printed, unchanged.
 
 A plan's block holds, in order:
 

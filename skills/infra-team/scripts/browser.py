@@ -1,0 +1,392 @@
+"""Open a page a build wrote in a throwaway, offline browser and say what went wrong and how it looks.
+
+The browser is one already on the computer (Chrome, Chromium, Edge or Brave), started headless with a new
+temporary profile, spoken to over a pipe, and stopped with its profile removed. Requests to any address but
+this computer are refused and reported. A product with a server is started on a free port of 127.0.0.1 with a
+temporary data folder and stopped afterwards. Python 3.9 or later, standard library only.
+"""
+
+import base64
+import json
+import os
+import select
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from urllib.parse import urlsplit
+
+PHONE, DESKTOP = (390, 1000), (1200, 1000)
+NAMES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge",
+         "microsoft-edge-stable", "brave-browser", "chrome")
+MAC_APPS = ("Google Chrome", "Chromium", "Microsoft Edge", "Brave Browser")
+FLAGS = ("--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check",
+         "--disable-extensions", "--disable-sync", "--disable-background-networking", "--disable-component-update",
+         "--disable-default-apps", "--metrics-recording-only", "--mute-audio", "--hide-scrollbars",
+         "--use-mock-keychain", "--password-store=basic", "--disable-gpu",
+         "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost")
+# The browser reads commands on descriptor 3 and answers on 4; this puts our two pipe ends there.
+_TRAMPOLINE = ("import fcntl,os,sys\n"
+               "r,w=[fcntl.fcntl(int(n),fcntl.F_DUPFD,10) for n in sys.argv[1:3]]\n"
+               "os.dup2(r,3);os.dup2(w,4)\n"
+               "os.execv(sys.argv[3],sys.argv[3:])\n")
+
+HELPERS = r"""
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const __seen = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+const __text = e => (e.getAttribute('aria-label') || e.innerText || e.value || '').replace(/\s+/g, ' ').trim();
+const __css = q => { try { return [...document.querySelectorAll(q)]; } catch (_) { return []; } };
+const __pick = list => list.find(__seen);
+const __until = async (get, what) => {
+  for (let i = 0; i < 20; i++) { const got = get(); if (got) return got; await wait(100); }
+  throw new Error(what);
+};
+const click = async q => {
+  const e = await __until(() => {
+    const all = __css('button,a,summary,label,[role=button],[role=tab],[role=link],input[type=submit],input[type=button],[onclick]');
+    return __pick(__css(q)) || __pick(all.filter(x => __text(x) === q)) || __pick(all.filter(x => __text(x).includes(q)));
+  }, 'nothing visible to click: ' + q);
+  if (e.disabled) throw new Error('disabled: ' + q);
+  e.scrollIntoView({block: 'center', behavior: 'instant'});
+  const b = e.getBoundingClientRect(), top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+  if (top && !e.contains(top) && !top.contains(e) && !(e.labels && [...e.labels].some(l => l.contains(top))))
+    throw new Error('covered by another element: ' + q);
+  if (e.focus) e.focus();
+  e.click(); await wait(150);
+};
+const fill = async (q, v) => {
+  const e = await __until(() => {
+    const all = __css('input,select,textarea').filter(__seen);
+    return __pick(__css(q)) || all.find(x => [...(x.labels || [])].some(l => __text(l).includes(q)))
+      || all.find(x => (x.placeholder || '').includes(q) || (x.getAttribute('aria-label') || '').includes(q));
+  }, 'no visible field: ' + q);
+  if (e.type === 'checkbox' || e.type === 'radio') { if (e.checked !== !!v) e.click(); await wait(50); return; }
+  if (e.tagName === 'SELECT') {
+    const o = [...e.options].find(o => o.value === String(v)) || [...e.options].find(o => o.text.includes(String(v)));
+    if (!o) throw new Error('no choice ' + v + ' in ' + q);
+    e.value = o.value;
+  } else {
+    const proto = e.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    e.focus(); Object.getOwnPropertyDescriptor(proto, 'value').set.call(e, String(v));
+  }
+  for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, {bubbles: true}));
+  await wait(50);
+};
+const see = async t => { await __until(() => document.body.innerText.includes(t), 'not shown on the page: ' + t); };
+const key = async (k, times = 1) => {
+  for (let i = 0; i < times; i++) {
+    const o = {key: k, code: k === ' ' ? 'Space' : k.length === 1 ? 'Key' + k.toUpperCase() : k, bubbles: true, cancelable: true};
+    const e = document.activeElement || document.body;
+    e.dispatchEvent(new KeyboardEvent('keydown', o)); await wait(30); e.dispatchEvent(new KeyboardEvent('keyup', o));
+  }
+  await wait(50);
+};
+"""
+
+# What a person would notice on the page as it stands: each line is one thing worth fixing.
+LOOK = r"""
+((phone, colours) => {
+  const out = [], name = e => e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/)[0] : '');
+  const shown = e => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return s.visibility !== 'hidden' && s.display !== 'none' && b.width > 1 && b.height > 1 && e.checkVisibility({checkOpacity: true, checkVisibilityCSS: true}); };
+  const all = [...document.body.querySelectorAll('*')].slice(0, 6000);
+  if (!colours) {
+    const wide = document.documentElement.scrollWidth - phone;
+    if (wide > 1) {
+      const by = all.filter(e => shown(e) && e.getBoundingClientRect().right > phone + 1 && ![...e.children].some(c => c.getBoundingClientRect().right > phone + 1))[0];
+      out.push(`wider than a phone screen by ${wide} px` + (by ? `, from ${name(by)}` : ''));
+    }
+    for (const e of all.filter(e => e.hidden && e.hidden !== 'until-found' && getComputedStyle(e).display !== 'none').slice(0, 3))
+      out.push(`${name(e)} has the hidden attribute but its CSS shows it`);
+    const bare = all.filter(e => e.matches('button,a[href],input:not([type=hidden]),select,textarea') && shown(e)
+      && !(e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.title || (e.labels && e.labels.length) || (e.innerText || '').trim()
+        || (e.matches('input[type=submit],input[type=button],input[type=reset]') && e.value) || e.querySelector('img[alt]:not([alt=""]),svg title')));
+    if (bare.length) out.push(`${bare.length} control(s) with no name a screen reader can say, such as ${name(bare[0])}`);
+  }
+  const rgb = c => { const m = c.match(/^rgba?\(([^)]+)\)$/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).map(Number); return p.length > 3 ? p : [...p, 1]; };
+  const lum = c => { const f = c.slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+  const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const behind = e => { const layers = []; for (let n = e; n; n = n.parentElement) { const s = getComputedStyle(n), c = rgb(s.backgroundColor); if (s.backgroundImage !== 'none' || !c || +s.opacity < 1) return null; if (c[3] > 0) layers.push(c); if (c[3] === 1) break; }
+    let base = matchMedia('(prefers-color-scheme: dark)').matches && getComputedStyle(document.documentElement).colorScheme.includes('dark') ? [18, 18, 18, 1] : [255, 255, 255, 1];
+    for (const c of layers.reverse()) base = over(c, base); return base; };
+  const pairs = new Map();
+  for (const e of all) {
+    if (![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) || e.closest('[disabled],[aria-disabled=true],[aria-hidden=true],svg,option') || !shown(e)) continue;
+    const s = getComputedStyle(e), fg = rgb(s.color), bg = behind(e); if (!fg || !bg) continue;
+    const a = lum(over(fg, bg)), b = lum(bg), r = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), px = parseFloat(s.fontSize);
+    if (r < (px >= 24 || (px >= 18.66 && +s.fontWeight >= 700) ? 3 : 4.5) - .05) { const k = s.color + bg; if (!pairs.has(k)) pairs.set(k, `${name(e)} text is hard to read, contrast ${r.toFixed(1)}:1`); }
+  }
+  return out.concat([...pairs.values()].slice(0, 4));
+})(PHONE, COLOURS)
+"""
+
+
+class BrowserError(Exception):
+    """The browser or the product's server could not be used: a reason, never a defect of the page."""
+
+
+def find_browser():
+    """The path of an installed browser, or None. INFRA_TEAM_BROWSER names one, and `off` turns this check off."""
+    chosen = os.environ.get("INFRA_TEAM_BROWSER", "").strip()
+    if chosen:
+        return None if chosen.lower() == "off" else shutil.which(chosen)
+    if sys.platform == "darwin":
+        for folder in (Path("/Applications"), Path.home() / "Applications"):
+            for app in MAC_APPS:
+                path = folder / f"{app}.app" / "Contents" / "MacOS" / app
+                if path.is_file():
+                    return str(path)
+    return next((found for found in map(shutil.which, NAMES) if found), None)
+
+
+def _stop(process):
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except OSError:
+        process.kill()
+    process.wait()
+
+
+class Browser:
+    """One headless browser with one page, driven over the DevTools pipe."""
+
+    def __init__(self, binary, profile, deadline):
+        self.deadline, self.count, self.buffer, self.session = deadline, 0, b"", None
+        self.errors, self.outside, self.loaded, self.origin = [], [], 0, None
+        read_in, self.write = os.pipe()
+        self.read, write_out = os.pipe()
+        try:
+            self.process = subprocess.Popen(
+                [sys.executable, "-c", _TRAMPOLINE, str(read_in), str(write_out), binary, *FLAGS,
+                 f"--user-data-dir={profile}", "about:blank"],
+                pass_fds=(read_in, write_out), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, start_new_session=True)
+        finally:
+            os.close(read_in)
+            os.close(write_out)
+        target = self.call("Target.createTarget", url="about:blank")["targetId"]
+        self.session = self.call("Target.attachToTarget", targetId=target, flatten=True)["sessionId"]
+        for method in ("Page.enable", "Runtime.enable", "Log.enable"):
+            self.call(method)
+        self.call("Fetch.enable", patterns=[{"urlPattern": "*"}])
+
+    def close(self):
+        _stop(self.process)
+        os.close(self.write)
+        os.close(self.read)
+
+    def _send(self, method, **params):
+        self.count += 1
+        message = {"id": self.count, "method": method, "params": params}
+        if self.session:
+            message["sessionId"] = self.session
+        try:
+            os.write(self.write, json.dumps(message).encode("utf-8") + b"\0")
+        except OSError:
+            raise BrowserError("the browser stopped")
+        return self.count
+
+    def _next(self, until):
+        """The next message, or None once `until` has passed."""
+        while b"\0" not in self.buffer:
+            left = min(until, self.deadline) - time.monotonic()
+            if left <= 0 or not select.select([self.read], [], [], left)[0]:
+                return None
+            data = os.read(self.read, 1 << 20)
+            if not data:
+                raise BrowserError("the browser did not start")
+            self.buffer += data
+        line, self.buffer = self.buffer.split(b"\0", 1)
+        return json.loads(line.decode("utf-8", "replace"))
+
+    def _handle(self, message):
+        method, params = message.get("method"), message.get("params", {})
+        if method == "Fetch.requestPaused":
+            url = params["request"]["url"]
+            parts = urlsplit(url)
+            local = parts.scheme in ("file", "data", "blob", "about") or parts.hostname in ("127.0.0.1", "localhost")
+            if local:
+                self._send("Fetch.continueRequest", requestId=params["requestId"])
+            else:
+                self.outside.append(parts.hostname or url[:60])
+                self._send("Fetch.failRequest", requestId=params["requestId"], errorReason="InternetDisconnected")
+        elif method == "Page.javascriptDialogOpening":
+            self._send("Page.handleJavaScriptDialog", accept=True)
+        elif method == "Page.loadEventFired":
+            self.loaded += 1
+        elif method == "Runtime.exceptionThrown":
+            detail = params["exceptionDetails"]
+            said = (detail.get("exception") or {}).get("description") or detail.get("text", "")
+            self.errors.append(f"line {detail.get('lineNumber', 0) + 1}: {said.splitlines()[0] if said else 'script error'}")
+        elif method == "Log.entryAdded":
+            entry = params["entry"]
+            if entry.get("level") == "error" and entry.get("source") in ("security", "javascript"):
+                self.errors.append(entry.get("text", "")[:200])
+
+    def call(self, method, **params):
+        wanted = self._send(method, **params)
+        while True:
+            message = self._next(self.deadline)
+            if message is None:
+                raise BrowserError("the browser did not answer in time")
+            if message.get("id") == wanted:
+                if "error" in message:
+                    raise BrowserError(message["error"].get("message", "the browser refused a command"))
+                return message.get("result", {})
+            self._handle(message)
+
+    def rest(self, seconds):
+        """Let the page run for a moment, answering what it asks."""
+        until = time.monotonic() + seconds
+        while time.monotonic() < until:
+            message = self._next(until)
+            if message is None:
+                break
+            self._handle(message)
+
+    def size(self, shape, mobile):
+        self.call("Emulation.setDeviceMetricsOverride", width=shape[0], height=shape[1], deviceScaleFactor=1, mobile=mobile)
+
+    def colours(self, scheme):
+        self.call("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": scheme}])
+
+    def open(self, url):
+        before = self.loaded
+        failed = self.call("Page.navigate", url=url).get("errorText")
+        if failed:
+            raise BrowserError(f"the page did not open: {failed}")
+        until = time.monotonic() + 15
+        while self.loaded == before and time.monotonic() < until:
+            self.rest(0.1)
+        self.rest(0.6)
+
+    def run(self, expression):
+        """(value, error) of an expression in the page, waiting for a promise."""
+        got = self.call("Runtime.evaluate", expression=expression, awaitPromise=True, returnByValue=True, userGesture=True)
+        detail = got.get("exceptionDetails")
+        if detail:
+            said = (detail.get("exception") or {}).get("description") or detail.get("text", "")
+            return None, (said.splitlines() or ["script error"])[0]
+        return got.get("result", {}).get("value"), None
+
+    def picture(self):
+        return self.call("Page.captureScreenshot", format="png")["data"]
+
+
+class Server:
+    """A product's own server on a free port of 127.0.0.1 with its data in a temporary folder."""
+
+    def __init__(self, path, data):
+        runner = sys.executable if path.suffix.lower() == ".py" else shutil.which("node")
+        if not runner:
+            raise BrowserError("node is not installed")
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        self.url, self.lines = f"http://127.0.0.1:{port}/", []
+        command = [runner] + (["-B"] if path.suffix.lower() == ".py" else []) + [
+            str(path), "--host", "127.0.0.1", "--port", str(port), "--data", str(data)]
+        self.process = subprocess.Popen(
+            command, cwd=str(path.parent), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, encoding="utf-8", errors="replace", start_new_session=True,
+            env=dict(os.environ, PYTHONUNBUFFERED="1", PYTHONDONTWRITEBYTECODE="1"))
+        threading.Thread(target=lambda: self.lines.extend(self.process.stdout), daemon=True).start()
+        until = time.monotonic() + 10
+        while time.monotonic() < until:
+            if self.process.poll() is not None:
+                time.sleep(0.1)
+                said = next((line.strip() for line in reversed(self.lines) if line.strip()), "it stopped at once")
+                raise BrowserError(f"the server did not start with --host, --port and --data: {said[:200]}")
+            try:
+                urllib.request.urlopen(self.url, timeout=2).close()
+                return
+            except urllib.error.HTTPError:
+                return
+            except OSError:
+                time.sleep(0.1)
+        _stop(self.process)
+        raise BrowserError("the server did not answer within 10 s of starting")
+
+    def close(self):
+        if self.process.poll() is None:
+            try:
+                os.killpg(self.process.pid, signal.SIGTERM)
+                self.process.wait(timeout=3)
+            except (OSError, subprocess.TimeoutExpired):
+                _stop(self.process)
+
+
+def _sheet(shots):
+    """One page that shows the pictures side by side, and its size."""
+    width, height = sum(shape[0] for _, shape in shots) + 12 * (len(shots) - 1), PHONE[1]
+    images = "".join(f'<img src="data:image/png;base64,{data}" width="{shape[0]}" height="{shape[1]}">' for data, shape in shots)
+    scale = min(1.0, 1560 / width)
+    html = (f'<body style="margin:0;background:#888"><div style="display:flex;gap:12px;width:{width}px;'
+            f'transform:scale({scale});transform-origin:0 0">{images}</div></body>')
+    return html, (round(width * scale), round(height * scale))
+
+
+def look(target, serve=False, steps="", picture=None, seconds=75):
+    """Open a page, or the server file that serves it, carry out the steps, and report.
+
+    {"ran": False, "why"} when no browser can be used here; otherwise {"ran": True, "errors", "looks", "stopped",
+    "picture"}: script errors, things a person would notice, why the steps stopped or None, and the picture's path.
+    """
+    if os.name == "nt":
+        return {"ran": False, "why": "the browser check does not run on Windows"}
+    binary = find_browser()
+    if not binary:
+        return {"ran": False, "why": "no Chrome, Chromium, Edge or Brave found"}
+    target, server, browser = Path(target).resolve(), None, None
+    folder = tempfile.mkdtemp(prefix="infra-team-look-")
+    try:
+        for name in ("profile", "data"):
+            os.mkdir(os.path.join(folder, name))
+        if serve:
+            server = Server(target, os.path.join(folder, "data"))
+        browser = Browser(binary, os.path.join(folder, "profile"), time.monotonic() + seconds)
+        browser.size(PHONE, True)
+        browser.colours("light")
+        browser.open(server.url if server else target.as_uri())
+        look_at = LOOK.replace("PHONE", str(PHONE[0]))
+        found = list(browser.run(look_at.replace("COLOURS", "false"))[0] or [])
+        shots, stopped = [(browser.picture(), PHONE)], None
+        if steps:
+            printed = json.dumps("".join(server.lines) if server else "")
+            stopped = browser.run(f"(async () => {{ {HELPERS}\nconst printed = {printed};\n{steps}\n}})()")[1]
+            browser.rest(0.4)
+            found += browser.run(look_at.replace("COLOURS", "false"))[0] or []
+            shots.append((browser.picture(), PHONE))
+        browser.colours("dark")
+        browser.rest(0.2)
+        found += [f"in dark mode, {line}" for line in browser.run(look_at.replace("COLOURS", "true"))[0] or []]
+        browser.colours("light")
+        browser.size(DESKTOP, False)
+        browser.run("window.scrollTo(0, 0)")
+        browser.rest(0.3)
+        shots.append((browser.picture(), DESKTOP))
+        saved, errors, outside = None, list(dict.fromkeys(browser.errors)), sorted(set(browser.outside))
+        if picture:
+            html, shape = _sheet(shots)
+            browser.open("about:blank")
+            browser.size(shape, False)
+            browser.run(f"document.write({json.dumps(html)}); document.close(); Promise.all([...document.images].map(i => i.decode()))")
+            Path(picture).write_bytes(base64.b64decode(browser.picture()))
+            saved = str(picture)
+        if outside:
+            found.append("asks another site for something, which an offline or strict network refuses: " + ", ".join(outside[:3]))
+        return {"ran": True, "errors": errors[:5], "looks": list(dict.fromkeys(found))[:8], "stopped": stopped, "picture": saved}
+    except (BrowserError, OSError, ValueError, KeyError) as error:
+        return {"ran": False, "why": str(error)}
+    finally:
+        if browser:
+            browser.close()
+        if server:
+            server.close()
+        shutil.rmtree(folder, ignore_errors=True)
