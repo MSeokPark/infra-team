@@ -4,6 +4,18 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 4.1.0 (2026-12-24)
+
+A minor release: a review is its answer, and the corrected design is written only when it is asked for.
+
+In 4.0.0 the corrected design took 114k of a review's 187k weighted tokens, which made a review about four times the cost of a plain request at medium effort.
+
+- A review takes two messages and writes no file; the three reviews measured so far cost 71k to 76k.
+- Each fix to make before real use stands in the answer as the few lines to use, the file they go in and one check that shows it worked; a fix that is work to do gets the values a developer needs.
+- The fixes stand in an order that a running system survives, and no step uses what a later one makes.
+- The review also holds the design against itself, such as three copies of a service on one fixed port, a daily job in the time zone of its server, or two people whom its sign-in cannot tell apart.
+- Ask for the corrected design in the request or after the review, such as "고친 설계도 써줘", and it is written next to the original as before; an `audit` still writes its threat model, and the team path still writes the corrected design.
+
 ## 4.0.0 (2026-12-24)
 
 A major release: a review, a plan and a build each take one pass of their own, and the team of architects joins only when it is asked for.
