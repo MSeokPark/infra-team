@@ -15,6 +15,7 @@ It answers the fourth held-out set, where 3.3.2 won 3 of 8 verdicts and cost abo
 - A review takes three messages: it reads the design as an outsider, as the operator, as the people whose data it is and as whoever relies on its results, writes a corrected design with how to apply and check each fix, and answers with the verdict, how it would really happen, the findings grouped by when to fix them and what the design leaves out.
 - The steps of a corrected design are in an order that a running system survives, with what a step could destroy saved before it.
 - A plan takes four to six messages: it settles what the thing asked for is there to do and designs that job completely, then writes the document with its cost per part and the files the first stage applies.
+- A migration starts with a restored backup and a DNS export, and visitors see a maintenance page while the old data is read-only.
 - A plan's build order ends with the first real use, such as the first application's account, settings and a test with its expected result, and its alerts come as a file its monitoring loads.
 - A plan's files handle every case its assumptions allow, and the events the request is about, such as a break-in or deleted data, get steps with commands rather than a table row.
 - A question of how to set up software people install, such as a wiki, gets an existing, maintained product with a compose file to try it and a tried restore, never one written from scratch.
@@ -42,6 +43,8 @@ It answers the fourth held-out set, where 3.3.2 won 3 of 8 verdicts and cost abo
 - The server answers all of those requests, and what is not finished, such as a car left overnight, stays on today's list and counts against the limit.
 - What the request names, such as a reminder, is offered on the first screen and not only in the settings, and what the user types is saved as it changes.
 - The device does what the user would otherwise do by hand, such as measuring a walk, with the typed way kept for when it refuses.
+- Where some people decide for others, such as an approval, the organiser confirms each new name, those who decide sign in with a password, nobody decides on their own request, and a decision is never deleted.
+- A product takes the form people know it by, such as a room plan for a seating chart, and undo covers every change.
 - A server build's document opens with how to use, back up and restore it.
 
 ## 3.3.2 (2026-12-20)

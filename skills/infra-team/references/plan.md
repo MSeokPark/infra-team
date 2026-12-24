@@ -61,7 +61,7 @@ An application to build also gets, after the summary, what the user does and see
 
 A comparison writes `<topic>-adr.md`: the options against the same needs in one table, the choice, and what would reverse it.
 
-A migration writes `<topic>-migration-plan.md`: phases with the check and the way back for each, the point of no return, and how long users are affected.
+A migration writes `<topic>-migration-plan.md`: phases with the check and the way back for each, the point of no return, and how long users are affected; it starts with a backup of the old system that was restored once and an export of its DNS records, and during the switch visitors see a maintenance page, the old data is read-only and the old address forwards to the new one, while a rehearsal reaches no real customer by mail or payment.
 
 An incident writes `<topic>-incident.md`: a timeline, what is known apart from what is guessed, how to recover now, and what stops it from happening again.
 
