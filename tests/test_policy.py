@@ -389,6 +389,12 @@ class SelfAttestedCapTests(unittest.TestCase):
 class LeanFlowTests(unittest.TestCase):
     """assemble builds, saves and checks a report from the reviewer's and the auditor's own files."""
 
+    @staticmethod
+    def short_path():
+        """The rules of the short path: short.md, and server.md for a product with a server."""
+        root = ROOT / "skills" / "infra-team" / "references"
+        return "\n".join((root / name).read_text(encoding="utf-8") for name in ("short.md", "server.md"))
+
     def test_lean_references_match_policy_and_cover_every_lens(self):
         references = ROOT / "skills" / "infra-team" / "references"
         texts = {name: (references / f"lean-{name}.md").read_text(encoding="utf-8")
@@ -490,7 +496,7 @@ class LeanFlowTests(unittest.TestCase):
         # 3.3.2: a third held-out set found a VPN for 200 people with no company sign-in, a shared server that printed
         # a placeholder address and offered a 127.0.0.1 link, an English design revised with Korean lines, and a
         # review whose order of work judges could not see.
-        short = (ROOT / "skills" / "infra-team" / "references" / "short.md").read_text(encoding="utf-8")
+        short = self.short_path()
         flow = (ROOT / "skills" / "infra-team" / "references" / "flow.md").read_text(encoding="utf-8")
         principal = (ROOT / "skills" / "infra-team" / "references" / "lean-principal.md").read_text(encoding="utf-8")
         for text in (policy.PLATFORM_RULE, principal):
@@ -512,19 +518,33 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("before each message that writes, think only about what that message writes", flow)
         self.assertIn("Write the product's files in the message after the document", flow)
 
-    def test_a_review_is_its_answer_and_a_corrected_design_is_written_on_request(self):
-        # 4.1.0: the corrected design was 114k of a review's 187k weighted tokens, four times plain Claude Code.
+    def test_a_review_is_the_corrected_file_and_a_short_answer(self):
+        # 4.2.0: a review that only named the problems left 1.3 to 1.7 times less work than plain Claude Code, which
+        # finds the severe ones too; with the corrected file it left 2.3 to 2.5 times less, so the file is the default.
         root = ROOT / "skills" / "infra-team"
         skill_md = (root / "SKILL.md").read_text(encoding="utf-8")
         review = (root / "references" / "review.md").read_text(encoding="utf-8")
-        self.assertIn("It takes two messages: the reading and the answer", review)
-        self.assertIn("Only when the user asks for a corrected design", review)
-        self.assertIn("## The corrected design, when asked for", review)
-        self.assertIn("with the one check that shows it worked", review)
+        self.assertIn("It takes three messages: the reading, one file with every fix in place, and a short answer", review)
+        self.assertIn("What a fix needs is written once, in that file, never again in the answer", review)
+        self.assertIn("never change the original", review)
+        self.assertIn("Only when the user asks for the answer alone, write no file", review)
+        self.assertIn("It stays under twice the original's length", review)
+        self.assertIn("nothing is fixed in silence", review)
+        self.assertIn("in which nobody reads from a place that is no longer written", review)
+        self.assertIn("what cannot be changed in place", review)
         self.assertIn("Then hold the design against itself", review)
-        self.assertIn("never the review again", review)
-        self.assertIn("only when it also asks for a corrected design or a threat model", skill_md)
-        self.assertIn("the answer; `<design>-revised.md` only when asked for", skill_md)
+        self.assertIn("| `<design>-revised`, the corrected file, and a short answer |", skill_md)
+        self.assertIn("and last `grep -rli -e <name>-revised <folder>`", skill_md)
+
+    def test_server_rules_are_read_only_for_a_product_with_a_server(self):
+        # 4.2.0: a page paid for the server rules in every message; its test, written first, cost more than it held.
+        root = ROOT / "skills" / "infra-team" / "references"
+        short, server = ((root / f"{name}.md").read_text(encoding="utf-8") for name in ("short", "server"))
+        self.assertIn("read `<skill-dir>/references/server.md` with the Read tool when the product has a server", short)
+        self.assertNotIn("BEGIN IMMEDIATE", short)
+        self.assertIn("BEGIN IMMEDIATE", server)
+        self.assertIn("without a server the page comes first and its test last", short)
+        self.assertIn("in at most ten short lines, then start writing at once", short)
 
     def test_rules_from_held_out_set_4(self):
         # 4.0.0: a fourth held-out set found plans and reviews at 3x plain, mostly thinking and an internal record,
@@ -533,7 +553,7 @@ class LeanFlowTests(unittest.TestCase):
         skill_md = (root / "SKILL.md").read_text(encoding="utf-8")
         review = (root / "references" / "review.md").read_text(encoding="utf-8")
         plan = (root / "references" / "plan.md").read_text(encoding="utf-8")
-        short = (root / "references" / "short.md").read_text(encoding="utf-8")
+        short = self.short_path()
         self.assertIn("\neffort: low\n", skill_md.split("---")[1])
         self.assertIn("Default to `quick`, one pass by you alone", skill_md)
         self.assertIn("When the depth is `standard` or `deep`, or the user names a lens", skill_md)
@@ -543,13 +563,12 @@ class LeanFlowTests(unittest.TestCase):
         for text in (review, plan):
             self.assertNotIn("selfcheck", text)
             self.assertNotIn("review.json", text)
-        self.assertIn("**How to apply it**", review)
-        self.assertIn("**The findings, grouped by when to fix them**", review)
-        self.assertIn("**What it leaves out**", review)
+        self.assertIn("**What was wrong and is fixed in the file**", review)
+        self.assertIn("read it for what it does not say at all", review)
         self.assertIn("**Whoever relies on its results**", review)
         self.assertIn("what a step could destroy is saved before it", review)
         self.assertIn("is closed or replaced first, today if it is live", review)
-        self.assertIn("with no table except for a list of versions", review)
+        self.assertIn("with no table, no settings and no severity words", review)
         self.assertIn("the design does that job completely in the stage it builds", plan)
         self.assertIn("a change from the commit through staging to production with its database migration", plan)
         self.assertIn("a table specification: for each table a table of its columns", plan)
@@ -585,7 +604,7 @@ class LeanFlowTests(unittest.TestCase):
 
     def test_skill_flow_runs_the_team_in_parallel_and_checks_with_one_command(self):
         skill_md = (ROOT / "skills" / "infra-team" / "SKILL.md").read_text(encoding="utf-8")
-        short_ref = (ROOT / "skills" / "infra-team" / "references" / "short.md").read_text(encoding="utf-8")
+        short_ref = self.short_path()
         short = skill_md + short_ref
         flow = (ROOT / "skills" / "infra-team" / "references" / "flow.md").read_text(encoding="utf-8")
         self.assertIn("read `<skill-dir>/references/flow.md`, with only a listing of the working directory", skill_md)
@@ -674,7 +693,8 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Write nothing in the first two messages.", short)
         self.assertIn("as `grep -rli -e <name> -e <name> <folder>`, exactly that one command with nothing chained, piped "
                       "or echoed after it", short)
-        self.assertIn("then the rules or server file, its test, and the page last; change no existing file in these "
+        self.assertIn("then the rules or server file, its test, and the page last; without a server the page comes first and its "
+                      "test last, since the page fixes the names the test uses; change no existing file in these "
                       "messages.", short)
         self.assertIn("After the new files, only when the folder holds files to change, in one message that starts with "
                       "one sentence that says what is being changed, make every change to them as edits in place, never "
@@ -819,8 +839,8 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("holds every sample value in one settings block that the page renders from", skill)
         self.assertIn("a live region on anything that changes every second", skill)
         for mode, (name, _) in policy.MODE_DOCUMENTS.items():
-            # 4.1.0: outside the team path a review is its answer, and its document is written on request.
-            row = {"review": f"the answer; `{name}` only when asked for", "validate": "the same"}.get(mode, f"`{name}`")
+            # 4.2.0: outside the team path a review keeps the original's extension, such as .yaml.
+            row = {"review": "`<design>-revised`, the corrected file, and a short answer", "validate": "the same"}.get(mode, f"`{name}`")
             self.assertRegex(skill, rf"\| {mode} \| [^|]+ \| {row} \|")
         for lens in policy.DESIGNERS[1:]:
             self.assertIn(f"| {lens} | ", skill)

@@ -2,9 +2,9 @@
 
 This is the path for a design, a change or a configuration to inspect; `SKILL.md` says when to take it and what the first message does.
 
-It takes two messages: the reading and the answer, which is the review itself, and it writes no file.
+It takes three messages: the reading, one file with every fix in place, and a short answer.
 
-Only when the user asks for a corrected design, such as "고친 설계도 써줘", "fix the file" or a revised version, in this request or after a review, does a message between them write one, as the last section says; an audit the user calls `audit`, or a request for a threat model, writes its document the same way.
+What a fix needs is written once, in that file, never again in the answer: the user gets something to use, not a list of work.
 
 ## Read it as four people
 
@@ -21,50 +21,44 @@ Then read it for what it does not say at all, such as open ports, sizes, version
 
 A setting the design states is a fact to judge, not a detail to ask about; name a product's behaviour only as you know it to be for the version the design names, and say so when you are not sure.
 
-Think in notes, not in sentences: settle each finding as its line, what happens and the fix with its value, and draft no answer and no document in thinking.
+Then follow one item, such as a sale, an order or a message, through a day, and look where two parts meet in time: jobs with different periods, a reader during a rewrite, a file that is half there, a number already old when it is used, an answer that nobody gives at night; and follow each account to the rights it has.
+
+Note each finding in thinking as its line number and three or four words, nothing more, then write the file at once and settle each value there; draft neither the file nor the answer in thinking, since what is thought out first is paid for twice.
+
+## The file
+
+After one sentence that says you are writing the corrected version, write `<name>-revised` with the original's extension next to the original, as that message's only call; add `-2` when the listing shows the name taken, and never change the original.
+
+Only when the user asks for the answer alone, write no file and give each fix in one line under its finding.
+
+**A configuration**, such as manifests, a compose file or Terraform, comes back as the whole file, ready to use in place of the original: every fix applied, what was missing added, such as a disk, a secret's reference, probes, requests, an account without root, a graceful stop, a time limit that suits long connections or a network policy, and what is sound left exactly as it was.
+
+It stays under twice the original's length, in the shortest form the format allows: a comment of at most eight words at each change, one rule where one covers several parts, and nothing optional; a value only the user knows is a placeholder that is easy to search for.
+
+The comment at the top, at most twelve lines, holds what must exist first, such as an ingress controller or a storage class, the commands that create the secrets and the order to apply it, also when the original already runs: what cannot be changed in place, such as a volume's access mode, gets a new name and a copy, and restored data belongs to the new account.
+
+**A design in words** comes back as the design to build from, in its language, in its own order, at most twice as long as the original and never over 700 words: lines the findings do not touch stay as they are, the others are corrected in place and marked `(변경)` or `(changed)`, what was missing stands where it belongs marked `(추가)` or `(new)`, each with its values, and a setting, a statement or a command that is easy to get wrong stands in a short block.
+
+It ends with at most six steps that bring a running system there, each one line with its check, in which nobody reads from a place that is no longer written, and the last names the way back.
+
+A backup shows the command that copies it to the other place and says who deletes old copies there.
+
+An audit writes `<topic>-threat-model.md` instead: what is worth protecting, who can reach it across which boundary, each threat with what blocks it now and what to add, and the steps to apply it.
 
 ## The answer
 
-The answer is the review: a person who reads only it knows what to do and can start today, in the user's language, in plain sentences, with no table except for a list of versions, no finding numbers from your notes and no severity words beyond the group a finding stands in.
+It starts with the verdict, with no sentence before it: at most 280 words, in the user's language, in plain sentences, with no table, no settings and no severity words:
 
-1. **Verdict** first, in two or three sentences: whether it can be built or opened as it is, the worst that can happen and to whom, and whether its overall shape is right; for a validate, go or no-go and what is left before go.
-2. **How it would really happen**: one chain in at most five short steps, each with its line, from an ordinary event to the damage, when the findings connect.
-3. **The findings, grouped by when to fix them**, such as before anyone can reach it, before real use, and soon after: a bold title with the line, one or two sentences on what goes wrong, and the fix with its values.
-
-   Put in the first group only what keeps it from starting or working at all, such as copies that wait for one disk, and what one ordinary event turns into a break-in, lost data or an outage, usually no more than a third of all; what the internet reaches and what runs untrusted code belong there.
-
-   A fix in the first two groups that is a setting, a statement or a command stands there as the few lines to use, with the file they go in, and with the one check that shows it worked; a fix that is work to do, such as a new sign-in, gets the values a developer needs, such as lengths, limits and times.
-
-   Merge findings with one fix, and stop at about fourteen.
-4. **What it leaves out**: what the design does not say and has to, one line each with the value to put in.
-5. **Right as it is**: two or three choices that look risky or modest and are right for this size, so that nobody changes them.
-6. **Questions**, at most four, each with what the answer changes and what the review assumes until then; whether it already runs with real data is one of them when the design does not say.
-7. One sentence that a person who will run the system confirms the fixes, since this review is automated, and the sentence that gets the corrected design: the command as the user typed it with `review`, the file's path and the words that ask for it, with what it gives, the whole design with every fix in place and the steps to apply them.
-
-Keep it to what the reader acts on, about 900 words for a design of one or two pages: one block of lines per fix at most, each block for one file or object so that it can be pasted as it stands, and nothing said twice.
+1. **Verdict**, in two or three sentences: whether it can be built or opened as it is, the worst that would really happen, from which ordinary event and to whom; for a validate, go or no-go and what is left before go.
+2. **What was wrong and is fixed in the file**, one line each with the original's line number, the cause and what it does to whom, such as "19: every import empties the table, so a run with no new file shows everything as sold out", since the file shows the fix; whatever the file fixes is named here, nothing is fixed in silence; in three groups: before it starts or anyone can reach it, before real use, soon after; the first group holds what keeps it from starting or working at all and what one ordinary event turns into a break-in, lost data or an outage.
+3. **Right as it is**: one line.
+4. The file's full path, what to fill in, what has to be bought or set up first, what to do first, today if it already runs, and that the person who will run the system confirms it, since this review is automated and nothing was applied.
+5. **Questions**, at most three, each with what the file assumes until then, first what a fix rests on, such as stores with a fixed address.
 
 ## Fixes
 
-These hold for the answer and for a corrected design.
-
-The fixes stand in an order that a system already running survives: what is open to anyone or already leaked, such as a public bucket or a password, is closed or replaced first, today if it is live; what a step could destroy is saved before it, such as a database file inside a container it recreates, a version change says how the existing data moves, no step uses what a later one makes, and nobody is locked out between two steps.
+The fixes stand in an order that a system already running survives: what is open to anyone or already leaked, such as a public bucket or a password, is closed or replaced first, today if it is live; what a step could destroy is saved before it, such as a database file inside a container it recreates, a version change says how the existing data moves, no step uses what a later one makes, and nobody is locked out between two steps, such as by a password changed for all at once or a remote access closed before its replacement works.
 
 Write only syntax you are sure of for the version named, order rules so that they take effect, and write a placeholder for every secret and address.
 
 Fix what is wrong at the size the design has: never add a part, such as a second server or a cluster, that no finding needs.
-
-## The corrected design, when asked for
-
-When it follows a review in this conversation, take the findings from there, and first list the design's folder with `ls -la <folder>` and search it with `grep -rli -e <design>-revised <folder>`.
-
-After one sentence that says you are writing the corrected design, write `<design>-revised.md` next to the design as that message's only call; add `-2` when the listing shows the name taken, and never change the original.
-
-It is the design as it should now be, in the design's own language, complete, so that someone can build from it without the original:
-
-1. A change table: what changed, from what to what, and why in a few words.
-2. The design itself, in its own order and wording: keep each line the findings do not touch exactly as it is, correct the others in place, and add what was missing where it belongs.
-3. **How to apply it**: for each fix that is a setting, the lines to put in which file or the command to run, and one check that shows it worked with the result to expect.
-
-An audit writes `<topic>-threat-model.md` instead: what is worth protecting, who can reach it across which boundary, each threat with what blocks it now and what to add, and the same section on how to apply it.
-
-The answer then keeps the settings in the document and names them by what they do, gives the document's full path in place of the sentence that offers it, and ends with the sentence that has the next version reviewed, the command as the user typed it with `review` and that path; after a review in this conversation it is a few lines, and never the review again.

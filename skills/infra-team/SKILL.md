@@ -28,7 +28,7 @@ One sentence is enough, such as `/infra-team k8s 위에 모니터링 서버를 �
 |---|---|---|
 | build | something to make that runs, such as a page, an app or a script | the product's files, and `<topic>-design.md` when it runs a server of its own |
 | plan | a goal to design | `<topic>-design.md` |
-| review | a design or change to inspect | the answer; `<design>-revised.md` only when asked for |
+| review | a design or change to inspect | `<design>-revised`, the corrected file, and a short answer |
 | validate | a design about to be built | the same |
 | audit | the security of a design | `<topic>-threat-model.md` |
 | compare | options to choose between | `<topic>-adr.md` |
@@ -65,7 +65,7 @@ When the depth is `standard` or `deep`, or the user names a lens, read `<skill-d
 
 ### Review path
 
-To review, audit or validate a design, a change or a configuration, read `<skill-dir>/references/review.md` and the files to inspect; only when it also asks for a corrected design or a threat model, run `ls -la <folder>`, and last `grep -rli -e <document name> <folder>`.
+To review, audit or validate a design, a change or a configuration, read `<skill-dir>/references/review.md` and the files to inspect, run `ls -la <folder>`, and last `grep -rli -e <name>-revised <folder>`.
 
 ### Short path
 
