@@ -66,8 +66,9 @@ class ServerBaseTests(unittest.TestCase):
             self.assertEqual(kim.get("loans.csv")[0], 403)
             stranger = t.Person(t.port)
             self.assertEqual(stranger.post("things/1/borrow")[0], 401)
-            self.assertEqual(stranger.post("join", name="kim", team="X")[1]["field"], "name")
-            self.assertEqual(stranger.post("join", name="Lee")[1]["field"], "team")
+            invite = t.organiser.get("state")[1]["invite"]
+            self.assertEqual(stranger.post("join", name="kim", team="X", invite=invite)[1]["field"], "name")
+            self.assertEqual(stranger.post("join", name="Lee", invite=invite)[1]["field"], "team")
             code = kim.post("code")[1]["code"]
             self.assertEqual(stranger.post("link", code="AAAA-AAAA")[0], 400)
             self.assertEqual(stranger.post("link", code=code.lower())[0], 200)
@@ -142,7 +143,8 @@ class ServerBaseTests(unittest.TestCase):
     def test_a_name_that_only_looks_different_is_taken(self):
         with self.trial() as t:
             t.person("Kim Hana", team="Sales")
-            self.assertEqual(t.Person(t.port).post("join", name="kimhana", team="Sales")[1]["field"], "name")
+            invite = t.organiser.get("state")[1]["invite"]
+            self.assertEqual(t.Person(t.port).post("join", name="kimhana", team="Sales", invite=invite)[1]["field"], "name")
 
     def test_an_office_behind_one_address_is_not_one_person(self):
         app = self.base.App("limits", "loans.html")
@@ -174,6 +176,30 @@ class ServerBaseTests(unittest.TestCase):
             self.assertEqual(kim.post("things/1/borrow")[0], 403)
             self.assertEqual(t.organiser.post(f"people/{kim.get('state')[1]['me']['id']}", state="ok")[0], 200)
             self.assertEqual(kim.post("things/1/borrow")[0], 200)
+
+    def test_only_the_address_the_organiser_sends_lets_a_new_person_in(self):
+        with self.trial() as t:
+            kim = t.person("Kim", team="Sales")
+            self.assertIs(kim.get("state")[1]["invite"], True)
+            old = t.organiser.get("state")[1]["invite"]
+            for wrong in ({}, {"invite": "AAAAAAAA"}, {"invite": None}, {"invite": ["x"]}):
+                status, got = t.Person(t.port).post("join", name="Lee", team="X", **wrong)
+                self.assertEqual((status, got["field"]), (403, "invite"))
+            self.assertEqual(kim.post("invite")[0], 403)
+            self.assertEqual(t.organiser.post("invite")[0], 200)
+            self.assertEqual(t.Person(t.port).post("join", name="Lee", team="X", invite=old)[0], 403)
+            self.assertEqual(kim.get("state")[0], 200)
+            self.assertEqual(t.person("Lee", team="X").get("state")[1]["me"]["name"], "Lee")
+            new = t.organiser.get("state")[1]["invite"]
+            t.restart()
+            self.assertEqual(t.organiser.get("state")[1]["invite"], new)
+
+    def test_an_app_for_anyone_asks_for_no_invitation(self):
+        source = (self.path / "loans_server.py").read_text(encoding="utf-8")
+        (self.path / "open_server.py").write_text(source.replace("confirm=False", "invite=False"), encoding="utf-8")
+        with self.base.Trial("open_server.py", team="IT") as t:
+            self.assertEqual(t.Person(t.port).post("join", name="Lee", team="X")[0], 200)
+            self.assertIs(t.organiser.get("state")[1]["invite"], False)
 
     def test_the_address_to_share_is_the_one_of_this_computer(self):
         app = self.base.App("share", "loans.html")
@@ -227,6 +253,18 @@ class ServerBaseTests(unittest.TestCase):
             self.skipTest(got["why"])
         self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
 
+    def test_the_page_lets_in_who_opens_the_invitation(self):
+        got = browser.look(self.path / "loans_server.py", serve=True, steps=
+            'if (location.hash) throw new Error("the code stays in the address"); if (document.querySelector(".door [name=invite]")) throw new Error("asks for what the address has");'
+            'await fill("Name", "Kim"); await fill("Team", "Sales"); await click("Start"); await see("Me"); const code = printed.match(/#join=(\\w+)/)[1], key = printed.match(/#key=([\\w-]+)/)[1];'
+            'await s.send("claim", {key}); await click("Manage"); if (![...document.querySelectorAll("code")].some(c => c.textContent.endsWith("#join=" + code))) throw new Error("the address to send has no invitation");'
+            'await api("logout", {}); sessionStorage.clear(); await remote({fields: [{name: "team", label: "Team", need: true}], draw() {}, every: 999}).start();'
+            'await fill("Name", "Lee"); await fill("Team", "IT"); await fill("Invitation code", "WRONGONE"); await click("Start"); await see("Only the address the organiser sends");'
+            'await fill("Invitation code", code.toLowerCase()); await click("Start"); await wait(300); if ((await api("state")).me.name !== "Lee") throw new Error("not in");')
+        if not got["ran"]:
+            self.skipTest(got["why"])
+        self.assertEqual(([e for e in got["errors"] if "403" not in e], got["stopped"]), ([], None))
+
 
 class CopyTests(unittest.TestCase):
     def built(self, folder, *more):
@@ -270,25 +308,26 @@ class PageBaseTests(unittest.TestCase):
     def test_the_page_of_the_example_in_a_browser(self):
         got = self.look('await click("Add the first thing"); await fill("Thing", "Drill"); await fill("Place", "Shelf"); await fill("Back on", "2020-01-02"); '
                         'await click("Save"); await see("Drill saved."); await see("Late since"); await click("Edit"); await fill("Thing", "Big drill"); await click("Save"); '
-                        'await see("Big drill saved."); await click("Undo"); await see("Change undone."); await click("Delete"); await see("Drill deleted."); '
+                        'await see("Big drill saved."); await click("Undo"); await see("Change undone."); await click("Edit"); await click("Delete"); await see("Drill deleted."); '
                         'await click("Settings"); await see("There is no backup yet.");')
         self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
 
     def test_what_the_base_styles_can_be_read(self):
         got = self.look('document.querySelector("main").replaceChildren(button("Chosen 1", null, "main", {"aria-pressed": "true"}),'
-                        'el("div", {class: "tile"}, el("span", {class: "mute"}, "Total"), el("b", {}, "$3,050"), el("span", {class: "mute"}, "1 without a price")),'
+                        'el("div", {class: "tile"}, el("span", {class: "mute"}, "Total"), el("b", {}, "$3,050"), el("span", {class: "note"}, "1 without a price")),'
                         'el("div", {class: "scroll"}, el("table", {}, el("tr", {}, ["Television", "SAMPLE-TV-001", "Tue, Oct 15, 2024", "Refrigerator"].map(t => el("td", {}, t))))));'
                         'const kids = [...document.querySelector(".tile").children].map(e => e.getBoundingClientRect());'
                         'if (kids[1].top < kids[0].bottom || kids[2].top < kids[1].bottom) throw new Error("the tile runs together");'
                         'const cell = document.querySelector("td"), one = document.createRange(); one.selectNodeContents(cell);'
-                        'if (one.getClientRects().length !== 1) throw new Error("a word is broken in the table");')
+                        'if (one.getClientRects().length !== 1) throw new Error("a word is broken in the table");'
+                        'if (getComputedStyle(document.querySelector(".tile .note")).backgroundColor !== "rgba(0, 0, 0, 0)") throw new Error("a tile shouts its note");')
         self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
 
     def test_search_filters_and_folds_away_on_a_phone(self):
         got = self.look('for (const [n, p] of [["Red drill", "Shelf"], ["Blue box", "Garage"], ["Red box", "Garage"]]) s.change(v => { if (!v.places.includes(p)) v.places.push(p); v.items.push({id: Math.random(), name: n, place: p}); return v; });'
                         'const names = () => [...document.querySelectorAll("li h2")].map(e => e.textContent).join();'
-                        'await fill("#s-find", "box red"); if (names() !== "Red box") throw new Error("search: " + names());'
-                        'const place = document.getElementById("s-findplace"); if (place.getClientRects().length) throw new Error("the filters fill the phone");'
+                        'await fill("#s-list", "box red"); if (names() !== "Red box") throw new Error("search: " + names());'
+                        'const place = document.getElementById("s-listplace"); if (place.getClientRects().length) throw new Error("the filters fill the phone");'
                         'await click("Filters"); if (!place.getClientRects().length) throw new Error("the filters do not open");'
                         'await click("Clear filters"); place.value = "Garage"; place.dispatchEvent(new Event("change")); if (names() !== "Blue box,Red box") throw new Error("filter: " + names());'
                         'await click("Edit Red box"); await fill("Thing", "Red crate"); await click("Save"); await see("Red crate saved.");'
@@ -316,6 +355,32 @@ class PageBaseTests(unittest.TestCase):
                         'if (sent[1].p || sent[1].d || sent[1].c || sent[1].r) throw new Error("second: " + JSON.stringify(sent[1]).slice(0, 200));')
         self.assertEqual((got["errors"], got["stopped"]), ([], None))
 
+    def test_a_form_drawn_again_while_it_is_sent_comes_back_empty(self):
+        got = self.look('let sent = 0, fail = false; const d = dialog("Entry", d => form({draft: "again", clear: true, value: {to: "keep"}, fields: [{name: "words", label: "Words", need: true}, {name: "to", label: "To", type: "select", options: ["keep", "done"]}],'
+                        'submit: async v => { await wait(20); if (fail) throw {message: "No line."}; sent++; d.redraw(); }}));'
+                        'await fill("Words", "Hello"); document.querySelector("dialog [name=to]").value = "done"; document.querySelector("dialog form").requestSubmit(); await wait(200);'
+                        'if (sent !== 1 || document.querySelector("dialog [name=words]").value || document.querySelector("dialog [name=to]").value !== "keep") throw new Error("the old words are back");'
+                        'fail = true; await fill("Words", "Second"); document.querySelector("dialog form").requestSubmit(); await see("No line.");'
+                        'd.redraw(); if (document.querySelector("dialog [name=words]").value !== "Second") throw new Error("what was not sent is lost");')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_leaving_an_edit_asks_before_what_was_typed_is_lost(self):
+        got = self.look('s.change(v => { v.items.push({id: 1, name: "Drill", place: "Shelf"}); return v; });'
+                        'await click("Edit"); await click("Close"); await wait(50); if (document.querySelector("dialog")) throw new Error("asks for nothing");'
+                        'await click("Edit"); await fill("Thing", "Saw"); await click("Close"); await see("Discard what you typed?"); await click("Cancel"); await wait(50);'
+                        'if (document.querySelector("dialog [name=name]").value !== "Saw") throw new Error("lost");'
+                        'await click("Close"); await click("Discard"); await wait(50); if (document.querySelector("dialog")) throw new Error("still open");')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_two_lists_do_not_share_a_search(self):
+        got = self.look('const add = (id, sorts) => ({id, label: id, draw: () => search({sorts, show: v => [el("p", {}, "by " + v.sort)]})});'
+                        'document.querySelector("#top").remove(); document.querySelector("main").remove();'
+                        'const f = frame({title: "T", tabs: [add("one", [["due", "Due"], ["new", "New"]]), add("two", [["old", "Old"], ["new", "New"]])]}); f.draw();'
+                        'await fill("#s-one", "abc"); f.go("two"); await see("by old"); if (document.getElementById("s-two").value) throw new Error("shared");'
+                        'f.go("one"); if (document.getElementById("s-one").value !== "abc") throw new Error("forgotten");'
+                        'if (!csv([[30.299999999999997]]).endsWith("30.3")) throw new Error(csv([[30.299999999999997]]));')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
     def test_pictures_have_room_of_their_own_and_come_back(self):
         got = self.look('const noise = () => { const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = c.height = 420; const d = x.createImageData(420, 420); for (let i = 0; i < d.data.length; i += 65536) crypto.getRandomValues(d.data.subarray(i, i + 65536)); x.putImageData(d, 0, 0); return c.toDataURL(); };'
                         'const keep = fields => form({fields: [{name: "p", label: "P", type: "picture"}], submit() {}}); let first;'
@@ -333,6 +398,17 @@ class PageBaseTests(unittest.TestCase):
                         'if (again.v.items.length !== 1) throw new Error("the entries are gone"); if (again.change(v => { v.items = []; return v; })) throw new Error("saved over the pictures");'
                         'if (!localStorage.getItem("lending").includes("idb:x-1")) throw new Error("the picture is forgotten"); await see("could not be loaded");')
         self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_a_backup_is_offered_after_many_changes_until_one_is_saved(self):
+        got = self.look('const add = n => { for (let i = 0; i < n; i++) s.change(v => { v.items.push({id: Math.random(), name: "Thing " + i, place: "Shelf"}); return v; }); };'
+                        'const line = () => document.body.textContent.includes("not in a backup yet");'
+                        'add(19); if (line()) throw new Error("asked too early");'
+                        'add(1); if (!line()) throw new Error("never asked");'
+                        'await click("Later"); add(19); if (line()) throw new Error("asked again at once");'
+                        'add(1); if (!line()) throw new Error("later means never");'
+                        's.backup(); add(30); if (line()) throw new Error("asked right after a backup");'
+                        'if (!showDay(today(), true).includes(today().slice(0, 4))) throw new Error("no year");')
+        self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
 
     def test_a_full_storage_refuses_the_change_and_says_so(self):
         got = self.look('await click("Add the first thing"); await fill("Thing", "Drill"); await fill("Place", "Shelf"); await click("Save"); await see("Drill saved.");'

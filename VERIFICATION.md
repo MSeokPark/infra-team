@@ -79,6 +79,34 @@ Low effort alone saved little: thinking is 12 to 27% of a run's cost, and the la
 
 After set 8, a wording meant to shorten a review's thinking cost 189k and 136k for two runs of each review against 197k and 134k before, so it was dropped.
 
+### How the base files were tried
+
+The base files of 4.3.0 were tried on the two builds of set 8, which are seen requests, so nothing here is a fair measurement.
+
+Each trial is one run with the plugin, judged blind against both plain runs of set 8, once as a newcomer and once as a senior engineer; costs count a one-hour cache write at 2, and the plain cost is the mean of its two runs.
+
+| Trial | Request | Hours left, plugin / plain | Result | Cost, plugin / plain | Cost ratio | Result for each token |
+|---|---|---|---|---|---|---|
+| 4.2.0, no base | it-helpdesk | 36 / 40 | 1.11 | 446k / 426k | 1.05 | 1.06 |
+| 4.2.0, no base | home-inventory | 14 / 21 | 1.50 | 244k / 153k | 1.59 | 0.94 |
+| first base | it-helpdesk | 31 / 53 | 1.71 | 350k / 426k | 0.82 | 2.08 |
+| first base | home-inventory | 15 / 20 | 1.33 | 175k / 153k | 1.14 | 1.17 |
+| second base | it-helpdesk | 27 / 41 | 1.52 | 354k / 426k | 0.83 | 1.83 |
+| second base | home-inventory | 10 / 20 | 2.00 | 183k / 153k | 1.20 | 1.67 |
+
+- The plugin won all eight verdicts, one of them by a small margin and seven by a medium one.
+- The products of the first trial were judged with visual faults of the base already corrected, so what the judges saw is not exactly what the run wrote.
+- The first trial showed three error blocks, because the guide did not name some shapes and the run searched the plugin's folder for them; the second showed none.
+- The hours for the same plain products differ between judges by up to 40%, so a single row says little.
+
+The judges of the second trial found two real defects that the browser check had passed: a reply came back into its field after it was sent and could be sent twice, and the sort field went blank on a second tab.
+
+Both came from the base and are fixed there, each with a test, together with what several judges named: anyone on the network could join, long lists of large cards, dates without a year and no reminder of a backup.
+
+The base after those changes has its own tests and has not been used in a run yet.
+
+Two reviews of set 8, run with the rules written after that set, were judged four times and won four times, with 2.4 and 2.0 times less work left at 2.0 and 1.8 times the cost, so 1.2 and 1.1 for each token, about the same as before.
+
 ## Held-out set 7 at the 4.1.0 rules / 보류 세트 7, 4.1.0 규칙
 
 Six new requests in [heldout-7.json](evals/benchmark/heldout-7.json), written after commit `61c44dd`, which every plugin run used.

@@ -38,6 +38,7 @@ WORDS = {
         "name": "Please give your name first.", "wait": "The organiser has not confirmed your name yet.", "off": "This name is switched off. Ask the organiser.",
         "right": "You are not allowed to do this.", "sign": "Please enter your password first.", "gone": "This no longer exists.",
         "key": "The organiser link is wrong or was replaced by a new one.", "joined": "This device already has a name.",
+        "invite": "Only the address the organiser sends lets you in, and it may have been replaced. Ask for it.",
         "taken": "This name is in use. If it is you, join with a code from your other device; if not, add something to tell you apart.",
         "code": "The code is wrong or too old. Ask for a new one.", "password": "The password is wrong.", "short": "Password: at least 8 characters.",
         "last": "At least one organiser has to stay.", "busy": "The data is busy. Please try again in a moment.", "broke": "Something went wrong on the server.",
@@ -58,6 +59,7 @@ WORDS = {
         "name": "이름을 먼저 입력해 주세요.", "wait": "운영자가 아직 이름을 확인하지 않았습니다.", "off": "사용이 중지된 이름입니다. 운영자에게 문의해 주세요.",
         "right": "이 일을 할 권한이 없습니다.", "sign": "비밀번호를 먼저 입력해 주세요.", "gone": "이미 없어진 항목입니다.",
         "key": "운영자 링크가 틀렸거나 새 링크로 바뀌었습니다.", "joined": "이 기기에는 이미 등록된 이름이 있습니다.",
+        "invite": "운영자가 보낸 초대 주소로만 들어올 수 있습니다. 주소가 바뀌었을 수 있으니 운영자에게 다시 받아 주세요.",
         "taken": "이미 쓰고 있는 이름입니다. 본인이면 다른 기기에서 받은 연결 코드로 들어오고, 아니면 구분할 말을 붙여 주세요.",
         "code": "연결 코드가 틀렸거나 시간이 지났습니다. 새 코드를 받아 주세요.", "password": "비밀번호가 틀렸습니다.", "short": "비밀번호: 8자 이상이어야 합니다.",
         "last": "운영자가 한 명은 있어야 합니다.", "busy": "저장소가 바쁩니다. 잠시 뒤 다시 해 주세요.", "broke": "서버에 문제가 생겼습니다.",
@@ -110,7 +112,7 @@ def digest(secret):
 def csv_file(filename, head, rows):
     """A CSV a spreadsheet opens with its letters intact and never runs as a formula."""
     def cell(value):
-        value = "" if value is None else value
+        value = "" if value is None else round(value, 6) if isinstance(value, float) else value
         return "'" + value if isinstance(value, str) and value[:1] in tuple("=+-@\t\r") else value
     out = io.StringIO()
     csv.writer(out).writerows([[cell(v) for v in row] for row in [head, *rows]])
@@ -322,12 +324,14 @@ class App:
     """The product: its tables, settings and routes."""
 
     def __init__(self, name, page, lang="en", port=8420, schema="", settings=None, roles=None, fields=(), confirm=False,
-                 static=(), shared=True, first=None):
+                 static=(), shared=True, first=None, invite=True):
         self.name, self.page, self.lang, self.port = name, HERE / page, lang if lang in WORDS else "en", port
         self.schema, self.defaults, self.roles = schema, settings or {}, roles or {}
         self.fields, self.confirm, self.static, self.shared, self.first = tuple(fields), confirm, tuple(static), shared, first
+        self.invite = invite
         self.routes, self.remover, self.version, self.data = [], None, now(), None
         self.post("join", "anyone", guess=True)(self._join)
+        self.post("invite", "organiser")(lambda c: self.new_invite(c.db))
         self.post("claim", "person", guess=True)(self._claim)
         self.post("link", "anyone", guess=True)(self._link)
         self.post("code", "person")(self._code)
@@ -374,6 +378,8 @@ class App:
         with closing(self.open()) as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript(TABLES + self.schema)
+            if not self.get_value(db, "invite_code"):
+                self.new_invite(db)
             if self.first and not self.get_value(db, "first_done"):
                 db.execute("BEGIN IMMEDIATE")
                 self.first(Call(self, db, None))
@@ -401,6 +407,10 @@ class App:
         key = secrets.token_urlsafe(32)
         self.put(db, "key_hash", digest(key))
         return key
+
+    def new_invite(self, db):
+        """The end of the address that lets new people in; those who are in already stay when it changes."""
+        self.put(db, "invite_code", "".join(secrets.choice(CODE_CHARS) for _ in range(8)))
 
     # ----- people -----
     def person(self, row):
@@ -447,6 +457,8 @@ class App:
         organiser = bool(c.data.get("key"))
         if organiser:
             self._key(c)
+        elif self.invite and not secrets.compare_digest(digest(str(c.data.get("invite")).strip().upper()), digest(self.get_value(c.db, "invite_code"))):
+            raise c.refuse("invite", field="invite", status=403)
         name, info = self._person_fields(c)
         state = "new" if self.confirm and not organiser else "ok"
         role = next(iter(self.roles), "")
@@ -528,8 +540,10 @@ class App:
 
     def state(self, c, server):
         me = c.me and {k: v for k, v in c.me.items() if k != "token"}
-        out = {"me": me, "app": c.settings, "roles": self.roles, "share": server.share, "now": now(), "version": self.version}
+        out = {"me": me, "app": c.settings, "roles": self.roles, "share": server.share, "now": now(), "version": self.version, "invite": self.invite}
         if me and me["organiser"] and me["state"] == "ok":
+            if self.invite:
+                out["invite"] = self.get_value(c.db, "invite_code")
             out["people"] = [self.person(r) for r in c.db.execute("SELECT * FROM people ORDER BY state='new' DESC, name")]
         return out
 
@@ -574,11 +588,12 @@ class App:
             server = Server((a.host, a.port), self, a.https)
         except OSError as error:
             sys.exit(say("port", a.port, error.strerror))
-        print(say("here", server.local))
-        if everyone:
-            print(say("share", server.share))
         with closing(self.open()) as db:
+            invited = f"#join={self.get_value(db, 'invite_code')}" if self.invite else ""
+            print(say("here", server.local + invited))
             print(say("given") if self.get_value(db, "key_hash") else say("organiser", f"{server.local}#key={self.new_key(db)}"))
+            if everyone:
+                print(say("share", server.share + invited))
         print(say("data", self.data))
         print(say("stop"), flush=True)
         try:
@@ -884,6 +899,8 @@ class Trial:
 
     def person(self, name, **data):
         someone = self.Person(self.port)
+        if "key" not in data:
+            data = {"invite": self.organiser.get("state")[1]["invite"], **data}
         status, got = someone.post("join", name=name, **data)
         if status != 200:
             raise RuntimeError(f"{name} could not join: {got}")

@@ -6,18 +6,18 @@ const W = ko ? {
   need: '입력해 주세요.', pick: '골라 주세요.', number: '숫자를 입력해 주세요.', whole: '정수를 입력해 주세요.', range: (a, b) => b == null ? `${a} 이상이어야 합니다.` : a == null ? `${b} 이하여야 합니다.` : `${a}부터 ${b}까지입니다.`,
   date: '날짜를 끝까지 입력해 주세요.', save: '저장', cancel: '취소', close: '닫기', undo: '실행 취소', redo: '다시 실행', undone: '되돌렸습니다.', redone: '다시 실행했습니다.', other: '새로 추가…', otherName: '새 이름',
   full: '저장하지 못했습니다. 이 브라우저의 저장 공간이 가득 찼습니다. 백업을 받은 뒤 사진이나 오래된 항목을 지워 주세요.', memory: '이 브라우저가 저장을 막고 있어, 창을 닫으면 내용이 사라집니다. 닫기 전에 백업을 받아 주세요.',
-  broken: '저장된 내용을 읽을 수 없어 따로 보관하고 새로 시작했습니다.', brokenGet: '보관한 내용 내려받기', backup: '백업과 복원', backupText: '내용은 이 브라우저에만 저장됩니다. 브라우저 데이터를 지우면 함께 사라집니다.', last: d => `마지막 백업: ${d}`, never: '아직 백업이 없습니다.',
+  broken: '저장된 내용을 읽을 수 없어 따로 보관하고 새로 시작했습니다.', brokenGet: '보관한 내용 내려받기', backup: '백업과 복원', backupText: '내용은 이 브라우저에만 저장됩니다. 브라우저 데이터를 지우면 함께 사라집니다.', last: d => `마지막 백업: ${d}`, never: '아직 백업이 없습니다.', due: n => `백업하지 않은 변경이 ${n}건 있습니다.`, later: '나중에',
   get: '백업 받기', put: '백업 복원', putAsk: '지금 내용을 백업 파일의 내용으로 바꿀까요? 실행 취소로 되돌릴 수 있습니다.', notBackup: '이 앱의 백업 파일이 아닙니다. 바뀐 것은 없습니다.', restored: '백업을 복원했습니다.', clear: '모두 지우기', clearAsk: '모든 내용을 지울까요? 창을 닫기 전에는 되돌릴 수 있습니다.', cleared: '모두 지웠습니다.',
-  wrong: '문제가 생겼습니다. 화면을 새로 고쳐 주세요.', picture: '사진을 읽지 못했습니다. JPG나 PNG 파일을 골라 주세요.', drop: '사진 빼기', fileBad: '5MB 이하의 사진, PDF, 텍스트, CSV, 문서 파일을 골라 주세요.', photo: '사진',
+  wrong: '문제가 생겼습니다. 화면을 새로 고쳐 주세요.', picture: '사진을 읽지 못했습니다. JPG나 PNG 파일을 골라 주세요.', drop: '사진 빼기', leaveAsk: '입력한 내용을 버릴까요?', leave: '버리기', fileBad: '5MB 이하의 사진, PDF, 텍스트, CSV, 문서 파일을 골라 주세요.', photo: '사진',
   search: '검색', filters: '필터', all: '전체', sort: '정렬', reset: '필터 해제', lostPictures: '사진을 불러오지 못했습니다. 화면을 새로 고쳐 주세요. 그때까지는 저장하지 않습니다.',
   just: '방금', min: n => `${n}분 전`, hour: n => `${n}시간 전`, day: n => `${n}일 전`,
 } : {
   need: 'Please fill this in.', pick: 'Please choose one.', number: 'Please enter a number.', whole: 'Please enter a whole number.', range: (a, b) => b == null ? `At least ${a}.` : a == null ? `At most ${b}.` : `From ${a} to ${b}.`,
   date: 'Please enter a full date.', save: 'Save', cancel: 'Cancel', close: 'Close', undo: 'Undo', redo: 'Redo', undone: 'Change undone.', redone: 'Change redone.', other: 'Add new…', otherName: 'New name',
   full: 'Not saved: this browser’s storage is full. Save a backup, then remove some pictures or old entries.', memory: 'This browser does not allow saving, so everything is lost when the page closes. Save a backup before you close it.',
-  broken: 'The saved data could not be read. It was set aside and a new start was made.', brokenGet: 'Download what was set aside', backup: 'Backup', backupText: 'Everything is kept only in this browser. Clearing the browser’s data erases it.', last: d => `Last backup: ${d}`, never: 'There is no backup yet.',
+  broken: 'The saved data could not be read. It was set aside and a new start was made.', brokenGet: 'Download what was set aside', backup: 'Backup', backupText: 'Everything is kept only in this browser. Clearing the browser’s data erases it.', last: d => `Last backup: ${d}`, never: 'There is no backup yet.', due: n => `${n} changes are not in a backup yet.`, later: 'Later',
   get: 'Save a backup', put: 'Restore a backup', putAsk: 'Replace what is here with the backup file? You can undo it.', notBackup: 'This file is not a backup of this app. Nothing was changed.', restored: 'Backup restored.', clear: 'Clear everything', clearAsk: 'Remove everything? You can undo it until the page closes.', cleared: 'Everything was cleared.',
-  wrong: 'Something went wrong. Please reload the page.', picture: 'This picture could not be read. Please choose a JPG or PNG file.', drop: 'Remove picture', fileBad: 'Please choose a picture, PDF, text, CSV or office file up to 5 MB.', photo: 'Picture',
+  wrong: 'Something went wrong. Please reload the page.', picture: 'This picture could not be read. Please choose a JPG or PNG file.', drop: 'Remove picture', leaveAsk: 'Discard what you typed?', leave: 'Discard', fileBad: 'Please choose a picture, PDF, text, CSV or office file up to 5 MB.', photo: 'Picture',
   search: 'Search', filters: 'Filters', all: 'All', sort: 'Sort', reset: 'Clear filters', lostPictures: 'The pictures could not be loaded. Please reload the page; nothing is saved until then.',
   just: 'just now', min: n => `${n} min ago`, hour: n => `${n} h ago`, day: n => `${n} d ago`,
 };
@@ -73,7 +73,9 @@ function toast(words, undo) {
 // dialog('Title', d => [nodes]) -> {close, redraw, node}; the content is drawn again by d.redraw().
 function dialog(title, content, {closed} = {}) {
   const id = 'd' + ++count, body = el('div', {class: 'stack'}), from = document.activeElement, k = from && from.dataset.k, same = () => k ? [...document.querySelectorAll(`[data-k="${CSS.escape(k)}"]`)] : [], nth = same().indexOf(from);
-  const node = el('dialog', {'aria-labelledby': id}, el('header', {}, el('h2', {id}, title), el('button', {type: 'button', class: 'plain', onclick: () => node.close()}, W.close)), body);
+  const node = el('dialog', {'aria-labelledby': id}, el('header', {}, el('h2', {id}, title), el('button', {type: 'button', class: 'plain', onclick: () => leave()}, W.close)), body);
+  const leave = async e => { if (![...body.querySelectorAll('form')].some(f => f.unsaved)) { if (!e) node.close(); return; } if (e) e.preventDefault(); if (await ask(W.leaveAsk, W.leave)) node.close(); };
+  node.addEventListener('cancel', e => { if (e.target === node) leave(e); });
   const d = {node, close: () => node.close(), redraw: () => draw(body, content(d))};
   node.addEventListener('close', () => { if (node.contains(place)) document.body.append(place); node.remove(); if (k && !from.isConnected) { const all = same(); if (all.length) all[Math.min(nth, all.length - 1)].focus(); } if (closed) closed(); });
   document.body.append(node); d.redraw(); node.showModal();
@@ -90,7 +92,7 @@ const ask = (words, yes, bad = true) => new Promise(done => {
 // ----- forms -----
 /* form({fields:[{name,label,type,...}], value, submit, label, more, draft}) -> <form>
    types: text area number money date time month email tel password select radio check picture color; also need, hint, max, min, options, add, full, on. */
-function form({fields, value = {}, submit, label = W.save, more = [], draft, clear}) {
+function form({fields, value = {}, submit, label = W.save, more = [], draft, clear = !Object.keys(value).length}) {
   let kept = null;
   if (draft) try { kept = JSON.parse(sessionStorage.getItem('draft-' + draft)); } catch {}
   const start = {...value, ...(kept && typeof kept === 'object' ? kept : {})}, get = {}, set = {}, inputs = {}, errors = {};
@@ -180,7 +182,8 @@ function form({fields, value = {}, submit, label = W.save, more = [], draft, cle
   }
   const node = el('form', {novalidate: true, class: 'stack'}, el('div', {class: 'fields'}, boxes), all, el('div', {class: 'row'}, go, more));
   const forget = () => { if (draft) try { sessionStorage.removeItem('draft-' + draft); } catch {} };
-  if (draft) node.addEventListener('input', () => { try { sessionStorage.setItem('draft-' + draft, JSON.stringify(Object.fromEntries(fields.filter(f => !['picture', 'file', 'password'].includes(f.type)).map(f => [f.name, ['select', 'radio', 'check'].includes(f.type) ? get[f.name]() : inputs[f.name].value])))); } catch {} });
+  const keep = () => { if (draft) try { sessionStorage.setItem('draft-' + draft, JSON.stringify(Object.fromEntries(fields.filter(f => !['picture', 'file', 'password'].includes(f.type)).map(f => [f.name, ['select', 'radio', 'check'].includes(f.type) ? get[f.name]() : inputs[f.name].value])))); } catch {} };
+  node.addEventListener('input', () => { node.unsaved = !draft; keep(); });
   node.addEventListener('submit', async e => {
     e.preventDefault();
     const v = read(), wrong = check(v), names = Object.keys(wrong);
@@ -188,9 +191,10 @@ function form({fields, value = {}, submit, label = W.save, more = [], draft, cle
     for (const f of fields) mark(f.name, wrong[f.name] || '');
     if (names.length) { inputs[names[0]].focus(); return; }
     go.disabled = true;
-    try { await submit(v, node); forget(); if (clear) for (const f of fields) if (!f.keep) set[f.name](value[f.name]); }
+    forget(); // before the work, which may draw this form again
+    try { await submit(v, node); node.unsaved = false; if (clear) for (const f of fields) if (!f.keep) set[f.name](value[f.name]); }
     catch (err) {
-      const words = said(err);
+      const words = said(err); keep();
       if (err && err.field && inputs[err.field]) { mark(err.field, words); inputs[err.field].focus(); } else { all.textContent = words; all.hidden = false; }
     } finally { go.disabled = false; }
   });
@@ -212,7 +216,7 @@ const today = (add = 0) => { const d = new Date(); d.setDate(d.getDate() + add);
 const addDays = (day, n) => { const [y, m, d] = day.split('-').map(Number); return dayOf(new Date(y, m - 1, d + n)); };
 const daysTo = (day, from = today()) => Math.round((Date.parse(day + 'T00:00Z') - Date.parse(from + 'T00:00Z')) / 864e5);
 const lang = document.documentElement.lang || 'en';
-const showDay = (day, o = {month: 'short', day: 'numeric', weekday: 'short'}) => { if (!day) return ''; const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(lang, Math.abs(daysTo(day)) < 100 ? o : {year: 'numeric', ...o}); };
+const showDay = (day, o = {month: 'short', day: 'numeric', weekday: 'short'}) => { if (!day) return ''; if (o === true) o = {year: 'numeric', month: 'short', day: 'numeric'}; const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(lang, Math.abs(daysTo(day)) < 100 ? o : {year: 'numeric', ...o}); };
 const showTime = at => new Date(at * 1000).toLocaleString(lang, {...(Math.abs(Date.now() / 1000 - at) < 100 * 86400 ? {} : {year: 'numeric'}), month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
 const ago = (at, now = Date.now() / 1000) => { const m = Math.floor((now - at) / 60); return m < 1 ? W.just : m < 60 ? W.min(m) : m < 1440 ? W.hour(Math.floor(m / 60)) : W.day(Math.floor(m / 1440)); };
 const num = (n, digits = 2) => n == null ? '' : new Intl.NumberFormat(lang, {maximumFractionDigits: digits}).format(n);
@@ -227,22 +231,22 @@ function download(name, body, type = 'text/plain') {
   const url = URL.createObjectURL(body instanceof Blob ? body : new Blob([body], {type}));
   el('a', {href: url, download: name}).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
-const csv = rows => '\ufeff' + rows.map(r => r.map(v => { v = String(v ?? ''); if (/^[=+@\t\r]|^-(?![\d.])/.test(v)) v = "'" + v; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\r\n');
+const csv = rows => '\ufeff' + rows.map(r => r.map(v => { v = String(typeof v === 'number' ? +v.toFixed(6) : v ?? ''); if (/^[=+@\t\r]|^-(?![\d.])/.test(v)) v = "'" + v; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\r\n');
 
 // ----- finding, pictures, files -----
 // match('red box', item.name, item.note): every word typed is somewhere in the texts
 const match = (typed, ...texts) => { const all = texts.flat().join(' ').toLowerCase(); return typed.toLowerCase().split(/\s+/).every(w => all.includes(w)); };
 /* search({place, filters:[{name,label,options}], sorts:[[value,label]], show: v => nodes, key}): a search box with filters that fold away on a phone.
    v is {text, sort, <filter names>}, kept while the page is open; typing draws only what show returns. */
-const finds = {};
-function search({key = 'find', place: hint, filters = [], sorts, show}) {
+const finds = {}; let tabNow = 'find';
+function search({key = tabNow, place: hint, filters = [], sorts, show}) {
   const v = finds[key] || (finds[key] = {text: '', sort: sorts ? sorts[0][0] : ''}), out = el('div', {class: 'stack'}), id = 's-' + key;
   const picks = [...filters.map(f => ({...f, options: [['', W.all], ...(typeof f.options === 'function' ? f.options() : f.options).map(x => Array.isArray(x) ? x : [x, x])]})), ...(sorts ? [{name: 'sort', label: W.sort, options: sorts}] : [])];
   const used = () => v.text !== '' || filters.some(f => v[f.name]);
   const again = () => { draw(out, show(v)); wipe.hidden = !used(); };
   const text = el('input', {id, type: 'search', 'aria-label': W.search, placeholder: hint || W.search, value: v.text, oninput: () => { v.text = text.value; again(); }});
   const boxes = picks.map(f => {
-    if (!f.options.some(([x]) => String(x) === String(v[f.name] ?? ''))) v[f.name] = '';
+    if (!f.options.some(([x]) => String(x) === String(v[f.name] ?? ''))) v[f.name] = f.name === 'sort' ? f.options[0][0] : '';
     const box = el('select', {id: id + f.name, value: v[f.name] ?? '', onchange: () => { v[f.name] = box.value; again(); }}, f.options.map(([x, t]) => el('option', {value: x}, t)));
     return el('label', {}, el('span', {}, f.label), box);
   });
@@ -269,7 +273,7 @@ function frame({title, tabs, actions = [], notes, first}) {
     if (!shown.some(t => t.id === f.tab)) f.tab = shown[0].id;
     h1.textContent = f.title = of(title); document.title = (f.mark ? `(${f.mark}) ` : '') + f.title;
     draw(nav, shown.length > 1 && shown.map(t => el('button', {type: 'button', 'data-k': t.id, ...(t.id === f.tab ? {'aria-current': 'page'} : {}), onclick: () => f.go(t.id)}, of(t.label))));
-    draw(acts, of(actions)); draw(main, notes && notes(), shown.find(t => t.id === f.tab).draw());
+    tabNow = f.tab; draw(acts, of(actions)); draw(main, notes && notes(), shown.find(t => t.id === f.tab).draw());
   }};
   return f;
 }
@@ -316,17 +320,18 @@ function local({key, fresh, clean, draw: redraw}) {
       if (!write(v)) { notice = stuck ? W.lostPictures : W.full; redraw(); toast(notice); return false; }
       if (!same || same !== last) past.push(s.v);
       if (past.length > 100) past.shift();
-      last = same; next = []; s.v = v; notice = memory ? W.memory : null; redraw();
+      last = same; next = []; s.v = v; notice = memory ? W.memory : null; since(since() + 1); redraw();
       if (words) toast(words, s.undo);
       return true;
     },
     step(from, to, words) { if (!from.length) return; const v = from[from.length - 1]; if (!write(v)) { toast(stuck ? W.lostPictures : W.full); return; } from.pop(); to.push(s.v); s.v = v; last = ''; redraw(); toast(words); },
     undo: () => s.step(past, next, W.undone), redo: () => s.step(next, past, W.redone),
     buttons: () => [button(W.undo, s.undo, '', {disabled: !past.length}), button(W.redo, s.redo, '', {disabled: !next.length})],
-    note: () => [notice && el('p', {class: 'note', role: 'alert'}, notice), aside() && el('div', {class: 'note row sp'}, W.broken, el('div', {class: 'row'}, button(W.brokenGet, () => download(key + '-unreadable.txt', aside())), button(W.close, () => { localStorage.removeItem(key + '-unreadable'); redraw(); })))],
-    backup() { download(`${key}-${today()}.json`, JSON.stringify(s.v), 'application/json'); try { localStorage.setItem(key + '-backup', today()); } catch {} redraw(); },
+    note: () => [notice && el('p', {class: 'note', role: 'alert'}, notice), aside() && el('div', {class: 'note row sp'}, W.broken, el('div', {class: 'row'}, button(W.brokenGet, () => download(key + '-unreadable.txt', aside())), button(W.close, () => { localStorage.removeItem(key + '-unreadable'); redraw(); }))),
+      due() && el('div', {class: 'mute row sp noprint'}, W.due(since()), el('div', {class: 'row'}, button(W.get, s.backup), button(W.later, () => { since(0); redraw(); }, 'plain')))],
+    backup() { download(`${key}-${today()}.json`, JSON.stringify(s.v), 'application/json'); try { localStorage.setItem(key + '-backup', today()); } catch {} since(0); redraw(); },
     panel() {
-      let at = ''; try { at = localStorage.getItem(key + '-backup') || ''; } catch {}
+      const at = saved();
       const file = el('input', {type: 'file', accept: '.json,application/json', class: 'sr', tabindex: '-1', 'aria-label': W.put});
       file.addEventListener('change', async () => {
         const v = file.files[0] && parse(await file.files[0].text()); file.value = '';
@@ -336,6 +341,10 @@ function local({key, fresh, clean, draw: redraw}) {
       return el('section', {class: 'card stack'}, el('h2', {}, W.backup), el('p', {class: 'mute'}, W.backupText + ' ' + (at ? W.last(showDay(at)) : W.never)),
         el('div', {class: 'row'}, button(W.get, s.backup, 'main'), button(W.put, () => file.click()), file, button(W.clear, async () => { if (await ask(W.clearAsk, W.clear)) s.change(() => fresh(), W.cleared); }, 'bad')));
     }};
+  // After twenty changes and a month without a backup, a line on every tab offers one.
+  const saved = () => { try { return localStorage.getItem(key + '-backup') || ''; } catch { return ''; } };
+  const since = n => { try { if (n === undefined) return Number(localStorage.getItem(key + '-since')) || 0; localStorage.setItem(key + '-since', n); } catch { return 0; } };
+  const due = () => !memory && since() >= 20 && (!saved() || saved() < today(-30));
   const aside = () => { try { return localStorage.getItem(key + '-unreadable'); } catch { return null; } };
   // Three cases: storage works, storage is refused altogether (keep in memory and say so), storage is full (each change says so).
   let raw = null;

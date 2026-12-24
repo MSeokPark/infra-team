@@ -446,13 +446,16 @@ def look(target, serve=False, steps="", picture=None, seconds=75):
         browser = Browser(binary, os.path.join(folder, "profile"), time.monotonic() + seconds)
         browser.size(PHONE, True)
         browser.colours("light")
-        browser.open(server.url if server else target.as_uri())
+        links = re.findall(r"https?://[^\s/]+(/[^\s?#]*[?#]\S*\w)", "".join(server.lines)) if server else []
+        # A colleague comes in by the invitation, where the server prints one.
+        invited = next((link for link in links if "#join=" in link), "")
+        browser.open(server.url.rstrip("/") + invited if invited else server.url if server else target.as_uri())
         look_at = LOOK.replace("PHONE", str(PHONE[0]))
         found = list(browser.run(look_at.replace("COLOURS", "false"))[0] or [])
         shots, stopped = [(browser.picture(), PHONE)], None
         if steps:
             printed = json.dumps("".join(server.lines) if server else "")
-            stopped = browser.run(f"(async () => {{ {HELPERS}\nconst printed = {printed};\n{steps}\n}})()")[1]
+            stopped = browser.run(f"(async () => {{ {HELPERS}\nconst printed = {printed};\n{{\n{steps}\n}}\n}})()")[1]
             browser.rest(0.4)
             found += browser.run(look_at.replace("COLOURS", "false"))[0] or []
             shots.append((browser.picture(), PHONE))
@@ -467,9 +470,9 @@ def look(target, serve=False, steps="", picture=None, seconds=75):
         errors = list(browser.errors)
         browser.size(PHONE, True)
         # The one who runs the product sees every control: go in by the link with a key that its server printed.
-        link = re.search(r"https?://[^\s/]+(/[^\s?#]*[?#]\S*\w)", "".join(server.lines)) if server else None
+        link = next((link for link in links if "#join=" not in link), None)
         if link:
-            browser.open(server.url.rstrip("/") + link.group(1))
+            browser.open(server.url.rstrip("/") + link)
         broke, views = browser.press_everything(look_at.replace("COLOURS", "false"))
         found += views
         saved, errors, outside = None, list(dict.fromkeys(errors + broke)), sorted(set(browser.outside))

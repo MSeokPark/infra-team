@@ -2,7 +2,7 @@
 
 `app_base.py` is a tested file that the check copies next to the product's server file, with `app-base.js`, `app-base.css` and `app-team.js` for the page; the server file imports it and holds only its tables, its rules and its routes, and this text says all that is needed to use it, so never open or search it.
 
-It already has, so write none of it and describe it in one line: the page with its headers, `/healthz`, the addresses it prints, an organiser's link with a key shown once, names with a cookie that scripts cannot read, a one-time code or link for a second device, confirmation of new names, roles, passwords with scrypt, limits on writes and guesses, requests from other sites refused, body limits, one write transaction for each POST, history, settings, pictures, and the commands `--host --port --data --https --new-key --backup --restore --remove`.
+It already has, so write none of it and describe it in one line: the page with its headers, `/healthz`, the addresses it prints, an organiser's link with a key shown once, an invitation address without which nobody new joins, names with a cookie that scripts cannot read, a one-time code or link for a second device, confirmation of new names, roles, passwords with scrypt, limits on writes and guesses, requests from other sites refused, body limits, one write transaction for each POST, history, settings, pictures, and the commands `--host --port --data --https --new-key --backup --restore --remove`.
 
 ## Server file
 
@@ -79,13 +79,13 @@ if __name__ == "__main__":
 
 - `who` is `"person"` (anyone with a name, the default), `"organiser"`, a role, several of them, `"anyone"`, or `"signed"`, which also needs the password entered within 12 hours, for decisions and money.
 - The call `c` has `c.me` (`id name role organiser signed` and the fields), `c.args` (the numbers for each `#`), `c.query`, `c.db`, `c.settings`, and the checks `c.text(key, label, longest, need, lines)`, `c.number(key, label, low, high, need, whole)`, `c.choice(key, label, allowed)`, `c.day(key, label, need)`, `c.picture(key, label)`, and `c.file(key, label)` for a picture or a document, both of which give a number for `c.send_file(number)` and need `body=7_000_000`; `c.row(table, id)` refuses what is gone, `c.rows(sql, ...)` gives dicts, `c.note(item, words)` keeps who did what and when, and `c.history(item)` gives it as a list of `{at, who, what}`, the oldest first.
-- `App(first=work)` fills the first start with `work(c)`; `shared=False` keeps it to this computer; `static=("rules.js",)` serves another file.
+- `App(first=work)` fills the first start with `work(c)`; `shared=False` keeps it to this computer; `invite=False` lets anyone who can open the address give a name, where by default only the invitation address does, which the start prints and the organiser can replace; `static=("rules.js",)` serves another file.
 - `work_due(start, hours, opens=9, closes=18, days=(0, 1, 2, 3, 4), holidays=())` gives the second when that many working hours have passed, with Monday as day 0 and holidays as `YYYY-MM-DD`.
 - Its own tables, for a join: `people(id, name, role, organiser, state, created)` with `state` `ok`, `new` or `off` and the asked fields as JSON in `info`, `settings`, `history` and `files(id, name, kind)`; times are whole seconds.
 
 ## Page
 
-`remote` takes the place of `local`; the rest is as in `base-page.md`:
+`remote` takes the place of `local`, and the two scripts load as here, without an `onerror`, since this server allows no handler written into a tag; the rest is as in `base-page.md`:
 
 ```html
 <script src="app-base.js"></script>
@@ -94,11 +94,11 @@ if __name__ == "__main__":
 const s = remote({fields: [{name: 'team', label: 'Team', need: true, max: 40}], draw: () => page.draw(), waits: v => v.loans.length});
 const page = s.frame = frame({
   title: () => s.v.app.name, notes: s.note, actions: () => s.alerts(),
-  tabs: [{id: 'things', label: 'Things', draw: () => el('ul', {class: 'cols'}, s.v.things.map(t => el('li', {class: 'card stack'},
-      t.photo && photo('/api/photo/' + t.id, t.name), el('h2', {}, t.name), el('p', {}, `${t.free} of ${t.stock} free`),
+  tabs: [{id: 'things', label: 'Things', draw: () => el('ul', {class: 'list'}, s.v.things.map(t => el('li', {},
+      t.photo && photo('/api/photo/' + t.id, t.name), el('div', {class: 'grow'}, el('h2', {}, t.name), el('p', {class: 'mute'}, `${t.free} of ${t.stock} free`)),
       button('Borrow', () => s.send(`things/${t.id}/borrow`, {}, `${t.name} is yours.`), 'main', {disabled: !t.free}))))},
     {id: 'manage', label: 'Manage', when: () => s.v.me.organiser, draw: () => [el('section', {class: 'card stack'}, el('h2', {}, 'New thing'),
-      form({clear: true, fields: [{name: 'name', label: 'Name', need: true, max: 80}, {name: 'stock', label: 'Pieces', type: 'number', need: true, min: 1, max: 999}, {name: 'photo', label: 'Photo', type: 'picture', full: true}],
+      form({fields: [{name: 'name', label: 'Name', need: true, max: 80}, {name: 'stock', label: 'Pieces', type: 'number', need: true, min: 1, max: 999}, {name: 'photo', label: 'Photo', type: 'picture', full: true}],
         submit: v => s.send('things', v, `${v.name} added.`)})), s.people(), el('a', {class: 'button', href: '/api/loans.csv'}, 'Spreadsheet')]},
     {id: 'me', label: 'Me', draw: () => s.mine()}],
 });
