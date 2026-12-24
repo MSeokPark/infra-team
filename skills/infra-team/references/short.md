@@ -30,7 +30,7 @@ Check the logic as you write it, such as each state a countdown or a schedule pa
 
 Write a Python test for `python3 -m unittest` or a JavaScript one for `node --test`, the ways the check runs it, and never read the script to find out.
 
-End the message that writes or changes the last file with this check, each path in full, as that message's last call:
+End the message that writes or changes the last file with this check, each path in full, never through a shell variable, which the host refuses, as that message's last call:
 
 `python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> --test <the test file> --serve <the server file> --look <scratch>/look.png --try '<steps>' <every file written or changed>`
 

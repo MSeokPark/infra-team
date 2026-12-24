@@ -25,7 +25,7 @@ In the fourth, write the files the first stage applies, the smallest first and e
 
 `python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> [--test <test file>] <every file written or changed>`
 
-It takes full paths, checks that the files are complete and parse, and runs a product's own test once; when it prints `Product check failed`, fix only what it names and run it once more.
+Write each path out in full, never through a shell variable such as `$W`, which the host refuses with an error the user sees; it checks that the files are complete and parse, scripts included, so check none of them another way, and it runs a product's own test once; when it prints `Product check failed`, fix only what it names and run it once more.
 
 Skip the fourth message when nothing in the first stage is applied as a file.
 
