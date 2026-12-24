@@ -151,11 +151,11 @@ It does more than a plain request, so what it costs depends on what you compare 
 
 | Request | Against plain Claude Code at extra-high effort | Against plain Claude Code at medium effort |
 |---|---|---|
-| Build | 0.4 to 0.9 times | 1.0 to 2.4 times |
-| Plan | 1.1 to 1.9 times | 1.4 to 4.3 times |
-| Review | 3.1 to 3.7 times | about 4 times |
+| Build | 0.4 to 1.0 times | 1.0 to 2.6 times |
+| Plan | 0.8 to 1.9 times | 1.4 to 4.3 times |
+| Review | 0.8 to 1.4 times | 1.6 to 1.9 times |
 
-For a quick opinion on a design, a plain request is cheaper; the skill's review also writes the corrected design.
+The corrected design is not part of a review's cost: it is written, and paid for, only when you ask for it.
 
 A game with numbers to tune is tested by playing it without a page, and a server never stores a score or a total the page reports but works it out itself.
 

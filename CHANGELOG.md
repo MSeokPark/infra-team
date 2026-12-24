@@ -10,11 +10,18 @@ A minor release: a review is its answer, and the corrected design is written onl
 
 In 4.0.0 the corrected design took 114k of a review's 187k weighted tokens, which made a review about four times the cost of a plain request at medium effort.
 
-- A review takes two messages and writes no file; the three reviews measured so far cost 71k to 76k.
+- A review takes two messages and writes no file; the reviews measured cost 60k to 76k, 1.6 to 1.9 times a plain request at medium effort, and the two judged blind on new designs won all four verdicts.
 - Each fix to make before real use stands in the answer as the few lines to use, the file they go in and one check that shows it worked; a fix that is work to do gets the values a developer needs.
 - The fixes stand in an order that a running system survives, and no step uses what a later one makes.
 - The review also holds the design against itself, such as three copies of a service on one fixed port, a daily job in the time zone of its server, or two people whom its sign-in cannot tell apart.
 - Ask for the corrected design in the request or after the review, such as "고친 설계도 써줘", and it is written next to the original as before; an `audit` still writes its threat model, and the team path still writes the corrected design.
+
+The seventh held-out set, six new requests judged twice, preferred the plugin in all 12 verdicts, and what its judges found missing became rules:
+
+- A review puts what keeps a system from starting first, gives each block of lines for one file, and looks for everyday cases the design forgets, such as a cancelled order.
+- A plan runs code that others write, such as a CI job, without a privileged mode and away from the internal network, and its backups leave the site from the first stage.
+- A build never empties one field when another changes, says where else a shared item changes, and comes with complete dates, such as substitute holidays, or marks which to check.
+- The three requests made again with these rules cost 11 to 23% more than before.
 
 ## 4.0.0 (2026-12-24)
 
