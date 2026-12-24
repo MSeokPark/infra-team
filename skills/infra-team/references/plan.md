@@ -31,7 +31,7 @@ Write each path out in full, never through a shell variable such as `$W`, which 
 
 Skip the fourth message when nothing in the first stage is applied as a file.
 
-Write only the files that stage needs, at most eight and as short as they work, with one script where two share their settings, such as the Terraform, a compose file, a playbook, a deploy or backup script and an `env.example` with placeholders for every secret: versions pinned to ones still supported, each script stopping at the first error and asking only for the values it uses on the machine it runs on, and the first run working from an empty account or host, in the order the document gives, including what has to exist before it, such as a DNS zone, a first image, a first parameter, the first sign-in to a cloud account or a tool on the user's own computer with the command that installs it.
+Write only the files that stage needs, at most eight and as short as they work, with one script where two share their settings, such as the Terraform, a compose file, a playbook, a deploy or backup script and an `env.example` with placeholders for every secret: versions pinned in full to the ones `versions.md` lists, each script stopping at the first error and asking only for the values it uses on the machine it runs on, and the first run working from an empty account or host, in the order the document gives, including what has to exist before it, such as a DNS zone, a first image, a first parameter, the first sign-in to a cloud account or a tool on the user's own computer with the command that installs it.
 
 What a part relies on is in the files too, such as its open port, the same clock on every machine and the agent that measures what an alert watches, and the alerts of the design are a rule file its monitoring loads, not only a table.
 
@@ -41,7 +41,7 @@ What the first run reads is readable by the account that runs it, a step run twi
 
 Never overwrite a file, start a service, install a package or reach the user's systems.
 
-Run no command but the listing, the search and the check: look versions up with at most one web search, name them as ones to confirm when it is refused, and never try a script you wrote or look for installed tools, since a loop, a variable or such a try is refused or fails where the user sees it.
+Run no command but the listing, the search and the check: take versions from `versions.md` and search the web only when the request turns on a fact that is not there, such as a price or a version the user names, once at most, and never try a script you wrote or look for installed tools, since a loop, a variable or such a try is refused or fails where the user sees it.
 
 A host that asks for facts before a write gets them in one sentence that reads as a progress note, and the write once more.
 

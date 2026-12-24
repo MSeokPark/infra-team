@@ -615,4 +615,6 @@ For each release, use the same version in `VERSION`, the Git tag and the ZIP fil
 
 Run `python3 scripts/set_version.py <version>` to write the version to `VERSION`, `SKILL.md`, `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`; CI runs `set_version.py --check`.
 
+Run `python3 scripts/update_versions.py` before a release as well: it fetches the supported versions of common software from endoflife.date and GitHub into `references/versions.md`, which a plan reads instead of searching the web, and `--check` fails when that table is more than 60 days old.
+
 The archive requires no release-specific build step.
