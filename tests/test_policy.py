@@ -542,6 +542,8 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("is a maintained product people already use, never one you write", plan)
         self.assertIn("is one the files handle or the document says they do not", plan)
         self.assertIn("the last ones are the first real use", plan)
+        self.assertIn("a rehearsal reads the live backups with a key that cannot write to them", plan)
+        self.assertIn("Run no command but the listing, the search and the check", plan)
         for text in (plan, short):
             self.assertIn("never through a shell variable", text)
         self.assertIn("are a rule file its monitoring loads, not only a table", plan)

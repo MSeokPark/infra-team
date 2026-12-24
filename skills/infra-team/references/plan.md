@@ -37,6 +37,8 @@ The document names those files and never repeats them; what it says of a file, a
 
 Never overwrite a file, start a service, install a package or reach the user's systems.
 
+Run no command but the listing, the search and the check: look a version up with the web search, and never try a script you wrote or look for installed tools, since a loop, a variable or such a try is refused or fails where the user sees it.
+
 A host that asks for facts before a write gets them in one sentence that reads as a progress note, and the write once more.
 
 ## The document
@@ -51,7 +53,7 @@ A host that asks for facts before a write gets them in one sentence that reads a
 6. **Access and data**: who may do what and how they sign in, what is open to whom, where each secret lives, what data it holds, for how long, and what must never be put in it.
 7. **Cost**: a line per part with the monthly amount, marked as an estimate to confirm, and what lowers it; for a design with no bill, the hardware or the hours it needs.
 8. **Build order**: numbered steps from nothing to in use, each with the command or the file it applies and what shows it is done; the last ones are the first real use, such as the first application's account, topic and client settings, a message sent and read back, and one machine switched off while it runs, each with its command and the result to expect.
-9. **Running it**: updates and how to go back, backup and a restore that is tried before real use, what alerts whom, including when the watcher itself stops, and the steps, with their commands, for the two or three events most likely to happen and for each one the request is about: a break-in is cut off, rebuilt clean and every secret replaced; deleted data comes back from a copy older than the deletion, next to the live data; and after any restore, numbers already given out, such as order numbers, are not given out again and outside records, such as the payment provider's, are compared.
+9. **Running it**: updates and how to go back, backup and a restore that is tried before real use, what alerts whom, including when the watcher itself stops, and the steps, with their commands, for the two or three events most likely to happen and for each one the request is about: a break-in is cut off, rebuilt clean and every secret replaced; deleted data comes back from a copy older than the deletion, next to the live data; and after any restore, numbers already given out, such as order numbers, are not given out again and outside records, such as the payment provider's, are compared; a rehearsal reads the live backups with a key that cannot write to them, and sends no mail and takes no payment.
 10. **What can go wrong**: about eight rows of event, what the user notices, what the design does about it, and how to test it.
 11. **Later**: what the next stage adds and the sign that it is time.
 
