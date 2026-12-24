@@ -47,6 +47,8 @@ Read with care:
 - On the same measures 4.1.0 reached 1.85 and 1.09 on set 7, which had one run and one verdict for each request, so the two sets do not compare exactly.
 - The hours are a model's estimate and differ by about 30% between judges of the same result; the 100 and 150 hours for the plain sensor design rest on software it describes and does not write.
 - Plain Claude Code varied more between its two runs, up to 1.5 times in cost against 1.2 times for the plugin.
+- Every hook and every other plugin of the computer was off in all 24 runs, as in sets 5 to 7, so the costs and the count of error blocks do not say what a hook that guards writes would add to either side.
+- A cache write is counted at 1.25 here, while these runs wrote one-hour entries, which cost 2; counted that way the median for each token is 1.19, which fails the target as well.
 
 The one loss was a real defect: in an open request, the page's message moved into the part that is drawn again, so from the second reply on every confirmation failed, while the answer said that the main use had been tried with no error.
 
@@ -74,6 +76,8 @@ The corrected file is therefore the default again, which reverses 4.1.0.
 Plans with at most ten lines of notes, 1,300 words and eight files cost 170k and 272k against 231k and 363k and won both verdicts.
 
 Low effort alone saved little: thinking is 12 to 27% of a run's cost, and the larger part is what is written and read again.
+
+After set 8, a wording meant to shorten a review's thinking cost 189k and 136k for two runs of each review against 197k and 134k before, so it was dropped.
 
 ## Held-out set 7 at the 4.1.0 rules / 보류 세트 7, 4.1.0 규칙
 
