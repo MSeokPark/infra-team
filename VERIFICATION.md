@@ -14,6 +14,36 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## Held-out set 4 at 3.3.2 / 보류 세트 4, 3.3.2
+
+Six requests written after the 3.3.2 rules, in [heldout-4.json](evals/benchmark/heldout-4.json), run and judged as set 3 was.
+
+The set was stopped after 8 of 12 verdicts, when they already showed that 3.3.2 did not pass; both plugin runs of the file server and the first of the sign-up app were not finished.
+
+| Request | Newcomer | Senior | Plugin cost | Plain cost |
+|---|---|---|---|---|
+| volunteer-shifts (en, server) | not judged | plain medium (7/8) | 680k | 631k, 596k |
+| typing-game (en, page) | plugin small (8/7) | plugin small (7/6) | 382k, 366k | 220k, 240k |
+| dog-walk (ko, page) | plain small (7/8) | not judged | 515k, 646k | 633k, 690k |
+| file-server (ko, plan) | not judged | not judged | not finished | 492k, 385k |
+| aws-staging (en, plan) | plugin medium (8/6) | plain small (7/8) | 682k, 521k | 195k, 171k |
+| review-community (ko, review) | plain small (7/8) | plain medium (7/8) | 299k, 353k | 92k, 142k |
+
+| Criterion | Target | Result |
+|---|---|---|
+| Plugin preferred | 70% or more | 3 of 8, 38% (fail) |
+| Mean score | | plugin 7.25, plain 7.38 |
+| Cost ratio | 2.0 or less | builds 0.8 to 1.7, but 3.3 for the AWS plan and 2.8 for the review |
+
+Problems found:
+
+- Plans and reviews spent most of their cost on thinking and on an internal record that no user reads, and their answers were longer and more template-like than plain Claude Code's.
+- The staging design put everything on one host, so it could not rehearse a production release.
+- The sign-up app had no organiser, opened on an empty screen and could be reached only from the computer it ran on.
+- The walk app asked for a distance that a phone can measure.
+
+These requests were then used to tune the 4.0.0 rules, where one run each cost 431k for the sign-up app, 313k for the walk app, 290k for the AWS plan and 158k for the review.
+
 ## Held-out set 3 at 3.3.1 / 보류 세트 3, 3.3.1
 
 Six requests written after the 3.3.1 rules, in [heldout-3.json](evals/benchmark/heldout-3.json), run and judged as set 2 was.
