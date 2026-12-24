@@ -541,6 +541,8 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("At most sixteen lines", plan)
         self.assertIn("is a maintained product people already use, never one you write", plan)
         self.assertIn("is one the files handle or the document says they do not", plan)
+        self.assertIn("the last ones are the first real use", plan)
+        self.assertIn("are a rule file its monitoring loads, not only a table", plan)
         self.assertIn("numbers already given out, such as order numbers, are not given out again", plan)
         self.assertIn("Let the device do what the user would otherwise do by hand", short)
         self.assertIn("Whoever starts it is its organiser", short)

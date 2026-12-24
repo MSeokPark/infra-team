@@ -31,6 +31,8 @@ Skip the fourth message when nothing in the first stage is applied as a file.
 
 Write only the files that stage needs, such as the Terraform, a compose file, a playbook, a deploy or backup script and an `env.example` with placeholders for every secret: versions pinned to ones still supported, each script stopping at the first error, and the first run working from an empty account or host, in the order the document gives, including what has to exist before it, such as a DNS zone, a first image or a first parameter.
 
+What a part relies on is in the files too, such as its open port, the same clock on every machine and the agent that measures what an alert watches, and the alerts of the design are a rule file its monitoring loads, not only a table.
+
 The document names those files and never repeats them; what it says of a file, a command or a number is what the file does, and a case the assumptions allow, such as a product without containers, is one the files handle or the document says they do not.
 
 Never overwrite a file, start a service, install a package or reach the user's systems.
@@ -48,7 +50,7 @@ A host that asks for facts before a write gets them in one sentence that reads a
 5. **How it does its job**: the main flow from start to end, such as a change from the commit through staging to production with its database migration, or a log line from a server to the person who acts on it.
 6. **Access and data**: who may do what and how they sign in, what is open to whom, where each secret lives, what data it holds, for how long, and what must never be put in it.
 7. **Cost**: a line per part with the monthly amount, marked as an estimate to confirm, and what lowers it; for a design with no bill, the hardware or the hours it needs.
-8. **Build order**: numbered steps from nothing to in use, each with the command or the file it applies and what shows it is done.
+8. **Build order**: numbered steps from nothing to in use, each with the command or the file it applies and what shows it is done; the last ones are the first real use, such as the first application's account, topic and client settings, a message sent and read back, and one machine switched off while it runs, each with its command and the result to expect.
 9. **Running it**: updates and how to go back, backup and a restore that is tried before real use, what alerts whom, including when the watcher itself stops, and the steps, with their commands, for the two or three events most likely to happen and for each one the request is about: a break-in is cut off, rebuilt clean and every secret replaced; deleted data comes back from a copy older than the deletion, next to the live data; and after any restore, numbers already given out, such as order numbers, are not given out again and outside records, such as the payment provider's, are compared.
 10. **What can go wrong**: about eight rows of event, what the user notices, what the design does about it, and how to test it.
 11. **Later**: what the next stage adds and the sign that it is time.
