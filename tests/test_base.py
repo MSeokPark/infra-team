@@ -5,6 +5,8 @@ import importlib.util
 import os
 import re
 import shutil
+import signal
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -42,7 +44,7 @@ class ServerBaseTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         cls.addClassCleanup(folder.cleanup)
         cls.path = Path(folder.name)
-        for name in ("app_base.py", "app-base.js", "app-base.css", "app-team.js"):
+        for name in ("app_base.py", "app-base.js", "app-base.css", "app-team.js", "start.command", "start.bat"):
             shutil.copy(BASE / name, cls.path)
         (cls.path / "loans_server.py").write_text(example("base-server.md", "python"), encoding="utf-8")
         (cls.path / "test_loans.py").write_text(example("base-server.md", "python", 1), encoding="utf-8")
@@ -281,6 +283,42 @@ class ServerBaseTests(unittest.TestCase):
             t.start()
             self.assertEqual(len(t.organiser.get("state")[1]["loans"]), 1)
             self.assertEqual(len(list(Path(data).glob("loans-before-*.db"))), 1)
+
+    def test_a_double_click_starts_it_and_opens_the_browser(self):
+        # The starters of the base run the one server file beside them; BROWSER names what stands in for the browser.
+        starter = ["cmd", "/c", str(self.path / "start.bat")] if os.name == "nt" else ["sh", str(self.path / "start.command")]
+        with tempfile.TemporaryDirectory() as folder, socket.socket() as other:
+            other.bind(("127.0.0.1", 0))
+            other.listen()
+            taken = other.getsockname()[1]
+            seen = Path(folder) / "seen.txt"
+            catch = Path(folder) / "catch.py"
+            catch.write_text(f"import sys\nopen({str(seen)!r}, 'a').write(sys.argv[1] + chr(10))\n", encoding="utf-8")
+            env = dict(os.environ, BROWSER=f'"{sys.executable}" "{catch}" %s', PYTHONUNBUFFERED="1")
+            words = ["--host", "127.0.0.1", "--port", str(taken), "--data", str(Path(folder) / "data")]
+
+            def opened(count):
+                for _ in range(100):
+                    lines = seen.read_text(encoding="utf-8").split() if seen.exists() else []
+                    if len(lines) >= count:
+                        return lines
+                    time.sleep(0.1)
+                return lines
+
+            first = subprocess.Popen([*starter, *words], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, start_new_session=True)
+            try:
+                lines = opened(1)
+                self.assertEqual(len(lines), 1, "no browser was opened")
+                self.assertRegex(lines[0], rf"^http://127\.0\.0\.1:{taken + 1}/#key=\S+$", "the organiser's page on the next free port")
+                again = subprocess.run([*starter, *words[:3], str(taken + 1), *words[4:]], stdin=subprocess.DEVNULL, capture_output=True, env=env, timeout=30)
+                self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+                self.assertEqual(opened(2)[1], f"http://127.0.0.1:{taken + 1}/", "a second double click shows the one that runs")
+            finally:
+                if os.name == "nt":
+                    subprocess.run(["taskkill", "/F", "/T", "/PID", str(first.pid)], capture_output=True)
+                else:
+                    os.killpg(first.pid, signal.SIGTERM)
+                first.communicate(timeout=20)
 
     def test_working_hours(self):
         at = lambda *when: int(time.mktime((*when, 0, 0, 0, 0, -1)))

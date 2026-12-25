@@ -4,7 +4,7 @@ This is the path for a build or a plan of a product that runs with no server of 
 
 ## Write
 
-Name the files after the topic, one short English word or two joined by a hyphen, as the first message searched for them: `contest.html`, `contest_server.py` or `contest_server.mjs`, `test_contest.py` or `contest.test.mjs`, `contest-rules.js` and `contest-design.md`, with names the listing shows are free, in that folder itself and never in a new subfolder, so nothing is overwritten.
+Name the files after the topic, one short English word or two joined by a hyphen, as the first message searched for them: `contest.html`, `contest_server.py` or `contest_server.mjs`, `test_contest.py` or `contest.test.mjs`, `contest-rules.js` and `contest-design.md`, with names the listing shows are free, all in the one folder `SKILL.md` names and none in a folder inside it, so that the product is one folder to keep, copy or send.
 
 Then write the files in full: in build mode the product's files, and the design document when the user asks for one or the product has a server; in plan mode the document.
 
@@ -34,9 +34,9 @@ Write a Python test for `python3 -m unittest` or a JavaScript one for `node --te
 
 End the message that writes or changes the last file with this check, each path in full, never through a shell variable, which the host refuses, as that message's last call:
 
-`python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> --copy app-base.js,app-base.css,app-team.js,app_base.py --test <the test file> --serve <the server file> --look <scratch>/look.png --first '<steps>' --try '<steps>' <every file written or changed>`
+`python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> --copy app-base.js,app-base.css,app-team.js,app_base.py,start.command,start.bat --test <the test file> --serve <the server file> --look <scratch>/look.png --first '<steps>' --try '<steps>' <every file written or changed>`
 
-It puts the named files of the base next to the first file, never over one that is there, checks that the files are complete and parse, runs the test file once, then opens the page in a throwaway browser with no network, at phone and at computer size, carries out the steps, saves one picture, and presses every control, also as the organiser through the link a server prints; leave out `--copy` without the base and its last two files without a server, `--test` without a test file, `--serve` and `--first` without a server, and `--look` and `--try` without a page.
+It puts the named files of the base next to the first file, never over one that is there, checks that the files are complete and parse, runs the test file once, then opens the page in a throwaway browser with no network, at phone and at computer size, carries out the steps, saves one picture, and presses every control, also as the organiser through the link a server prints; leave out `--copy` without the base and all but its first two files without a server, `--test` without a test file, `--serve` and `--first` without a server, and `--look` and `--try` without a page.
 
 The steps are the product's main use as a newcomer would do it, up to eight calls in the page's own visible words: `await click("<button text or selector>")`, `await fill("<label or selector>", "<value>")`, `await key("<key>", <times>)`, `await wait(<ms>)` and `await see("<words that prove it worked>")`; with a server, `--first` is the organiser's part and `--try` then a colleague's, who came by the invitation, such as finding what the organiser entered, and both begin by giving a name.
 
@@ -64,7 +64,7 @@ Keep the user's own state that a return visit needs, such as progress, scores or
 
 What could not be saved is never shown as saved: the form stays open and says why, what was saved before stays on the screen, and saved data that cannot be read is set aside, said so and offered as a download.
 
-Avoid the usual defects: a live region on anything that changes every second, text under 4.5:1 contrast, an error not tied to its field with `aria-describedby` and `aria-invalid` or focus left behind on a failed submit, anchors hidden under a sticky header, a skip link or other in-page anchor that a hash router takes for a route, a date-only input read as UTC, an event time without its time-zone offset, a countdown that runs past zero, a quiz whose right answer sits in the same place most of the time, a pass mark given as a count, not a share, stored state used without checking its shape on read, stored state thrown away, not carried over, when its format changes, migration code for a format that never shipped, and a rule or name changed that the request did not ask about.
+Avoid the usual defects: a live region on anything that changes every second, text under 4.5:1 contrast, an error not tied to its field with `aria-describedby` and `aria-invalid` or focus left behind on a failed submit, the keyboard's place lost when an item is removed, anchors hidden under a sticky header, a skip link or other in-page anchor that a hash router takes for a route, a date-only input read as UTC, an event time without its time-zone offset, a countdown that runs past zero, a quiz whose right answer sits in the same place most of the time, a pass mark given as a count, not a share, stored state used without checking its shape on read, stored state thrown away, not carried over, when its format changes, migration code for a format that never shipped, and a rule or name changed that the request did not ask about.
 
 A page that keeps the user's progress or works out a result the user relies on, such as a quiz score or an order total, holds those rules as functions that touch no page element in one `<script id="logic">` block, and comes with `<name>.test.mjs`: a `node:test` file of about 25 lines that reads that block out of the page by its tag and tests the main rule, an edge and a refused value, thought out in no more than one line.
 
@@ -72,7 +72,7 @@ A game whose play rests on numbers to tune, such as waves, enemy health and cost
 
 A request to run such a product another way, such as in a container or as a framework's project, stays on this path: add only the files that way needs, such as a `compose.yaml` whose pinned web-server image serves the folder read-only on a localhost port, keep what works and say how to start it.
 
-Build the core use complete, as the people who use the best product of that kind would expect it on the first day: add, view, edit and delete what it keeps, the settings screen, a search with filters and an order to choose when a list grows past a screen, the export above, the fields that whoever receives the list asks for, such as an insurer the brand and the model, and a summary that answers what they keep it for, such as this week against the last, in one short row so that the first entries still show on a phone's first screen.
+Build the core use complete, as the people who use the best product of that kind would expect it on the first day: add, view, edit and delete what it keeps, the settings screen, a search with filters and an order to choose when a list grows past a screen, the export above, the fields that whoever receives the list asks for, such as an insurer the brand and the model, the number people ask for shown in the list itself, one action for several entries where they come in batches, such as handing over all that is there for one person, and a summary that answers what they keep it for, such as this week against the last, in one short row so that the first entries still show on a phone's first screen.
 
 What the request names, such as a reminder, is offered on the first screen with what it needs, such as a button that turns notifications on, never only in the settings; it says it is on only after a first one was really shown, says so when the device refuses, and a calendar file starts at the next time still to come; what the user types is saved as it changes, so that leaving a tab loses nothing.
 
@@ -80,7 +80,7 @@ Let the device do what the user would otherwise do by hand: measure a distance, 
 
 Add nothing that is a second product, such as accounts, multiplayer, a leaderboard or a practice lab in a lesson app, and name those in the document as later.
 
-Give it the form people know the thing by, not a list that stands in for it: a seating chart is the room seen from above with tables that can be moved and names at the seats, a schedule a calendar, a floor or a route a map; and what is printed or handed on has that form too, starting at the top of the first sheet.
+Give it the form people know the thing by, not a list that stands in for it: a seating chart is the room seen from above with tables that can be moved and names at the seats, a schedule a calendar, a floor or a route a map; and what is printed or handed on has that form too, starting at the top of the first sheet, and is one tap away from its form on a phone.
 
 Undo covers every change, also a typed title, with redo, and a pasted list may have a header row and quoted names.
 
@@ -88,7 +88,7 @@ A choice that is missing, such as a new room or category, is added where it is c
 
 A message to the user, such as "saved", stands outside every part of the page that is drawn again, so that the second action works like the first.
 
-A change to one field never empties another the user typed, and a change to something used in several places, such as a saved dish or a price, says where else it shows and leaves past records as they were; two numbers that belong together, such as the people eating and the people a recipe feeds, change together or the page asks, and a counted thing reads as people say it, such as "6 cloves of garlic".
+A change to one field never empties another the user typed, and a change to something used in several places, such as a saved dish or a price, says where else it shows and leaves past records as they were, and what was issued, such as an invoice, keeps the names, rates and logo it went out with; two values that belong together, such as the people eating and the people a recipe feeds, or a date and the due date counted from it, change together or the page asks, and a counted thing reads as people say it, such as "6 cloves of garlic".
 
 Facts it comes with that a result rests on, such as public holidays with their substitute days, are complete for every year it accepts, and the screen says which to check.
 
@@ -102,7 +102,7 @@ If a hook or a permission prompt still refuses a write and asks for facts, give 
 
 ## Answer
 
-Then answer in at most thirteen lines in the user's language, in words a non-developer follows: what you built and what it does, each file's full path, how to open it and what to try first to see it work, where it has a test file the line the check gave, the defaults to confirm as questions, and what its real use would add, with no risk list, no decision line and no command, setting or code name the user does not need, such as a test runner or a settings block; the test file's first comment gives the command that runs it.
+Then answer in at most thirteen lines in the user's language, in words a non-developer follows: what you built and what it does, how to open it, such as a double click on the page, and what to try first to see it work, the folder's full path with the name of each file the user opens, where it has a test file the line the check gave, the defaults to confirm as questions, and what its real use would add, with no risk list, no decision line and no command, setting or code name the user does not need, such as a test runner or a settings block; the test file's first comment gives the command that runs it.
 
 End with how it can grow, as one sentence the user can send, the command as they typed it with the folder and in the language of the request, the English request getting an English sentence such as `/infra-team:infra-team <folder>: let my team use it from their own computers`: the need its real use has, in their words, such as `/infra-team:infra-team <folder>에 실제 주문 기능을 추가해줘`, which builds its server, security and backups on these files.
 

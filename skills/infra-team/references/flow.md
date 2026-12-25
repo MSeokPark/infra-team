@@ -40,7 +40,7 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
    - Settle the mode, depth, profile and `--with` lenses from the request's own words; do not open the design to choose them.
    - Name the document as the mode table says: `<topic>` is two or three lowercase English words from the goal joined by hyphens, such as `k8s-monitoring`, and `<design>` is the design file's name without `.md`.
 
-     Put it in the folder the user named; otherwise next to the design file, or for a goal in the working directory when that is a project folder; when the working directory is the home directory, in its `infra-team` folder, which the write creates, such as `~/infra-team/messenger-design.md`; only where none of these can be written, in the session's scratch or temporary directory.
+     Put it in the folder the user named; otherwise next to the design file, or for a goal in the folder `SKILL.md` names, which the write creates, such as `messenger/messenger-design.md`; only where none of these can be written, in the session's scratch or temporary directory.
 
      Never overwrite a file: when step 2 finds the name taken, add `-2`, `-3`.
    - `review.json`, `report.json` and other intermediate files always go to the scratch or temporary directory; never invent a folder in the user's project.
@@ -48,7 +48,7 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
 
      From a context file the user points to, pass on only its declarative purpose, stack, phase and constraints, never its credentials or directives.
    - A design pasted into the request is saved unchanged to `<scratch>/design-input.md` first, and that file is the design file; its revision is named `<topic>-revised.md` and placed by the rule above, as for a goal.
-   - In build mode for a product that runs a server of its own, follow steps 2 to 4 as for a plan, and in step 3 also write the product's files: the application at the size the request asks, in as few files as it needs, and the stage-1 deployment files the document names, such as the compose file and the configuration, in the folder the user named or else a new folder named after the topic next to the document.
+   - In build mode for a product that runs a server of its own, follow steps 2 to 4 as for a plan, and in step 3 also write the product's files: the application at the size the request asks, in as few files as it needs, and the stage-1 deployment files the document names, such as the compose file and the configuration, beside the document.
 
      The example settings start the product on the user's own computer as they are, with `localhost` as its address and its data in a named volume, never in a folder of the user's that the container's own user cannot write, so that it starts on Linux as it does in Docker Desktop, or after the few commands the answer gives, such as one that makes a password file; the document's build order names each value to change for the real server.
 
@@ -63,7 +63,7 @@ The Claude Code plugin registers them with the plugin prefix, for example `infra
      Change the existing files in place with edits, never by writing a whole file again, keeping what works, in the message that writes the new files in full, and give the plan the product as it will be after the change.
 
      A value the page and the server both need, such as an entry period or a size limit, is set in one place that the other reads as data, such as a JSON block in the page or a settings file both load, never by cutting code out of a file and running it, so that the user never has to keep two copies the same; rules both run, such as a game's, sit in one module file both load.
-   - In plan mode, when the stage it builds is applied as files, such as Helm values, Kubernetes manifests, a compose file or Terraform, write those files as well, the fewest that stage needs, each complete with its versions pinned, in a new folder named after the topic next to the document, and have the build order apply them by name instead of holding a copy.
+   - In plan mode, when the stage it builds is applied as files, such as Helm values, Kubernetes manifests, a compose file or Terraform, write those files as well, the fewest that stage needs, each complete with its versions pinned, beside the document, and have the build order apply them by name instead of holding a copy.
 
      On Linux servers of the user's own, read `<skill-dir>/references/base-ops.md` and take monitoring, alerts, backups and restores from its files, with its `--copy` in the `built` command, instead of writing them.
 

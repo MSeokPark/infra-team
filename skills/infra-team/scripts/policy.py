@@ -2601,6 +2601,8 @@ def copy_base(names, folder):
         try:
             with open(folder / name, "xb") as target:
                 target.write(body)
+            if name.endswith(".command"):
+                os.chmod(folder / name, 0o755)  # else a double click does not run it
             said.append(f"copied {folder / name}")
         except FileExistsError:
             there = (folder / name).read_bytes()
