@@ -436,6 +436,17 @@ class PageBaseTests(unittest.TestCase):
                         'const at = document.activeElement; if (at.getAttribute("aria-label") !== "Edit Second") throw new Error("focus is on " + at.outerHTML.slice(0, 80));')
         self.assertEqual((got["errors"], got["stopped"]), ([], None))
 
+    def test_the_keyboard_stays_in_the_list_when_its_last_entry_goes(self):
+        # 5.0.0: with no like button left to go to, a removal sent the keyboard back to the top of the page.
+        got = self.look('const at = () => document.activeElement.tagName; const place = document.createElement("section"); document.querySelector("main").append(place);'
+                        'let left = ["a", "b"]; const show = () => draw(place, el("h2", null, "Things"), ...left.map(x => button("Remove", () => { left = left.filter(y => y !== x); show(); }, "", {"aria-label": "Remove " + x})));'
+                        'show(); const press = async () => { const b = place.querySelector("button"); b.focus(); b.click(); await wait(50); };'
+                        'await press(); if (document.activeElement.getAttribute("aria-label") !== "Remove b") throw new Error("after one: " + at());'
+                        'await press(); if (at() !== "H2") throw new Error("after the last: " + at());'
+                        'left = ["c"]; show(); const b = place.querySelector("button"); b.focus(); const d = dialog("Gone", d => [button("Do it", () => { left = []; show(); d.close(); })]);'
+                        'await wait(50); await click("Do it"); await wait(100); if (!/^H/.test(at())) throw new Error("after the dialog: " + at());')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
     def test_a_cleared_form_drops_its_picture_too_and_a_draft_keeps_an_added_choice(self):
         got = self.look('const dot = document.createElement("canvas"); dot.width = dot.height = 4; const png = await new Promise(r => dot.toBlob(r));'
                         'const sent = []; const f = form({clear: true, draft: "t", fields: [{name: "a", label: "A", need: true}, {name: "p", label: "P", type: "picture"}, {name: "d", label: "D", type: "file"},'

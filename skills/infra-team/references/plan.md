@@ -79,9 +79,9 @@ An incident writes `<topic>-incident.md`: a timeline, what is known apart from w
 
 At most sixteen lines, in the user's language, in words a person new to the platform follows:
 
-- one or two sentences: what was designed, for what scale, at what monthly cost;
+- one or two sentences: what was designed, for what scale, at what monthly cost, and, when something simpler does the whole job, such as hosting a site of plain files without a server, one more that says so, what it costs and what to send to get that instead;
 - the four to six decisions that matter, each in one line with its reason;
-- the document's full path, and each file's with what it does in a few words;
+- the folder's full path, the document to open first, and each other file by its name with what it does in a few words;
 - the two or three questions whose answers change the design most, each with the default used;
 - what was checked and what was not, such as nothing applied and prices to confirm;
 - the step to start with, and one sentence the user can send to go on, the command as they typed it.

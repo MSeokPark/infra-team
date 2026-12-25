@@ -49,14 +49,17 @@ const button = (label, work, kind, more) => {
 };
 const said = e => { if (e instanceof Error || !e || !e.message) { console.error(e); return W.wrong; } return e.message; };
 
+const land = to => { if (/^H\d/.test(to.tagName)) to.tabIndex = -1; to.focus({preventScroll: true}); };  // a heading takes the keyboard only so
+
 // Put new content in a place and keep the keyboard where it was.
 function draw(place, ...kids) {
   const at = document.activeElement, inside = place.contains(at) && at !== place, id = inside && at.id, k = inside && at.dataset.k;
   const nth = k ? [...place.querySelectorAll(`[data-k="${CSS.escape(k)}"]`)].indexOf(at) : 0;
   const from = inside && 'selectionStart' in at && at.type !== 'number' ? at.selectionStart : null;
   place.replaceChildren(...kids.flat(9).filter(x => x != null && x !== false && x !== ''));
-  const to = id && document.getElementById(id) || k && (all => all[Math.min(nth, all.length - 1)])([...place.querySelectorAll(`[data-k="${CSS.escape(k)}"]`)]);
-  if (to) { to.focus({preventScroll: true}); if (from != null) try { to.setSelectionRange(from, from); } catch {} }
+  const to = id && document.getElementById(id) || k && (all => all[Math.min(nth, all.length - 1)])([...place.querySelectorAll(`[data-k="${CSS.escape(k)}"]`)])
+    || inside && !at.isConnected && place.querySelector('h1, h2, h3');  // the last entry is gone: its place, not the top of the page
+  if (to) { land(to); if (from != null) try { to.setSelectionRange(from, from); } catch {} }
 }
 
 // ----- messages and dialogs: the message place belongs to the base and is never redrawn by the product -----
@@ -77,7 +80,7 @@ function dialog(title, content, {closed} = {}) {
   const leave = async e => { if (![...body.querySelectorAll('form')].some(f => f.unsaved)) { if (!e) node.close(); return; } if (e) e.preventDefault(); if (await ask(W.leaveAsk, W.leave)) node.close(); };
   node.addEventListener('cancel', e => { if (e.target === node) leave(e); });
   const d = {node, close: () => node.close(), redraw: () => draw(body, content(d))};
-  node.addEventListener('close', () => { if (node.contains(place)) document.body.append(place); node.remove(); if (k && !from.isConnected) { const all = same(); if (all.length) all[Math.min(nth, all.length - 1)].focus(); } if (closed) closed(); });
+  node.addEventListener('close', () => { if (node.contains(place)) document.body.append(place); node.remove(); if (k && !from.isConnected) { const all = same(), to = all[Math.min(nth, all.length - 1)] || document.querySelector('main h2, main h3, h1'); if (to) land(to); } if (closed) closed(); });
   document.body.append(node); d.redraw(); node.showModal();
   const first = body.querySelector('input:not([type=hidden]),select,textarea,button');
   if (first) first.focus();

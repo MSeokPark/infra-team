@@ -2,156 +2,109 @@
 
 [한국어](README.ko.md) · [Guide](docs/guide.md) · [Verification](VERIFICATION.md) · [Changelog](CHANGELOG.md)
 
-A Claude Code plugin and Codex skill that builds small apps and designs and reviews infrastructure: ask in one sentence and get something that runs, a design you can build from with its files, or a review of your own design that says what to fix today and how.
+Say what you want in one sentence and get files you can use: a plugin for Claude Code and a skill for Codex.
 
-It never touches your infrastructure; it writes only the documents and files you ask for.
+It makes small apps, designs server setups, and corrects a design or a configuration file you already have.
 
-## Quick start
+There is no option or mode to learn, and it never touches your servers.
 
-Install it inside Claude Code and start a new session:
+## Start
+
+### Step 1: install
+
+Type these two lines inside Claude Code, one after the other, and start a new session.
 
 ```text
 /plugin marketplace add MSeokPark/infra-team
 /plugin install infra-team@infra-team
 ```
 
-Then ask in one sentence, in any language:
+### Step 2: send one sentence
 
-```text
-/infra-team We want to try an internal wiki first. How should we set it up?
-```
+Pick the line that fits, in any language, and send it as it is or with your own words in it.
 
-After about two to five minutes you get a design document and the files that start it, saved in your project, and a short answer that says how to begin.
+| You want | Send | You get |
+|---|---|---|
+| an app or a page | `/infra-team Make a meeting room booking our team can share` | an app that opens with a double click |
+| a server setup | `/infra-team We want to try an internal wiki. How should we set it up?` | a design to follow and the files that start it |
+| something you have checked | `/infra-team Is this okay?` | the corrected file and what was wrong |
+| a choice made | `/infra-team We are 40 people. Should we use Kubernetes?` | a recommendation with its reason |
+| help with a trouble | `/infra-team Our server keeps crashing` | likely causes and how to tell which |
+| an idea of what to ask | `/infra-team` | three sentences that fit the folder you are in |
 
-## What to ask
+An answer comes within a minute, and files in about 2 to 10 minutes.
 
-One sentence is enough, and three things make the design fit you better.
+### Step 3: open it
+
+The answer begins with what was made and how to open it.
+
+Everything lies in one folder, which you can move or send as a whole.
+
+### Step 4: keep talking
+
+Say "make the slots 30 minutes long", "80 people will use it" or "put it on a company server so we can keep using it", and it changes the same files or takes them to the next stage.
+
+## Get a better fit
+
+Three things in your sentence make the result fit you better.
 
 | Say | For example | What changes |
 |---|---|---|
-| What it is for | "to try it first", "for production" | a trial gets the smallest setup that runs, with redundancy left for a later stage; production gets redundancy now |
-| What you have | "we only have two VMs", "we already run Kubernetes" | the design uses those resources; without them it picks the simplest platform, such as one VM with Docker Compose, and asks |
+| What it is for | "to try it first", "for production" | a trial gets the smallest setup that runs; production gets the redundancy it needs now |
+| What you have | "we only have two servers", "we already run Kubernetes" | the setup uses those; without them it takes the simplest one |
 | How big | "300 staff", "about 2 TB" | the sizes and the point at which to grow |
 
-```text
-/infra-team We only have two VMs. Set up an internal package repository with Nexus.
-/infra-team Design a production VPN for 300 staff working from home.
-/infra-team review docs/redis-sentinel.md
-```
-
-Whatever you leave out becomes an assumption with a default, written in the document and asked at the end of the answer.
-
-A request to make something that runs gets the working files.
-
-```text
-/infra-team Make a guestbook web app in this folder.
-```
-
-A page opens with a double click; a small app that keeps data for several people comes with one server file that needs nothing installed, a test and a backup command, and colleagues on the office network who have the invitation address can use it from the first start.
-
-What such products have in common, such as forms, undo, backups, names and sign-in, comes from tested files of the plugin that the check puts beside the product, such as `app-base.js`; keep them in the same folder.
-
-A design for your own Linux servers gets its operations the same way: `ops.sh` and its three files watch servers, sites, containers and certificates, alert by mail, chat and phone, back up to two places and try the newest backup every week, and you fill in one settings file.
-
-Before it answers, it runs the app's test and opens the app in a browser at phone and computer size to try its main use.
-
-When it is time for real users, send `/infra-team take this folder to stage 2 (real operation)`: it adds HTTPS, the deployment files, backups kept elsewhere and monitoring.
+Whatever you leave out gets a default, which the end of the answer asks you to confirm.
 
 ## What you get
 
-**A design**, here `internal-wiki-design.md` with a folder of the files its first stage applies:
+**An app** opens with nothing to install, and before the answer its test is run and its main use is tried in a browser at phone and computer size.
 
-- a summary with the scale it assumes, its monthly cost and what the first stage does not have yet
-- assumptions, each with what changes if it is different
-- a picture of the parts and flows, and each part with its size, why it was chosen and when to switch
-- how it does its job from start to end, who may do what, and where data and secrets live
-- the cost of each part, and a build order with what shows each step is done
-- running it: updates and how to go back, a backup and a tried restore, alerts and what to do in the likely events
-- what can go wrong with how to test it, and what later stages add
-- for an application with its own database, such as PostgreSQL or MariaDB, a table specification: each table's columns with types, NULL, key and default, its indexes, the rows it expects and how long they are kept
+A tool for one person is a page that opens with a double click and keeps its data in that browser.
 
-**The answer**, from a real run (abridged and translated; the answer itself was in Korean):
+An app a team shares starts with a double click on `start.command` (Mac) or `start.bat` (Windows), and colleagues on the same network who have the invitation address can join at once.
+
+It needs only Python 3.9 or later to run, and says where to get it when it is missing.
+
+This is the real answer to a request for a meeting room booking a team can share, abridged and translated from Korean.
 
 ```text
-I made a design and the files to try an internal wiki on one computer. It runs Wiki.js, an open-source wiki,
-with Docker and costs nothing. I sized the trial for 5 to 10 people.
+I made a meeting room booking your team can share. Tap a free slot in the day's timetable to book it; weekly
+repeats, changes and cancelling work too. A booking that overlaps another is refused.
 
-Why it is set up this way
-- Wiki.js 2.5 + PostgreSQL 16: a free wiki many people already use instead of a new one; company sign-in (SSO)
-  can be added later with a setting.
-- One Docker Compose file: one command to start or remove it, and the same file moves to a server later.
-- Only your computer can open it at first; open it to the office network in .env when colleagues join.
-- Try the backup and the restore first, before real content goes in.
-
-Files
-- internal-wiki-design.md: build order, access, operations and the next stage
-- internal-wiki/compose.yaml, env.example, backup.sh, restore.sh
-
-Questions that change the design
-- Do you use Google Workspace or Microsoft 365? The sign-in for real use depends on it.
-- Will the trial become the real wiki? I assumed yes, so the content moves with a backup file.
-…
-
-To start: install Docker Desktop, then run
-cd internal-wiki && cp env.example .env && chmod +x backup.sh restore.sh
+- Start: double-click start.command. The organiser's page opens, and closing that window stops the app.
+- Try first: give your name, press Book, then set the rooms' names and sizes in the Manage tab.
+- Invite colleagues: the window shows the address to send them. Only people with that address can join, and each
+  handles their own bookings.
+- Mind: a name is what each person typed, so nobody has checked it, and traffic is not encrypted.
+- Checked: 4 tests passed. Opened in a real browser at phone and computer size and its main use tried, no errors.
+- Are these defaults right? Rooms for 10, 6 and 4 / 09:00 to 19:00 / confirmed at once, with no approval
 …
 ```
 
-That run took about two minutes.
+**A design** is one folder, such as `homepage`, with the design document and the files its first stage applies, and the document holds:
+
+- the scale it assumes and its monthly cost, what the first stage does not have yet, and what changes if an assumption is different
+- a picture of the parts, and each part with its size, why it was chosen and when to switch
+- who may do what, and where data and secrets live
+- a build order, each step with its command and what shows it is done
+- running it: updates and how to go back, backup and restore, alerts, losing the server, and the person in charge leaving
+- what can go wrong with how to test it, and the next stages with the sign that it is time
+- for an application with its own database, such as PostgreSQL or MariaDB, a table specification: each table's columns with types, NULL, key and default, its indexes, the rows it expects and how long they are kept
+
+For your own Linux servers it also brings `ops.sh` and three files: they watch servers, sites, containers and certificates, alert by mail, chat and phone, back up to two places and try the newest backup every week.
 
 **A review** writes the corrected version next to your file and answers with the verdict, what was wrong and what it would have done to whom, in the order to fix it, what is right as it is, and what to do first.
 
 ## Keep going
 
-- **Answer the questions** in the same session, such as "we have Azure AD and 80 users", and the document is updated in place.
-- **Move to the next stage**: "take this to production" writes stage 2 into the same document.
-- **Edit it yourself**, then `/infra-team review <document>` checks your version.
-- **Review a design you already have**: `/infra-team review docs/redis-sentinel.md` leaves your file as it is and saves the corrected one next to it as `redis-sentinel-revised.md`, with every change marked and the steps that bring a running system there.
-- **Get only the answer**: add "just the answer, no file", and each problem comes with its fix in one line.
-- **Ask for a second opinion**: `--depth standard` or "have the team check it" brings in architects for platform, network, security and reliability, and a script that checks every quote against the design.
+- **Answer the questions**: say "80 people, and we use Google accounts", and the same files are changed in place.
+- **Add to it**: in the app's folder, say "let us note who attends too", and it is added to that app.
+- **Take it to real use**: say "put it on a company server so we can keep using it", and it adds HTTPS, the deployment files, backups kept elsewhere and alerts.
+- **Get only the answer**: add "just the answer, no file".
+- **Ask for a second opinion**: say "have the team check it", and architects for platform, network, security and reliability look at it together, for several times the tokens.
 
-## Modes and options
-
-The mode and profile are inferred from the request; options set them explicitly.
-
-| Mode | The request is | You get |
-|---|---|---|
-| `build` | something to make that runs, such as a web page, an app or a script | the working files, plus `<topic>-design.md` when it runs a server of its own |
-| `plan` | a goal to design | `<topic>-design.md` |
-| `review` (default for a file) | a design, change or configuration to inspect | the corrected file as `<design>-revised` next to the original, and a short answer |
-| `validate` | a design about to be built | the same, opening with go or no-go |
-| `audit` | the security of a design | `<topic>-threat-model.md` |
-| `compare` | options to choose between | `<topic>-adr.md` |
-| `migration` | a move from one system to another | `<topic>-migration-plan.md` |
-| `incident` | a failure to analyse | `<topic>-incident.md` |
-
-| Option | Values |
-|---|---|
-| Depth | `quick` (one pass, 2 to 7 minutes, the default), `standard` (a team of architects, several times the tokens), `deep` (adds an independent auditor) |
-| Profile | `default`, `air-gapped`, `financial`, `kubernetes`, `ai-infrastructure` |
-| `--with` | `platform`, `network`, `security`, `reliability`, `gpu`, `database`, `storage`, `cloud`, `cryptography`, `cost` |
-
-```text
-/infra-team plan --depth standard Design infrastructure for an internal API with a 30-minute RTO.
-/infra-team review --profile kubernetes docs/upgrade.md
-/infra-team migration --with database docs/postgres-16-upgrade.md
-```
-
-The document goes to the folder you name, otherwise next to the design or into your project folder, or `~/infra-team/` when you run it from your home folder, and never over an existing file.
-
-While it works, each step starts with one short sentence that says what is happening and how long it takes.
-
-Before it writes, the skill lists the folder and searches it for the names it will use, so a setup that asks before a new or changed file, through a hook or a permission prompt, has seen that search and has nothing to ask.
-
-The plugin's own files beside a build are copied by the checking script and not written by Claude, so a hook that looks at each new file does not see them; their names stand in the command before it runs, and a file that is already there is never replaced.
-
-A build runs the checking script after the last file: it checks the files, runs the test and opens the page in a browser already on your computer (Chrome, Chromium, Edge or Brave), with a temporary profile and no network, so the answer says what was tried.
-
-Set `INFRA_TEAM_BROWSER=off` to skip the browser; without one, the answer says the page was not opened.
-
-A setup that questions the first command of a session asks about that one once.
-
-The skill works at low effort, since its rules hold what longer thinking would work out; set `CLAUDE_CODE_EFFORT_LEVEL` to choose another level.
+## Cost
 
 It does more than a plain request, so it mostly costs more and leaves less to do, here as the range over the last test runs (`VERIFICATION.md`):
 
@@ -165,9 +118,13 @@ Plain Claude Code ran at its default setting, and the work left is a blind judge
 
 Both sides ran with the computer's other plugins and hooks on, which adds to the cost of each; without them the first column can be higher.
 
-A game with numbers to tune is tested by playing it without a page, and a server never stores a score or a total the page reports but works it out itself.
+## Good to know
 
-A plan that is applied as files, such as Helm values or Kubernetes manifests, comes with those files next to the document.
+- It never overwrites a file that is there.
+- It lists the folder and searches for the names it will use before it writes, so a hook that asks before a new or changed file has almost nothing to ask.
+- The plugin's shared files are copied by the checking script and not written by Claude, so such a hook does not see them; their names stand in the command before it runs.
+- A build runs its test and is tried in a Chrome, Chromium, Edge or Brave already on your computer, with no network, before the answer; `INFRA_TEAM_BROWSER=off` skips that.
+- To choose a mode, a deeper review or the checks for an air-gapped or financial place yourself, see the [guide](docs/guide.md).
 
 ## When not to use it
 
