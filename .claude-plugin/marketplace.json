@@ -12,7 +12,7 @@
       "name": "infra-team",
       "source": "./",
       "description": "Say what you want in one sentence, with no option to learn: get a small app that opens with a double click, a server design with the files that build it, a corrected version of your design or configuration file, or a plain answer. It never touches your infrastructure.",
-      "version": "5.1.0",
+      "version": "6.0.0",
       "author": {
         "name": "MSeokPark",
         "url": "https://github.com/MSeokPark"
