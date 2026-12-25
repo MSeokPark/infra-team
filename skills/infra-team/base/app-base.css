@@ -40,6 +40,7 @@ button.bad{color:var(--bad)}
 button.plain{border-color:transparent;background:none;color:var(--acc);padding:8px}
 [aria-current=page],[aria-pressed=true]{background:var(--soft)!important;border-color:var(--acc)!important;color:var(--ink)!important;font-weight:600}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+:is(h1,h2,h3)[tabindex="-1"]:focus-visible{outline:none}
 input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--mute);border-radius:10px;background:var(--card)}
 input[type=checkbox],input[type=radio]{width:20px;min-height:20px;height:20px;accent-color:var(--acc);flex:none}
 input[type=color]{padding:4px}

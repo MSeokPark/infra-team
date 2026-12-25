@@ -102,6 +102,8 @@ A plan scenario may list `design_must`: groups of case-insensitive patterns, eac
 
 For the skill the document is the file its answer names; otherwise, and for plain Claude Code, it is the largest Markdown file the run wrote in the project, outside `.claude` and the scenario's own files.
 
+A question of how to set something up is answered in the chat without a file since 6.0.0; then the answer is graded as the design, for the skill as for plain Claude Code, and a plan made in one pass needs no review report.
+
 When the skill's answer leaves out the check record's path, the runner reads the newest report in that run's scratch directory, and each run records whether its answer named the document and the check record.
 
 Each plan run also records what a newcomer meets: the answer's length, how many check or finding codes and line references it shows, whether it names a document outside the project in a temporary or scratch directory, and whether the document has a build order, sized values and values marked as defaults or assumptions.

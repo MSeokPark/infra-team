@@ -72,7 +72,7 @@ Read, with the Read tool, `<skill-dir>/references/short.md` and any files the re
 
 Every other request, also a product that asks for real operation or the next stage, or names users, load or uptime; files for a design from the chat keep its numbers.
 
-Read `<skill-dir>/references/plan.md`, `<skill-dir>/references/base-ops.md`, `<skill-dir>/references/versions.md` and any file the request names, and run `ls -la` on the working directory.
+Read `plan.md`, `base-host.md`, `base-ops.md` and `versions.md` in `<skill-dir>/references/` and any file the request names, and run `ls -la` on the working directory.
 
 ## Boundary
 

@@ -507,7 +507,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("never an assumed existing Kubernetes cluster or cloud account, though people at an organization",
                       flow)
         self.assertNotIn("<this computer's IP>", short)
-        self.assertIn("where its data is kept, as the folder the server prints at its start, and that it stays after a restart", short)
+        self.assertIn("the lines the check gave, as they are, which say how to start it on their computer, first of all, how colleagues join, where the data is", short)
         self.assertIn("all in the design file's own language, whatever the user's", policy.MODE_DOCUMENTS["review"][1])
         self.assertIn("a revised design stays in the language of the design file", flow)
         self.assertIn("one sentence that orders the work by when, by the numbers the block gives", flow)
@@ -564,8 +564,7 @@ class LeanFlowTests(unittest.TestCase):
         # Everything one request makes lies in one folder, which a beginner can keep, copy and send.
         self.assertIn("otherwise to a new folder `<topic>` in the working directory, or to that directory itself when it is empty", skill_md)
         short, server = self.short_path(), (root / "references" / "server.md").read_text(encoding="utf-8")
-        self.assertIn("a double click on `start.command` on a Mac or `start.bat` on Windows", server)
-        self.assertIn("naming only the one for their computer", server)
+        self.assertIn("how to start it on their computer, first of all", server)  # the check writes these lines, tests/test_base.py
         for name in ("start.command", "start.bat"):
             self.assertTrue((root / "base" / name).is_file())
         plan = (root / "references" / "plan.md").read_text(encoding="utf-8")
@@ -597,7 +596,24 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("never down a tree that holds the data of another program", review)
         short = (root / "short.md").read_text(encoding="utf-8")
         self.assertIn("a total or an exported table that still counts what was cancelled", short)
+        # 6.0.0: the record of a run doubled in size, so the first search lay 290 KB back when the page was written, and
+        # the page was refused and written twice, a sixth of the run's cost.
+        self.assertIn("with the same search for the name of the test file, and the one that writes the server file with that for the name of the page", short)
+        self.assertIn("never write a file in the message that searches for it or the one after", short)
         self.assertIn("says what happens when the second comes late, twice or never", review)
+
+    def test_a_server_is_set_up_by_the_tested_file(self):
+        # 6.0.0: every design for an own server wrote its own setup script, one with a firewall that Docker goes around,
+        # and a judge found an app for neighbours unusable from their homes until somebody hosts it.
+        root = ROOT / "skills" / "infra-team"
+        plan, server, host, base = ((root / "references" / f"{name}.md").read_text(encoding="utf-8") for name in ("plan", "server", "base-host", "base-server"))
+        self.assertIn("the safe settings, the firewall, Docker, web addresses with HTTPS and updates are the file of `base-host.md`", plan)
+        self.assertIn("needs no container, no proxy and no unit, since `host.sh app <address>` does all of it", plan)
+        self.assertIn("never write a setup script, a firewall script, a systemd unit for such an app or a web server's configuration again", host)
+        self.assertIn("So never open that file, which is long, to find out", host)
+        self.assertIn("`host.sh` in the folder does it on a rented Linux server", server)
+        self.assertIn("**What the organiser passes on**", server)
+        self.assertIn("on a `copy` button", base)
 
     def test_rules_from_held_out_set_8(self):
         # 4.2.0: judges of the eighth set could not follow bare line numbers, found nobody woken at night, readings
@@ -636,8 +652,9 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("\neffort: low\n", skill_md.split("---")[1])
         self.assertIn("Work in one pass, by you alone: a team, `--depth standard`,", skill_md)
         self.assertIn("When the depth is `standard` or `deep`, or the user names a lens", skill_md)
-        for path in ("flow", "review", "short", "plan"):
+        for path in ("flow", "review", "short"):
             self.assertIn(f"`<skill-dir>/references/{path}.md`", skill_md)
+        self.assertIn("Read `plan.md`, `base-host.md`, `base-ops.md` and `versions.md` in `<skill-dir>/references/`", skill_md)
         # One pass keeps no internal record: neither path writes a review file or runs the review check.
         for text in (review, plan):
             self.assertNotIn("selfcheck", text)
@@ -779,7 +796,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertNotIn("Run no command", short)
         self.assertNotIn("written and not yet run", short)
         self.assertIn("End the message that writes or changes the last file with this check", short)
-        self.assertIn("--copy app-base.js,app-base.css,app-team.js,app_base.py,start.command,start.bat --test <the test file> --serve <the server file> --look", short)
+        self.assertIn("--copy app-base.js,app-base.css,app-team.js,app_base.py,start.command,start.bat,host.sh --test <the test file> --serve <the server file> --look", short)
         self.assertIn("`--test` without a test file, `--serve` and `--first` without a server", short)
         self.assertIn("A host may question the first command of a session once: give its facts in one sentence", short)
         self.assertIn("when it names none, fix what it names", short)

@@ -67,6 +67,18 @@ An app a team shares starts with a double click on `start.command` (Mac) or `sta
 
 It needs only Python 3.9 or later to run, and says where to get it when it is missing.
 
+An app a team shares brings this without being asked:
+
+| You need | In the app |
+|---|---|
+| your colleagues in it | show the QR code on the organiser's page or send the address |
+| it on your phone too | scan the QR code under "Add another device", or ask the organiser to let you in |
+| something back that was deleted | pick a day from the copies made daily and kept for 14 days |
+| to hear of news | connect a chat room in Slack, Teams, Discord, Google Chat, Mattermost or JANDI |
+| it from anywhere | copy the folder to a rented Linux server and run `sudo bash host.sh app <address>`, which opens it at an HTTPS address |
+
+`host.sh` also sets up security updates, a firewall and the certificate, and goes back to the version before when a new one does not start.
+
 This is the real answer to a request for a meeting room booking a team can share, abridged and translated from Korean.
 
 ```text
@@ -97,7 +109,10 @@ When you ask for a design or for files, such as "design it" or "turn the setup a
 - what can go wrong with how to test it, and the next stages with the sign that it is time
 - for an application with its own database, such as PostgreSQL or MariaDB, a table specification: each table's columns with types, NULL, key and default, its indexes, the rows it expects and how long they are kept
 
-For your own Linux servers it also brings `ops.sh` and three files: they watch servers, sites, containers and certificates, alert by mail, chat and phone, back up to two places and try the newest backup every week.
+For your own Linux servers it also brings tested files.
+
+- `host.sh` makes a new server safe and gives the programs on it an HTTPS address.
+- `ops.sh` and three files watch servers, sites, containers and certificates, alert by mail, chat and phone, back up to two places and try the newest backup every week.
 
 **A review** writes the corrected version next to your file and answers with the verdict, what was wrong and what it would have done to whom, in the order to fix it, what is right as it is, and what to do first.
 
@@ -105,7 +120,7 @@ For your own Linux servers it also brings `ops.sh` and three files: they watch s
 
 - **Answer the questions**: say "80 people, and we use Google accounts", and the same files are changed in place.
 - **Add to it**: in the app's folder, say "let us note who attends too", and it is added to that app.
-- **Take it to real use**: say "put it on a company server so we can keep using it", and it adds HTTPS, the deployment files, backups kept elsewhere and alerts.
+- **Take it to real use**: say "put it on a company server so we can keep using it", and it adds which server you need, the steps to put it there, backups kept elsewhere, alerts and what to do in an emergency.
 - **Get only the answer**: add "just the answer, no file".
 - **Ask for a second opinion**: say "have the team check it", and architects for platform, network, security and reliability look at it together, for several times the tokens.
 

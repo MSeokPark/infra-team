@@ -382,11 +382,16 @@ def check_report(report, candidate, texts=()):
         return {"error": result.stderr.decode("utf-8", "replace").strip() or str(error)}
 
 
+def one_pass(expect):
+    """A plan made in one pass, which has no review to report; reviewers are named where a team is asked for."""
+    return None in expect.get("decision", []) or expect.get("mode") == "plan" and not expect.get("routed")
+
+
 def grade(scenario, answer, checked, report=None):
     expect = scenario["expect"]
     failures = []
     if checked is None:
-        if None not in expect["decision"]:  # a plan with nothing of its own to run has no review to report
+        if not one_pass(expect):
             failures.append("no report JSON in the answer")
     elif "error" in checked:
         failures.append(f"report JSON rejected by the checker: {checked['error']}")
@@ -431,7 +436,7 @@ def route_failures(expect, report):
     if not any(key in expect for key in ("mode", "profile", "routed")):
         return failures
     if not isinstance(report, dict):
-        return [] if None in expect.get("decision", []) else ["no report to check the route against"]
+        return [] if one_pass(expect) else ["no report to check the route against"]
     for key in ("mode", "profile"):
         if key in expect and report.get(key) != expect[key]:
             failures.append(f"{key} {report.get(key)!r}, expected {expect[key]!r}")
@@ -918,6 +923,8 @@ def run_scenario(scenario, claude, timeout, method="script", arm="skill", depth=
         replies = agent_replies(project) if arm == "skill" else {}
         if arm == "skill":
             design = written_document(project, scenario, answer)
+            if design is None and scenario["expect"].get("mode") == "plan":
+                design = answer  # a how-to question gets its design in the chat
             report = extract_report(answer) or scratch_report(project)
             graded = grade_answer(scenario, answer, project, report=report, design=design, replies=replies)
             graded["paths"] = answer_paths(answer)

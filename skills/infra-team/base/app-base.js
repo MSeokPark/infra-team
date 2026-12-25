@@ -11,6 +11,7 @@ const W = ko ? {
   wrong: '문제가 생겼습니다. 화면을 새로 고쳐 주세요.', picture: '사진을 읽지 못했습니다. JPG나 PNG 파일을 골라 주세요.', drop: '사진 빼기', leaveAsk: '입력한 내용을 버릴까요?', leave: '버리기', fileBad: '5MB 이하의 사진, PDF, 텍스트, CSV, 문서 파일을 골라 주세요.', photo: '사진',
   search: '검색', filters: '필터', all: '전체', sort: '정렬', reset: '필터 해제', lostPictures: '사진을 불러오지 못했습니다. 화면을 새로 고쳐 주세요. 그때까지는 저장하지 않습니다.',
   prev: '이전 달', next: '다음 달', now: '오늘', plus: n => `외 ${n}건`, none: '이 날은 비어 있습니다.', moved: '이 파일이나 폴더를 다른 곳으로 옮겼거나 다른 브라우저로 열면 내용이 비어 보입니다. 원래 자리에서 백업을 받아 여기서 복원하세요.',
+  copy: '복사', copied: '복사했습니다.', copyBy: '아래 글을 길게 누르거나 선택해 복사하세요.',
   just: '방금', min: n => `${n}분 전`, hour: n => `${n}시간 전`, day: n => `${n}일 전`,
 } : {
   need: 'Please fill this in.', pick: 'Please choose one.', number: 'Please enter a number.', whole: 'Please enter a whole number.', range: (a, b) => b == null ? `At least ${a}.` : a == null ? `At most ${b}.` : `From ${a} to ${b}.`,
@@ -21,6 +22,7 @@ const W = ko ? {
   wrong: 'Something went wrong. Please reload the page.', picture: 'This picture could not be read. Please choose a JPG or PNG file.', drop: 'Remove picture', leaveAsk: 'Discard what you typed?', leave: 'Discard', fileBad: 'Please choose a picture, PDF, text, CSV or office file up to 5 MB.', photo: 'Picture',
   search: 'Search', filters: 'Filters', all: 'All', sort: 'Sort', reset: 'Clear filters', lostPictures: 'The pictures could not be loaded. Please reload the page; nothing is saved until then.',
   prev: 'Previous month', next: 'Next month', now: 'Today', plus: n => `+${n} more`, none: 'Nothing on this day.', moved: 'After this file or its folder was moved, or in another browser, it opens empty. Save a backup in the old place and restore it here.',
+  copy: 'Copy', copied: 'Copied.', copyBy: 'Select the text below and copy it.',
   just: 'just now', min: n => `${n} min ago`, hour: n => `${n} h ago`, day: n => `${n} d ago`,
 };
 const $ = q => document.querySelector(q);
@@ -44,8 +46,10 @@ const button = (label, work, kind, more) => {
   const b = el('button', {type: 'button', class: kind, 'data-k': label, ...more}, label);
   b.addEventListener('click', async () => {
     if (!work) return;
+    const had = document.activeElement === b;
     b.disabled = true;
-    try { await work(); } catch (e) { toast(said(e)); } finally { b.disabled = false; }
+    try { await work(); } catch (e) { toast(said(e)); }
+    finally { b.disabled = false; if (had && b.isConnected && document.activeElement === document.body) b.focus({preventScroll: true}); }  // a button at work loses the keyboard
   });
   return b;
 };
@@ -262,6 +266,16 @@ const josa = (word, pair) => {
   const end = code >= 0 && code < 11172 ? code % 28 : /[0-9]/.test(c) ? [21, 8, 0, 16, 0, 0, 1, 8, 8, 0][+c] : /[lmnr]/i.test(c) ? 8 : 0;
   return word + (end && !(a.startsWith('으로') && end === 8) ? a : b);
 };
+// A button that copies a text, also at an http address, where browsers offer pages no clipboard.
+const copy = (text, label = W.copy) => button(label, async () => {
+  const words = typeof text === 'function' ? text() : text;
+  try { await navigator.clipboard.writeText(words); return toast(W.copied); } catch {}
+  const t = el('textarea', {class: 'sr', 'aria-hidden': 'true', readonly: true}); t.value = words;
+  ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(t); t.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {}
+  t.remove();
+  if (ok) toast(W.copied); else dialog(label, () => { const box = el('textarea', {readonly: true, rows: 6, 'aria-label': label}); box.value = words; return [el('p', {}, W.copyBy), box]; });
+});
 function download(name, body, type = 'text/plain') {
   const url = URL.createObjectURL(body instanceof Blob ? body : new Blob([body], {type}));
   el('a', {href: url, download: name}).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
@@ -270,6 +284,24 @@ const csv = rows => '\ufeff' + rows.map(r => r.map(v => { v = String(typeof v ==
 
 // ----- finding, pictures, files -----
 // match('red box', item.name, item.note): every word typed is somewhere in the texts
+// Rows and cells of what someone pasted from a spreadsheet or a CSV file, quoted cells and empty lines seen to; titles are the words a first line of headings has.
+function table(text, titles = []) {
+  text = String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
+  const first = text.split('\n').find(l => l.trim()) || '', cut = ['\t', ';', ','].find(c => first.includes(c)) || '\t', rows = [[]];
+  let cell = '', quoted = false;
+  const put = () => { rows[rows.length - 1].push(cell.trim()); cell = ''; };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c !== '"') cell += c; else if (text[i + 1] === '"') { cell += c; i++; } else quoted = false; }
+    else if (c === '"' && !cell.trim()) { quoted = true; cell = ''; }
+    else if (c === cut) put();
+    else if (c === '\n') { put(); rows.push([]); }
+    else cell += c;
+  }
+  put();
+  const full = rows.filter(r => r.some(Boolean)), plain = w => w.toLowerCase().replace(/\s/g, '');
+  return full.length && titles.some(t => full[0].some(c => plain(c) === plain(t))) ? full.slice(1) : full;
+}
 const match = (typed, ...texts) => { const all = texts.flat().join(' ').toLowerCase(); return typed.toLowerCase().split(/\s+/).every(w => all.includes(w)); };
 /* search({place, filters:[{name,label,options}], sorts:[[value,label]], show: v => nodes, key}): a search box with filters that fold away on a phone.
    v is {text, sort, <filter names>}, kept while the page is open; typing draws only what show returns. */
@@ -424,5 +456,5 @@ function local({key, fresh, clean, draw: redraw}) {
   return s;
 }
 
-Object.assign(window, {$, el, button, draw, toast, dialog, ask, form, frame, local, search, match, calendar, bars, photo, attached, today, addDays, daysTo, showDay, showTime, ago, num, money, josa, download, csv, toNumber, shrink, said});
+Object.assign(window, {$, el, button, draw, toast, dialog, ask, form, frame, local, search, match, calendar, bars, photo, attached, copy, table, today, addDays, daysTo, showDay, showTime, ago, num, money, josa, download, csv, toNumber, shrink, said});
 })();

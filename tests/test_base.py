@@ -620,6 +620,19 @@ class CopyTests(unittest.TestCase):
             self.assertIn("not a file of the base", self.built(folder, "--copy", "../scripts/policy.py"))
             self.assertEqual(sorted(p.name for p in Path(folder).iterdir()), ["app-base.css", "app-base.js", "list.html"])
 
+    def test_an_app_gets_the_lines_that_start_share_and_keep_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertNotIn("Start:", self.built(folder, "--copy", "app-base.js,app-base.css"))
+            server = Path(folder) / "loans_server.py"
+            server.write_text(example("base-server.md", "python"), encoding="utf-8")
+            files = "app-base.js,app-base.css,app-team.js,app_base.py,start.command,start.bat,host.sh"
+            said = self.built(folder, "--lang", "ko", "--copy", files, str(server))
+            self.assertIn("Give these lines in the answer as they are", said)
+            here = {"darwin": "`start.command`를 두 번 클릭", "win32": "`start.bat`을 두 번 클릭"}.get(sys.platform, "`sh start.command`")
+            for words in (here, "QR 코드", "`data`에 저장하고 매일 백업", str(Path(folder).resolve())):
+                self.assertIn(words, said)
+            self.assertIn("Share: send the address or the QR code", self.built(folder, "--lang", "en", "--copy", files, str(server)))
+
 
 class PageBaseTests(unittest.TestCase):
     @classmethod
@@ -682,6 +695,24 @@ class PageBaseTests(unittest.TestCase):
                         'if (month.querySelectorAll("td button[tabindex=\\"0\\"]").length !== 1) throw new Error("more than one tab stop");'
                         'await click("New"); if (added !== "2027-01-26") throw new Error("new on " + added);')
         self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
+
+    def test_a_text_is_copied_also_where_the_browser_offers_no_clipboard(self):
+        got = self.look('Object.defineProperty(navigator, "clipboard", {value: undefined, configurable: true}); let taken = ""; const real = document.execCommand;'
+                        'document.execCommand = () => { taken = document.activeElement.value; return true; };'
+                        'dialog("Send", () => copy(() => "Order by 21:00\\nhttp://10.0.0.5:8420/#join=AB", "Copy the notice")); await click("Copy the notice"); await see("Copied");'
+                        'if (taken !== "Order by 21:00\\nhttp://10.0.0.5:8420/#join=AB") throw new Error("copied: " + taken);'
+                        'if (document.activeElement.textContent !== "Copy the notice" || document.querySelector("textarea.sr")) throw new Error("the keyboard or the helper stayed behind");'
+                        'document.execCommand = () => false; await click("Copy the notice"); await see("Select the text below");'
+                        'if (![...document.querySelectorAll("dialog textarea")].some(t => t.value.startsWith("Order by"))) throw new Error("nothing to select");')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_a_list_pasted_from_a_spreadsheet_becomes_rows(self):
+        got = self.look(r'''const same = (text, want, ...more) => { const got = JSON.stringify(table(text, ...more)); if (got !== JSON.stringify(want)) throw new Error(got); };
+            same("Name\tPhone\r\nKim\t010-1\r\n\r\nLee \t 010-2\n", [["Kim", "010-1"], ["Lee", "010-2"]], ["name"]);
+            same('"Kim, Ann","say ""hi""",3\nLee,,4', [["Kim, Ann", 'say "hi"', "3"], ["Lee", "", "4"]]);
+            same('"two\nlines"\tx', [["two\nlines", "x"]]); same("Kim\nLee", [["Kim"], ["Lee"]]); same("5' 11\" tall;x", [["5' 11\" tall", "x"]]); same("  \n", []);
+            same(csv([["Name", "Note"], ["Kim", 'a, "b"']]), [["Kim", 'a, "b"']], ["Name"]);''')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
 
     def test_bars_are_as_long_as_their_values(self):
         got = self.look('const b = bars([["This week", 40], ["Last week", 20, "20 h"], ["Before", 0]]); document.querySelector("main").replaceChildren(b);'

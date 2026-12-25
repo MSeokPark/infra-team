@@ -447,6 +447,11 @@ class IsolationTests(unittest.TestCase):
             graded = run_eval.grade_answer(scenario, "no report here", Path(folder))
         self.assertIn("decision", graded)
         self.assertIsNone(graded["revision"])
+        # One pass keeps no review record; a team, named by its reviewers, has one.
+        self.assertEqual(graded["failures"], [])
+        team = {**scenario, "expect": {**scenario["expect"], "routed": ["infra-security-architect"]}}
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertIn("no report JSON in the answer", run_eval.grade_answer(team, "no report here", Path(folder))["failures"])
         # Plain Claude gets the newcomer's own line, without a file name the newcomer would not have asked for.
         self.assertEqual(run_eval.baseline_request(scenario), "design a cache")
         with tempfile.TemporaryDirectory() as folder:

@@ -24,11 +24,13 @@ A name the search shows in use by something else gets another name.
 
 From the third message, write one new file per message, in full, each message starting with one sentence that names the file it writes: the design document first when there is one, since it fixes the parts the others follow, then the rules or server file, its test, and the page last; without a server the page comes first and its test last, since the page fixes the names the test uses; change no existing file in these messages.
 
+With a server, the message that writes the document ends, after that write, with the same search for the name of the test file, and the one that writes the server file with that for the name of the page, since a host that looks back only so far has lost the first search by the time these two are written.
+
 Start writing the first of them at once: a document is itself where the parts are decided, so settle each route, table and screen in its text, not before it, and a page without one gets its screens, stored fields and helpers noted in at most ten short lines; before each later one think no more than that file's open points; never draft a file's code in thinking: each file is written once, straight into its write, since code drafted first is paid for twice, and a message that plans or holds several files leaves the user many minutes with nothing on the screen and can run out of room.
 
 After the new files, only when the folder holds files to change, in one message that starts with one sentence that says what is being changed, make every change to them as edits in place, never by writing a whole file again; when the request adds no new file, read the files to change in the third message instead of the second.
 
-A host that asks for facts before a new or changed file lets it pass without a question when the listing of its folder, or the search that names it, came two messages before or earlier and did not fail; a write sent sooner, or after a listing or search of a folder that is not there, is refused and costs the file again, so never write in a message that lists or searches, never change an existing file in the message right after the search, never create a file with only its first line, and use full paths with no `cd`.
+A host that asks for facts before a new or changed file lets it pass without a question when the listing of its folder, or the search that names it, came two messages before or earlier and did not fail; a write sent sooner, or after a listing or search of a folder that is not there, is refused and costs the file again, so never write a file in the message that searches for it or the one after, never change an existing file in the message right after the search, never create a file with only its first line, and use full paths with no `cd`.
 
 When the folder already holds the product's document, add the change to it as a section and correct the lines the change makes untrue, instead of writing a second document.
 
@@ -40,7 +42,7 @@ Write a Python test for `python3 -m unittest` or a JavaScript one for `node --te
 
 End the message that writes or changes the last file with this check, each path in full, never through a shell variable, which the host refuses, as that message's last call:
 
-`python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> --copy app-base.js,app-base.css,app-team.js,app_base.py,start.command,start.bat --test <the test file> --serve <the server file> --look <scratch>/look.png --first '<steps>' --try '<steps>' <every file written or changed>`
+`python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> --copy app-base.js,app-base.css,app-team.js,app_base.py,start.command,start.bat,host.sh --test <the test file> --serve <the server file> --look <scratch>/look.png --first '<steps>' --try '<steps>' <every file written or changed>`
 
 It puts the named files of the base next to the first file, never over one that is there, checks that the files are complete and parse, runs the test file once, then opens the page in a throwaway browser with no network, at phone and at computer size, carries out the steps, saves one picture, and presses every control, also as the organiser through the link a server prints; leave out `--copy` without the base and all but its first two files without a server, `--test` without a test file, `--serve` and `--first` without a server, and `--look` and `--try` without a page.
 
@@ -86,7 +88,7 @@ Let the device do what the user would otherwise do by hand: measure a distance, 
 
 Add nothing that is a second product, such as accounts, multiplayer, a leaderboard or a practice lab in a lesson app, and name those in the document as later.
 
-Give it the form people know the thing by, not a list that stands in for it: a seating chart is the room seen from above with tables that can be moved and names at the seats, a schedule a calendar, a floor or a route a map; and what is printed or handed on has that form too, starting at the top of the first sheet, and is one tap away from its form on a phone.
+Give it the form people know the thing by, not a list that stands in for it: a seating chart is the room seen from above with tables that can be moved and names at the seats, a schedule, bookings or what falls due a calendar, a floor or a route a map; and what is printed or handed on has that form too, starting at the top of the first sheet, and is one tap away from its form on a phone.
 
 Undo covers every change, also a typed title, with redo, and a pasted list may have a header row and quoted names.
 

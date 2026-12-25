@@ -623,4 +623,6 @@ Run `python3 scripts/update_versions.py` before a release as well: it fetches th
 
 When the operations files in `base/` or their versions change, run `python3 scripts/try_ops.py`, which installs them on two Ubuntu servers in Docker, breaks a site, a container, a server and a backup, and reads which alerts arrive; it takes about twenty minutes and removes what it started.
 
+When `base/host.sh` changes, run `python3 scripts/try_host.py`, which puts the example app on four Ubuntu and Debian servers in Docker and checks from a second computer which ports can be reached, that a broken new version is taken back and that everything runs again after a restart; it takes about fifteen minutes and removes what it started.
+
 The archive requires no release-specific build step.
