@@ -532,14 +532,25 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("| Review | `<name>-revised`, the corrected file, and a short answer |", skill_md)
         self.assertIn("and last `grep -rli -e <name>-revised <folder>`", skill_md)
 
+    def test_what_set_11_found_is_in_the_rules(self):
+        # Set 11: a review started containers that were not allowed, a chart printed without its ticks, a page at a
+        # restaurant's door had a lock of its own with a hole in it, and a job could not run for a day in the past.
+        rules = ROOT / "skills" / "infra-team" / "references"
+        review, page, plan = ((rules / name).read_text(encoding="utf-8") for name in ("review.md", "base-page.md", "plan.md"))
+        self.assertIn("start no program, container or search for one to test it", review)
+        self.assertIn("What cannot be taken back once it is live", review)
+        self.assertIn("so never build a lock or such a screen yourself", page)
+        self.assertIn("a box to tick is a `button` with `aria-pressed`", page)
+        self.assertIn("takes the day it works for as an argument", plan)
+
     def test_a_how_question_gets_the_design_in_the_chat(self):
         # Set 10: a document with files for a question asked in one line cost 3.3 to 4.1 times plain Claude Code. The
         # design in one message costs half of that and more, and four of four blind judges preferred it to plain's answer.
         skill_md = (ROOT / "skills" / "infra-team" / "SKILL.md").read_text(encoding="utf-8")
         answer = skill_md.split("### Answer path")[1].split("### Team path")[0]
         for words in ("written at once with no draft in thinking", "what they decided, such as running it themselves, stays",
-                      "each a product with its size from their numbers", "first what protects them today",
-                      "backups the machine cannot delete", "a password stolen", "each step, in the build too, possible after the last",
+                      "each a product with its size from their numbers", "first what takes longest to get or guards data at risk now", "where a sign-in's accounts live",
+                      "backups the machine cannot delete", "a password stolen", "each machine lost or broken into, each step possible after the last",
                       "that prices are estimates and nothing was applied, and what to send for files"):
             self.assertIn(words, answer)
         self.assertIn("files for a design from the chat keep its numbers", skill_md)

@@ -41,6 +41,8 @@ It stays under twice the original's length, in the shortest form the format allo
 
 Whatever a fix brings gets all it needs in the steps, such as a new account its own sign-in to a private image registry; a version is called fixed only when its name cannot move, as with a digest or a commit; and a message about failures covers every job, also one that stops the next from starting.
 
+Check that file by reading it: start no program, container or search for one to test it, since one that is missing or asks for approval shows the user an error, and say in the answer that it was not run and which command tests it.
+
 The comment at the top, at most twelve lines, holds what must exist first, such as an ingress controller or a storage class, the commands that create the secrets and the order to apply it, also when the original already runs: what cannot be changed in place, such as a volume's access mode, gets a new name and a copy, and restored data belongs to the new account.
 
 **A design in words** comes back as the design to build from, in its language, in its own order, at most twice as long as the original and never over 700 words: lines the findings do not touch stay as they are, the others are corrected in place and marked `(변경)` or `(changed)`, what was missing stands where it belongs marked `(추가)` or `(new)`, each with its values, and a setting, a statement or a command that is easy to get wrong stands in a short block.
@@ -61,7 +63,7 @@ It starts with the verdict, with no sentence before it: at most 400 words, in th
 2. **What was wrong and is fixed in the file**, one full sentence each that a reader follows without the original beside them: the line, the cause, when it shows, what it does to whom, with the number it gives for the worst ones, and the fix in a few words, such as "Line 19: every import empties the table, so a run with no new file shows everything as sold out; it now fills a second table and swaps them", one problem in each; what depends on something you cannot see, such as the application's code, is said as "if"; whatever the file fixes is named here, nothing is fixed in silence, so hold the answer against the marks in the file before you send it; in three groups: before it starts or anyone can reach it, before real use, soon after, with the greatest harm first in each, so that what the verdict calls the worst is also the first line, and at most twelve lines in all, what is small and alike standing together in the last line of its group; the first group holds what keeps it from starting or working at all and what one ordinary event turns into a break-in, lost data or an outage.
 3. **Right as it is**: one line, and one more when a managed or ready-made service would take most of this work away, with what it means for them.
 4. The file's full path, what to fill in, what has to be bought or set up first and what each addition costs a month as an estimate, what to do first, today if it already runs, such as a backup now and a look through what already ran for misuse, and that the person who will run the system confirms it, since this review is automated and nothing was applied.
-5. **Questions**, at most three, each with what the file assumes until then, first what a fix rests on, such as stores with a fixed address, a program inside the user's own image or the time zone of times already stored.
+5. **Questions**, at most three, each with what the file assumes until then and what would break if that is wrong, such as an endless redirect, first what a fix rests on, such as stores with a fixed address, a program inside the user's own image or the time zone of times already stored.
 
 ## Fixes
 
@@ -72,6 +74,8 @@ Write only syntax you are sure of for the version named, which is still right wh
 What another company or program reads from the system comes to it as a file, an API or a copy, not through a database port open to it; where it can read nothing else, through a private connection with an account that reads only those tables.
 
 A number you chose for them, such as a limit or a time to cancel, is marked as a default to confirm, and a right or an owner is given to the folders that need it, never down a tree that holds the data of another program.
+
+What cannot be taken back once it is live, such as an HSTS header with `preload` that binds every subdomain, is named in the answer also when the original has it, and what the fixes change, such as the monthly cost, is changed in the file's own lines too.
 
 What the design has on purpose, such as a fingerprint reader against clocking in for a colleague, is made safe or asked about, never dropped as if it had no reason, and a right is called narrow only when the file names each thing it covers.
 

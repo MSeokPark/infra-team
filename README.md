@@ -126,19 +126,20 @@ For your own Linux servers it also brings tested files.
 
 ## Cost
 
-It does more than a plain request, so it costs more and leaves less to do, here as the range 5.0.0 reached on six short sentences it had never seen (`VERIFICATION.md`):
+It does more than a plain request, so it costs more and leaves less to do, here as measured for 6.0.0 on six short sentences it had never seen (`VERIFICATION.md`):
 
 | Request | Tokens against plain Claude Code | Work left before real use, plain against this |
 |---|---|---|
-| Build | 1.0 to 1.1 times | 1.4 to 2.4 times as much |
-| Plan | 3.3 to 4.1 times | 1.8 to 2.2 times as much |
-| Review | 1.6 to 1.7 times | 2.7 to 2.8 times as much |
+| An app | 0.8 to 1.3 times | 0.9 to 1.7 times as much |
+| "How should we set it up?" | 1.4 times | 1.6 times as much |
+| A design with its files | 3.5 times | 2.4 times as much |
+| Review | 1.6 to 1.7 times | 2.1 to 2.5 times as much |
 
 Plain Claude Code ran at its default setting, and the work left is a blind judge's estimate.
 
 Both sides ran with the computer's other plugins and hooks on, which adds to the cost of each.
 
-A plan costs the most against plain Claude Code, which answers a short question in the chat, without files: when some advice is all you need, ask it without this plugin.
+A design with its files costs the most against plain Claude Code, which answers the same request in the chat, without files: when you need no files, ask "how should we set it up?" instead.
 
 For longer requests that name what the plan is for, 4.4.0 took 0.9 to 1.1 times the tokens and plain Claude Code left 3.0 to 3.6 times as much to do.
 

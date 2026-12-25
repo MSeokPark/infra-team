@@ -19,6 +19,7 @@ What you will notice:
 - News from an app, such as a new order or what is due today, goes to a chat room in Slack, Teams, Discord, Google Chat, Mattermost or JANDI.
 - An app can show a month, compare numbers as bars, take a list pasted from a spreadsheet, and hand out ready notices with a copy button.
 - The answer says how to start the app on the computer you are using, how to share it and where its data is.
+- A page others stand before, such as a waiting list at a door, opens on a guest screen of its own, and a staff number guards the way to the rest.
 
 Your own server:
 
@@ -31,17 +32,23 @@ Results:
 - A cancelled entry leaves the totals and the exported table, and a date survives when an entry goes back a stage.
 - A review follows the way people take when something fails, such as a paper order, names the greatest harm first, and marks numbers it chose as defaults.
 - An app reckons its days and closing times in the time zone of its users, whatever the server's is.
+- A review starts no program or container to test its file, and names what cannot be taken back once it is live.
+- What runs on a schedule can run again for a day in the past, and one that never started is noticed.
 
 Fixed in the shared files of an app:
 
 - The keyboard stays with the entry it was on when a list changes its order, and with a button after its work.
 - An organiser whose browser forgot them comes back with a new link instead of being told that the name is taken.
-- A date with an absurd year is refused.
+- A date with an absurd year, a day outside the ones allowed and an amount with three decimals are refused.
+- A printed page keeps its boxes to tick and the days of its calendar, and the check says when a sheet loses them.
+- A page left open overnight goes on to the new day, and an entry saved in a second window is neither lost nor wipes what is being typed.
 - The page says why a moved file opens empty, and how to bring the data along.
 
 **If you use an app made with 4.3.0 or later**, stop it, copy the files of `skills/infra-team/base/` over the ones of the same name in its folder, and start it again; its data stays and gets the daily copies.
 
 Its page shows the new cards once it is asked for, such as "add the backup card and the chat room to this app".
+
+On six new requests, measured before the last fixes, blind judges preferred it in 11 of 12 verdicts; plain Claude Code left 1.9 times the work, and 1.2 times for each token, which misses the targets of 2 and 1.5 (`VERIFICATION.md`).
 
 For those who work on this repository: `scripts/try_host.py` tries `host.sh` on four systems in Docker, and a design given in the chat is graded as the design.
 

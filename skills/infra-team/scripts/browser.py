@@ -168,18 +168,32 @@ PRESS = r"""
   const again = all.find(e => sends(e) && key(e) === done[done.length - 1] && free(e));
   const e = again || all.filter(e => !last.test(text(e))).find(free) || all.find(free);
   if (!e) return null;
-  const got = {key: key(e), name: text(e) || e.id || e.tagName.toLowerCase()}, before = lines();
+  const got = {key: key(e), name: text(e) || e.id || e.tagName.toLowerCase()}, before = lines(); window.__printed = false;
   if (times(e)) fillIn(e.form);
   e.click();
   for (let i = 0; i < 4; i++) { await new Promise(r => setTimeout(r, 60)); got.said = lines().find(t => !before.includes(t)); if (got.said) break; }
   for (let i = 0; i < 15 && e.isConnected && e.disabled; i++) await new Promise(r => setTimeout(r, 60));
+  got.printed = window.__printed;
   return got;
 })(DONE)
 """
 
 
+# What stands on the sheet: marks a person ticked on the screen, such as a chart's boxes, that the print style takes away.
+MARKS = r"""
+(() => { window.__marks = [...document.querySelectorAll('[aria-pressed],[role=checkbox],[role=switch],input[type=checkbox],input[type=radio]')]
+  .filter(e => !e.closest('.noprint,dialog,form,nav,header') && e.getClientRects().length); })()
+"""
+PRINTED = r"""
+(() => { const out = [], lost = window.__marks.filter(e => e.isConnected && !e.getClientRects().length);
+  if (lost.length) out.push(`printed, the page loses ${lost.length} of its ${window.__marks.length} boxes to tick, such as "${(lost[0].getAttribute('aria-label') || lost[0].innerText || lost[0].className || '').trim().slice(0, 50)}"`);
+  if ((document.body.innerText || '').trim().length < 20 && !document.querySelector('canvas,svg,img')) out.push('printed, the page is empty');
+  return out; })()
+"""
+
+
 # Runs before the page's own scripts: no print window opens here, and what the page does around printing still happens.
-QUIET = "window.print = () => { for (const t of ['beforeprint', 'afterprint']) dispatchEvent(new Event(t)); }; window.__own = {}; for (const n of ['print', 'open', 'close', 'alert', 'confirm', 'prompt', 'scroll', 'find', 'stop', 'fetch']) window.__own[n] = window[n];"
+QUIET = "window.print = () => { window.__printed = true; for (const t of ['beforeprint', 'afterprint']) dispatchEvent(new Event(t)); }; window.__own = {}; for (const n of ['print', 'open', 'close', 'alert', 'confirm', 'prompt', 'scroll', 'find', 'stop', 'fetch']) window.__own[n] = window[n];"
 
 # A function of the page that took the name of one of the browser's own, which the page still means to call.
 TAKEN = r"""
@@ -346,6 +360,14 @@ class Browser:
     def picture(self):
         return self.call("Page.captureScreenshot", format="png")["data"]
 
+    def printed(self):
+        """What the sheet of paper lacks that the screen shows."""
+        self.run(MARKS)
+        self.call("Emulation.setEmulatedMedia", media="print", features=[])
+        lost = self.run(PRINTED)[0] or []
+        self.call("Emulation.setEmulatedMedia", media="", features=[{"name": "prefers-color-scheme", "value": "light"}])
+        return lost
+
     def press_everything(self, look_at, presses=80, seconds=24):
         """Press each control, what deletes last: (what broke, what the views behind them look like)."""
         self.call("Page.setInterceptFileChooserDialog", enabled=True)
@@ -370,6 +392,8 @@ class Browser:
             if new or got.get("said"):
                 broke.append(f"pressing \"{got['name']}\" " + (f"fails: {new[0]}" if new else f"shows: {got['said'][:160]}"))
             found += [line for line in self.run(look_at)[0] or [] if "text is hard to read" not in line]
+            if got.get("printed"):
+                found += self.printed()
         return broke, found
 
 

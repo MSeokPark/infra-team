@@ -681,6 +681,67 @@ class PageBaseTests(unittest.TestCase):
                         'if (names() !== "Blue box,Red crate") throw new Error("the filter is lost: " + names());')
         self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
 
+    def page(self, name, script):
+        """A small page on the base with a script of its own."""
+        (self.path / name).write_text('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Door</title>'
+                                      '<link rel="icon" href="data:,"><link rel="stylesheet" href="app-base.css"></head><body><script src="app-base.js"></script><script>' + script + '</script></body></html>', encoding="utf-8")
+        return self.path / name
+
+    DOOR = ('const s = local({key: "door", fresh: () => ({list: []}), clean: v => Array.isArray(v.list) ? v : null, draw: () => page.draw()});'
+            'const page = frame({title: "Door", guest: ["join", s], actions: () => s.buttons(), notes: () => s.note(), tabs: ['
+            '{id: "join", label: "Join", draw: () => [el("h2", {}, "Waiting: " + s.v.list.length), form({fields: [{name: "who", label: "Your name", need: true}], label: "Take a number", submit: v => { s.change(x => { x.list.push(v.who); return x; }, "You are on the list."); }})]},'
+            '{id: "list", label: "List", draw: () => el("ul", {class: "list"}, s.v.list.map(n => el("li", {}, n)))}, {id: "set", label: "Settings", draw: () => s.lock()}]}); page.draw();')
+
+    def test_a_guest_screen_shows_and_undoes_nothing_of_the_staff(self):
+        target = self.page("door.html", self.DOOR)
+        if not browser.find_browser() or os.name == "nt":
+            self.skipTest("no browser here")
+        gone = 'const hidden = w => { if ([...document.querySelectorAll("button")].some(b => b.textContent === w && b.getClientRects().length)) throw new Error(w + " shows to guests"); };'
+        got = browser.look(target, steps=gone + 'hidden("List"); hidden("Undo"); await fill("Your name", "Kim"); await click("Take a number"); await see("You are on the list."); await see("Waiting: 1"); hidden("Undo");'
+                           'document.body.dispatchEvent(new KeyboardEvent("keydown", {key: "z", ctrlKey: true, bubbles: true})); await wait(80); if (s.v.list.length !== 1) throw new Error("a guest undid an entry");'
+                           'await click("Staff"); await see("Guests can open the staff screens too."); await click("Settings"); await fill("New staff number", "12"); await click("Save"); await see("Please enter 4 to 12 digits.");'
+                           'await fill("New staff number", "4711"); await click("Save"); await see("Staff number set."); await click("Join"); hidden("Settings"); if (document.querySelector(".say").getClientRects().length) throw new Error("a staff message stays");'
+                           'await click("Staff"); await fill("Staff number", "0000"); await click("dialog button.main"); await see("That is not the number."); await fill("Staff number", "4711"); await click("dialog button.main"); await see("Kim");')
+        if not got["ran"]:
+            self.skipTest(got["why"])
+        self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
+
+    def test_an_entry_of_another_window_is_kept_and_nothing_is_drawn_over_what_is_typed(self):
+        target = self.page("door2.html", self.DOOR)
+        if not browser.find_browser() or os.name == "nt":
+            self.skipTest("no browser here")
+        got = browser.look(target, steps='localStorage.setItem("door", JSON.stringify({list: ["Lee"]})); await fill("Your name", "Kim"); await click("Take a number"); await see("Waiting: 2");'
+                           'if (s.v.list.join() !== "Lee,Kim") throw new Error("an entry is lost: " + s.v.list);'
+                           'await fill("Your name", "Park"); const v = JSON.stringify({list: ["Lee", "Kim", "Choi"]}); localStorage.setItem("door", v); dispatchEvent(new StorageEvent("storage", {key: "door", newValue: v})); await wait(100);'
+                           'if (document.querySelector("input[name=who]").value !== "Park") throw new Error("what is typed is wiped"); if (s.v.list.length !== 3) throw new Error("the other window is not heard");'
+                           'await click("Take a number"); await see("Waiting: 4");')
+        if not got["ran"]:
+            self.skipTest(got["why"])
+        self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
+
+    def test_a_page_left_open_goes_on_to_the_new_day(self):
+        got = self.look('const real = Date; const m = document.querySelector("main"); let drawn = 0; new MutationObserver(() => { drawn++; }).observe(m, {childList: true});'
+                        'Date = class extends real { constructor(...a) { super(...(a.length ? a : [real.now() + 864e5])); } static now() { return real.now() + 864e5; } };'
+                        'document.dispatchEvent(new Event("visibilitychange")); await wait(60); Date = real; if (!drawn) throw new Error("the page stays on yesterday");')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_days_and_amounts_out_of_their_bounds_are_refused(self):
+        got = self.look('let sent = null; const f = form({value: {old: "2020-01-01"}, fields: [{name: "d", label: "Day", type: "date", max: today()}, {name: "old", label: "Old day", type: "date", min: today()}, {name: "m", label: "Sum", type: "money"}, {name: "u", label: "Unit price", type: "money", step: 0.0001}], submit: v => { sent = v; }});'
+                        'document.querySelector("main").replaceChildren(f); await fill("Day", today(3)); await fill("Sum", "3.333"); await fill("Unit price", "0.0125"); await click("Save"); await see("or earlier."); await see("at most two decimals"); if (sent) throw new Error("sent anyway");'
+                        'await fill("Day", today()); await fill("Sum", "3,50"); await click("Save"); await wait(60); if (!sent || sent.m !== 3.5 || sent.u !== 0.0125 || sent.old !== "2020-01-01") throw new Error("not sent as typed: " + JSON.stringify(sent));')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_ticks_stay_on_the_printed_sheet_and_the_check_sees_when_they_do_not(self):
+        chart = ('document.body.append(el("main", {}, el("h1", {}, "Chores of this week"), el("table", {}, el("tr", {}, el("td", {}, "Dishes, every evening"), el("td", {}, el("button", {type: "button", class: "tick", "aria-pressed": "true", "aria-label": "Dishes, Mon"}, "\u2713")))),'
+                 'button("Print", () => window.print())));')
+        if not browser.find_browser() or os.name == "nt":
+            self.skipTest("no browser here")
+        good, bad = browser.look(self.page("chart.html", chart)), browser.look(self.page("chart2.html", 'document.head.append(el("style", {}, "@media print{.tick{display:none!important}}"));' + chart))
+        if not good["ran"]:
+            self.skipTest(good["why"])
+        self.assertEqual((good["errors"], good["looks"]), ([], []))
+        self.assertTrue(any("printed, the page loses 1 of its 1 boxes to tick" in line and "Dishes, Mon" in line for line in bad["looks"]), bad)
+
     def test_a_calendar_shows_the_month_and_the_chosen_day(self):
         got = self.look('const near = "2027-02-10"; let added = ""; const items = [{n: "Kim off", from: "2027-02-09", to: "2027-02-11"}, {n: "Visit", from: near}, {n: "Call", from: near}, {n: "Fair", from: near}];'
                         'const month = calendar({items, key: "t", day: x => x.to ? [x.from, x.to] : x.from, label: x => x.n, show: x => el("h3", {}, x.n), add: d => { added = d; }, addLabel: "New"});'

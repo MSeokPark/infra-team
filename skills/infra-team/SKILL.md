@@ -48,9 +48,9 @@ It reads no reference and writes no file.
 - **How to set something up**: the whole design, written at once with no draft in thinking, in 50 to 80 short lines to start from today:
   - what, for how many, at what cost; what they decided, such as running it themselves, stays, and a simpler way gets one sentence with when it fits;
   - a table of the parts, each a product with its size from their numbers, and a choice for each case only they can know;
-  - what is easy to get wrong, to paste: records, ports and for whom, admin screens for the office alone, their time zone;
-  - the steps with commands you are sure of, from the package source on, and what shows each worked: first what protects them today, last the move and the way back;
-  - backups the machine cannot delete, cleaned up, a restore tried, a mail when one fails; what to do when one thing is deleted, a password stolen, the machine lost or broken into, each step, in the build too, possible after the last;
+  - what is easy to get wrong, to paste: records, ports and for whom, where a sign-in's accounts live, admin screens for the office, the time zone;
+  - the steps with commands you are sure of, from the package source on, and what shows each worked: first what takes longest to get or guards data at risk now, last the move and the way back;
+  - backups the machine cannot delete, a restore tried, a mail when one fails; what to do when a thing is deleted, a password stolen, each machine lost or broken into, each step possible after the last;
   - two or three questions with the default used, that prices are estimates and nothing was applied, and what to send for files, such as `/infra-team 위 구성을 파일로 만들어줘`.
 - **A trouble now**: the likeliest cause, what is safe to do at once, at most three commands that only read, each with what its result means, and what to send back.
 
