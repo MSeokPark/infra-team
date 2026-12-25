@@ -7,6 +7,7 @@
 | The request | What happens | Messages |
 |---|---|---|
 | nothing, a question such as "should we use Kubernetes?", or a trouble going on now | an answer and no file: three sentences ready to send, a recommendation with its reason, or the likeliest cause with commands that only read | 1 to 2 |
+| how to set something up, asked as a question | the design in the answer and no file, with the sentence that turns it into files | 1 |
 | review or validate a design or a configuration | one pass as an outsider, an operator, the people whose data it is and whoever relies on its results; the corrected file is written next to the original, then a short answer | 3 |
 | audit the security of a design | the same pass, with the threat model as its file | 3 |
 | build a page, or an app to try with a small server | the files one at a time, then a check that runs its test and opens it in a browser | 5 to 9 |

@@ -2,6 +2,12 @@
 
 This is the path for a build or a plan of a product that runs with no server of its own, and for a first build with a small server; `SKILL.md` says when to take it and what the first message does.
 
+Write and change files only with the host's file-writing and editing tools, never through a shell command such as a redirect, a heredoc or a script, so that every hook or permission prompt sees each file, but for the base files the check names after `--copy`; never force an overwrite.
+
+Write only the product's files and its document.
+
+Run scripts as `python3 -B "<skill-dir>/scripts/policy.py" …` (`py -3` or `python` on Windows), never by a relative path.
+
 ## Write
 
 Name the files after the topic, one short English word or two joined by a hyphen, as the first message searched for them: `contest.html`, `contest_server.py` or `contest_server.mjs`, `test_contest.py` or `contest.test.mjs`, `contest-rules.js` and `contest-design.md`, with names the listing shows are free, all in the one folder `SKILL.md` names and none in a folder inside it, so that the product is one folder to keep, copy or send.

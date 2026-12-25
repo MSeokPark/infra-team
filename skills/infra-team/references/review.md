@@ -6,6 +6,10 @@ It takes three messages: the reading, one file with every fix in place, and a sh
 
 What a fix needs is written out once, in that file, and named in the answer in a few words: the user gets something to use, not a list of work.
 
+Write and change files only with the host's file-writing and editing tools, never through a shell command such as a redirect, a heredoc or a script, so that every hook or permission prompt sees each file; never force an overwrite.
+
+Write only your document.
+
 ## Read it as four people
 
 Read the design once as each of these, and note what goes wrong, with the line it rests on:

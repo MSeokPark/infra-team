@@ -2,6 +2,12 @@
 
 This is the path for a goal to design, for options to compare, a move to plan or a failure to analyse, and for taking a product that already exists to real operation; `SKILL.md` says when to take it and what the first message does.
 
+Write and change files only with the host's file-writing and editing tools, never through a shell command such as a redirect, a heredoc or a script, so that every hook or permission prompt sees each file, but for the base files the check names after `--copy`; never force an overwrite.
+
+Write only your document and the files of its stage.
+
+Run scripts as `python3 -B "<skill-dir>/scripts/policy.py" …` (`py -3` or `python` on Windows), never by a relative path.
+
 ## Settle first
 
 Say in one line for yourself what the thing asked for is there to do, such as a staging environment to rehearse a release, a backup to bring the data back, monitoring to tell someone in time: the design does that job completely in the stage it builds, and only what goes beyond it waits for a later stage.

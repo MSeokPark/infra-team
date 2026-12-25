@@ -532,6 +532,18 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("| Review | `<name>-revised`, the corrected file, and a short answer |", skill_md)
         self.assertIn("and last `grep -rli -e <name>-revised <folder>`", skill_md)
 
+    def test_a_how_question_gets_the_design_in_the_chat(self):
+        # Set 10: a document with files for a question asked in one line cost 3.3 to 4.1 times plain Claude Code. The
+        # design in one message costs half of that and more, and four of four blind judges preferred it to plain's answer.
+        skill_md = (ROOT / "skills" / "infra-team" / "SKILL.md").read_text(encoding="utf-8")
+        answer = skill_md.split("### Answer path")[1].split("### Team path")[0]
+        for words in ("written at once with no draft in thinking", "what they decided, such as running it themselves, stays",
+                      "each a product with its size from their numbers", "first what protects them today",
+                      "backups the machine cannot delete", "a password stolen", "each step, in the build too, possible after the last",
+                      "that prices are estimates and nothing was applied, and what to send for files"):
+            self.assertIn(words, answer)
+        self.assertIn("files for a design from the chat keep its numbers", skill_md)
+
     def test_one_plain_sentence_is_enough(self):
         # 5.0.0: a newcomer knows no mode, no option and no path, and may send nothing, a question or a trouble.
         root = ROOT / "skills" / "infra-team"
@@ -542,8 +554,8 @@ class LeanFlowTests(unittest.TestCase):
             self.assertNotIn(word, hint, "the hint asks for one sentence, not for a mode or an option")
         self.assertIn("앱 만들어줘", header, "it also starts from a plain sentence, without its command")
         self.assertIn("One plain sentence is enough: the user knows no mode, option or term", skill_md)
-        self.assertIn("| nothing, a greeting, a question of whether, which or why, or a trouble right now | Answer | an answer, no file |", skill_md)
-        self.assertIn('| how to set something up ("어떻게 만들면 돼요?"), or anything else | Plan |', skill_md)
+        self.assertIn('| nothing, a greeting, a question of whether, which, why or how ("어떻게 구성하면 돼요?"), or a trouble right now | Answer | an answer in the chat, no file |', skill_md)
+        self.assertIn('| a design or a move to make or save ("설계해줘"), files for one given in the chat, or anything else | Plan |', skill_md)
         self.assertLess(skill_md.index("### Answer path"), skill_md.index("### Team path"), "the first path that fits is taken")
         self.assertIn("It reads no reference and writes no file.", skill_md)
         self.assertIn("with three sentences ready to send, the command as they typed it, made from what the folder holds", skill_md)
@@ -778,9 +790,9 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("**A number the page reports**, such as a price or a score, is never stored", short)
         self.assertIn("a forged total where the page reports one", short)
         # 3.2.1: the user sees what is happening while it works.
-        self.assertIn("that sentence is all the text of the message, with no word in another language and none about "
-                      "which path or flow this is, what you will read, or a file, script or step of this skill", skill_md)
-        self.assertIn("Start every message, the first included, also on a later run in one conversation, with one short "
+        self.assertIn("until the answer that sentence is all the text of the message, in no other language and without a "
+                      "word on a path, file or step of this skill", skill_md)
+        self.assertIn("Start every message, also on a later run in one conversation, with one short "
                       "plain sentence in the user's language", skill_md)
         self.assertTrue(skill_md.split("# Infra Team\n\n", 1)[1].startswith("Start every message"))
         self.assertIn("Every message before the answer starts with one short plain sentence in the user's language that "
@@ -879,6 +891,9 @@ class LeanFlowTests(unittest.TestCase):
         # Files go through the host's write tools, so a hook or a permission prompt that guards writes sees them.
         self.assertIn("never through a shell command such as a redirect, a heredoc or a script", skill)
         self.assertIn("never force an overwrite", skill)
+        for path in ("short", "plan", "review", "flow"):    # every path that writes says how, since 5.2.0 in its own file
+            text = (ROOT / "skills" / "infra-team" / "references" / f"{path}.md").read_text(encoding="utf-8")
+            self.assertIn("Write and change files only with the host's file-writing and editing tools", text, path)
         # A product with no server of its own skips the references, the script and the team.
         self.assertIn("Take the first path that fits, send its first message, which writes nothing", skill)
         # A request to make something gets the working files, and the script still sees it as a plan.
@@ -893,7 +908,9 @@ class LeanFlowTests(unittest.TestCase):
             # 5.0.0: the table is by what is asked for; the words that name a mode stay, each with its document.
             self.assertIn(f"`{mode}`", skill_md)
             if mode not in ("review", "validate"):
-                self.assertIn(f"`{name}`", skill_md)
+                named = "".join((ROOT / "skills" / "infra-team" / "references" / f"{path}.md").read_text(encoding="utf-8")
+                                for path in ("review", "plan"))
+                self.assertIn(f"`{name}`", named)
         for lens in policy.DESIGNERS[1:]:
             self.assertIn(f"| {lens} | ", skill)
         for depth in policy.DEPTHS:

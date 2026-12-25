@@ -26,7 +26,8 @@ Pick the line that fits, in any language, and send it as it is or with your own 
 | You want | Send | You get |
 |---|---|---|
 | an app or a page | `/infra-team Make a meeting room booking our team can share` | an app that opens with a double click |
-| a server setup | `/infra-team We want to try an internal wiki. How should we set it up?` | a design to follow and the files that start it |
+| a server setup | `/infra-team We want to try an internal wiki. How should we set it up?` | the design in the answer: parts, cost, steps with their commands, backups |
+| that setup as files | `/infra-team Turn the setup above into files` | a design document and the files that start it |
 | something you have checked | `/infra-team Is this okay?` | the corrected file and what was wrong |
 | a choice made | `/infra-team We are 40 people. Should we use Kubernetes?` | a recommendation with its reason |
 | help with a trouble | `/infra-team Our server keeps crashing` | likely causes and how to tell which |
@@ -82,7 +83,9 @@ repeats, changes and cancelling work too. A booking that overlaps another is ref
 …
 ```
 
-**A design** is one folder, such as `homepage`, with the design document and the files its first stage applies, and the document holds:
+**A design** comes in the answer when you ask how to do something, in about a minute, with nothing written to your computer.
+
+When you ask for a design or for files, such as "design it" or "turn the setup above into files", it is one folder, such as `homepage`, with the design document and the files its first stage applies, and the document holds:
 
 - the scale it assumes and its monthly cost, what the first stage does not have yet, and what changes if an assumption is different
 - a picture of the parts, and each part with its size, why it was chosen and when to switch
