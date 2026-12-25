@@ -4,7 +4,7 @@
 const ko = document.documentElement.lang === 'ko';
 const W = ko ? {
   need: '입력해 주세요.', pick: '골라 주세요.', number: '숫자를 입력해 주세요.', whole: '정수를 입력해 주세요.', range: (a, b) => b == null ? `${a} 이상이어야 합니다.` : a == null ? `${b} 이하여야 합니다.` : `${a}부터 ${b}까지입니다.`,
-  date: '날짜를 끝까지 입력해 주세요.', save: '저장', cancel: '취소', close: '닫기', undo: '실행 취소', redo: '다시 실행', undone: '되돌렸습니다.', redone: '다시 실행했습니다.', other: '새로 추가…', otherName: '새 이름',
+  date: '날짜를 끝까지 입력해 주세요.', like: x => `${x}처럼 입력해 주세요.`, save: '저장', cancel: '취소', close: '닫기', undo: '실행 취소', redo: '다시 실행', undone: '되돌렸습니다.', redone: '다시 실행했습니다.', other: '새로 추가…', otherName: '새 이름',
   full: '저장하지 못했습니다. 이 브라우저의 저장 공간이 가득 찼습니다. 백업을 받은 뒤 사진이나 오래된 항목을 지워 주세요.', memory: '이 브라우저가 저장을 막고 있어, 창을 닫으면 내용이 사라집니다. 닫기 전에 백업을 받아 주세요.',
   broken: '저장된 내용을 읽을 수 없어 따로 보관하고 새로 시작했습니다.', brokenGet: '보관한 내용 내려받기', backup: '백업과 복원', backupText: '내용은 이 브라우저에만 저장됩니다. 브라우저 데이터를 지우면 함께 사라집니다.', last: d => `마지막 백업: ${d}`, never: '아직 백업이 없습니다.', due: n => `백업하지 않은 변경이 ${n}건 있습니다.`, later: '나중에',
   get: '백업 받기', put: '백업 복원', putAsk: '지금 내용을 백업 파일의 내용으로 바꿀까요? 실행 취소로 되돌릴 수 있습니다.', notBackup: '이 앱의 백업 파일이 아닙니다. 바뀐 것은 없습니다.', restored: '백업을 복원했습니다.', clear: '모두 지우기', clearAsk: '모든 내용을 지울까요? 창을 닫기 전에는 되돌릴 수 있습니다.', cleared: '모두 지웠습니다.',
@@ -13,7 +13,7 @@ const W = ko ? {
   just: '방금', min: n => `${n}분 전`, hour: n => `${n}시간 전`, day: n => `${n}일 전`,
 } : {
   need: 'Please fill this in.', pick: 'Please choose one.', number: 'Please enter a number.', whole: 'Please enter a whole number.', range: (a, b) => b == null ? `At least ${a}.` : a == null ? `At most ${b}.` : `From ${a} to ${b}.`,
-  date: 'Please enter a full date.', save: 'Save', cancel: 'Cancel', close: 'Close', undo: 'Undo', redo: 'Redo', undone: 'Change undone.', redone: 'Change redone.', other: 'Add new…', otherName: 'New name',
+  date: 'Please enter a full date.', like: x => `Please write it like ${x}.`, save: 'Save', cancel: 'Cancel', close: 'Close', undo: 'Undo', redo: 'Redo', undone: 'Change undone.', redone: 'Change redone.', other: 'Add new…', otherName: 'New name',
   full: 'Not saved: this browser’s storage is full. Save a backup, then remove some pictures or old entries.', memory: 'This browser does not allow saving, so everything is lost when the page closes. Save a backup before you close it.',
   broken: 'The saved data could not be read. It was set aside and a new start was made.', brokenGet: 'Download what was set aside', backup: 'Backup', backupText: 'Everything is kept only in this browser. Clearing the browser’s data erases it.', last: d => `Last backup: ${d}`, never: 'There is no backup yet.', due: n => `${n} changes are not in a backup yet.`, later: 'Later',
   get: 'Save a backup', put: 'Restore a backup', putAsk: 'Replace what is here with the backup file? You can undo it.', notBackup: 'This file is not a backup of this app. Nothing was changed.', restored: 'Backup restored.', clear: 'Clear everything', clearAsk: 'Remove everything? You can undo it until the page closes.', cleared: 'Everything was cleared.',
@@ -93,6 +93,20 @@ const ask = (words, yes, bad = true) => new Promise(done => {
 });
 
 // ----- forms -----
+// A browser without a picker for one of these gives a plain text field: what is typed there is put in order or refused with an example.
+const WRITTEN = {
+  month: ['2026-09', x => /^\d{4}-(0[1-9]|1[0-2])$/.test(x)],
+  date: ['2026-09-05', x => /^\d{4}-\d\d-\d\d$/.test(x) && !Number.isNaN(Date.parse(x)) && new Date(x).toISOString().startsWith(x)],
+  time: ['09:30', x => /^([01]\d|2[0-3]):[0-5]\d(:\d\d)?$/.test(x)]};
+const tidyDay = (type, raw) => {
+  const x = raw.trim(), two = n => n.padStart(2, '0');
+  if (!x || WRITTEN[type][1](x) || type === 'time' && /[^\d\s:.]/.test(x)) return x;
+  let p = x.match(/\d+/g) || [];
+  if (p.length === 1 && type !== 'time') p = (p[0].match(type === 'month' ? /^(\d{4})(\d\d)$/ : /^(\d{4})(\d\d)(\d\d)$/) || []).slice(1);
+  if (type === 'month' && p.length === 2 && p[1].length === 4) p.reverse();
+  if (type === 'time') return p.length === 2 ? p.map(two).join(':') : x;
+  return p.length === (type === 'month' ? 2 : 3) && p[0].length === 4 ? [p[0], ...p.slice(1).map(two)].join('-') : x;
+};
 /* form({fields:[{name,label,type,...}], value, submit, label, more, draft}) -> <form>
    types: text area number money date time month email tel password select radio check picture color; also need, hint, max, min, options, add, full, on. */
 function form({fields, value = {}, submit, label = W.save, more = [], draft, clear = !Object.keys(value).length}) {
@@ -155,7 +169,8 @@ function form({fields, value = {}, submit, label = W.save, more = [], draft, cle
         : el('input', {...about, type: type in kinds ? kinds[type] : type, value: now ?? '', autocomplete: f.auto || (type === 'password' ? 'current-password' : 'off'),
           ...(type === 'number' || type === 'money' ? {inputmode: f.step || type === 'money' ? 'decimal' : 'numeric'} : type === 'date' ? {min: f.min, max: f.max} : {maxlength: f.max || 200}),
           ...(f.list ? {list: id + 'o'} : {}), ...(f.place ? {placeholder: f.place} : {})});
-      get[f.name] = () => type === 'number' || type === 'money' ? toNumber(input.value) : type === 'password' ? input.value : input.value.trim();
+      if (WRITTEN[type] && input.type !== type) { input.placeholder = WRITTEN[type][0]; input.maxLength = 20; }  // no picker here, as for a month in Safari and Firefox
+      get[f.name] = () => type === 'number' || type === 'money' ? toNumber(input.value) : type === 'password' ? input.value : WRITTEN[type] ? tidyDay(type, input.value) : input.value.trim();
       set[f.name] = x => { input.value = x ?? ''; };
       show = [input, f.list && el('datalist', {id: id + 'o'}, pairs(f.list).map(([v]) => el('option', {value: v})))];
     }
@@ -177,6 +192,7 @@ function form({fields, value = {}, submit, label = W.save, more = [], draft, cle
     for (const f of fields) {
       const x = v[f.name], t = f.type, input = inputs[f.name];
       if (input.validity && input.validity.badInput) wrong[f.name] = W.date;
+      else if (WRITTEN[t] && x && !WRITTEN[t][1](x)) wrong[f.name] = W.like(WRITTEN[t][0]);
       else if (f.need && (x == null || x === '' || x === false)) wrong[f.name] = t === 'select' || t === 'radio' ? W.pick : W.need;
       else if ((t === 'number' || t === 'money') && x != null) {
         if (Number.isNaN(x)) wrong[f.name] = W.number;

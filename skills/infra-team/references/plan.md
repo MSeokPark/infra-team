@@ -6,6 +6,7 @@ This is the path for a goal to design, for options to compare, a move to plan or
 
 Say in one line for yourself what the thing asked for is there to do, such as a staging environment to rehearse a release, a backup to bring the data back, monitoring to tell someone in time: the design does that job completely in the stage it builds, and only what goes beyond it waits for a later stage.
 
+- **The simplest thing that does the whole job** is what you design, also when a newcomer's question names a heavier one: a homepage of plain files goes to a static hosting service and one its staff edit to a hosted site builder, not to a server, and mail, chat or files for a small office to a subscription; the document and the first line of the answer say so with the reason, and what was named comes as the alternative, with when it is the right one and the sentence that asks for it; a request that shows a reason for the server, such as a machine they have, a rule against outside services, a program or data of their own, or that names a product to run, gets the server.
 - **Size** it for the scale the request gives, or else for its first real users, stated as an assumption: the fewest parts one person can build and run, never a part whose need the request does not show, such as a queue, a cache or a second region, and never one so small that it cannot do its job; the assumed load stays well below the design's own alert thresholds and below what each hop takes with its default limits, such as the messages a broker hands out before the store has confirmed the last ones, and what can grow without limit, such as a topic, a log or an upload, has a cap.
 - **Platform**: the one the request names, or the simplest that runs it; do not assume a cluster, a cloud account or a tool the user did not mention, and where the request counts its machines, those are all there are: the design places everything on them, each holds a copy of what the loss of another would take, such as its database, and what would be better on another, such as an admin PC or a file store, is an option with what it adds.
 - **A fact only the user has** that sizes a part, such as the memory of a GPU, is a table of two or three cases with the choice for each, the default marked, never one guess.
@@ -79,7 +80,7 @@ An incident writes `<topic>-incident.md`: a timeline, what is known apart from w
 
 At most sixteen lines, in the user's language, in words a person new to the platform follows:
 
-- one or two sentences: what was designed, for what scale, at what monthly cost, and, when something simpler does the whole job, such as hosting a site of plain files without a server, one more that says so, what it costs and what to send to get that instead;
+- one or two sentences: what was designed, for what scale, at what monthly cost, and, when it is something simpler than what was asked about, why, and what to send to get that instead;
 - the four to six decisions that matter, each in one line with its reason;
 - the folder's full path, the document to open first, and each other file by its name with what it does in a few words;
 - the two or three questions whose answers change the design most, each with the default used;

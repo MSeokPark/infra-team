@@ -617,7 +617,8 @@ class App:
         with closing(self.open()) as db:
             invited = f"#join={self.get_value(db, 'invite_code')}" if self.invite else ""
             print(say("here", server.local + invited))
-            first = "" if self.get_value(db, "key_hash") else f"{server.local}#key={self.new_key(db)}"
+            # opened with a double click it is the owner of the data who starts it, so a lost link never needs a terminal
+            first = "" if self.get_value(db, "key_hash") and not a.open else f"{server.local}#key={self.new_key(db)}"
             print(say("organiser", first) if first else say("given"))
             if everyone:
                 print(say("share", server.share + invited))

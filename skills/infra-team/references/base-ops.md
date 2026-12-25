@@ -2,7 +2,7 @@
 
 `ops.sh`, `ops-compose.yaml`, `ops-alerts.yml` and `ops-dashboard.json` are tested files that the check copies next to the first file it is given: monitoring with Prometheus, Alertmanager and Grafana, alerts by mail, chat and phone, backups with restic to two places, restores, and a weekly try of the newest backup.
 
-They are for Linux servers the user runs, one or many, with or without containers; on Kubernetes, on a cloud's managed services, on Windows or where a monitoring is already in use, write what that place has instead and leave them out.
+They are for Linux servers the user runs, one or many, with or without containers; on Kubernetes, on a cloud's managed services, on Windows or where a monitoring is already in use, write what that place has instead and leave them out; for one small site or tool that keeps no data nobody could type in again, an outside check that mails when it is down and the provider's own snapshots do the job.
 
 This text says all that is needed to use them, so never open them, never write their parts again and never change them.
 
@@ -30,7 +30,7 @@ The commands, as `sudo bash ops.sh <command>` in the folder on the server: `setu
 
 So after a loss the steps are: start the database alone, `restore-db`, start what uses it; and to go back as a whole: stop what uses it, move the live one away, by renaming it in PostgreSQL or by `backup` and then dropping it in MariaDB and MySQL, `restore-db` with the id, start again.
 
-Setup installs Docker on Ubuntu, elsewhere it has to be there; every part listens on the server itself only, Grafana opens through `ssh -L 3000:127.0.0.1:3000 <server>`, and the other servers open port 9100 to `MONITOR_IP` alone.
+Setup installs Docker on Ubuntu, elsewhere it has to be there; `SITES` holds only what answers already, so the build order adds an address and runs `setup` again once it is up, else the first thing people get is a false alarm; every part listens on the server itself only, Grafana opens through `ssh -L 3000:127.0.0.1:3000 <server>`, and the other servers open port 9100 to `MONITOR_IP` alone.
 
 It measures every 30 seconds, sites every minute, keeps 90 days up to 20 GB and may use 2 GB of memory; sites are seen from this server only, so an address open to the public also gets a check from outside, such as at UptimeRobot.
 

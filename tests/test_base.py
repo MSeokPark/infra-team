@@ -305,6 +305,14 @@ class ServerBaseTests(unittest.TestCase):
                     time.sleep(0.1)
                 return lines
 
+            def stop(process):
+                if process.poll() is None:
+                    if os.name == "nt":
+                        subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], capture_output=True)
+                    else:
+                        os.killpg(process.pid, signal.SIGTERM)
+                process.communicate(timeout=20)
+
             first = subprocess.Popen([*starter, *words], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, start_new_session=True)
             try:
                 lines = opened(1)
@@ -313,12 +321,13 @@ class ServerBaseTests(unittest.TestCase):
                 again = subprocess.run([*starter, *words[:3], str(taken + 1), *words[4:]], stdin=subprocess.DEVNULL, capture_output=True, env=env, timeout=30)
                 self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
                 self.assertEqual(opened(2)[1], f"http://127.0.0.1:{taken + 1}/", "a second double click shows the one that runs")
+                stop(first)
+                first = subprocess.Popen([*starter, *words], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, start_new_session=True)
+                later = opened(3)[2]
+                self.assertRegex(later, r"#key=\S+$", "who closed the window before giving a name is still the organiser")
+                self.assertNotEqual(later, lines[0])
             finally:
-                if os.name == "nt":
-                    subprocess.run(["taskkill", "/F", "/T", "/PID", str(first.pid)], capture_output=True)
-                else:
-                    os.killpg(first.pid, signal.SIGTERM)
-                first.communicate(timeout=20)
+                stop(first)
 
     def test_working_hours(self):
         at = lambda *when: int(time.mktime((*when, 0, 0, 0, 0, -1)))
@@ -479,6 +488,17 @@ class PageBaseTests(unittest.TestCase):
             'give("p", new File(["no picture"], "c.png", {type: "image/png"})); send(); await wait(1200); '
             'must(sent.length === 2 && f.querySelector("[name=p]").getAttribute("aria-invalid") === "true", "sent though it could not be read: "); '
             'send(); await come(3); must(sent.length === 3 && sent[2].d.name === "b.txt", "stuck: ");')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_a_month_typed_without_a_picker_is_put_in_order_or_refused(self):
+        # Safari and Firefox have no picker for a month; '2026-9' was saved, and the page then took its own data for damaged.
+        got = self.look('const sent = []; const make = type => { const real = document.createElement.bind(document); document.createElement = (...a) => { const n = real(...a); if (a[0] === "input") { const set = n.setAttribute.bind(n); n.setAttribute = (k, v) => set(k, k === "type" && v === type ? "text" : v); } return n; };'
+                        'const f = form({clear: true, fields: [{name: "m", label: "When", type}], submit: v => { sent.push(v.m); }}); document.createElement = real; document.querySelector("main").replaceChildren(f); return f; };'
+                        'const give = async (f, typed) => { const i = f.querySelector("[name=m]"); if (i.type !== "text") throw new Error("it has a picker: " + i.type); i.value = typed; f.requestSubmit(); await wait(60); return f.querySelector(".err:not([hidden])"); };'
+                        'for (const [type, typed, saved] of [["month", "2026-9", "2026-09"], ["month", "2026년 9월", "2026-09"], ["month", "9/2026", "2026-09"], ["month", "202612", "2026-12"], ["date", "2026. 9. 5.", "2026-09-05"], ["time", "9:05", "09:05"]]) {'
+                        ' const f = make(type); if (!f.querySelector("[name=m]").placeholder) throw new Error("no example for " + type); if (await give(f, typed) || sent.at(-1) !== saved) throw new Error(type + " " + typed + " became " + sent.at(-1)); }'
+                        'const before = sent.length; for (const [type, typed] of [["month", "2026-13"], ["month", "Sept"], ["date", "2026-02-31"], ["date", "9/5/2026"], ["time", "오후 3:30"], ["time", "25:00"]]) {'
+                        ' const err = await give(make(type), typed); if (!err || sent.length !== before) throw new Error(type + " took " + typed); }')
         self.assertEqual((got["errors"], got["stopped"]), ([], None))
 
     def test_a_unit_price_keeps_the_digits_it_was_typed_with(self):

@@ -559,6 +559,9 @@ class LeanFlowTests(unittest.TestCase):
         plan = (root / "references" / "plan.md").read_text(encoding="utf-8")
         self.assertIn("going through it once more as the person who builds it", plan)
         self.assertIn("is a table of two or three cases with the choice for each", plan)
+        # A blind newcomer judge preferred plain advice to use static hosting over a complete server for a homepage.
+        self.assertIn("**The simplest thing that does the whole job** is what you design", plan)
+        self.assertIn("for one small site or tool that keeps no data nobody could type in again", (root / "references" / "base-ops.md").read_text(encoding="utf-8"))
         self.assertIn("in words someone new to this follows", plan)
         self.assertIn("hold the answer against the marks in the file before you send it", (root / "references" / "review.md").read_text(encoding="utf-8"))
 
@@ -1685,7 +1688,7 @@ class LeanFlowTests(unittest.TestCase):
             tested = [*built, str(folder / "test_server.py"), "--test", str(folder / "test_server.py")]
             ran = self.run_cli(*base, *tested)
             self.assertEqual(ran.returncode, 0, ran.stderr)
-            self.assertIn("테스트 1개 통과", ran.stdout)
+            self.assertIn("자동 시험 1개를 통과했습니다", ran.stdout)
             self.assertNotIn("실행해 보지는 않았음", ran.stdout)
             (folder / "server.py").write_text("import json\n\ndef main():\n    return json.dumps([])\n", encoding="utf-8")
             red = self.run_cli(*base, *tested)
@@ -1696,7 +1699,7 @@ class LeanFlowTests(unittest.TestCase):
             # 3.2.1: a test already in the product's folder, which this build did not write, is run too.
             kept = self.run_cli(*base, *built, "--test", str(folder / "test_server.py"))
             self.assertEqual(kept.returncode, 0, kept.stderr)
-            self.assertIn("테스트 1개 통과", kept.stdout)
+            self.assertIn("자동 시험 1개를 통과했습니다", kept.stdout)
             away = self.run_cli(*base, *built, "--test", str(folder / "other" / "test_server.py"))
             self.assertEqual(away.returncode, policy.EXIT_ERROR)
             self.assertIn("--test must be a test file in the folder of the --built files", away.stderr)
@@ -1786,7 +1789,7 @@ class LeanFlowTests(unittest.TestCase):
             self.assertEqual(passed.returncode, 0, passed.stderr)
             self.assertIn("Product check passed: 3 files", passed.stdout)
             self.assertIn("Tests: 2 passed", passed.stdout)
-            self.assertIn("확인: 테스트 2개 통과, 파일 3개 모두 완성, 문법 오류 없음. 브라우저로 열어 보지는 않았습니다.",
+            self.assertIn("확인: 자동 시험 2개를 통과했습니다. 브라우저로 열어 보지는 않았습니다.",
                           passed.stdout)
             self.assertFalse((folder / "__pycache__").exists())
             # A failing test prints what failed in place of the line, with exit 0: a result to act on, not an error.
