@@ -96,13 +96,15 @@ function form({fields, value = {}, submit, label = W.save, more = [], draft, cle
   let kept = null;
   if (draft) try { kept = JSON.parse(sessionStorage.getItem('draft-' + draft)); } catch {}
   const start = {...value, ...(kept && typeof kept === 'object' ? kept : {})}, get = {}, set = {}, inputs = {}, errors = {};
+  const reading = new Set(); // pictures and files not read yet: saving waits for them, and stops when one cannot be read
+  const load = work => { const one = work().then(ok => { reading.delete(one); return ok; }); reading.add(one); };
   const boxes = fields.map(f => {
     const id = 'f' + ++count, now = start[f.name], type = f.type || 'text';
     const about = {id, name: f.name, 'aria-describedby': (f.hint ? id + 'h ' : '') + id + 'e', ...(f.need ? {'aria-required': 'true'} : {}), ...(f.attrs || {})};
     const pairs = o => (typeof o === 'function' ? o() : o || []).map(x => Array.isArray(x) ? x : [x, x]);
     let input, show;
     if (type === 'select') {
-      input = el('select', about, !f.need || !pairs(f.options).some(([v]) => v === now) ? el('option', {value: ''}, '–') : null, pairs(f.options).map(([v, t]) => el('option', {value: v}, t)), f.add && el('option', {value: '\u0001'}, W.other));
+      input = el('select', about, !pairs(f.options).some(([v]) => v === '' || (f.need && v === now)) ? el('option', {value: ''}, '–') : null, pairs(f.options).map(([v, t]) => el('option', {value: v}, t)), f.add && el('option', {value: '\u0001'}, W.other));
       if (now != null && now !== '' && !pairs(f.options).some(([v]) => String(v) === String(now))) input.append(el('option', {value: now}, now));
       input.value = now ?? '';
       const extra = f.add && el('input', {hidden: true, maxlength: f.max || 60, placeholder: W.otherName, 'aria-label': f.label + ', ' + W.otherName});
@@ -120,27 +122,30 @@ function form({fields, value = {}, submit, label = W.save, more = [], draft, cle
       get[f.name] = () => input.checked; set[f.name] = x => { input.checked = !!x; };
       return box(f, id, el('label', {class: 'check'}, input, f.label), false, input);
     } else if (type === 'picture') {
-      let data = now || '';
+      let data = now || '', turn = 0; // only the last one chosen counts, however long an earlier one takes
       const img = el('img', {class: 'pic', alt: f.label}), drop = el('button', {type: 'button', onclick: () => put('')}, W.drop);
-      const put = d => { data = d; img.hidden = drop.hidden = !d; if (d) img.src = d; input.value = ''; };
+      const put = d => { turn++; data = d; img.hidden = drop.hidden = !d; if (d) img.src = d; input.value = ''; };
       input = el('input', {...about, type: 'file', accept: 'image/*', class: 'grow'});
-      input.addEventListener('change', async () => {
-        const file = input.files[0]; if (!file) return;
-        try { const d = await shrink(file, f.size || form.size); if (shelf) await shelf.put(d); put(d); mark(f.name, ''); } catch { mark(f.name, W.picture); }
-      });
+      input.addEventListener('change', () => load(async () => {
+        const file = input.files[0]; if (!file) return true;
+        const mine = ++turn;
+        try { const d = await shrink(file, f.size || form.size); if (shelf) await shelf.put(d); if (mine === turn) { put(d); mark(f.name, ''); } return true; }
+        catch { if (mine !== turn) return true; mark(f.name, W.picture); return false; }
+      }));
       put(data); get[f.name] = () => data; set[f.name] = x => put(x || ''); show = [el('div', {class: 'row'}, img, input, drop)];
     } else if (type === 'file') {
-      let data = null;
+      let data = null, turn = 0;
       input = el('input', {...about, type: 'file', accept: 'image/*,.pdf,.txt,.log,.csv,.docx,.xlsx,.pptx,.hwp,.hwpx,.odt,.ods'});
-      input.addEventListener('change', async () => {
-        const file = input.files[0]; data = null; mark(f.name, ''); if (!file) return;
+      input.addEventListener('change', () => load(async () => {
+        const file = input.files[0], mine = ++turn; let got; data = null; mark(f.name, ''); if (!file) return true;
         try {
-          if (file.type.startsWith('image/')) data = {name: file.name.replace(/\.\w+$/, '') + '.jpg', data: await shrink(file, f.size || form.size)};
+          if (file.type.startsWith('image/')) got = {name: file.name.replace(/\.\w+$/, '') + '.jpg', data: await shrink(file, f.size || form.size)};
           else if (file.size > 5 * 1024 * 1024) throw 0;
-          else data = {name: file.name, data: await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); })};
-        } catch { input.value = ''; mark(f.name, W.fileBad); }
-      });
-      get[f.name] = () => data; set[f.name] = () => { data = null; input.value = ''; }; show = [input];
+          else got = {name: file.name, data: await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); })};
+          if (mine === turn) data = got; return true;
+        } catch { if (mine !== turn) return true; input.value = ''; mark(f.name, W.fileBad); return false; }
+      }));
+      get[f.name] = () => data; set[f.name] = () => { turn++; data = null; input.value = ''; }; show = [input];
     } else {
       const kinds = {number: 'text', money: 'text', area: null};
       input = type === 'area' ? el('textarea', {...about, maxlength: f.max || 2000, rows: Math.min(10, Math.max(3, String(now ?? '').split('\n').length + 1))}, now ?? '')
@@ -186,6 +191,8 @@ function form({fields, value = {}, submit, label = W.save, more = [], draft, cle
   node.addEventListener('input', () => { node.unsaved = !draft; keep(); });
   node.addEventListener('submit', async e => {
     e.preventDefault();
+    if (go.disabled) return;
+    if (reading.size) { go.disabled = true; const sound = !(await Promise.all(reading)).includes(false); go.disabled = false; if (!sound) return; }
     const v = read(), wrong = check(v), names = Object.keys(wrong);
     all.hidden = true;
     for (const f of fields) mark(f.name, wrong[f.name] || '');

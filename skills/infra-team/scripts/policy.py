@@ -2669,10 +2669,13 @@ def run_built(args):
         tests = labels["tests_none"]
     print(f"Product check passed: {result['files']} files, {result['parsed']} parsed. {said}.")
     _print_seen(seen)
-    opened = "not_opened" if not (seen and seen["ran"]) else "opened_steps" if args.steps else "opened"
+    opened = "not_opened" if not (seen and seen["ran"]) else "opened_steps" if args.steps or args.first else "opened"
     print("Give this line in the answer as it is:")
-    if test is None and not any(path.suffix.lower() in (".html", ".htm", ".py", ".js", ".mjs", ".cjs") for path in paths):
-        # Files a design applies, such as a compose file: a missing test or browser is nothing to report.
+    kinds = {path.suffix.lower() for path in paths}
+    code, applied = {".html", ".htm", ".py", ".js", ".mjs", ".cjs"}, {".tf", ".yaml", ".yml", ".sh"}
+    if test is None and seen is None and not pages and (not kinds & code or kinds & applied):
+        # Files a design applies, such as a compose file or Terraform with the function it installs:
+        # a missing test or browser is nothing to report.
         print(labels["tried_files"].format(n=result["files"], parsed=parsed))
         return 0
     print(labels["tried"].format(n=result["files"], parsed=parsed, refs=refs, tests=tests, opened=labels[opened]))
@@ -2688,7 +2691,7 @@ def open_built(args, pages):
         raise ValueError("--look must name a picture in a folder that exists, such as the scratch folder")
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import browser  # beside this file; only this command needs it
-    return dict(browser.look(target, serve=args.serve is not None, steps=args.steps, picture=args.look),
+    return dict(browser.look(target, serve=args.serve is not None, steps=args.steps, picture=args.look, first=args.first),
                 name=Path(target).name)
 
 
@@ -2703,8 +2706,8 @@ def _print_seen(seen):
         print("Worth fixing on the page:")
         for line in seen["looks"]:
             print(f"- {line}")
-    print(f"Picture: {seen['picture']}\nIt shows the first screen on a phone, the phone after the steps when there were any, "
-          "and a computer. Read it once: fix what a user would find broken, cramped, misaligned or empty with edits.")
+    print(f"Picture: {seen['picture']}\nIt shows the organiser's phone after --first when there was one, the first screen on a phone, "
+          "the phone after the steps when there were any, and a computer. Read it once: fix what a user would find broken, cramped, misaligned or empty with edits.")
 
 
 def run_selfcheck(args):
@@ -2852,6 +2855,7 @@ def main():
     tried.add_argument("--serve", type=Path, help="the product's server file, which takes --host, --port and --data")
     tried.add_argument("--copy", default="", help="files of the tested base to put next to the first file, separated by commas")
     tried.add_argument("--try", dest="steps", default="", help="steps to carry out in the page: click, fill, key, see, wait")
+    tried.add_argument("--first", default="", help="steps the organiser carries out before them, through the link the server prints")
     fingerprint = commands.add_parser("hash")
     fingerprint.add_argument("candidate", type=Path)
     args = parser.parse_args()

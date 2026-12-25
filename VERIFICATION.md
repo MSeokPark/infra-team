@@ -1,6 +1,6 @@
 # Verification / 검증 기록
 
-Environment: 2026-12-07 to 2026-12-24, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332 to 2.1.352, Codex CLI 0.171.0.
+Environment: 2026-12-07 to 2026-12-25, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332 to 2.1.352, Codex CLI 0.171.0.
 
 The change list for each release is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -13,6 +13,55 @@ The checker verifies structure and consistency.
 It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
+
+## Held-out set 9 at the 4.4.0 rules / 보류 세트 9, 4.4.0 규칙
+
+Six new requests in [heldout-9.json](evals/benchmark/heldout-9.json), written after 4.4.0 was released and committed before the first run.
+
+Every plugin run used the released 4.4.0, and the comparison, the measures and the targets are those of set 8.
+
+This time the computer's hooks and other plugins were on in all 24 runs, on both sides, as in everyday use.
+
+| Request | Newcomer | Senior | Hours left, plugin / plain | Result | Cost, plugin / plain | Cost ratio | Result for each token |
+|---|---|---|---|---|---|---|---|
+| parcel-desk (ko, server) | plugin medium (8/6) | plugin large (8/5) | 22 / 51 | 2.32 | 897k / 754k | 1.19 | 1.95 |
+| invoice-maker (en, page) | **plain medium (5/7)** | plugin large (8/5) | 7 / 25 | 3.57 | 599k / 448k | 1.34 | 2.67 |
+| llm-chatbot (ko, plan) | plugin large (8.5/6.3) | plugin medium (8/6) | 22 / 78 | 3.55 | 657k / 738k | 0.89 | 3.98 |
+| course-site (en, plan) | plugin medium (8.5/6.5) | plugin medium (8/6.5) | 35 / 105 | 3.00 | 876k / 832k | 1.05 | 2.85 |
+| review-attendance (ko, review) | plugin medium (8.5/7.5) | plugin small (8.2/7.5) | 8 / 17 | 2.12 | 293k / 180k | 1.63 | 1.31 |
+| review-terraform (en, review) | plugin large (9/6.5) | plugin medium (8.5/7) | 3.5 / 12.5 | 3.57 | 349k / 190k | 1.84 | 1.94 |
+
+| Criterion | Target | Got |
+|---|---|---|
+| Plugin preferred | 70% or more | 11 of 12 (pass) |
+| Median result | 2.0 times or more | 3.27 times (pass) |
+| Median result for each token | 1.5 times or more | 2.31 times (pass) |
+| Error blocks in one plugin run | 1 or fewer | **3 in both parcel-desk runs (fail)**, 0 in the other 10; plain showed 26 |
+| Mean score | | plugin 8.0, plain 6.4 |
+
+Read with care:
+
+- A hook that asks before a write or a first command showed 23 more questions to the plugin and 45 to plain; they are counted apart, since they are the computer's own.
+- Hooks and plugins add to the cost of both sides, which brings the cost ratio nearer to 1, so set 9 does not compare exactly with set 8, where they were off.
+- Without the first message of each run, which mostly holds what the computer loads, the median for each token is 2.39, and with the same first message for all it is 2.46; as measured, only the attendance review stays below 1.5.
+- The hours do not show the lost invoice page fairly: its print button never worked, which is a short repair and a useless product until then.
+- The hours are a model's estimate, by a judge of the same model family as both sides, from two runs of each request.
+- The plugin took a median of 194 seconds and plain Claude Code 156.
+
+Problems found, fixed in 4.4.1 after the set was recorded as seen:
+
+- In the parcel app a member could take the name of a colleague who had not joined and saw that colleague's parcels, a fault of the shared base in 4.3.0 and 4.4.0.
+- The invoice page had a `print()` of its own that called itself, and the check hid it by putting a function in its place.
+- Both parcel builds looked for a way to see the organiser's screens in the check, which had none, and that made their failed commands.
+- A restore was accepted under a running server, a target file kept an unfilled address unnoticed, and the answer to a design spoke of a missing test file.
+
+For the first of these, both parcel apps were given the two new files: the name is refused and their tests pass, and the one that already held data kept it.
+
+Still open, for a later release: steps for the loss of a whole database that end with the site running on the restored one, a file or API instead of a database port open to another company, and printed amounts whose shown digits add up.
+
+The tests of 4.4.1 on a slow Intel Mac found one more fault, which no judge of set 9 had met: a form saved at once after choosing a picture left the picture out; a test that slows the reading down fails on 4.4.0 and passes now.
+
+The changes of 4.4.1 have not been measured on new requests.
 
 ## Held-out set 8 at the 4.2.0 rules / 보류 세트 8, 4.2.0 규칙
 

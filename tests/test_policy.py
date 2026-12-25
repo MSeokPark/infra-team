@@ -607,7 +607,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("Give it the form people know the thing by", short)
         self.assertIn("Undo covers every change, also a typed title, with redo", short)
         self.assertIn("it says it is on only after a first one was really shown", short)
-        self.assertIn("--look <scratch>/look.png --try '<steps>'", short)
+        self.assertIn("--look <scratch>/look.png --first '<steps>' --try '<steps>'", short)
         self.assertIn("read the picture once", short)
         self.assertIn("make it better once, with edits in one message", short)
 
@@ -710,7 +710,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertNotIn("written and not yet run", short)
         self.assertIn("End the message that writes or changes the last file with this check", short)
         self.assertIn("--copy app-base.js,app-base.css,app-team.js,app_base.py --test <the test file> --serve <the server file> --look", short)
-        self.assertIn("`--test` without a test file, `--serve` without a server", short)
+        self.assertIn("`--test` without a test file, `--serve` and `--first` without a server", short)
         self.assertIn("A host may question the first command of a session once: give its facts in one sentence", short)
         self.assertIn("when it names none, fix what it names", short)
         # 3.3.0: a newcomer's answer gives the check's line, not a test runner's command.
@@ -1793,6 +1793,10 @@ class LeanFlowTests(unittest.TestCase):
             self.assertIn("Checked: every file is complete", applied.stdout)
             self.assertIn("Nothing was started or applied.", applied.stdout)
             self.assertNotIn("browser", applied.stdout)
+            # Nor when a script the design installs is among them; a program on its own is still a build.
+            both = self.run_cli("built", str(compose), files[0])
+            self.assertIn("Nothing was started or applied.", both.stdout)
+            self.assertNotIn("test file", both.stdout)
 
     def test_a_test_that_hangs_is_stopped(self):
         with tempfile.TemporaryDirectory() as directory:

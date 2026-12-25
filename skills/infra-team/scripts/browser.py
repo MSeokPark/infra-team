@@ -169,13 +169,22 @@ PRESS = r"""
   const e = again || all.filter(e => !last.test(text(e))).find(free) || all.find(free);
   if (!e) return null;
   const got = {key: key(e), name: text(e) || e.id || e.tagName.toLowerCase()}, before = lines();
-  window.print = () => {};
   if (times(e)) fillIn(e.form);
   e.click();
   for (let i = 0; i < 4; i++) { await new Promise(r => setTimeout(r, 60)); got.said = lines().find(t => !before.includes(t)); if (got.said) break; }
   for (let i = 0; i < 15 && e.isConnected && e.disabled; i++) await new Promise(r => setTimeout(r, 60));
   return got;
 })(DONE)
+"""
+
+
+# Runs before the page's own scripts: no print window opens here, and what the page does around printing still happens.
+QUIET = "window.print = () => { for (const t of ['beforeprint', 'afterprint']) dispatchEvent(new Event(t)); }; window.__own = {}; for (const n of ['print', 'open', 'close', 'alert', 'confirm', 'prompt', 'scroll', 'find', 'stop', 'fetch']) window.__own[n] = window[n];"
+
+# A function of the page that took the name of one of the browser's own, which the page still means to call.
+TAKEN = r"""
+(() => { const code = [...document.scripts].map(s => s.src ? '' : s.textContent).join('\n');
+  return Object.keys(window.__own || {}).filter(n => window[n] !== window.__own[n] && new RegExp('\\b(?:window|self|globalThis)\\.' + n + '\\s*\\(').test(code)); })()
 """
 
 
@@ -227,6 +236,7 @@ class Browser:
         for method in ("Page.enable", "Runtime.enable", "Log.enable"):
             self.call(method)
         self.call("Fetch.enable", patterns=[{"urlPattern": "*"}])
+        self.call("Page.addScriptToEvaluateOnNewDocument", source=QUIET)
 
     def close(self):
         _stop(self.process)
@@ -436,8 +446,10 @@ def _sheet(shots):
     return html, (round(width * scale), round(height * scale))
 
 
-def look(target, serve=False, steps="", picture=None, seconds=75):
+def look(target, serve=False, steps="", picture=None, seconds=75, first=""):
     """Open a page, or the server file that serves it, carry out the steps, and report.
+
+    With a server, `first` is carried out before them as the organiser, through the link the server prints.
 
     {"ran": False, "why"} when no browser can be used here; otherwise {"ran": True, "errors", "looks", "stopped",
     "picture"}: script errors, things a person would notice, why the steps stopped or None, and the picture's path.
@@ -460,16 +472,35 @@ def look(target, serve=False, steps="", picture=None, seconds=75):
         links = re.findall(r"https?://[^\s/]+(/[^\s?#]*[?#]\S*\w)", "".join(server.lines)) if server else []
         # A colleague comes in by the invitation, where the server prints one.
         invited = next((link for link in links if "#join=" in link), "")
-        browser.open(server.url.rstrip("/") + invited if invited else server.url if server else target.as_uri())
+        link = next((link for link in links if "#join=" not in link), None)
         look_at = LOOK.replace("PHONE", str(PHONE[0]))
-        found = list(browser.run(look_at.replace("COLOURS", "false"))[0] or [])
-        shots, stopped = [(browser.picture(), PHONE)], None
-        if steps:
+        found, shots, stopped = [], [], None
+
+        def go(words):
             printed = json.dumps("".join(server.lines) if server else "")
-            stopped = browser.run(f"(async () => {{ {HELPERS}\nconst printed = {printed};\n{{\n{steps}\n}}\n}})()")[1]
+            why = browser.run(f"(async () => {{ {HELPERS}\nconst printed = {printed};\n{{\n{words}\n}}\n}})()")[1]
             browser.rest(0.4)
-            found += browser.run(look_at.replace("COLOURS", "false"))[0] or []
+            found.extend(browser.run(look_at.replace("COLOURS", "false"))[0] or [])
             shots.append((browser.picture(), PHONE))
+            return why
+
+        if first and link:
+            browser.open(server.url.rstrip("/") + link)
+            stopped = go(first)
+            stopped = stopped and f"as the organiser, {stopped}"
+            # The steps after it are somebody else's, on another device.
+            browser.run("sessionStorage.clear(); localStorage.clear()")
+            browser.call("Network.clearBrowserCookies")
+            browser.open("about:blank")
+        elif first:
+            stopped = "the steps of --first need a server that prints a link with a key for the organiser"
+        browser.open(server.url.rstrip("/") + invited if invited else server.url if server else target.as_uri())
+        for name in browser.run(TAKEN)[0] or []:
+            browser.errors.append(f"the page's own {name}() takes the place of the browser's window.{name}(), which it also calls: give it another name")
+        found += browser.run(look_at.replace("COLOURS", "false"))[0] or []
+        shots.append((browser.picture(), PHONE))
+        if steps and not stopped:
+            stopped = go(steps)
         browser.colours("dark")
         browser.rest(0.2)
         found += [f"in dark mode, {line}" for line in browser.run(look_at.replace("COLOURS", "true"))[0] or []]
@@ -481,7 +512,6 @@ def look(target, serve=False, steps="", picture=None, seconds=75):
         errors = list(browser.errors)
         browser.size(PHONE, True)
         # The one who runs the product sees every control: go in by the link with a key that its server printed.
-        link = next((link for link in links if "#join=" not in link), None)
         if link:
             browser.open(server.url.rstrip("/") + link)
         broke, views = browser.press_everything(look_at.replace("COLOURS", "false"))
