@@ -5,7 +5,7 @@ argument-hint: "<goal in one sentence, or a design file> [build|plan|review|audi
 effort: low
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "4.4.1"
+  version: "4.5.0"
 ---
 
 # Infra Team

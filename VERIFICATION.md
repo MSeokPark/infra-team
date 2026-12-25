@@ -14,6 +14,16 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 4.5.0: a lost database and typed prices / 4.5.0, 잃은 DB의 복구와 입력한 단가
+
+Both changes answer gaps the judges of set 9 named, and neither has been measured with a run of the plugin.
+
+`scripts/try_ops.py` ran the changed `ops.sh` in containers with two new checks: a PostgreSQL database that was gone, one that was empty and an empty MariaDB database came back in their own place, and a database that did not answer or held data was not written over.
+
+A test in the browser shows that a price of 33.335 keeps its three decimals where the page asks for them and is rounded where it does not.
+
+Of the three points left open after set 9, one stays open: a review that offers a file or an API instead of a database port open to another company.
+
 ## Held-out set 9 at the 4.4.0 rules / 보류 세트 9, 4.4.0 규칙
 
 Six new requests in [heldout-9.json](evals/benchmark/heldout-9.json), written after 4.4.0 was released and committed before the first run.

@@ -26,7 +26,9 @@ Beside it, only where the design needs them: `alerts/<topic>.yml` with its own P
 
 ## What the document says
 
-The commands, as `sudo bash ops.sh <command>` in the folder on the server: `setup`, again after each change; `agents <user>` for the other servers, over SSH with the keys of the person who calls it and a user there whose sudo asks for no password; `test`, one alert every way; `status`; `backup`; `snapshots`; `restore <id or latest> <new folder>`; `restore-db <database> [id]`, into `<database>_restored` beside the live one; `verify`.
+The commands, as `sudo bash ops.sh <command>` in the folder on the server: `setup`, again after each change; `agents <user>` for the other servers, over SSH with the keys of the person who calls it and a user there whose sudo asks for no password; `test`, one alert every way; `status`; `backup`; `snapshots`; `restore <id or latest> <new folder>`; `restore-db <database> [id]`, into `<database>_restored` beside the live one, or into `<database>` itself when that is empty or gone; `verify`.
+
+So after a loss the steps are: start the database alone, `restore-db`, start what uses it; and to go back as a whole: stop what uses it, move the live one away, by renaming it in PostgreSQL or by `backup` and then dropping it in MariaDB and MySQL, `restore-db` with the id, start again.
 
 Setup installs Docker on Ubuntu, elsewhere it has to be there; every part listens on the server itself only, Grafana opens through `ssh -L 3000:127.0.0.1:3000 <server>`, and the other servers open port 9100 to `MONITOR_IP` alone.
 

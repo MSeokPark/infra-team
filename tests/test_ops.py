@@ -31,6 +31,13 @@ class OperationsBaseTests(unittest.TestCase):
             self.assertRegex(script, rf"(?m)^  (.*\| )?{command}( \|.*)?\) ", command)
         self.assertIn("never open them", guide)
 
+    def test_a_lost_database_ends_with_the_product_running_on_the_restored_one(self):
+        self.assertIn("in steps that end with the product running on it", read(SKILL / "references" / "plan.md"))
+        self.assertIn("start the database alone, `restore-db`, start what uses it", read(SKILL / "references" / "base-ops.md"))
+        script = read(BASE / "ops.sh")
+        self.assertIn('live="$(count_db "$1" "$1")" || die "cannot look into $1, so nothing was changed', script)
+        self.assertIn('[ -n "$live" ] || die', script)
+
     def test_the_images_are_the_versions_of_the_table(self):
         table = read(SKILL / "references" / "versions.md")
         pins = re.findall(r"\}[a-z]+/([a-z-]+):v?(\d[\d.]*)", read(BASE / "ops-compose.yaml") + read(BASE / "ops.sh"))
