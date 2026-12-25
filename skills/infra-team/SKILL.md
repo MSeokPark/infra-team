@@ -5,7 +5,7 @@ argument-hint: "<원하는 것을 한 문장으로 · what you want, in one sent
 effort: low
 metadata:
   origin: https://github.com/MSeokPark/infra-team
-  version: "5.0.0"
+  version: "5.1.0"
 ---
 
 # Infra Team

@@ -14,11 +14,59 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## Held-out set 10 at the 5.0.0 rules / 보류 세트 10, 5.0.0 규칙
+
+Six new requests in [heldout-10.json](evals/benchmark/heldout-10.json), written after 5.0.0 was released and committed before the first run.
+
+Each is one plain sentence that names no folder, file, mode or option, and plain Claude Code got the same sentence.
+
+Every plugin run used the released 5.0.0, the computer's hooks and other plugins were on in all 24 runs, and the measures and the targets are those of set 9.
+
+| Request | Newcomer | Senior | Hours left, plugin / plain | Result | Cost, plugin / plain | Cost ratio | Result for each token |
+|---|---|---|---|---|---|---|---|
+| group-buy (ko, server) | plugin medium (7/6) | plugin small (7.5/6.5) | 15.5 / 22 | 1.42 | 896k / 877k | 1.02 | 1.39 |
+| job-tracker (en, page) | plugin medium (8.5/6.5) | plugin medium (7.5/6) | 5 / 12 | 2.40 | 512k / 467k | 1.10 | 2.19 |
+| company-mail (ko, plan) | plugin medium (8/6) | **plain small (5/6)** | 46 / 100 | 2.17 | 494k / 148k | 3.34 | 0.65 |
+| vm-host (en, plan) | plugin medium (8/6) | plugin large (8/5) | 58 / 107 | 1.84 | 557k / 136k | 4.10 | 0.45 |
+| review-kiosk (ko, review) | plugin medium (8.5/7) | plugin medium (8.5/7) | 10 / 27 | 2.70 | 306k / 193k | 1.59 | 1.70 |
+| review-deploy (en, review) | plugin medium (8.5/7) | plugin medium (8.4/7.3) | 4.5 / 12.5 | 2.78 | 303k / 181k | 1.67 | 1.66 |
+
+| Criterion | Target | Got |
+|---|---|---|
+| Plugin preferred | 70% or more | 11 of 12 (pass) |
+| Median result | 2.0 times or more | 2.29 times (pass) |
+| Median result for each token | 1.5 times or more | 1.52 times (pass, barely) |
+| Failed commands in one plugin run | 1 or fewer | 0 in all 12 (pass) |
+| Mean score | | plugin 7.8, plain 6.4 |
+
+Read with care:
+
+- Three of the six requests stay below 1.5 for each token, and both plans are far below: plain Claude Code answers such a question in the chat within 20 seconds, for little more than the first message costs.
+- Most of the cost of a short run is that first message, which holds what the computer loads, about 64k to 70k on each side; without it the median for each token is 0.97, where it was 2.39 in set 9, so in a session already under way these short requests do not reach the target.
+- The senior judge of company-mail counted 28 hours for the plugin only if the company accepts the hosted service it designed, and about 62 if it runs its own mail as it said; with 62 the median result is 2.12 and the median for each token stays at 1.52.
+- Of the 15 failed commands of plain Claude Code, 13 were commands that nobody was there to allow, which a person would have allowed, so its builds cost and look a little worse here than in daily use.
+- The computer's own hook asked 9 questions in the plugin's 12 runs, at most one in each, and 20 in plain's.
+- The hours are a model's estimate, by a judge of the same model family as both sides, from two runs of each request.
+- The judges saw the closing sentence of an answer as `/continue ...`, because the plugin's name is taken out for them, and some called it odd.
+- The plugin took a median of 150 seconds and plain Claude Code 30.
+
+Problems found, fixed in 5.1.0 after the set was recorded as seen:
+
+- **The shared base sent every setting of an app to whoever reached its address, before joining**, such as the bank account of the group purchase; this is a fault of 4.3.0 to 5.0.0.
+- **Both answers and documents of the group purchase said that it opens only on this computer**, while it opens to every device on the same network.
+- The mail plan designed a hosted service for a company that said it wants to run its own mail, because the 5.0.0 rule for the simplest thing went before what the user had decided.
+- An endless number sent as a quantity ended in a server error, and a long label widened a page on a phone.
+- Rules were missing for a clean-up of old backups, for alarms at the size of one person, for the sign-in of a new account to an image registry, for versions called fixed that can move, for a payment that is confirmed late, for the time zone of a closing time and for deleting a finished round.
+
+Both group-buying apps were given the new shared files, and their own tests pass.
+
+The changes of 5.1.0 have not been measured on new requests.
+
 ## 5.0.0: one plain sentence, no option / 5.0.0, 옵션 없는 한 문장
 
 These are development trials, not a fair measurement: the rules were changed after reading them, each request ran once on each side, and one judge gave one verdict.
 
-A claim for 5.0.0 on requests it has never seen needs a new held-out set, which has not been run.
+Set 10 above measured 5.0.0 on requests it had never seen.
 
 All runs were made in a scratch folder, with the computer's hooks and other plugins off except in the four runs named below.
 
@@ -100,12 +148,13 @@ This time the computer's hooks and other plugins were on in all 24 runs, on both
 | Plugin preferred | 70% or more | 11 of 12 (pass) |
 | Median result | 2.0 times or more | 3.27 times (pass) |
 | Median result for each token | 1.5 times or more | 2.31 times (pass) |
-| Error blocks in one plugin run | 1 or fewer | **3 in both parcel-desk runs (fail)**, 0 in the other 10; plain showed 26 |
+| Error blocks in one plugin run | 1 or fewer | **3 and 2 in the parcel-desk runs (fail)**, 0 in the other 10; plain showed 17 |
 | Mean score | | plugin 8.0, plain 6.4 |
 
 Read with care:
 
-- A hook that asks before a write or a first command showed 23 more questions to the plugin and 45 to plain; they are counted apart, since they are the computer's own.
+- A hook that asks before a write or a first command showed 12 more questions to the plugin and 27 to plain; they are counted apart, since they are the computer's own.
+- The counts of errors and questions were corrected with set 10: some had been counted twice, and the criterion was missed either way.
 - Hooks and plugins add to the cost of both sides, which brings the cost ratio nearer to 1, so set 9 does not compare exactly with set 8, where they were off.
 - Without the first message of each run, which mostly holds what the computer loads, the median for each token is 2.39, and with the same first message for all it is 2.46; as measured, only the attendance review stays below 1.5.
 - The hours do not show the lost invoice page fairly: its print button never worked, which is a short repair and a useless product until then.

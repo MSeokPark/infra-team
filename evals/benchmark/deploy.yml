@@ -1,0 +1,68 @@
+# Builds our clinic scheduling app and puts it on the one production server.
+# Node.js 22 app in Docker Compose with PostgreSQL 16, about 60 clinics use it on weekdays.
+# Compose file on the server: /opt/clinic/docker-compose.yml, services "web" and "db".
+name: deploy
+
+on:
+  push:
+    branches: ["**"]
+  pull_request_target:
+
+permissions: write-all
+
+env:
+  SERVER: 203.0.113.20
+  IMAGE: ghcr.io/example/clinic-web:latest
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@master
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: npm install
+      - run: npm test
+
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@master
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Show settings
+        run: |
+          echo "Deploying ${{ github.event.pull_request.title }}"
+          echo "${{ secrets.ENV_FILE }}" > .env
+          cat .env
+
+      - name: Build and push
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u example --password-stdin
+          docker build --build-arg DATABASE_URL="${{ secrets.DATABASE_URL }}" -t $IMAGE .
+          docker push $IMAGE
+
+      - name: Copy the settings
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          scp -o StrictHostKeyChecking=no .env root@$SERVER:/opt/clinic/.env
+
+      - name: Restart
+        run: |
+          ssh -o StrictHostKeyChecking=no root@$SERVER "
+            cd /opt/clinic
+            docker compose down
+            docker system prune -af --volumes
+            docker compose pull
+            docker compose up -d
+            docker compose exec web npm run migrate
+          "
+
+      - name: Tell the team
+        if: success()
+        run: |
+          curl -X POST -d '{"text":"clinic is live"}' ${{ secrets.CHAT_WEBHOOK }}

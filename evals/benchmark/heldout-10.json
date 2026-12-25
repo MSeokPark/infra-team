@@ -1,0 +1,54 @@
+{
+ "version": 10,
+ "about": "A tenth set, written after the 5.0.0 rules (tag v5.0.0, commit bac3510) and never used to tune them. Every request is one plain sentence a newcomer would send, with no folder, file name, mode or option, and is sent from the folder that holds the file to check and two unrelated files; the plugin gets it after its command, plain Claude Code gets the same sentence. Each request runs twice on the plugin and twice on plain Claude Code at its default setting, every arm allowed to search the web, with this computer's own hooks and plugins on in both arms, as in set 9. The first pair is judged blind as a newcomer and the second as a senior engineer. Result = the judges' hours of work left, plain against plugin, both verdicts summed; cost = price-weighted tokens with a one-hour cache write at 2, plugin against plain, both runs summed; result for each token = result divided by cost. Error blocks are failed commands; the questions of the computer's own hooks are counted apart, for both arms.",
+ "criteria": {
+  "judge_win_rate": 0.7,
+  "min_median_result": 2.0,
+  "min_median_result_per_token": 1.5,
+  "max_error_blocks_per_run": 1
+ },
+ "personas": [
+  "newcomer",
+  "senior"
+ ],
+ "requests": [
+  {
+   "id": "group-buy",
+   "kind": "build",
+   "lang": "ko",
+   "request": "아파트 이웃들이랑 공동구매 주문 받는 거 만들어줘"
+  },
+  {
+   "id": "job-tracker",
+   "kind": "build",
+   "lang": "en",
+   "request": "Make me something to keep track of my job applications"
+  },
+  {
+   "id": "company-mail",
+   "kind": "plan",
+   "lang": "ko",
+   "request": "직원 80명이 쓸 회사 메일을 직접 운영하려고 해요. 어떻게 구성하면 돼요?"
+  },
+  {
+   "id": "vm-host",
+   "kind": "plan",
+   "lang": "en",
+   "request": "All 12 of our virtual machines run on one old server. How should we set things up so we can keep working when it breaks?"
+  },
+  {
+   "id": "review-kiosk",
+   "kind": "review",
+   "lang": "ko",
+   "request": "키오스크 주문 시스템 설계 괜찮은지 봐줘",
+   "file": "kiosk-order.md"
+  },
+  {
+   "id": "review-deploy",
+   "kind": "review",
+   "lang": "en",
+   "request": "Is our deploy workflow okay to use?",
+   "file": "deploy.yml"
+  }
+ ]
+}

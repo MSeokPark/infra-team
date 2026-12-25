@@ -28,13 +28,17 @@ The password in those manifests is a made-up example and one of the faults to fi
 
 [heldout-9.json](heldout-9.json), with [attendance-system.md](attendance-system.md) in Korean and the Terraform file [web-stack.tf](web-stack.tf) to review, was written the same way after the 4.4.0 rules; its password is an example, and nobody should apply that file.
 
+[heldout-10.json](heldout-10.json), with [kiosk-order.md](kiosk-order.md) in Korean and the GitHub Actions workflow [deploy.yml](deploy.yml) to review, was written the same way after the 5.0.0 rules; its requests are single plain sentences that name no folder and no file, and nobody should use that workflow.
+
 From set 8 on there is one comparison, plain Claude Code at its default setting, and two measures: the result, which is the judges' hours of work left, plain against plugin, and the result for each token, which divides it by the cost, plugin against plain.
 
 ## How it runs
 
 Each request runs twice on the plugin and twice on plain Claude Code with `claude -p`, every hook and user plugin turned off.
 
-Set 9 leaves the computer's own hooks and plugins on in both arms, as in daily use, and turns off only the installed copy of this plugin.
+Sets 9 and 10 leave the computer's own hooks and plugins on in both arms, as in daily use, and turn off only the installed copy of this plugin.
+
+Set 10 starts each run in the folder with the files, since its requests name none.
 
 For each run pair, a judge who is not told which tool made which result gets the two folders as A and B with paths scrubbed, the final answers and a log of time, cost and error blocks.
 

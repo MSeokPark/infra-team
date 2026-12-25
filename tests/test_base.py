@@ -125,6 +125,7 @@ class ServerBaseTests(unittest.TestCase):
         with self.trial() as t:
             for sent, field in (({"name": "", "stock": 1}, "name"), ({"name": "x" * 81, "stock": 1}, "name"), ({"name": "A\ud800", "stock": 1}, "name"),
                                 ({"name": "A", "stock": "many"}, "stock"), ({"name": "A", "stock": 0}, "stock"), ({"name": "A", "stock": True}, "stock"),
+                                ({"name": "A", "stock": float("inf")}, "stock"), ({"name": "A", "stock": float("nan")}, "stock"),
                                 ({"name": ["A"], "stock": 1}, "name"), ({"name": "A", "stock": 1, "photo": "data:image/png;base64,AAAA"}, "photo")):
                 status, got = t.organiser.post("things", **sent)
                 self.assertEqual((status, got["field"]), (400, field), sent)
@@ -235,6 +236,20 @@ class ServerBaseTests(unittest.TestCase):
             new = t.organiser.get("state")[1]["invite"]
             t.restart()
             self.assertEqual(t.organiser.get("state")[1]["invite"], new)
+
+    def test_the_settings_are_for_those_who_joined(self):
+        # Until 5.0.0 whoever reached the address read every setting, such as the bank account of a group purchase.
+        source = (self.path / "loans_server.py").read_text(encoding="utf-8")
+        for name, change, stranger_sees in (("closed_server.py", ("confirm=False", "confirm=True"), False),
+                                            ("public_server.py", ('@app.get("state")', '@app.get("state", who="anyone")'), True)):
+            self.assertIn(change[0], source)
+            (self.path / name).write_text(source.replace(*change), encoding="utf-8")
+            with self.base.Trial(name, team="IT") as t:
+                whole = t.organiser.get("state")[1]["app"]
+                self.assertEqual(whole, {"name": "Equipment loans", "days": 14})
+                self.assertEqual(t.Person(t.port).get("state")[1]["app"], whole if stranger_sees else {"name": "Equipment loans"})
+                if not stranger_sees:   # nor while the organiser has not let them in
+                    self.assertEqual(t.person("Kim", team="Sales").get("state")[1]["app"], {"name": "Equipment loans"})
 
     def test_an_app_for_anyone_asks_for_no_invitation(self):
         source = (self.path / "loans_server.py").read_text(encoding="utf-8")
@@ -454,6 +469,15 @@ class PageBaseTests(unittest.TestCase):
                         'await press(); if (at() !== "H2") throw new Error("after the last: " + at());'
                         'left = ["c"]; show(); const b = place.querySelector("button"); b.focus(); const d = dialog("Gone", d => [button("Do it", () => { left = []; show(); d.close(); })]);'
                         'await wait(50); await click("Do it"); await wait(100); if (!/^H/.test(at())) throw new Error("after the dialog: " + at());')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_a_long_label_never_widens_the_page(self):
+        # 5.1.0: a next step of an ordinary sentence, shown as a label that could not wrap, made a phone page 476 px wide.
+        got = self.look('const box = document.createElement("div"); box.style.width = "300px"; document.querySelector("main").append(box);'
+                        'const words = ["Phone call with HR about the salary and the start date: Friday", "x".repeat(120), "Late"];'
+                        'for (const inner of [box, box.appendChild(el("div", {class: "row"}))]) for (const w of words) { const t = el("span", {class: "tag"}, w); inner.append(t);'
+                        ' if (t.getBoundingClientRect().right > box.getBoundingClientRect().right + 1) throw new Error("too wide: " + w.slice(0, 20)); }'
+                        'if (box.querySelector(".tag:last-of-type").getClientRects().length !== 1) throw new Error("a short label breaks");')
         self.assertEqual((got["errors"], got["stopped"]), ([], None))
 
     def test_a_cleared_form_drops_its_picture_too_and_a_draft_keeps_an_added_choice(self):

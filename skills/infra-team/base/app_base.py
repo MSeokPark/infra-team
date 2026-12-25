@@ -222,7 +222,7 @@ class Call:
                 value = float(value.replace(",", "")) if "." in value or not whole else int(value.replace(",", ""))
             except ValueError:
                 raise self.refuse("whole" if whole else "number", label, field=key)
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value or (whole and value != int(value)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value or abs(value) == float("inf") or (whole and value != int(value)):
             raise self.refuse("whole" if whole else "number", label, field=key)
         if not low <= value <= high:
             raise self.refuse("range", label, low, high, field=key)
@@ -556,9 +556,11 @@ class App:
             raise c.refuse("last", status=409)
         c.note("people", f"{row['name']}: " + ", ".join(f"{k}={'-' if k == 'password' else v}" for k, v in put.items()))
 
-    def state(self, c, server):
+    def state(self, c, server, everyone=False):
+        """What every page gets. Before someone has joined that is the app's name and no other setting, such as a bank account."""
         me = c.me and {k: v for k, v in c.me.items() if k != "token"}
-        out = {"me": me, "app": c.settings, "roles": self.roles, "share": server.share, "now": now(), "version": self.version, "invite": self.invite}
+        known = everyone or me and me["state"] == "ok"
+        out = {"me": me, "app": c.settings if known else {"name": c.settings.get("name", "")}, "roles": self.roles, "share": server.share, "now": now(), "version": self.version, "invite": self.invite}
         if me and me["organiser"] and me["state"] == "ok":
             if self.invite:
                 out["invite"] = self.get_value(c.db, "invite_code")
@@ -786,7 +788,7 @@ class Handler(BaseHTTPRequestHandler):
             found, me = self.find(app, "GET", path), app.who(db, self.token())
             if path == "/api/state":
                 c = Call(app, db, me, query=query)
-                base = app.state(c, self.server)
+                base = app.state(c, self.server, bool(found) and found[0] == "anyone")
                 if found and me and me["state"] == "ok" or found and found[0] == "anyone":
                     base.update(found[3](c) or {})
                 return self.send(200, base)

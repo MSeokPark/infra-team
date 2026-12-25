@@ -2,7 +2,7 @@
 
 `ops.sh`, `ops-compose.yaml`, `ops-alerts.yml` and `ops-dashboard.json` are tested files that the check copies next to the first file it is given: monitoring with Prometheus, Alertmanager and Grafana, alerts by mail, chat and phone, backups with restic to two places, restores, and a weekly try of the newest backup.
 
-They are for Linux servers the user runs, one or many, with or without containers; on Kubernetes, on a cloud's managed services, on Windows or where a monitoring is already in use, write what that place has instead and leave them out; for one small site or tool that keeps no data nobody could type in again, an outside check that mails when it is down and the provider's own snapshots do the job.
+They are for Linux servers the user runs, one or many, with or without containers; on Kubernetes, on a cloud's managed services, on Windows or where a monitoring is already in use, write what that place has instead and leave them out; for one small site or tool that keeps no data nobody could type in again, an outside check that mails when it is down and the provider's own snapshots do the job, and for a few machines that one or two people look after besides other work, when the request is not about monitoring, the mails of the product itself, such as Proxmox's, and one outside check.
 
 This text says all that is needed to use them, so never open them, never write their parts again and never change them.
 

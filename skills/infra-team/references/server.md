@@ -38,7 +38,9 @@ That server takes `--host`, `--port` and `--data <folder>`, listens on 127.0.0.1
 
 A build with a server answers in at most twelve lines a newcomer reads without a dictionary: what it does; how to start it, first of all: a double click on `start.command` on a Mac or `start.bat` on Windows, naming only the one for their computer, which opens the organiser's page in the browser and runs until its window is closed, and on Linux `sh start.command` in the folder instead; the folder's full path and that its files stay together; where its data is kept, as the folder the server prints at its start, and that it stays after a restart, the line the check gave, and the defaults to confirm as questions; it says that the start prints the organiser's link, `운영자 링크` in Korean as on the screen, and the address to send to colleagues, what each can do, that only someone with that address can join, that a name is what a person typed and nobody has checked, and that nothing is encrypted before HTTPS, and that the commands for a backup, for this computer alone and for a terminal are in the document; no option such as `--host` stands in the answer; it ends with the sentence that takes it to real operation, in the user's words, such as `/infra-team:infra-team <folder>를 회사 서버에 올려서 계속 쓸 수 있게 해줘`, in the language of the request, and so does every such sentence in the document, which adds HTTPS, the deployment files, backups kept elsewhere and monitoring.
 
-It claims nothing the default does not do, such as use from another device while it listens on this computer only, and says of the check only what it tried.
+It claims nothing the default does not do, and says of the check only what it tried.
+
+An app that several people use opens by default to every device on the same network, such as the office's or a home's Wi-Fi, so neither the answer nor the document says that it opens only on this computer; they say who can reach it, that whoever has the address sees the name of the app before joining, and that people elsewhere, such as neighbours at home, reach it only after the step to real operation.
 
 ## Document
 

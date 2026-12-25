@@ -4,6 +4,36 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 5.1.0 (2026-12-25)
+
+A minor release that closes two safety faults of the apps a team shares and mends what blind judges found in 5.0.0.
+
+**If you use an app made with 4.3.0 to 5.0.0**, stop it, replace its `app_base.py`, `app-base.js`, `app-base.css` and `app-team.js` with the files in `skills/infra-team/base/`, and start it again; its data stays.
+
+Safety:
+
+- Whoever reaches the address of an app gets its name and no other setting before joining.
+
+  Before, every setting went out, such as the bank account of a group purchase; entries and people were never sent.
+
+- The answer and the document say that an app several people use opens to every device on the same network; two of two said "only on this computer".
+
+  To keep an app to one computer, start it with `--host 127.0.0.1`.
+
+Results:
+
+- What you have decided, or want to do yourself, such as running your own mail, is what gets designed; a simpler way is named in two sentences.
+- A design has a schedule that frees the space of old backups and checks them, a second copy that the sending machine cannot delete, and alarms at the size of the people who look after it.
+- A corrected configuration names everything a new account needs, calls a version fixed only when its name cannot move, and stops before it changes anything when a value is not filled in.
+- A design with a payment says what happens when a confirmation comes late, twice or never.
+- An app reckons a closing time in the time zone of its users, and the organiser can delete a finished round with its names.
+
+Fixed in the shared files:
+
+- An endless number is refused with a message; it ended in a server error.
+- A long label wraps; it made a page wider than the phone.
+- The message for a full storage no longer speaks of pictures only.
+
 ## 5.0.0 (2026-12-25)
 
 A major release for people who are new to all of this: one plain sentence is enough, with no mode, option or term to know, and everything it makes lies in one folder.
