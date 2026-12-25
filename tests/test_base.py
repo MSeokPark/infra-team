@@ -402,14 +402,34 @@ class PageBaseTests(unittest.TestCase):
         got = self.look('const dot = document.createElement("canvas"); dot.width = dot.height = 4; const png = await new Promise(r => dot.toBlob(r));'
                         'const sent = []; const f = form({clear: true, draft: "t", fields: [{name: "a", label: "A", need: true}, {name: "p", label: "P", type: "picture"}, {name: "d", label: "D", type: "file"},'
                         '{name: "c", label: "C", type: "check"}, {name: "r", label: "R", type: "select", options: ["x"], add: true}], submit: v => { sent.push(v); }});'
-                        'document.querySelector("main").replaceChildren(f); const give = (q, file) => { const t = new DataTransfer(); t.items.add(file); const i = f.querySelector(`[name=${q}]`); i.files = t.files; i.dispatchEvent(new Event("change")); };'
-                        'give("p", new File([png], "a.png", {type: "image/png"})); give("d", new File(["hello"], "a.txt", {type: "text/plain"})); await wait(300);'
+                        'document.querySelector("main").replaceChildren(f); const give = (q, file) => { const t = new DataTransfer(); t.items.add(file); const i = f.querySelector(`[name=${q}]`); i.files = t.files; i.dispatchEvent(new Event("change")); }; const come = async n => { for (let k = 0; sent.length < n && k < 100; k++) await wait(100); };'
+                        'give("p", new File([png], "a.png", {type: "image/png"})); give("d", new File(["hello"], "a.txt", {type: "text/plain"}));'
                         'await fill("A", "one"); f.querySelector("[name=c]").checked = true; const r = f.querySelector("[name=r]"); r.value = "\u0001"; r.dispatchEvent(new Event("change"));'
                         'const extra = r.nextElementSibling; extra.value = "new"; extra.dispatchEvent(new Event("input", {bubbles: true}));'
                         'if (JSON.parse(sessionStorage.getItem("draft-t")).r !== "new") throw new Error("the added choice is not kept");'
-                        'f.requestSubmit(); await wait(200); await fill("A", "two"); f.requestSubmit(); await wait(200);'
+                        'f.requestSubmit(); await come(1); await wait(100); await fill("A", "two"); f.requestSubmit(); await come(2);'
                         'if (!sent[0].p.startsWith("data:image/jpeg") || sent[0].d.name !== "a.txt" || !sent[0].c || sent[0].r !== "new") throw new Error("first: " + JSON.stringify(sent[0]).slice(0, 200));'
                         'if (sent[1].p || sent[1].d || sent[1].c || sent[1].r) throw new Error("second: " + JSON.stringify(sent[1]).slice(0, 200));')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_saving_waits_for_a_picture_still_being_read(self):
+        got = self.look(
+            'const dot = document.createElement("canvas"); dot.width = dot.height = 4; const png = await new Promise(r => dot.toBlob(r)); '
+            'const real = window.createImageBitmap; window.createImageBitmap = async f => { await wait(700); return real(f); }; '
+            'const sent = []; const f = form({clear: true, fields: [{name: "a", label: "A"}, {name: "p", label: "P", type: "picture"}, '
+            '{name: "d", label: "D", type: "file"}], submit: v => { sent.push(v); }}); document.querySelector("main").replaceChildren(f); '
+            'const give = (q, file) => { const t = new DataTransfer(); t.items.add(file); const i = f.querySelector(`[name=${q}]`); i.files = t.files; i.dispatchEvent(new Event("change")); }; '
+            'const come = async n => { for (let k = 0; sent.length < n && k < 100; k++) await wait(100); }; '
+            'const send = () => { f.requestSubmit(); f.requestSubmit(); }; const must = (ok, words) => { if (!ok) throw new Error(words + JSON.stringify(sent).slice(0, 200)); }; '
+            'const picture = () => new File([png], "a.png", {type: "image/png"}); '
+            'give("p", picture()); send(); await come(1); await wait(300); '
+            'must(sent.length === 1 && sent[0].p.startsWith("data:image/jpeg"), "sent without its picture, or twice: "); '
+            'send(); await come(2); await wait(900); must(sent.length === 2 && !sent[1].p && !f.values().p, "the picture came back: "); '
+            'give("d", picture()); give("d", new File(["late"], "b.txt", {type: "text/plain"})); await wait(900); '
+            'must(f.values().d.name === "b.txt", "an earlier file won: "); '
+            'give("p", new File(["no picture"], "c.png", {type: "image/png"})); send(); await wait(1200); '
+            'must(sent.length === 2 && f.querySelector("[name=p]").getAttribute("aria-invalid") === "true", "sent though it could not be read: "); '
+            'send(); await come(3); must(sent.length === 3 && sent[2].d.name === "b.txt", "stuck: ");')
         self.assertEqual((got["errors"], got["stopped"]), ([], None))
 
     def test_a_choice_with_its_own_all_gets_no_dash(self):

@@ -16,6 +16,12 @@ A patch release with a security fix for apps built on the shared base of 4.3.0 a
 
   A name somebody already took stays too, so look through the list of people once; the organiser can change a name there.
 
+- Saving a form waits for a picture or file that is still being read, and stops with a message when it cannot be read.
+
+  Before, pressing save right after choosing a large picture could store the entry without it and say nothing, and the picture could land in the next entry.
+
+  A page or app you already use gets this with the new `app-base.js`.
+
 - The browser check names a page function that takes the place of one of the browser's own, such as a `print()` that then calls itself, and presses the button that uses it.
 
   Before, the check put a function of its own in that place, so an invoice page whose print button never worked passed it.

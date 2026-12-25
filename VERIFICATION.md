@@ -59,6 +59,8 @@ For the first of these, both parcel apps were given the two new files: the name 
 
 Still open, for a later release: steps for the loss of a whole database that end with the site running on the restored one, a file or API instead of a database port open to another company, and printed amounts whose shown digits add up.
 
+The tests of 4.4.1 on a slow Intel Mac found one more fault, which no judge of set 9 had met: a form saved at once after choosing a picture left the picture out; a test that slows the reading down fails on 4.4.0 and passes now.
+
 The changes of 4.4.1 have not been measured on new requests.
 
 ## Held-out set 8 at the 4.2.0 rules / 보류 세트 8, 4.2.0 규칙
