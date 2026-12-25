@@ -64,6 +64,13 @@ The four pages of this set were given the new shared files, and they open and ru
 
 These changes were made after the measurement and have not been measured on new requests.
 
+Two of the requests ran once more with the final rules, hooks on, to see that the changes are used, which is no measurement: neither had a failed command.
+
+| Request | Before, two runs | After, one run | Seen |
+|---|---|---|---|
+| wait-list | 266k and 248k | 256k | the page uses the guest screen of the base; tried by hand in a browser, a guest finds no list, setting, undo or phone number, and a wrong staff number is refused |
+| review-nginx | 157k and 184k | 153k | no container was looked for; the answer says that a year of HSTS cannot be taken back and that a wrong assumption about the load balancer ends in an endless redirect |
+
 ## 6.0.0: a server from one file / 6.0.0, 파일 하나로 서버 구성
 
 `scripts/try_host.py` ran `host.sh` in containers with systemd on Ubuntu 24.04 and 26.04 and on Debian 12 and 13, with a second container as a visitor: 128 checks passed, 32 on each.
