@@ -26,7 +26,10 @@ say() { echo "ops: $*"; }
 
 load() {
   [ -f "$DIR/ops.env" ] || die "ops.env is missing: copy ops.env.example to ops.env and fill it in"
-  if grep -Eq '^[^#]*<[^>]*>' "$DIR/ops.env"; then die "ops.env still has a value in <...> to fill in"; fi
+  local file
+  for file in "$DIR/ops.env" "$DIR"/targets/*.yml; do
+    if [ -f "$file" ] && grep -Eq '^[^#]*<[^>]*>' "$file"; then die "${file#"$DIR"/} still has a value in <...> to fill in"; fi
+  done
   chmod 600 "$DIR/ops.env"
   set -a
   # shellcheck disable=SC1091

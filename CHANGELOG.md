@@ -4,6 +4,28 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 4.4.1 (2026-12-25)
+
+A patch release with a security fix for apps built on the shared base of 4.3.0 and 4.4.0.
+
+- Once in, only the organiser changes a person's name.
+
+  Before, a member could take the name of a colleague who had not joined yet, and an app that ties entries to names, such as one for parcels, then showed them what belonged to that colleague.
+
+  An app you already use gets the fix when you stop it, replace its `app_base.py` and `app-team.js` with the files in `skills/infra-team/base/` of this version and start it again; its data stays as it is.
+
+  A name somebody already took stays too, so look through the list of people once; the organiser can change a name there.
+
+- The browser check names a page function that takes the place of one of the browser's own, such as a `print()` that then calls itself, and presses the button that uses it.
+
+  Before, the check put a function of its own in that place, so an invoice page whose print button never worked passed it.
+
+- `--first` lets the check carry out the organiser's steps before a colleague's, so that a build no longer looks for a way around to see the organiser's screens.
+- `--restore` is refused while the app's server runs, also when nobody is using it at that moment.
+- `ops.sh` stops at a value left to fill in under `targets/`, as it already did for `ops.env`.
+- A filter that has its own "all" no longer starts with a dash, and the closing line of a design with a script beside its Terraform or compose files no longer speaks of a missing test and browser.
+- Held-out set 9 measured 4.4.0 with the computer's hooks and plugins on: 11 of 12 blind verdicts, 3.27 times less work left and 2.31 times for each token; one invoice page lost over the print button above, and both parcel apps showed three failed commands where one is allowed.
+
 ## 4.4.0 (2026-12-25)
 
 A minor release: a design for your own Linux servers stands on tested files for its operations.

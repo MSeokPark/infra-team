@@ -102,7 +102,7 @@ function form({fields, value = {}, submit, label = W.save, more = [], draft, cle
     const pairs = o => (typeof o === 'function' ? o() : o || []).map(x => Array.isArray(x) ? x : [x, x]);
     let input, show;
     if (type === 'select') {
-      input = el('select', about, !f.need || !pairs(f.options).some(([v]) => v === now) ? el('option', {value: ''}, '–') : null, pairs(f.options).map(([v, t]) => el('option', {value: v}, t)), f.add && el('option', {value: '\u0001'}, W.other));
+      input = el('select', about, !pairs(f.options).some(([v]) => v === '' || (f.need && v === now)) ? el('option', {value: ''}, '–') : null, pairs(f.options).map(([v, t]) => el('option', {value: v}, t)), f.add && el('option', {value: '\u0001'}, W.other));
       if (now != null && now !== '' && !pairs(f.options).some(([v]) => String(v) === String(now))) input.append(el('option', {value: now}, now));
       input.value = now ?? '';
       const extra = f.add && el('input', {hidden: true, maxlength: f.max || 60, placeholder: W.otherName, 'aria-label': f.label + ', ' + W.otherName});

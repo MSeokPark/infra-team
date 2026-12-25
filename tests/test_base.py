@@ -272,6 +272,9 @@ class ServerBaseTests(unittest.TestCase):
             kim = t.person("Kim", team="Sales")
             self.assertEqual(kim.post("claim", key=t.key)[0], 403)
             self.assertEqual(kim.post("claim", key=key)[0], 200)
+            running = self.command("--data", data, "--restore", copy)
+            self.assertNotEqual(running.returncode, 0, "a restore under a running server is refused")
+            self.assertEqual(list(Path(data).glob("loans-before-*.db")), [])
             t.stop()
             done = self.command("--data", data, "--restore", copy)
             self.assertEqual(done.returncode, 0, done.stderr)
@@ -407,6 +410,14 @@ class PageBaseTests(unittest.TestCase):
                         'f.requestSubmit(); await wait(200); await fill("A", "two"); f.requestSubmit(); await wait(200);'
                         'if (!sent[0].p.startsWith("data:image/jpeg") || sent[0].d.name !== "a.txt" || !sent[0].c || sent[0].r !== "new") throw new Error("first: " + JSON.stringify(sent[0]).slice(0, 200));'
                         'if (sent[1].p || sent[1].d || sent[1].c || sent[1].r) throw new Error("second: " + JSON.stringify(sent[1]).slice(0, 200));')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_a_choice_with_its_own_all_gets_no_dash(self):
+        got = self.look(
+            'const f = form({submit: () => {}, fields: [{name: "a", label: "A", type: "select", options: [["", "All"], ["x", "X"]]}, '
+            '{name: "b", label: "B", type: "select", options: ["x"]}, {name: "c", label: "C", type: "select", options: ["x"], need: true}]}); '
+            'const said = [...f.querySelectorAll("select")].map(s => [...s.options].map(o => o.text).join("/")).join(" "); '
+            'if (said !== "All/X –/x –/x") throw new Error(said);')
         self.assertEqual((got["errors"], got["stopped"]), ([], None))
 
     def test_a_form_drawn_again_while_it_is_sent_comes_back_empty(self):

@@ -199,7 +199,11 @@ docker exec maria mariadb -uroot -prootpw crm -e "CREATE TABLE c(n varchar(20));
     code, said = run("f=$(find /srv/near/data -type f | head -n 1); echo broken > $f; bash /opt/shop/ops.sh verify")
     expect("a damaged backup is noticed", code != 0 and "damaged" in said, said)
     code, said = run("echo 'EXTRA=<fill in>' >> /opt/shop/ops.env; bash /opt/shop/ops.sh backup")
-    expect("a value not filled in stops it", code != 0 and "to fill in" in said, said)
+    expect("a value not filled in stops it", code != 0 and "ops.env still has a value" in said, said)
+    run("sed -i '$d' /opt/shop/ops.env")
+    put("/opt/shop/targets/later.yml", '- targets: ["<address>:9100"]\n')
+    code, said = run("bash /opt/shop/ops.sh setup")
+    expect("a target not filled in stops it", code != 0 and "targets/later.yml still has a value" in said, said)
 
 
 def main():

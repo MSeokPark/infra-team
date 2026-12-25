@@ -2671,8 +2671,11 @@ def run_built(args):
     _print_seen(seen)
     opened = "not_opened" if not (seen and seen["ran"]) else "opened_steps" if args.steps or args.first else "opened"
     print("Give this line in the answer as it is:")
-    if test is None and not any(path.suffix.lower() in (".html", ".htm", ".py", ".js", ".mjs", ".cjs") for path in paths):
-        # Files a design applies, such as a compose file: a missing test or browser is nothing to report.
+    kinds = {path.suffix.lower() for path in paths}
+    code, applied = {".html", ".htm", ".py", ".js", ".mjs", ".cjs"}, {".tf", ".yaml", ".yml", ".sh"}
+    if test is None and seen is None and not pages and (not kinds & code or kinds & applied):
+        # Files a design applies, such as a compose file or Terraform with the function it installs:
+        # a missing test or browser is nothing to report.
         print(labels["tried_files"].format(n=result["files"], parsed=parsed))
         return 0
     print(labels["tried"].format(n=result["files"], parsed=parsed, refs=refs, tests=tests, opened=labels[opened]))

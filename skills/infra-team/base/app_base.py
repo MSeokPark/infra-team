@@ -610,12 +610,15 @@ class App:
                 print(say("share", server.share + invited))
         print(say("data", self.data))
         print(say("stop"), flush=True)
+        held = self.open()  # stays open while the server runs, so that --restore sees that it does
         try:
+            held.execute("SELECT count(*) FROM settings").fetchone()
             signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
             server.serve_forever()
         except KeyboardInterrupt:
             pass
         finally:
+            held.close()
             server.server_close()
 
     def _restore(self, source, folder):
