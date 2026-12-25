@@ -85,6 +85,8 @@ repeats, changes and cancelling work too. A booking that overlaps another is ref
 
 **A design** comes in the answer when you ask how to do something, in about a minute, with nothing written to your computer.
 
+If you know that you want the files, ask for the design at once, which costs less than the answer and the files one after the other.
+
 When you ask for a design or for files, such as "design it" or "turn the setup above into files", it is one folder, such as `homepage`, with the design document and the files its first stage applies, and the document holds:
 
 - the scale it assumes and its monthly cost, what the first stage does not have yet, and what changes if an assumption is different

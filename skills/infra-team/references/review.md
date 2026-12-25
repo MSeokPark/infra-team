@@ -25,7 +25,7 @@ Then read it for what it does not say at all, such as open ports, sizes, version
 
 A setting the design states is a fact to judge, not a detail to ask about; name a product's behaviour only as you know it to be for the version the design names, and say so when you are not sure.
 
-Then follow one item, such as a sale, an order or a message, through a day, and look where two parts meet in time: jobs with different periods, a reader during a rewrite, a file that is half there, a number already old when it is used, an answer that nobody gives at night; and follow each account to the rights it has.
+Then follow one item, such as a sale, an order or a message, through a day, also by the way round that people take when something fails, such as a paper ticket whose order arrives after all, and look where two parts meet in time: jobs with different periods, a reader during a rewrite, a file that is half there, a number already old when it is used, an answer that nobody gives at night; and follow each account to the rights it has.
 
 Note each finding in thinking as its line number and three or four words, nothing more, then write the file at once and settle each value there; draft neither the file nor the answer in thinking, since what is thought out first is paid for twice.
 
@@ -70,6 +70,8 @@ The fixes stand in an order that a system already running survives: what is open
 Write only syntax you are sure of for the version named, which is still right when it runs twice, such as a payment notice sent again, order rules so that they take effect, and write a placeholder for every secret and address.
 
 What another company or program reads from the system comes to it as a file, an API or a copy, not through a database port open to it; where it can read nothing else, through a private connection with an account that reads only those tables.
+
+A number you chose for them, such as a limit or a time to cancel, is marked as a default to confirm, and a right or an owner is given to the folders that need it, never down a tree that holds the data of another program.
 
 What the design has on purpose, such as a fingerprint reader against clocking in for a colleague, is made safe or asked about, never dropped as if it had no reason, and a right is called narrow only when the file names each thing it covers.
 

@@ -593,6 +593,10 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("reckoned in the time zone of the people who use it", base)
         self.assertIn("such as a new account its own sign-in to a private image registry", review)
         self.assertIn("a version is called fixed only when its name cannot move", review)
+        self.assertIn("such as a paper ticket whose order arrives after all", review)
+        self.assertIn("never down a tree that holds the data of another program", review)
+        short = (root / "short.md").read_text(encoding="utf-8")
+        self.assertIn("a total or an exported table that still counts what was cancelled", short)
         self.assertIn("says what happens when the second comes late, twice or never", review)
 
     def test_rules_from_held_out_set_8(self):
