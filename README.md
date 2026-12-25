@@ -106,7 +106,7 @@ For your own Linux servers it also brings `ops.sh` and three files: they watch s
 
 ## Cost
 
-It does more than a plain request, so it mostly costs more and leaves less to do, here as the range over the last test runs (`VERIFICATION.md`):
+It does more than a plain request, so it costs more and leaves less to do, here as the range 4.4.0 reached on six requests it had never seen (`VERIFICATION.md`):
 
 | Request | Tokens against plain Claude Code | Work left before real use, plain against this |
 |---|---|---|
@@ -116,7 +116,9 @@ It does more than a plain request, so it mostly costs more and leaves less to do
 
 Plain Claude Code ran at its default setting, and the work left is a blind judge's estimate.
 
-Both sides ran with the computer's other plugins and hooks on, which adds to the cost of each; without them the first column can be higher.
+Both sides ran with the computer's other plugins and hooks on, which adds to the cost of each.
+
+Without them, a trial of 5.0.0 with five short sentences took 1.6 to 3.4 times the tokens, and plain Claude Code left 2.0 to 2.7 times as much to do.
 
 ## Good to know
 

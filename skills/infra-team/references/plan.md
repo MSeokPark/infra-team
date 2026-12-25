@@ -22,7 +22,7 @@ The choices above are already made for you, so do not weigh them again: before t
 
 ## Write
 
-In the second message, search once for the name, without its extension, of the document and of every file the build order will apply, as `grep -rli -e <name> -e <name> <folder>`, one plain command with nothing chained or piped after it, list that same folder with `ls -la <folder>`, and write nothing; when the folder is not there yet, use the folder above it.
+In the second message, search once for the name, without its extension, of the document and of every file the build order will apply, as `grep -rli -e <name> -e <name> <folder>`, one plain command with nothing chained or piped after it, list that same folder with `ls -la <folder>`, and write nothing; when the folder is not there yet, use the folder above it; write no file whose name that search left out, so name every settings and policy file in it.
 
 In the third, after one sentence that says what is written and that it takes a few minutes, write the document as that message's only call, with no more thought before it than those ten lines.
 

@@ -14,6 +14,47 @@ It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
 
+## 5.0.0: one plain sentence, no option / 5.0.0, 옵션 없는 한 문장
+
+These are development trials, not a fair measurement: the rules were changed after reading them, each request ran once on each side, and one judge gave one verdict.
+
+A claim for 5.0.0 on requests it has never seen needs a new held-out set, which has not been run.
+
+All runs were made in a scratch folder with the computer's hooks and other plugins off.
+
+Seventeen runs with what a newcomer would send, such as "동호회 회비 관리하는 거 만들어줘", "서버가 자꾸 죽어요 어떻게 해야돼요" and `/infra-team` alone, ended without a failed command.
+
+| Sentence | What came back | Weighted tokens |
+|---|---|---|
+| nothing, a choice, a trouble | an answer in about 12 seconds, no file | 43k to 46k |
+| "is this okay?" for a compose file and for a design, neither named | the corrected file and a short answer | 104k and 105k, 106k |
+| a page: club dues, book lending without the command, a quiz in English | a page that opens with a double click | 253k, 220k, 215k |
+| an app for a team: meeting rooms, and a potluck in English | an app with a double-click start | 368k, 247k |
+| a feature for that app, and the same app onto a company server | the app changed in place, its deployment files and operations | 245k, 317k |
+| a worry: "one NAS holds everything" | a backup design | 151k |
+| a file server on a spare PC | a server design, since there is a machine for it | 234k |
+
+**Against plain Claude Code** at its default setting, judged blind as a newcomer:
+
+| Request | Winner | Score | Work left, plain against this | Tokens | Work left per token |
+|---|---|---|---|---|---|
+| meeting rooms | this, large | 8.5 to 5 | 2.57 | 1.98 | 1.30 |
+| club dues | this, medium | 8 to 6.5 | 2.00 | 1.59 | 1.26 |
+| homepage server, first rules | plain, small | 6 to 7 | 0.50 | 4.66 | 0.11 |
+| homepage server, final rules | this, medium | 8.5 to 6 | 2.25 | 3.38 | 0.67 |
+| compose file | this, medium | 8 to 6 | 2.50 | 2.04 | 1.23 |
+| stock server design | this, medium | 8 to 6 | 2.67 | 2.12 | 1.26 |
+
+The result goal of 2 is met on these five, and the goal of 1.5 per token is not: with hooks and other plugins off and a sentence this short, plain Claude Code answers for so little that the ratio of tokens rises.
+
+The homepage request was lost first because the rules designed the server the question named; plain Claude Code said rightly that a company homepage of plain files needs none.
+
+The judges also found that a month typed as `2026-9` in a browser without a month picker made a page take its own data for damaged; it was in the shared file of the base, is fixed, and has a test that types into such a field.
+
+The starters are tested by running them: `start.command` with `sh` and `start.bat` with `cmd`, with a stand-in for the browser, a port already taken, a second start while the first one runs and a restart before anyone gave a name.
+
+A double click in the Finder and in the Windows Explorer itself was not tried.
+
 ## 4.5.0: a lost database and typed prices / 4.5.0, 잃은 DB의 복구와 입력한 단가
 
 Both changes answer gaps the judges of set 9 named, and neither has been measured with a run of the plugin.

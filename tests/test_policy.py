@@ -713,8 +713,11 @@ class LeanFlowTests(unittest.TestCase):
         self.assertNotIn("naming the folder's full path, such as `<folder>/*`", short)
         # A search one message before a write is not always seen by such a host, so the first message searches.
         self.assertIn("Write each new file under the very name the first message searched for", short_ref)
-        self.assertIn("when the folder is not there yet, list and search nothing, since a listing or search of a folder "
-                      "that is not there fails", short_ref)
+        self.assertIn("when the folder is not there yet, run that listing and that search, for every file you will write, on "
+                      "the folder above it, which is there, since a listing or search of a folder that is not there fails", short_ref)
+        # 5.0.0: a host looks back 256 KB for the search; the references read after the first one pushed it out, and
+        # three files of a new folder were asked about and written twice.
+        self.assertIn("the search comes last, after everything this message reads, also when the first message searched already", short_ref)
         self.assertIn("came two messages before or earlier and did not fail", short_ref)
         self.assertIn("when the listing at the start showed that the folder the files go to is not there yet, list "
                       "nothing for it and run that search on the folder above it", flow)

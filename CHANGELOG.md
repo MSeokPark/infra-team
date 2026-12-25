@@ -4,6 +4,45 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 5.0.0 (2026-12-25)
+
+A major release for people who are new to all of this: one plain sentence is enough, with no mode, option or term to know, and everything it makes lies in one folder.
+
+What you will notice:
+
+- `/infra-team` with nothing after it looks at the folder and gives three sentences ready to send.
+- A question such as "we are 40 people, should we use Kubernetes?" gets a recommendation with its reason, and a trouble such as "our server keeps crashing" gets the likeliest cause with commands that only read, each within seconds and without a file.
+- "Is this okay?" with no file named finds the design or the configuration in the folder, says which one it took and corrects it.
+- It also starts from the sentence alone, without its command.
+- An app a team shares starts with a double click on `start.command` (Mac) or `start.bat` (Windows): it finds Python, or says where to get it, takes a free port and opens the organiser's page in the browser.
+
+  Each such start opens a new organiser's link, so a lost one, or a window closed before a name was given, no longer needs a terminal.
+
+- A design is of the simplest thing that does the whole job, also when the question names a heavier one: a homepage of plain files gets a hosting service, with a server as the alternative and the sentence that asks for it.
+- Answers use plain words, name the folder instead of every path, and leave terminal options to the document.
+
+What changed for those who used it before:
+
+- Everything one request makes goes to one folder: the one you name or that holds the product, otherwise a new `<topic>` folder; before, a design went beside its folder of files.
+- The words `build`, `plan`, `review`, `validate`, `audit`, `compare`, `migration` and `incident` and the options `--depth`, `--with` and `--profile` work as before; the README leaves them to the guide.
+- `--audit`, which 1.x used for `--depth deep`, is gone.
+
+Better results:
+
+- Builds: an action for several entries at once where they come in batches, issued documents that keep the names and rates they went out with, dates that belong together changing together, and a print view one tap away on a phone.
+- Designs: a last pass as the person who builds it, checking that every value to fill in has a source, every step has what it needs and every loss has a way back; a table of cases for a fact only you know, such as the memory of a GPU; a copy of the data on the second machine where there is one; mail records kept when a domain moves; what to raise before a known peak.
+- Reviews: data nobody can type in again is kept up to the minute; other companies get a file or an API instead of a database port; what the design has on purpose is asked about, never dropped; rules that close something leave open what the file itself needs; additions come with a monthly cost.
+
+Fixed in the shared files of an app:
+
+- A month typed where the browser has no picker for it, as in Safari and Firefox, is put in order or refused with an example.
+
+  Before, `2026-9` was saved, and after a reload the page took its own data for damaged and set it aside.
+
+- The keyboard stays in a list when its last entry is removed.
+
+An app made with 4.3.0 or later gets these when you stop it and replace its `app_base.py`, `app-team.js`, `app-base.js` and `app-base.css` with the files in `skills/infra-team/base/`; put `start.command` and `start.bat` beside them for the double click.
+
 ## 4.5.0 (2026-12-25)
 
 A minor release: a lost database ends with the product running again, and prices keep their digits.
