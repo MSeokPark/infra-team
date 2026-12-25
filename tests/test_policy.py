@@ -590,7 +590,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("when the request is not about monitoring, the mails of the product itself", ops)
         self.assertIn("neither the answer nor the document says that it opens only on this computer", server)
         self.assertIn("Whoever has not joined gets the name of the app and no other setting", base)
-        self.assertIn("reckoned in the time zone of the people who use it", base)
+        self.assertIn("go by the time zone of the app's people", base)
         self.assertIn("such as a new account its own sign-in to a private image registry", review)
         self.assertIn("a version is called fixed only when its name cannot move", review)
         self.assertIn("such as a paper ticket whose order arrives after all", review)

@@ -1,4 +1,4 @@
-/* Shared base of a small app: elements, forms, dialogs, messages, search, and storage with undo and backup.
+/* Shared base of a small app: elements, forms, dialogs, messages, search, calendar, bars, and storage with undo and backup.
    The page loads this file before its own script and uses what the last lines hand out. */
 (() => {
 const ko = document.documentElement.lang === 'ko';
@@ -10,6 +10,7 @@ const W = ko ? {
   get: '백업 받기', put: '백업 복원', putAsk: '지금 내용을 백업 파일의 내용으로 바꿀까요? 실행 취소로 되돌릴 수 있습니다.', notBackup: '이 앱의 백업 파일이 아닙니다. 바뀐 것은 없습니다.', restored: '백업을 복원했습니다.', clear: '모두 지우기', clearAsk: '모든 내용을 지울까요? 창을 닫기 전에는 되돌릴 수 있습니다.', cleared: '모두 지웠습니다.',
   wrong: '문제가 생겼습니다. 화면을 새로 고쳐 주세요.', picture: '사진을 읽지 못했습니다. JPG나 PNG 파일을 골라 주세요.', drop: '사진 빼기', leaveAsk: '입력한 내용을 버릴까요?', leave: '버리기', fileBad: '5MB 이하의 사진, PDF, 텍스트, CSV, 문서 파일을 골라 주세요.', photo: '사진',
   search: '검색', filters: '필터', all: '전체', sort: '정렬', reset: '필터 해제', lostPictures: '사진을 불러오지 못했습니다. 화면을 새로 고쳐 주세요. 그때까지는 저장하지 않습니다.',
+  prev: '이전 달', next: '다음 달', now: '오늘', plus: n => `외 ${n}건`, none: '이 날은 비어 있습니다.', moved: '이 파일이나 폴더를 다른 곳으로 옮겼거나 다른 브라우저로 열면 내용이 비어 보입니다. 원래 자리에서 백업을 받아 여기서 복원하세요.',
   just: '방금', min: n => `${n}분 전`, hour: n => `${n}시간 전`, day: n => `${n}일 전`,
 } : {
   need: 'Please fill this in.', pick: 'Please choose one.', number: 'Please enter a number.', whole: 'Please enter a whole number.', range: (a, b) => b == null ? `At least ${a}.` : a == null ? `At most ${b}.` : `From ${a} to ${b}.`,
@@ -19,6 +20,7 @@ const W = ko ? {
   get: 'Save a backup', put: 'Restore a backup', putAsk: 'Replace what is here with the backup file? You can undo it.', notBackup: 'This file is not a backup of this app. Nothing was changed.', restored: 'Backup restored.', clear: 'Clear everything', clearAsk: 'Remove everything? You can undo it until the page closes.', cleared: 'Everything was cleared.',
   wrong: 'Something went wrong. Please reload the page.', picture: 'This picture could not be read. Please choose a JPG or PNG file.', drop: 'Remove picture', leaveAsk: 'Discard what you typed?', leave: 'Discard', fileBad: 'Please choose a picture, PDF, text, CSV or office file up to 5 MB.', photo: 'Picture',
   search: 'Search', filters: 'Filters', all: 'All', sort: 'Sort', reset: 'Clear filters', lostPictures: 'The pictures could not be loaded. Please reload the page; nothing is saved until then.',
+  prev: 'Previous month', next: 'Next month', now: 'Today', plus: n => `+${n} more`, none: 'Nothing on this day.', moved: 'After this file or its folder was moved, or in another browser, it opens empty. Save a backup in the old place and restore it here.',
   just: 'just now', min: n => `${n} min ago`, hour: n => `${n} h ago`, day: n => `${n} d ago`,
 };
 const $ = q => document.querySelector(q);
@@ -51,13 +53,17 @@ const said = e => { if (e instanceof Error || !e || !e.message) { console.error(
 
 const land = to => { if (/^H\d/.test(to.tagName)) to.tabIndex = -1; to.focus({preventScroll: true}); };  // a heading takes the keyboard only so
 
+// The control like this one: the one of the same entry, which may have moved, or the one now in its place.
+const alike = (k, name, nth, inside = document) => { const all = [...inside.querySelectorAll(`[data-k="${CSS.escape(k)}"]`)]; return name && all.find(b => b.getAttribute('aria-label') === name) || all[Math.min(nth, all.length - 1)]; };
+const nthOf = (at, k, inside = document) => [...inside.querySelectorAll(`[data-k="${CSS.escape(k)}"]`)].indexOf(at);
+
 // Put new content in a place and keep the keyboard where it was.
 function draw(place, ...kids) {
   const at = document.activeElement, inside = place.contains(at) && at !== place, id = inside && at.id, k = inside && at.dataset.k;
-  const nth = k ? [...place.querySelectorAll(`[data-k="${CSS.escape(k)}"]`)].indexOf(at) : 0;
+  const nth = k ? nthOf(at, k, place) : 0, name = k && at.getAttribute('aria-label');
   const from = inside && 'selectionStart' in at && at.type !== 'number' ? at.selectionStart : null;
   place.replaceChildren(...kids.flat(9).filter(x => x != null && x !== false && x !== ''));
-  const to = id && document.getElementById(id) || k && (all => all[Math.min(nth, all.length - 1)])([...place.querySelectorAll(`[data-k="${CSS.escape(k)}"]`)])
+  const to = id && document.getElementById(id) || k && alike(k, name, nth, place)
     || inside && !at.isConnected && place.querySelector('h1, h2, h3');  // the last entry is gone: its place, not the top of the page
   if (to) { land(to); if (from != null) try { to.setSelectionRange(from, from); } catch {} }
 }
@@ -75,12 +81,12 @@ function toast(words, undo) {
 }
 // dialog('Title', d => [nodes]) -> {close, redraw, node}; the content is drawn again by d.redraw().
 function dialog(title, content, {closed} = {}) {
-  const id = 'd' + ++count, body = el('div', {class: 'stack'}), from = document.activeElement, k = from && from.dataset.k, same = () => k ? [...document.querySelectorAll(`[data-k="${CSS.escape(k)}"]`)] : [], nth = same().indexOf(from);
+  const id = 'd' + ++count, body = el('div', {class: 'stack'}), from = document.activeElement, k = from && from.dataset.k, nth = k ? nthOf(from, k) : 0, name = k && from.getAttribute('aria-label');
   const node = el('dialog', {'aria-labelledby': id}, el('header', {}, el('h2', {id}, title), el('button', {type: 'button', class: 'plain', onclick: () => leave()}, W.close)), body);
   const leave = async e => { if (![...body.querySelectorAll('form')].some(f => f.unsaved)) { if (!e) node.close(); return; } if (e) e.preventDefault(); if (await ask(W.leaveAsk, W.leave)) node.close(); };
   node.addEventListener('cancel', e => { if (e.target === node) leave(e); });
   const d = {node, close: () => node.close(), redraw: () => draw(body, content(d))};
-  node.addEventListener('close', () => { if (node.contains(place)) document.body.append(place); node.remove(); if (k && !from.isConnected) { const all = same(), to = all[Math.min(nth, all.length - 1)] || document.querySelector('main h2, main h3, h1'); if (to) land(to); } if (closed) closed(); });
+  node.addEventListener('close', () => { if (node.contains(place)) document.body.append(place); node.remove(); if (k && !from.isConnected) { const to = alike(k, name, nth) || document.querySelector('main h2, main h3, h1'); if (to) land(to); } if (closed) closed(); });
   document.body.append(node); d.redraw(); node.showModal();
   const first = body.querySelector('input:not([type=hidden]),select,textarea,button');
   if (first) first.focus();
@@ -95,10 +101,12 @@ const ask = (words, yes, bad = true) => new Promise(done => {
 // ----- forms -----
 // A browser without a picker for one of these gives a plain text field: what is typed there is put in order or refused with an example.
 const WRITTEN = {
-  month: ['2026-09', x => /^\d{4}-(0[1-9]|1[0-2])$/.test(x)],
-  date: ['2026-09-05', x => /^\d{4}-\d\d-\d\d$/.test(x) && !Number.isNaN(Date.parse(x)) && new Date(x).toISOString().startsWith(x)],
+  month: ['2026-09', x => /^(19|20|21)\d\d-(0[1-9]|1[0-2])$/.test(x)],
+  date: ['2026-09-05', x => /^(19|20|21)\d\d-\d\d-\d\d$/.test(x) && !Number.isNaN(Date.parse(x)) && new Date(x).toISOString().startsWith(x)],
+  moment: ['2026-09-05T09:30', x => WRITTEN.date[1](x.slice(0, 10)) && x[10] === 'T' && WRITTEN.time[1](x.slice(11))],
   time: ['09:30', x => /^([01]\d|2[0-3]):[0-5]\d(:\d\d)?$/.test(x)]};
 const tidyDay = (type, raw) => {
+  if (type === 'moment') { const [d, ...t] = raw.trim().split(/[T ]+/); return d ? tidyDay('date', d) + 'T' + tidyDay('time', t.join(' ')) : ''; }
   const x = raw.trim(), two = n => n.padStart(2, '0');
   if (!x || WRITTEN[type][1](x) || type === 'time' && /[^\d\s:.]/.test(x)) return x;
   let p = x.match(/\d+/g) || [];
@@ -108,7 +116,7 @@ const tidyDay = (type, raw) => {
   return p.length === (type === 'month' ? 2 : 3) && p[0].length === 4 ? [p[0], ...p.slice(1).map(two)].join('-') : x;
 };
 /* form({fields:[{name,label,type,...}], value, submit, label, more, draft}) -> <form>
-   types: text area number money date time month email tel password select radio check picture color; also need, hint, max, min, options, add, full, on. */
+   types: text area number money date time moment month email tel password select radio check picture file color; also need, hint, max, min, options, add, full, on. */
 function form({fields, value = {}, submit, label = W.save, more = [], draft, clear = !Object.keys(value).length}) {
   let kept = null;
   if (draft) try { kept = JSON.parse(sessionStorage.getItem('draft-' + draft)); } catch {}
@@ -116,7 +124,7 @@ function form({fields, value = {}, submit, label = W.save, more = [], draft, cle
   const reading = new Set(); // pictures and files not read yet: saving waits for them, and stops when one cannot be read
   const load = work => { const one = work().then(ok => { reading.delete(one); return ok; }); reading.add(one); };
   const boxes = fields.map(f => {
-    const id = 'f' + ++count, now = start[f.name], type = f.type || 'text';
+    const id = 'f' + ++count, type = f.type || 'text', now = type === 'moment' && typeof start[f.name] === 'number' ? momentOf(start[f.name]) : start[f.name];
     const about = {id, name: f.name, 'aria-describedby': (f.hint ? id + 'h ' : '') + id + 'e', ...(f.need ? {'aria-required': 'true'} : {}), ...(f.attrs || {})};
     const pairs = o => (typeof o === 'function' ? o() : o || []).map(x => Array.isArray(x) ? x : [x, x]);
     let input, show;
@@ -164,12 +172,12 @@ function form({fields, value = {}, submit, label = W.save, more = [], draft, cle
       }));
       get[f.name] = () => data; set[f.name] = () => { turn++; data = null; input.value = ''; }; show = [input];
     } else {
-      const kinds = {number: 'text', money: 'text', area: null};
+      const kinds = {number: 'text', money: 'text', moment: 'datetime-local', area: null};
       input = type === 'area' ? el('textarea', {...about, maxlength: f.max || 2000, rows: Math.min(10, Math.max(3, String(now ?? '').split('\n').length + 1))}, now ?? '')
         : el('input', {...about, type: type in kinds ? kinds[type] : type, value: now ?? '', autocomplete: f.auto || (type === 'password' ? 'current-password' : 'off'),
-          ...(type === 'number' || type === 'money' ? {inputmode: f.step || type === 'money' ? 'decimal' : 'numeric'} : type === 'date' ? {min: f.min, max: f.max} : {maxlength: f.max || 200}),
+          ...(type === 'number' || type === 'money' ? {inputmode: f.step || type === 'money' ? 'decimal' : 'numeric'} : type === 'date' || type === 'moment' ? {min: f.min, max: f.max} : {maxlength: f.max || 200}),
           ...(f.list ? {list: id + 'o'} : {}), ...(f.place ? {placeholder: f.place} : {})});
-      if (WRITTEN[type] && input.type !== type) { input.placeholder = WRITTEN[type][0]; input.maxLength = 20; }  // no picker here, as for a month in Safari and Firefox
+      if (WRITTEN[type] && input.type !== (kinds[type] || type)) { input.placeholder = WRITTEN[type][0]; input.maxLength = 20; }  // no picker here, as for a month in Safari and Firefox
       get[f.name] = () => type === 'number' || type === 'money' ? toNumber(input.value) : type === 'password' ? input.value : WRITTEN[type] ? tidyDay(type, input.value) : input.value.trim();
       set[f.name] = x => { input.value = x ?? ''; };
       show = [input, f.list && el('datalist', {id: id + 'o'}, pairs(f.list).map(([v]) => el('option', {value: v})))];
@@ -238,6 +246,7 @@ async function shrink(file, size) {
 // ----- days, numbers, files -----
 const pad = n => String(n).padStart(2, '0');
 const dayOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const momentOf = at => { const d = new Date(at * 1000); return `${dayOf(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const today = (add = 0) => { const d = new Date(); d.setDate(d.getDate() + add); return dayOf(d); };
 const addDays = (day, n) => { const [y, m, d] = day.split('-').map(Number); return dayOf(new Date(y, m - 1, d + n)); };
 const daysTo = (day, from = today()) => Math.round((Date.parse(day + 'T00:00Z') - Date.parse(from + 'T00:00Z')) / 864e5);
@@ -282,6 +291,35 @@ function search({key = tabNow, place: hint, filters = [], sorts, show}) {
   again();
   return el('div', {class: 'stack'}, el('div', {class: 'find', role: 'search'}, text, fold, more, wipe), out);
 }
+/* calendar({items, day, label, show, add, addLabel}): a month, and under it the entries of the chosen day.
+   day(x) is 'YYYY-MM-DD' or [first, last]; label(x) a few words in the month; show(x) its nodes in the list; add(day) a new entry on that day. */
+const months = {};
+function calendar({items, day, label, show, add, addLabel = W.save, key = tabNow, start = /^(ko|en|ja)/.test(lang) ? 0 : 1}) {
+  const v = months[key] || (months[key] = {day: today()}), out = el('section', {class: 'stack'});
+  const spans = items.map(x => [day(x), x].flat()).map(x => x.length > 2 ? x : [x[0], x[0], x[1]]);
+  const on = d => spans.filter(([a, b]) => a && a <= d && d <= (b || a)).map(x => x[2]);
+  const go = (d, focus) => { v.day = d; again(); if (focus) out.querySelector(`[data-k="${d}"]`).focus(); };
+  const month = n => { const [y, m] = v.day.split('-').map(Number), d = dayOf(new Date(y, m - 1 + n, 1)); go(d.slice(0, 7) === today().slice(0, 7) ? today() : d); };
+  const again = () => {
+    const [y, m] = v.day.split('-').map(Number), first = dayOf(new Date(y, m - 1, 1)), lead = (new Date(y, m - 1, 1).getDay() - start + 7) % 7, length = new Date(y, m, 0).getDate();
+    const cells = Array.from({length: Math.ceil((lead + length) / 7) * 7}, (_, i) => i < lead || i >= lead + length ? el('td') : (d => {
+      const all = on(d), n = +d.slice(8);
+      return el('td', {}, el('button', {type: 'button', 'data-k': d, tabindex: d === v.day ? 0 : -1, 'aria-pressed': String(d === v.day), 'aria-label': `${showDay(d)}, ${num(all.length)}`, class: d === today() ? 'now' : null, onclick: () => go(d)},
+        el('b', {}, String(n)), all.slice(0, all.length > 3 ? 2 : 3).map(x => el('span', {class: 'what'}, label(x))), all.length > 3 && el('span', {class: 'what'}, W.plus(all.length - 2)), all.length > 0 && el('span', {class: 'dot', 'aria-hidden': 'true'}, num(all.length))));
+    })(addDays(first, i - lead)));
+    const names = Array.from({length: 7}, (_, i) => new Date(2023, 0, 1 + start + i).toLocaleDateString(lang, {weekday: 'short'})), here = on(v.day);
+    draw(out, el('div', {class: 'row sp'}, el('h2', {'aria-live': 'polite'}, new Date(y, m - 1, 1).toLocaleDateString(lang, {year: 'numeric', month: 'long'})),
+      el('div', {class: 'row noprint'}, button('‹', () => month(-1), '', {'aria-label': W.prev}), button(W.now, () => go(today())), button('›', () => month(1), '', {'aria-label': W.next}))),
+    el('table', {class: 'month', onkeydown: e => { const n = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7}[e.key]; if (n) { e.preventDefault(); go(addDays(v.day, n), true); } }},
+      el('tr', {}, names.map(n => el('th', {scope: 'col'}, n))), Array.from({length: cells.length / 7}, (_, i) => el('tr', {}, cells.slice(7 * i, 7 * i + 7)))),
+    el('div', {class: 'row sp'}, el('h3', {}, showDay(v.day)), add && button(addLabel, () => add(v.day), 'main')),
+    here.length ? el('ul', {class: 'list'}, here.map(x => el('li', {}, show(x)))) : el('p', {class: 'mute'}, W.none));
+  };
+  again();
+  return out;
+}
+// bars([[label, value, words]]): one line each, as long as its value is against the largest
+const bars = rows => { const most = Math.max(...rows.map(r => r[1]), 0) || 1; return el('ul', {class: 'bars'}, rows.map(([name, value, words = num(value)]) => el('li', {}, el('span', {}, name), el('i', {'aria-hidden': 'true', style: `--w:${Math.max(0, 100 * value / most)}%`}), el('b', {}, words)))); };
 // photo(src, 'words') is a small picture that opens large; attached(src, name) is that for a picture and a download for any other file
 const photo = (src, words) => el('button', {type: 'button', class: 'thumb', 'aria-label': words || W.photo, onclick: () => dialog(words || W.photo, () => el('img', {class: 'large', src, alt: words || W.photo}))}, el('img', {class: 'pic', src, alt: '', loading: 'lazy'}));
 const attached = (src, name) => /\.(jpe?g|png|webp)$/i.test(name) ? photo(src, name) : el('a', {href: src, download: name}, name);
@@ -364,7 +402,7 @@ function local({key, fresh, clean, draw: redraw}) {
         if (!v) { toast(W.notBackup); return; }
         if (await ask(W.putAsk, W.put)) { await pics.putAll(v); s.change(() => v, W.restored); }
       });
-      return el('section', {class: 'card stack'}, el('h2', {}, W.backup), el('p', {class: 'mute'}, W.backupText + ' ' + (at ? W.last(showDay(at)) : W.never)),
+      return el('section', {class: 'card stack'}, el('h2', {}, W.backup), el('p', {class: 'mute'}, W.backupText + ' ' + (at ? W.last(showDay(at)) : W.never) + ' ' + W.moved),
         el('div', {class: 'row'}, button(W.get, s.backup, 'main'), button(W.put, () => file.click()), file, button(W.clear, async () => { if (await ask(W.clearAsk, W.clear)) s.change(() => fresh(), W.cleared); }, 'bad')));
     }};
   // After twenty changes and a month without a backup, a line on every tab offers one.
@@ -386,5 +424,5 @@ function local({key, fresh, clean, draw: redraw}) {
   return s;
 }
 
-Object.assign(window, {$, el, button, draw, toast, dialog, ask, form, frame, local, search, match, photo, attached, today, addDays, daysTo, showDay, showTime, ago, num, money, josa, download, csv, toNumber, shrink, said});
+Object.assign(window, {$, el, button, draw, toast, dialog, ask, form, frame, local, search, match, calendar, bars, photo, attached, today, addDays, daysTo, showDay, showTime, ago, num, money, josa, download, csv, toNumber, shrink, said});
 })();
