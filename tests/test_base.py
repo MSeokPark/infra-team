@@ -432,6 +432,15 @@ class PageBaseTests(unittest.TestCase):
             'send(); await come(3); must(sent.length === 3 && sent[2].d.name === "b.txt", "stuck: ");')
         self.assertEqual((got["errors"], got["stopped"]), ([], None))
 
+    def test_a_unit_price_keeps_the_digits_it_was_typed_with(self):
+        got = self.look(
+            'const plain = s => s.replace(/[^0-9.,]/g, ""); '
+            'const said = [money(33.335, "USD", 6), money(33.5, "USD", 6), money(33, "USD", 6), money(0.1 + 0.2, "USD", 6), money(33.335, "USD"), '
+            'num(0.125, 6), num(0.125)].map(plain).join(" "); '
+            'if (said !== "33.335 33.50 33 0.30 33.34 0.125 0.13") throw new Error(said);')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+        self.assertIn("`money(n, 'EUR', 6)`", (SKILL / "references" / "base-page.md").read_text(encoding="utf-8"))
+
     def test_a_choice_with_its_own_all_gets_no_dash(self):
         got = self.look(
             'const f = form({submit: () => {}, fields: [{name: "a", label: "A", type: "select", options: [["", "All"], ["x", "X"]]}, '

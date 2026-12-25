@@ -167,6 +167,19 @@ docker exec maria mariadb -uroot -prootpw crm -e "CREATE TABLE c(n varchar(20));
     ops("restore-db orders"), ops("restore-db crm")
     said = run("docker exec pg psql -U postgres -d orders_restored -Atc 'SELECT count(*) FROM a'; docker exec maria mariadb -uroot -prootpw -Ne 'SELECT hex(n) FROM crm_restored.c'")[1]
     expect("both databases come back beside the live ones", said.split() == ["5000", "EAB080"], said)
+    run("""docker exec pg psql -U postgres -c 'ALTER DATABASE orders RENAME TO orders_old'
+docker exec maria mariadb -uroot -prootpw -e 'DROP DATABASE crm; CREATE DATABASE crm'""")
+    lost = [ops("restore-db orders"), ops("restore-db crm")]
+    run("docker exec pg psql -U postgres -c 'DROP DATABASE orders' -c 'CREATE DATABASE orders'")
+    lost.append(ops("restore-db orders"))
+    said = run("docker exec pg psql -U postgres -d orders -Atc 'SELECT count(*) FROM a'; docker exec maria mariadb -uroot -prootpw -Ne 'SELECT hex(n) FROM crm.c'")[1]
+    expect("a database that is gone or empty comes back in its own place", said.split() == ["5000", "EAB080"] and all(c == 0 and "in its place" in s for c, s in lost), said + str(lost))
+    run("docker exec maria mariadb -uroot -prootpw -e \"INSERT INTO crm.c VALUES ('new'); DROP DATABASE crm_restored\"; docker stop maria")
+    code, said = ops("restore-db crm")
+    run("docker start maria; for i in $(seq 60); do docker exec maria mariadb -uroot -prootpw -e 'SELECT 1' crm && break; sleep 2; done")
+    ops("restore-db crm")
+    rows = run("docker exec maria mariadb -uroot -prootpw -Ne 'SELECT count(*) FROM crm.c UNION ALL SELECT count(*) FROM crm_restored.c'")[1]
+    expect("a database that does not answer or holds data is never written over", code != 0 and "nothing was changed" in said and rows.split() == ["2", "1"], said + rows)
     code, said = ops("restore latest /srv/back")
     again = ops("restore latest /srv/back")[0]
     expect("files come back into a new folder and never into one in use", code == 0 and again != 0 and "hello" in run("cat /srv/back/srv/app/a.txt")[1], said)

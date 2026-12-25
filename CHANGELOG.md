@@ -4,6 +4,19 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 4.5.0 (2026-12-25)
+
+A minor release: a lost database ends with the product running again, and prices keep their digits.
+
+- `ops.sh restore-db` brings a backup back in the database's own place when that one is empty or gone, as after the loss of a server, so nothing has to be renamed before the product starts.
+
+  A database that holds tables is still never touched: the copy goes beside it, and when the command cannot look into the database it stops and changes nothing.
+
+- A design writes the steps for a database or a server that is gone up to the product running on the restored one: what starts first, the restore, the setting or DNS name that points there, and what shows that it works.
+- A page shows a unit price and a quantity with the decimals they were typed with, on the screen and in print, so that each line of an invoice multiplies out; `money(n, 'EUR', 6)` and `num(n, 6)` of the base do that.
+
+To get this for an `ops.sh` you already use, put the new file in its place; nothing has to be set up again.
+
 ## 4.4.1 (2026-12-25)
 
 A patch release with a security fix for apps built on the shared base of 4.3.0 and 4.4.0.

@@ -227,7 +227,7 @@ const showDay = (day, o = {month: 'short', day: 'numeric', weekday: 'short'}) =>
 const showTime = at => new Date(at * 1000).toLocaleString(lang, {...(Math.abs(Date.now() / 1000 - at) < 100 * 86400 ? {} : {year: 'numeric'}), month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
 const ago = (at, now = Date.now() / 1000) => { const m = Math.floor((now - at) / 60); return m < 1 ? W.just : m < 60 ? W.min(m) : m < 1440 ? W.hour(Math.floor(m / 60)) : W.day(Math.floor(m / 1440)); };
 const num = (n, digits = 2) => n == null ? '' : new Intl.NumberFormat(lang, {maximumFractionDigits: digits}).format(n);
-const money = (n, currency = ko ? 'KRW' : 'USD') => n == null ? '' : new Intl.NumberFormat(lang, {style: 'currency', currency, ...(Number.isInteger(n) ? {maximumFractionDigits: 0} : {})}).format(n);
+const money = (n, currency = ko ? 'KRW' : 'USD', digits) => n == null ? '' : new Intl.NumberFormat(lang, {style: 'currency', currency, ...(Number.isInteger(n) ? {maximumFractionDigits: 0} : digits ? {maximumFractionDigits: digits} : {})}).format(n);
 // josa('사과', '을/를') -> '사과를'
 const josa = (word, pair) => {
   const [a, b] = pair.split('/'), c = String(word).trim().slice(-1), code = c.charCodeAt(0) - 0xAC00;

@@ -9,7 +9,7 @@
 #   sudo bash ops.sh backup                      back up now; it also runs by itself every day at BACKUP_AT
 #   sudo bash ops.sh snapshots                   list what can be brought back
 #   sudo bash ops.sh restore <id|latest> <folder>    files into a new folder, never over the live ones
-#   sudo bash ops.sh restore-db <database> [id]      into <database>_restored, beside the live one
+#   sudo bash ops.sh restore-db <database> [id]      into <database>_restored beside the live one, or in its place when that is empty or gone
 #   sudo bash ops.sh verify                      bring the newest backup back for a try; runs by itself every week
 set -euo pipefail
 
@@ -360,16 +360,18 @@ restore() {
 }
 
 bring_db() { # bring_db <place> <snapshot> <database> <new name>
-  local entry kind container base user
+  local entry kind container base user missing="" whole=""
+  [ "$4" != "$3" ] || { missing="IF NOT EXISTS"; whole="--single-transaction"; } # its own name: only for an empty one
   for entry in ${DUMPS:-}; do
     IFS=: read -r kind container base user <<< "$entry"
     [ "$base" = "$3" ] || continue
     case "$kind" in
       postgres)
-        docker exec "$container" createdb -U "${user:-postgres}" "$4" || return 1
-        repo_restic "$1" --no-lock dump --host "$NAME" "$2" "$STATE/dumps/$base.dump" | docker exec -i "$container" pg_restore -U "${user:-postgres}" --no-owner --exit-on-error -d "$4" ;;
+        { [ -n "$whole" ] && docker exec "$container" psql -U "${user:-postgres}" -d "$4" -c '' >/dev/null 2>&1; } ||
+          docker exec "$container" createdb -U "${user:-postgres}" "$4" || return 1
+        repo_restic "$1" --no-lock dump --host "$NAME" "$2" "$STATE/dumps/$base.dump" | docker exec -i "$container" pg_restore -U "${user:-postgres}" --no-owner --exit-on-error $whole -d "$4" ;;
       *)
-        in_db "$container" "\$(command -v mariadb || command -v mysql) -u${user:-root} -e 'CREATE DATABASE \`$4\`'" < /dev/null || return 1
+        in_db "$container" "\$(command -v mariadb || command -v mysql) -u${user:-root} -e 'CREATE DATABASE $missing \`$4\`'" < /dev/null || return 1
         repo_restic "$1" --no-lock dump --host "$NAME" "$2" "$STATE/dumps/$base.dump" | in_db "$container" "\$(command -v mariadb || command -v mysql) -u${user:-root} '$4'" ;;
     esac
     return
@@ -378,13 +380,14 @@ bring_db() { # bring_db <place> <snapshot> <database> <new name>
   return 1
 }
 
-count_db() { # how many tables the database has
-  local entry kind container base user
+count_db() { # how many tables the database has, 0 when it is not there; fails when that cannot be told
+  local entry kind container base user there
   for entry in ${DUMPS:-}; do
     IFS=: read -r kind container base user <<< "$entry"
     [ "$base" = "$1" ] || continue
     if [ "$kind" = postgres ]; then
-      docker exec "$container" psql -U "${user:-postgres}" -d "$2" -Atc "SELECT count(*) FROM pg_stat_user_tables"
+      there="$(docker exec "$container" psql -U "${user:-postgres}" -d postgres -Atc "SELECT count(*) FROM pg_database WHERE datname='$2'")" || return 1
+      if [ "$there" = 0 ]; then echo 0; else docker exec "$container" psql -U "${user:-postgres}" -d "$2" -Atc "SELECT count(*) FROM pg_stat_user_tables"; fi || return 1
     else
       in_db "$container" "\$(command -v mariadb || command -v mysql) -u${user:-root} -Ne \"SELECT count(*) FROM information_schema.tables WHERE table_schema='$2'\"" < /dev/null
     fi
@@ -403,6 +406,14 @@ drop_try() { # only ever the copy made for a try
 
 restore_db() {
   [ -n "${1:-}" ] || die "say which database: restore-db <database> [id or latest]"
+  local live
+  live="$(count_db "$1" "$1")" || die "cannot look into $1, so nothing was changed; see that its container runs"
+  [ -n "$live" ] || die "$1 is not among the DUMPS of ops.env"
+  if [ "$live" -eq 0 ]; then # lost, or new and empty: there is nothing to keep beside it
+    bring_db "${FROM:-$(place)}" "${2:-latest}" "$1" "$1" || die "not brought back; if $1 holds a part of its tables now, drop it before the next try"
+    say "$1 was empty or gone, so the backup is in its place, with $(count_db "$1" "$1") tables; start what uses it"
+    return
+  fi
   bring_db "${FROM:-$(place)}" "${2:-latest}" "$1" "$1_restored" || die "not brought back; if $1_restored is there from before, rename or drop it first"
   say "$1_restored has $(count_db "$1" "$1_restored") tables, the live $1 has $(count_db "$1" "$1"); the live one was not touched"
 }
