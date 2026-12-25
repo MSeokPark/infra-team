@@ -446,7 +446,12 @@ class App:
 
     def daily(self, at="09:00"):
         """`work(c)` runs once a day at that time, or when the server starts later that day; `c.me` is None."""
-        return lambda work: self.jobs.append((work.__name__, at, work)) or work
+        def keep(work):
+            if any(work.__name__ == name for name, _, _ in self.jobs):
+                raise ValueError(f"two kinds of daily work are called {work.__name__}: one of them would never run")
+            self.jobs.append((work.__name__, at, work))
+            return work
+        return keep
 
     def remove(self, work):
         """`work(db, number)` removes one entry for the command --remove and returns whether it was there."""

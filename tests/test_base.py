@@ -380,8 +380,9 @@ class ServerBaseTests(unittest.TestCase):
             self.assertEqual(t.Person(t.port).post("ask", name="Kim Min", invite=invite)[0], 429)
 
     def test_the_work_of_the_day_is_done_once_and_a_failure_ends_nothing(self):
+        # The example has a `remind` of its own at 09:00: one name for two would leave one of them out, by the hour.
         work = """@app.daily("00:00")
-def remind(c):
+def greet(c):
     c.note("day", "reminded " + today())
     c.tell("late: <!channel> @all")
 
@@ -408,6 +409,12 @@ if __name__ == "__main__":"""
             self.assertEqual(len(said()), 1, "a restart does the day's work again")
             t.daily()
             self.assertEqual(len(said()), 2)
+
+    def test_two_kinds_of_daily_work_with_one_name_are_refused(self):
+        app = self.base.App("twice", "twice.html", lang="en")
+        app.daily("00:00")(lambda c: None)
+        with self.assertRaisesRegex(ValueError, "one of them would never run"):
+            app.daily("09:00")(lambda c: None)
 
     def test_the_time_is_that_of_the_people(self):
         source = 'lang="en"', 'lang="ko"'
