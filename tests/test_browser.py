@@ -141,6 +141,20 @@ class LookTests(unittest.TestCase):
         self.assertIn("gone is not defined", said)
         self.assertEqual(len(got["errors"]), 2, said)
 
+    def test_a_page_that_replaces_what_it_prints_with_is_seen(self):
+        # 4.4.0: an invoice page passed the check with a print button that called itself until the browser gave up.
+        page = self.path / "invoice.html"
+        body = GOOD.replace("</script>", "\nfunction NAME() { window.print(); }\ndocument.getElementById('list').after(Object.assign(document.createElement('button'), {textContent: 'Print', onclick: () => NAME()}));"
+                            "\naddEventListener('beforeprint', () => PREPARE);</script>", 1)
+        page.write_text(body.replace("NAME", "print").replace("PREPARE", "0"), encoding="utf-8")
+        errors = "\n".join(browser.look(page)["errors"])
+        self.assertIn("the page's own print() takes the place of the browser's window.print()", errors)
+        self.assertIn('pressing "Print" fails: ', errors)
+        page.write_text(body.replace("NAME", "send").replace("PREPARE", "0"), encoding="utf-8")
+        self.assertEqual(browser.look(page)["errors"], [])
+        page.write_text(body.replace("NAME", "send").replace("PREPARE", "gone()"), encoding="utf-8")
+        self.assertIn("gone is not defined", "\n".join(browser.look(page)["errors"]))
+
     def test_a_form_is_sent_twice_so_that_the_second_reply_is_seen_to_fail(self):
         # 4.2.0: a help desk page passed the check and failed for its user from the second reply in an open request on.
         page, moved = self.path / "desk.html", "$('box').append($('toast'));"

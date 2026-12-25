@@ -66,6 +66,8 @@ class ServerBaseTests(unittest.TestCase):
             self.assertEqual(kim.get("state")[1]["me"]["team"], "Sales")
             self.assertNotIn("people", kim.get("state")[1])
             self.assertEqual(kim.get("loans.csv")[0], 403)
+            self.assertEqual(kim.post("me", team="Finance")[0], 200)
+            self.assertEqual(kim.get("state")[1]["me"]["team"], "Finance")
             stranger = t.Person(t.port)
             self.assertEqual(stranger.post("things/1/borrow")[0], 401)
             invite = t.organiser.get("state")[1]["invite"]
@@ -84,6 +86,22 @@ class ServerBaseTests(unittest.TestCase):
             self.assertEqual(kim.post("things", name="Lens", stock=1)[0], 401)
             self.assertEqual(t.organiser.post("people/1", state="off")[0], 409)
             self.assertEqual(t.organiser.post("people/1", organiser=False)[0], 409)
+
+    def test_nobody_takes_a_colleagues_name(self):
+        # 4.4.0: a parcel app tied entries to names, and a member who renamed themselves saw a colleague's parcels.
+        with self.trial() as t:
+            kim = t.person("Kim", team="Sales")
+            refused = kim.post("me", name="Lee", team="Sales")
+            self.assertEqual((refused[0], refused[1]["field"]), (403, "name"))
+            self.assertEqual(kim.post("me", name="Kim", team="Sales")[0], 200)
+            me = kim.get("state")[1]["me"]
+            self.assertEqual(me["name"], "Kim")
+            self.assertEqual(kim.post(f"people/{me['id']}", name="Lee")[0], 403)
+            self.assertEqual(t.organiser.post(f"people/{me['id']}", name="Kim Min")[0], 200)
+            self.assertEqual(kim.get("state")[1]["me"]["name"], "Kim Min")
+            own = t.organiser.get("state")[1]["me"]
+            self.assertEqual(t.organiser.post(f"people/{own['id']}", name="kimmin")[0], 409)
+            self.assertEqual(t.organiser.post("me", name="Head", team="IT")[0], 200)
 
     def test_a_password_confirms_the_person_and_guessing_ends(self):
         with self.trial() as t:
@@ -274,6 +292,20 @@ class ServerBaseTests(unittest.TestCase):
         if not got["ran"]:
             self.skipTest(got["why"])
         self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
+
+    @unittest.skipIf(not browser.find_browser(), "no browser here")
+    def test_the_organiser_prepares_what_a_colleague_then_finds(self):
+        got = browser.look(self.path / "loans_server.py", serve=True,
+            first='await fill("Name", "Boss"); await fill("Team", "IT"); await click("Start"); await click("Manage"); '
+                  'await fill("form [name=name]", "Camera"); await fill("Pieces", "2"); await click("form button"); await see("Camera added");',
+            steps='await fill("Name", "Kim"); await fill("Team", "Sales"); await click("Start"); await see("2 of 2 free"); await click("Borrow"); await see("1 of 2 free"); '
+                  'if ((await api("state")).me.organiser) throw new Error("the colleague is the organiser"); await click("Me"); '
+                  'if (document.querySelector("#main input[name=name], main input[name=name]")) throw new Error("a colleague can change the name");')
+        if not got["ran"]:
+            self.skipTest(got["why"])
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+        lost = browser.look(self.path / "loans_server.py", serve=True, first='await click("Nowhere")')
+        self.assertIn("as the organiser, ", lost["stopped"])
 
     def test_the_page_lets_in_who_opens_the_invitation(self):
         got = browser.look(self.path / "loans_server.py", serve=True, steps=

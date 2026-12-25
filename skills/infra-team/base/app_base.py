@@ -44,6 +44,7 @@ WORDS = {
         "last": "At least one organiser has to stay.", "busy": "The data is busy. Please try again in a moment.", "broke": "Something went wrong on the server.",
         "many": "Too many requests in a short time. Please try again in 10 minutes.", "length": "The request has no length.", "big": "This is too large to send.",
         "read": "The request could not be read.", "site": "Requests from another site are refused.", "address": "There is no such address.",
+        "renamed": "Only the organiser changes a name, since others go by it.",
         "label_name": "Name", "about": "Small shared app", "h_host": "127.0.0.1 keeps it to this computer", "h_data": "folder of the data",
         "h_https": "a proxy serves this over HTTPS", "h_key": "make a new organiser link and end the old one", "h_backup": "copy the data safely, also while it runs",
         "h_restore": "put a backup back; stop the server first", "h_remove": "remove one entry by its number", "exists": "This file is there already. Choose another name.",
@@ -65,6 +66,7 @@ WORDS = {
         "last": "운영자가 한 명은 있어야 합니다.", "busy": "저장소가 바쁩니다. 잠시 뒤 다시 해 주세요.", "broke": "서버에 문제가 생겼습니다.",
         "many": "짧은 시간에 요청이 너무 많습니다. 10분 뒤 다시 해 주세요.", "length": "보낸 내용의 길이를 알 수 없습니다.", "big": "보낸 내용이 너무 큽니다.",
         "read": "보낸 내용을 읽을 수 없습니다.", "site": "다른 사이트에서 보낸 요청은 받지 않습니다.", "address": "없는 주소입니다.",
+        "renamed": "이름은 다른 사람이 보고 확인하는 정보라 운영자만 바꿀 수 있습니다.",
         "label_name": "이름", "about": "함께 쓰는 작은 앱", "h_host": "127.0.0.1이면 이 컴퓨터에서만 열립니다", "h_data": "저장 폴더",
         "h_https": "앞단 프록시가 HTTPS로 제공합니다", "h_key": "운영자 링크를 새로 만들고 이전 링크를 끝냅니다", "h_backup": "실행 중에도 안전하게 백업합니다",
         "h_restore": "백업을 되돌립니다. 서버를 먼저 끄세요", "h_remove": "번호로 항목 하나를 지웁니다", "exists": "같은 이름의 파일이 이미 있습니다. 다른 이름을 적어 주세요.",
@@ -445,13 +447,15 @@ class App:
         if not isinstance(key, str) or not secrets.compare_digest(digest(key), self.get_value(c.db, "key_hash") or ""):
             raise Refused(self.say("key"), status=403)
 
-    def _person_fields(self, c, mine=0):
+    def _name(self, c, mine=0):
         name = c.text("name", self.say("label_name"), 40)
         for row in c.db.execute("SELECT id, name FROM people WHERE state<>'off' AND id<>?", (mine,)):
             if "".join(row["name"].split()).casefold() == "".join(name.split()).casefold():
                 raise Refused(self.say("taken"), "name", 409)
-        info = {key: c.text(key, label, most, need) for key, label, most, need in self.fields}
-        return name, json.dumps(info, ensure_ascii=False)
+        return name
+
+    def _info(self, c):
+        return json.dumps({key: c.text(key, label, most, need) for key, label, most, need in self.fields}, ensure_ascii=False)
 
     def _join(self, c):
         if c.me:
@@ -461,7 +465,7 @@ class App:
             self._key(c)
         elif self.invite and not secrets.compare_digest(digest(str(c.data.get("invite")).strip().upper()), digest(self.get_value(c.db, "invite_code"))):
             raise c.refuse("invite", field="invite", status=403)
-        name, info = self._person_fields(c)
+        name, info = self._name(c), self._info(c)
         state = "new" if self.confirm and not organiser else "ok"
         role = next(iter(self.roles), "")
         c.sign_in(c.db.execute("INSERT INTO people(name, info, role, organiser, state, created) VALUES(?,?,?,?,?,?)",
@@ -492,7 +496,13 @@ class App:
         c.sign_in(row["person"])
 
     def _me(self, c):
-        c.db.execute("UPDATE people SET name=?, info=? WHERE id=?", (*self._person_fields(c, c.me["id"]), c.me["id"]))
+        # A name nobody checks again must not turn into a colleague's: whoever could change it would be taken for them.
+        name = self._name(c, c.me["id"]) if "name" in c.data else c.me["name"]
+        if name != c.me["name"]:
+            if not c.me["organiser"]:
+                raise c.refuse("renamed", field="name", status=403)
+            c.note("people", f"{c.me['name']} -> {name}")
+        c.db.execute("UPDATE people SET name=?, info=? WHERE id=?", (name, self._info(c), c.me["id"]))
 
     def _logout(self, c):
         if c.me:
@@ -522,6 +532,8 @@ class App:
     def _people(self, c):
         row = c.row("people", c.args[0])
         put = {}
+        if "name" in c.data:
+            put["name"] = self._name(c, row["id"])
         if "state" in c.data:
             put["state"] = c.choice("state", self.say("label_name"), ("ok", "off"))
         if "role" in c.data:
