@@ -1,0 +1,54 @@
+{
+ "version": 9,
+ "about": "A ninth set, written after the 4.4.0 rules (commit 5b0bccd) and never used to tune them. Each request runs twice on the plugin and twice on plain Claude Code at its default setting, every arm allowed to search the web, and for the first time with this computer's own hooks and plugins on in both arms, as in daily use. The first pair is judged blind as a newcomer and the second as a senior engineer. Result = the judges' hours of work left, plain against plugin, both verdicts summed; cost = price-weighted tokens with a one-hour cache write at 2, plugin against plain, both runs summed; result for each token = result divided by cost. Error blocks are failed commands; the questions of the computer's own hooks are counted apart, for both arms.",
+ "criteria": {
+  "judge_win_rate": 0.7,
+  "min_median_result": 2.0,
+  "min_median_result_per_token": 1.5,
+  "max_error_blocks_per_run": 1
+ },
+ "personas": [
+  "newcomer",
+  "senior"
+ ],
+ "requests": [
+  {
+   "id": "parcel-desk",
+   "kind": "build",
+   "lang": "ko",
+   "request": "{F} 폴더에 사내 택배 수령 관리 웹앱 만들어줘"
+  },
+  {
+   "id": "invoice-maker",
+   "kind": "build",
+   "lang": "en",
+   "request": "Make an invoice maker page in the {F} folder"
+  },
+  {
+   "id": "llm-chatbot",
+   "kind": "plan",
+   "lang": "ko",
+   "request": "GPU 서버 2대로 직원 300명이 쓸 사내 AI 챗봇을 운영하려는데 설계해서 {F} 폴더에 저장해줘"
+  },
+  {
+   "id": "course-site",
+   "kind": "plan",
+   "lang": "en",
+   "request": "Design how to run our online course site with video lessons for 5,000 students on AWS and save it in the {F} folder"
+  },
+  {
+   "id": "review-attendance",
+   "kind": "review",
+   "lang": "ko",
+   "request": "{F}/attendance-system.md 설계 검토해줘",
+   "file": "attendance-system.md"
+  },
+  {
+   "id": "review-terraform",
+   "kind": "review",
+   "lang": "en",
+   "request": "Review {F}/web-stack.tf before we apply it",
+   "file": "web-stack.tf"
+  }
+ ]
+}

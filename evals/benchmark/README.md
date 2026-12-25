@@ -26,11 +26,15 @@ The password in those manifests is a made-up example and one of the faults to fi
 
 [heldout-8.json](heldout-8.json), with [groupware-compose.yaml](groupware-compose.yaml) in Korean and [event-tickets.md](event-tickets.md) to review, was written the same way after the 4.2.0 rules, and its passwords are examples too.
 
+[heldout-9.json](heldout-9.json), with [attendance-system.md](attendance-system.md) in Korean and the Terraform file [web-stack.tf](web-stack.tf) to review, was written the same way after the 4.4.0 rules; its password is an example, and nobody should apply that file.
+
 From set 8 on there is one comparison, plain Claude Code at its default setting, and two measures: the result, which is the judges' hours of work left, plain against plugin, and the result for each token, which divides it by the cost, plugin against plain.
 
 ## How it runs
 
 Each request runs twice on the plugin and twice on plain Claude Code with `claude -p`, every hook and user plugin turned off.
+
+Set 9 leaves the computer's own hooks and plugins on in both arms, as in daily use, and turns off only the installed copy of this plugin.
 
 For each run pair, a judge who is not told which tool made which result gets the two folders as A and B with paths scrubbed, the final answers and a log of time, cost and error blocks.
 
