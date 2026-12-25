@@ -106,19 +106,21 @@ For your own Linux servers it also brings `ops.sh` and three files: they watch s
 
 ## Cost
 
-It does more than a plain request, so it costs more and leaves less to do, here as the range 4.4.0 reached on six requests it had never seen (`VERIFICATION.md`):
+It does more than a plain request, so it costs more and leaves less to do, here as the range 5.0.0 reached on six short sentences it had never seen (`VERIFICATION.md`):
 
 | Request | Tokens against plain Claude Code | Work left before real use, plain against this |
 |---|---|---|
-| Build | 1.2 to 1.3 times | 2.3 to 3.6 times as much |
-| Plan | 0.9 to 1.1 times | 3.0 to 3.6 times as much |
-| Review | 1.6 to 1.8 times | 2.1 to 3.6 times as much |
+| Build | 1.0 to 1.1 times | 1.4 to 2.4 times as much |
+| Plan | 3.3 to 4.1 times | 1.8 to 2.2 times as much |
+| Review | 1.6 to 1.7 times | 2.7 to 2.8 times as much |
 
 Plain Claude Code ran at its default setting, and the work left is a blind judge's estimate.
 
 Both sides ran with the computer's other plugins and hooks on, which adds to the cost of each.
 
-Without them, a trial of 5.0.0 with five short sentences took 1.6 to 3.4 times the tokens, and plain Claude Code left 2.0 to 2.7 times as much to do.
+A plan costs the most against plain Claude Code, which answers a short question in the chat, without files: when some advice is all you need, ask it without this plugin.
+
+For longer requests that name what the plan is for, 4.4.0 took 0.9 to 1.1 times the tokens and plain Claude Code left 3.0 to 3.6 times as much to do.
 
 ## Good to know
 

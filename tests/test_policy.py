@@ -565,6 +565,24 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("in words someone new to this follows", plan)
         self.assertIn("hold the answer against the marks in the file before you send it", (root / "references" / "review.md").read_text(encoding="utf-8"))
 
+    def test_rules_from_held_out_set_10(self):
+        # 5.1.0: a design for a hosted service answered "we want to run our own mail" and lost; two answers said that an
+        # app open to the whole network opened only on this computer; two judges missed a clean-up of old backups, two a
+        # registry login for a new account, and two found the alarms too much for one person.
+        root = ROOT / "skills" / "infra-team" / "references"
+        plan, server, base, ops, review = ((root / f"{name}.md").read_text(encoding="utf-8")
+                                           for name in ("plan", "server", "base-server", "base-ops", "review"))
+        self.assertIn("is designed to the end as they said it, with the simpler way and when it is better in two sentences", plan)
+        self.assertIn("the clean-up that frees the space of old copies", plan)
+        self.assertIn("all of it at the size of the people who look after it", plan)
+        self.assertIn("when the request is not about monitoring, the mails of the product itself", ops)
+        self.assertIn("neither the answer nor the document says that it opens only on this computer", server)
+        self.assertIn("Whoever has not joined gets the name of the app and no other setting", base)
+        self.assertIn("reckoned in the time zone of the people who use it", base)
+        self.assertIn("such as a new account its own sign-in to a private image registry", review)
+        self.assertIn("a version is called fixed only when its name cannot move", review)
+        self.assertIn("says what happens when the second comes late, twice or never", review)
+
     def test_rules_from_held_out_set_8(self):
         # 4.2.0: judges of the eighth set could not follow bare line numbers, found nobody woken at night, readings
         # stored twice, an item shown as added that storage had refused, and a message that a second action broke.
@@ -688,7 +706,7 @@ class LeanFlowTests(unittest.TestCase):
         self.assertIn("it names only functions, files and settings that the files contain", short_ref)
         self.assertIn("a skip link or other in-page anchor that a hash router takes for a route", short_ref)
         self.assertIn("add the change to it as a section and correct the lines the change makes untrue, instead of writing a second document", short_ref)
-        self.assertIn("It claims nothing the default does not do, such as use from another device while it listens on this computer only", short_ref)
+        self.assertIn("It claims nothing the default does not do, and says of the check only what it tried", short_ref)
         # Two blind beginner judges preferred the reading without a server for "progress saved per user": a third of the wait and nothing to start.
         self.assertIn("build it without one, in the page, with names and no passwords, unless it names other devices, a login, accounts or a server", short_ref)
         self.assertIn("the answer's second line then says so and gives the sentence that asks for the server version", short_ref)
