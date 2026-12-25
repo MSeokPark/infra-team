@@ -49,7 +49,7 @@ function remote({fields = [], draw: redraw, waits, every = 15}) {
     async start() {
       try {
         s.v = await api('state');
-        if (key && s.v.me) { await api('claim', {key: key[1]}); toast(W.organiserHello); }
+        if (key && s.v.me && !s.v.me.organiser) { await api('claim', {key: key[1]}); toast(W.organiserHello); }
         if (code) await api('link', {code: code[1]});
         await s.load();
       } catch (e) { toast(said(e)); if (s.v) await s.load().catch(() => {}); }

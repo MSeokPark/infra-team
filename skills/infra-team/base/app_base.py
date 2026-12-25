@@ -21,6 +21,8 @@ import tempfile
 import threading
 import time
 import traceback
+import urllib.request
+import webbrowser
 from contextlib import closing
 from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -46,12 +48,13 @@ WORDS = {
         "read": "The request could not be read.", "site": "Requests from another site are refused.", "address": "There is no such address.",
         "renamed": "Only the organiser changes a name, since others go by it.",
         "label_name": "Name", "about": "Small shared app", "h_host": "127.0.0.1 keeps it to this computer", "h_data": "folder of the data",
-        "h_https": "a proxy serves this over HTTPS", "h_key": "make a new organiser link and end the old one", "h_backup": "copy the data safely, also while it runs",
+        "h_open": "open it in the browser too", "h_https": "a proxy serves this over HTTPS", "h_key": "make a new organiser link and end the old one", "h_backup": "copy the data safely, also while it runs",
         "h_restore": "put a backup back; stop the server first", "h_remove": "remove one entry by its number", "exists": "This file is there already. Choose another name.",
         "saved": "Backup saved: {0}", "bad": "This file is not a backup of this app.", "restored": "Restored. The data before it is kept at {0}", "running": "Stop the server first.",
         "none": "There is no entry {0}.", "removed": "Entry {0} was removed.", "newkey": "New organiser link: {0}", "port": "Port {0} cannot be used ({1}). Choose another with --port.",
         "here": "Open on this computer: {0}", "share": "Address for the others: {0}", "organiser": "Organiser link, shown only once: {0}",
-        "given": "The organiser link was given at the first start. If it is lost, make a new one with --new-key.", "data": "Data folder: {0}", "stop": "Press Ctrl+C to stop.",
+        "given": "The organiser link was given at the first start. If it is lost, make a new one with --new-key.", "data": "Data folder: {0}", "stop": "Press Ctrl+C to stop.", "window": "It runs as long as this window is open. Close the window to stop it.",
+        "already": "It is running already. Opening it in the browser.",
     },
     "ko": {
         "form": "{0}: 쓸 수 없는 값입니다.", "need": "{0}: 입력해 주세요.", "long": "{0}: {1}자까지 쓸 수 있습니다.",
@@ -68,12 +71,13 @@ WORDS = {
         "read": "보낸 내용을 읽을 수 없습니다.", "site": "다른 사이트에서 보낸 요청은 받지 않습니다.", "address": "없는 주소입니다.",
         "renamed": "이름은 다른 사람이 보고 확인하는 정보라 운영자만 바꿀 수 있습니다.",
         "label_name": "이름", "about": "함께 쓰는 작은 앱", "h_host": "127.0.0.1이면 이 컴퓨터에서만 열립니다", "h_data": "저장 폴더",
-        "h_https": "앞단 프록시가 HTTPS로 제공합니다", "h_key": "운영자 링크를 새로 만들고 이전 링크를 끝냅니다", "h_backup": "실행 중에도 안전하게 백업합니다",
+        "h_open": "브라우저도 함께 엽니다", "h_https": "앞단 프록시가 HTTPS로 제공합니다", "h_key": "운영자 링크를 새로 만들고 이전 링크를 끝냅니다", "h_backup": "실행 중에도 안전하게 백업합니다",
         "h_restore": "백업을 되돌립니다. 서버를 먼저 끄세요", "h_remove": "번호로 항목 하나를 지웁니다", "exists": "같은 이름의 파일이 이미 있습니다. 다른 이름을 적어 주세요.",
         "saved": "백업했습니다: {0}", "bad": "이 앱의 백업 파일이 아닙니다.", "restored": "되돌렸습니다. 이전 데이터는 여기에 남겨 두었습니다: {0}", "running": "서버를 먼저 끄세요.",
         "none": "{0}번 항목이 없습니다.", "removed": "{0}번 항목을 지웠습니다.", "newkey": "새 운영자 링크: {0}", "port": "{0}번 포트를 쓸 수 없습니다({1}). --port로 다른 번호를 적어 주세요.",
         "here": "이 컴퓨터에서 열기: {0}", "share": "함께 쓸 사람에게 보낼 주소: {0}", "organiser": "운영자 링크(이번 한 번만 표시): {0}",
-        "given": "운영자 링크는 처음 시작할 때 드렸습니다. 잃어버렸다면 --new-key로 새로 만드세요.", "data": "저장 폴더: {0}", "stop": "끝내려면 Ctrl+C를 누르세요.",
+        "given": "운영자 링크는 처음 시작할 때 드렸습니다. 잃어버렸다면 --new-key로 새로 만드세요.", "data": "저장 폴더: {0}", "stop": "끝내려면 Ctrl+C를 누르세요.", "window": "이 창이 열려 있는 동안 켜져 있습니다. 끄려면 이 창을 닫으세요.",
+        "already": "이미 켜져 있어 브라우저로 엽니다.",
     },
 }
 TABLES = """
@@ -571,6 +575,7 @@ class App:
         p.add_argument("--host", default="0.0.0.0" if self.shared else "127.0.0.1", help=say("h_host"))
         p.add_argument("--port", type=int, default=self.port)
         p.add_argument("--data", default=str(HERE / "data"), help=say("h_data"))
+        p.add_argument("--open", action="store_true", help=say("h_open"))
         p.add_argument("--https", action="store_true", help=say("h_https"))
         p.add_argument("--new-key", action="store_true", help=say("h_key"))
         p.add_argument("--backup", metavar="FILE", help=say("h_backup"))
@@ -598,18 +603,29 @@ class App:
                 gone = 0 < a.remove < 10 ** 12 and self.remover(db, a.remove)
                 db.execute("COMMIT")
                 return print(say("removed", a.remove)) if gone else sys.exit(say("none", a.remove))
-        try:
-            server = Server((a.host, a.port), self, a.https)
-        except OSError as error:
-            sys.exit(say("port", a.port, error.strerror))
+        for port in range(a.port, a.port + (20 if a.open else 1)):  # opened with a double click, it finds a free one
+            try:
+                server = Server((a.host, port), self, a.https)
+                break
+            except OSError as error:
+                why, there = error.strerror, f"http://{'127.0.0.1' if everyone else a.host}:{port}/"
+                if a.open and self._runs(there):  # opened twice: show the one that runs
+                    webbrowser.open(there)
+                    return print(say("already"))
+        else:
+            sys.exit(say("port", a.port, why))
         with closing(self.open()) as db:
             invited = f"#join={self.get_value(db, 'invite_code')}" if self.invite else ""
             print(say("here", server.local + invited))
-            print(say("given") if self.get_value(db, "key_hash") else say("organiser", f"{server.local}#key={self.new_key(db)}"))
+            # opened with a double click it is the owner of the data who starts it, so a lost link never needs a terminal
+            first = "" if self.get_value(db, "key_hash") and not a.open else f"{server.local}#key={self.new_key(db)}"
+            print(say("organiser", first) if first else say("given"))
             if everyone:
                 print(say("share", server.share + invited))
         print(say("data", self.data))
-        print(say("stop"), flush=True)
+        print(say("window" if a.open else "stop"), flush=True)
+        if a.open:  # the port is bound, so the browser waits until the server answers
+            threading.Timer(0.3, webbrowser.open, [first or server.local]).start()
         held = self.open()  # stays open while the server runs, so that --restore sees that it does
         try:
             held.execute("SELECT count(*) FROM settings").fetchone()
@@ -620,6 +636,13 @@ class App:
         finally:
             held.close()
             server.server_close()
+
+    def _runs(self, address):
+        try:
+            with urllib.request.urlopen(address + "healthz", timeout=2) as got:
+                return json.loads(got.read(1000)).get("app") == self.name
+        except (OSError, ValueError, AttributeError, http.client.HTTPException):
+            return False
 
     def _restore(self, source, folder):
         self.data = folder.resolve()
@@ -754,7 +777,7 @@ class Handler(BaseHTTPRequestHandler):
         with closing(app.open()) as db:
             if path == "/healthz":
                 db.execute("SELECT 1 FROM settings").fetchone()
-                return self.send(200, {"ok": True})
+                return self.send(200, {"ok": True, "app": app.name})
             try:
                 query = {k: v[0] for k, v in parse_qs(raw, max_num_fields=30).items()}
             except ValueError:

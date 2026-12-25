@@ -12,10 +12,10 @@ Read the design once as each of these, and note what goes wrong, with the line i
 
 - **An outsider**: what can anyone on the internet, on the user's network or with one stolen password or key reach, and what does that open next; follow it to the end, such as from a login page to the database.
 - **The operator**: what happens at an update, a full disk, a lost machine, an expired certificate, a wrong command and a person who leaves, who notices, and what is restored from where.
-- **The people whose data it is and who use it**: what is collected and why, who can see it, how long copies live, what the law asks of whoever keeps it, such as consent, access records and deletion, and what a user meets on an ordinary day, such as an upload over a size limit, a mail that never arrives, a sign-up flooded by bots.
+- **The people whose data it is and who use it**: what is collected and why, who can see it, how long copies live, what the law asks of whoever keeps it, such as consent, access records and deletion, or of what it works out, such as overtime and holiday hours in a pay system, and what a user meets on an ordinary day, such as an upload over a size limit, a mail that never arrives, a sign-up flooded by bots.
 - **Whoever relies on its results**: where a number, a file or a message comes out wrong, old, empty or half done while everything looks fine, such as after a failed or repeated run, in parts read at different moments or in another time zone, and who receives it anyway.
 
-Then hold the design against itself: what one line fixes against what another needs, such as three copies of a service on one fixed port, a daily job in the time zone of its server, or two people whom its sign-in cannot tell apart.
+Then hold the design against itself: what one line fixes against what another needs, such as three copies of a service on one fixed port, a daily job in the time zone of its server, or two people whom its sign-in cannot tell apart; a rule the file adds that closes something, such as a firewall, leaves open what the file itself needs; and what a configuration names but the folder lacks, such as a mounted folder, or holds but nothing refers to, such as a cache no program is told of, is said.
 
 Then read it for what it does not say at all, such as open ports, sizes, versions still supported today, alerts, a restore that was tried and the everyday cases of its own business, such as an order that is cancelled or that no one place can fill, another way the same stock or seat is given out, such as a box office or the phone, and whether a ready-made service would do the job.
 
@@ -39,9 +39,9 @@ The comment at the top, at most twelve lines, holds what must exist first, such 
 
 **A design in words** comes back as the design to build from, in its language, in its own order, at most twice as long as the original and never over 700 words: lines the findings do not touch stay as they are, the others are corrected in place and marked `(변경)` or `(changed)`, what was missing stands where it belongs marked `(추가)` or `(new)`, each with its values, and a setting, a statement or a command that is easy to get wrong stands in a short block.
 
-It ends with at most six steps that bring a running system there, each one line with its check, in which nobody reads from a place that is no longer written, those who already hold something, such as a sold ticket, are served all the while, it opens again only after everything of the answer's first group is fixed, and the last names the way back, never to what was open to anyone.
+It ends with at most six steps, each one line with its check, that build it, or that bring a system there which the design or the user says is running already; in the latter nobody reads from a place that is no longer written, those who already hold something, such as a sold ticket, are served all the while, it opens again only after everything of the answer's first group is fixed, and the last names the way back, never to what was open to anyone.
 
-A backup shows the command that copies it to the other place and says who deletes old copies there.
+A backup shows the command that copies it to the other place and says who deletes old copies there, and data that nobody can type in again, such as a day of corrections or orders, is kept up to the minute, not once a day.
 
 An audit writes `<topic>-threat-model.md` instead: what is worth protecting, who can reach it across which boundary, each threat with what blocks it now and what to add, and the steps to apply it.
 
@@ -50,9 +50,9 @@ An audit writes `<topic>-threat-model.md` instead: what is worth protecting, who
 It starts with the verdict, with no sentence before it: at most 400 words, in the user's language, in plain sentences, with no table, no settings and no severity words:
 
 1. **Verdict**, in two or three sentences: whether it can be built or opened as it is, the worst that would really happen, from which ordinary event and to whom; for a validate, go or no-go and what is left before go.
-2. **What was wrong and is fixed in the file**, one full sentence each that a reader follows without the original beside them: the line, the cause, what it does to whom and the fix in a few words, such as "Line 19: every import empties the table, so a run with no new file shows everything as sold out; it now fills a second table and swaps them", one problem in each; what depends on something you cannot see, such as the application's code, is said as "if"; whatever the file fixes is named here, nothing is fixed in silence; in three groups: before it starts or anyone can reach it, before real use, soon after; the first group holds what keeps it from starting or working at all and what one ordinary event turns into a break-in, lost data or an outage.
-3. **Right as it is**: one line.
-4. The file's full path, what to fill in, what has to be bought or set up first, what to do first, today if it already runs, and that the person who will run the system confirms it, since this review is automated and nothing was applied.
+2. **What was wrong and is fixed in the file**, one full sentence each that a reader follows without the original beside them: the line, the cause, when it shows, what it does to whom, with the number it gives for the worst ones, and the fix in a few words, such as "Line 19: every import empties the table, so a run with no new file shows everything as sold out; it now fills a second table and swaps them", one problem in each; what depends on something you cannot see, such as the application's code, is said as "if"; whatever the file fixes is named here, nothing is fixed in silence, so hold the answer against the marks in the file before you send it; in three groups: before it starts or anyone can reach it, before real use, soon after; the first group holds what keeps it from starting or working at all and what one ordinary event turns into a break-in, lost data or an outage.
+3. **Right as it is**: one line, and one more when a managed or ready-made service would take most of this work away, with what it means for them.
+4. The file's full path, what to fill in, what has to be bought or set up first and what each addition costs a month as an estimate, what to do first, today if it already runs, and that the person who will run the system confirms it, since this review is automated and nothing was applied.
 5. **Questions**, at most three, each with what the file assumes until then, first what a fix rests on, such as stores with a fixed address, a program inside the user's own image or the time zone of times already stored.
 
 ## Fixes
@@ -60,5 +60,9 @@ It starts with the verdict, with no sentence before it: at most 400 words, in th
 The fixes stand in an order that a system already running survives: what is open to anyone or already leaked, such as a public bucket or a password, is closed or replaced first, today if it is live; what a step could destroy is saved before it, such as a database file inside a container it recreates, a version change says how the existing data moves, no step uses what a later one makes, and nobody is locked out between two steps, such as by a password changed for all at once or a remote access closed before its replacement works.
 
 Write only syntax you are sure of for the version named, which is still right when it runs twice, such as a payment notice sent again, order rules so that they take effect, and write a placeholder for every secret and address.
+
+What another company or program reads from the system comes to it as a file, an API or a copy, not through a database port open to it; where it can read nothing else, through a private connection with an account that reads only those tables.
+
+What the design has on purpose, such as a fingerprint reader against clocking in for a colleague, is made safe or asked about, never dropped as if it had no reason, and a right is called narrow only when the file names each thing it covers.
 
 Fix what is wrong at the size the design has: never add a part, such as a second server or a cluster, that no finding needs.

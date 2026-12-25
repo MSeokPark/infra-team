@@ -2026,12 +2026,12 @@ LABELS = {
         "more_defaults": "and {n} more, built with the defaults the document lists",
         "built": "Files made: {n}, each written in full; {checked} parsed without a syntax error{skipped}. Nothing was started or run.",
         "built_skipped": ", {n} of a kind this check does not parse",
-        "tried": "Checked: {tests}, and every file is complete{parsed}{refs}. {opened}",
+        "tried": "Checked: {tests}. {opened}",
         "opened": "Opened in a real browser at phone and computer size, with no script error.",
         "opened_steps": "Opened in a real browser at phone and computer size and tried its main use, with no script error.",
         "not_opened": "Not opened in a browser.",
         "tried_files": "Checked: every file is complete{parsed}. Nothing was started or applied.",
-        "tried_parsed": " with no syntax error",
+        "tried_parsed": " and correctly written",
         "tried_refs": "",
         "tests_passed": "its {n} tests pass",
         "tests_none": "it has no test file to run",
@@ -2075,16 +2075,16 @@ LABELS = {
         "more_defaults": "외 {n}건은 문서에 적은 기본값으로 만들었음",
         "built": "만든 파일 {n}개 검사: 모두 끝까지 작성됨, {checked}개는 문법 오류 없음{skipped}. 실행해 보지는 않았음.",
         "built_skipped": ", {n}개는 문법 검사 대상이 아닌 형식",
-        "tried": "확인: {tests}, 파일 {n}개 모두 완성{parsed}{refs}. {opened}",
+        "tried": "확인: {tests}. {opened}",
         "opened": "실제 브라우저에서 휴대폰과 컴퓨터 화면 크기로 열어 오류가 없는 것을 확인했습니다.",
         "opened_steps": "실제 브라우저에서 휴대폰과 컴퓨터 화면 크기로 열고 주요 기능을 써 보아 오류가 없는 것을 확인했습니다.",
         "not_opened": "브라우저로 열어 보지는 않았습니다.",
-        "tried_files": "확인: 파일 {n}개 모두 끝까지 작성됨{parsed}. 실제로 띄우거나 적용해 보지는 않았습니다.",
-        "tried_parsed": ", 문법 오류 없음",
+        "tried_files": "확인: 파일 {n}개에 빠진 곳{parsed}이 없습니다. 실제로 띄우거나 적용해 보지는 않았습니다.",
+        "tried_parsed": "이나 잘못 쓴 곳",
         "tried_refs": "",
-        "tests_passed": "테스트 {n}개 통과",
-        "tests_none": "실행할 테스트 파일은 없음",
-        "tests_not_run": "테스트는 실행하지 못함({why})",
+        "tests_passed": "자동 시험 {n}개를 통과했습니다",
+        "tests_none": "돌려 볼 시험 파일은 없습니다",
+        "tests_not_run": "자동 시험은 돌리지 못했습니다({why})",
         "default": "기본값", "if_not": "다르면",
         "summary": "구성 요약", "pitfalls": "설계에 미리 반영한 위험", "risks": "남은 위험",
         "next_steps": "다음 단계와 보안 강화",
@@ -2601,6 +2601,8 @@ def copy_base(names, folder):
         try:
             with open(folder / name, "xb") as target:
                 target.write(body)
+            if name.endswith(".command"):
+                os.chmod(folder / name, 0o755)  # else a double click does not run it
             said.append(f"copied {folder / name}")
         except FileExistsError:
             there = (folder / name).read_bytes()

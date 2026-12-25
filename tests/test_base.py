@@ -5,6 +5,8 @@ import importlib.util
 import os
 import re
 import shutil
+import signal
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -42,7 +44,7 @@ class ServerBaseTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         cls.addClassCleanup(folder.cleanup)
         cls.path = Path(folder.name)
-        for name in ("app_base.py", "app-base.js", "app-base.css", "app-team.js"):
+        for name in ("app_base.py", "app-base.js", "app-base.css", "app-team.js", "start.command", "start.bat"):
             shutil.copy(BASE / name, cls.path)
         (cls.path / "loans_server.py").write_text(example("base-server.md", "python"), encoding="utf-8")
         (cls.path / "test_loans.py").write_text(example("base-server.md", "python", 1), encoding="utf-8")
@@ -282,6 +284,51 @@ class ServerBaseTests(unittest.TestCase):
             self.assertEqual(len(t.organiser.get("state")[1]["loans"]), 1)
             self.assertEqual(len(list(Path(data).glob("loans-before-*.db"))), 1)
 
+    def test_a_double_click_starts_it_and_opens_the_browser(self):
+        # The starters of the base run the one server file beside them; BROWSER names what stands in for the browser.
+        starter = ["cmd", "/c", str(self.path / "start.bat")] if os.name == "nt" else ["sh", str(self.path / "start.command")]
+        with tempfile.TemporaryDirectory() as folder, socket.socket() as other:
+            other.bind(("127.0.0.1", 0))
+            other.listen()
+            taken = other.getsockname()[1]
+            seen = Path(folder) / "seen.txt"
+            catch = Path(folder) / "catch.py"
+            catch.write_text(f"import sys\nopen({str(seen)!r}, 'a').write(sys.argv[1] + chr(10))\n", encoding="utf-8")
+            env = dict(os.environ, BROWSER=f'"{sys.executable}" "{catch}" %s', PYTHONUNBUFFERED="1")
+            words = ["--host", "127.0.0.1", "--port", str(taken), "--data", str(Path(folder) / "data")]
+
+            def opened(count):
+                for _ in range(100):
+                    lines = seen.read_text(encoding="utf-8").split() if seen.exists() else []
+                    if len(lines) >= count:
+                        return lines
+                    time.sleep(0.1)
+                return lines
+
+            def stop(process):
+                if process.poll() is None:
+                    if os.name == "nt":
+                        subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], capture_output=True)
+                    else:
+                        os.killpg(process.pid, signal.SIGTERM)
+                process.communicate(timeout=20)
+
+            first = subprocess.Popen([*starter, *words], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, start_new_session=True)
+            try:
+                lines = opened(1)
+                self.assertEqual(len(lines), 1, "no browser was opened")
+                self.assertRegex(lines[0], rf"^http://127\.0\.0\.1:{taken + 1}/#key=\S+$", "the organiser's page on the next free port")
+                again = subprocess.run([*starter, *words[:3], str(taken + 1), *words[4:]], stdin=subprocess.DEVNULL, capture_output=True, env=env, timeout=30)
+                self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+                self.assertEqual(opened(2)[1], f"http://127.0.0.1:{taken + 1}/", "a second double click shows the one that runs")
+                stop(first)
+                first = subprocess.Popen([*starter, *words], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, start_new_session=True)
+                later = opened(3)[2]
+                self.assertRegex(later, r"#key=\S+$", "who closed the window before giving a name is still the organiser")
+                self.assertNotEqual(later, lines[0])
+            finally:
+                stop(first)
+
     def test_working_hours(self):
         at = lambda *when: int(time.mktime((*when, 0, 0, 0, 0, -1)))
         friday = at(2027, 1, 8, 17)
@@ -398,6 +445,17 @@ class PageBaseTests(unittest.TestCase):
                         'const at = document.activeElement; if (at.getAttribute("aria-label") !== "Edit Second") throw new Error("focus is on " + at.outerHTML.slice(0, 80));')
         self.assertEqual((got["errors"], got["stopped"]), ([], None))
 
+    def test_the_keyboard_stays_in_the_list_when_its_last_entry_goes(self):
+        # 5.0.0: with no like button left to go to, a removal sent the keyboard back to the top of the page.
+        got = self.look('const at = () => document.activeElement.tagName; const place = document.createElement("section"); document.querySelector("main").append(place);'
+                        'let left = ["a", "b"]; const show = () => draw(place, el("h2", null, "Things"), ...left.map(x => button("Remove", () => { left = left.filter(y => y !== x); show(); }, "", {"aria-label": "Remove " + x})));'
+                        'show(); const press = async () => { const b = place.querySelector("button"); b.focus(); b.click(); await wait(50); };'
+                        'await press(); if (document.activeElement.getAttribute("aria-label") !== "Remove b") throw new Error("after one: " + at());'
+                        'await press(); if (at() !== "H2") throw new Error("after the last: " + at());'
+                        'left = ["c"]; show(); const b = place.querySelector("button"); b.focus(); const d = dialog("Gone", d => [button("Do it", () => { left = []; show(); d.close(); })]);'
+                        'await wait(50); await click("Do it"); await wait(100); if (!/^H/.test(at())) throw new Error("after the dialog: " + at());')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
     def test_a_cleared_form_drops_its_picture_too_and_a_draft_keeps_an_added_choice(self):
         got = self.look('const dot = document.createElement("canvas"); dot.width = dot.height = 4; const png = await new Promise(r => dot.toBlob(r));'
                         'const sent = []; const f = form({clear: true, draft: "t", fields: [{name: "a", label: "A", need: true}, {name: "p", label: "P", type: "picture"}, {name: "d", label: "D", type: "file"},'
@@ -430,6 +488,17 @@ class PageBaseTests(unittest.TestCase):
             'give("p", new File(["no picture"], "c.png", {type: "image/png"})); send(); await wait(1200); '
             'must(sent.length === 2 && f.querySelector("[name=p]").getAttribute("aria-invalid") === "true", "sent though it could not be read: "); '
             'send(); await come(3); must(sent.length === 3 && sent[2].d.name === "b.txt", "stuck: ");')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_a_month_typed_without_a_picker_is_put_in_order_or_refused(self):
+        # Safari and Firefox have no picker for a month; '2026-9' was saved, and the page then took its own data for damaged.
+        got = self.look('const sent = []; const make = type => { const real = document.createElement.bind(document); document.createElement = (...a) => { const n = real(...a); if (a[0] === "input") { const set = n.setAttribute.bind(n); n.setAttribute = (k, v) => set(k, k === "type" && v === type ? "text" : v); } return n; };'
+                        'const f = form({clear: true, fields: [{name: "m", label: "When", type}], submit: v => { sent.push(v.m); }}); document.createElement = real; document.querySelector("main").replaceChildren(f); return f; };'
+                        'const give = async (f, typed) => { const i = f.querySelector("[name=m]"); if (i.type !== "text") throw new Error("it has a picker: " + i.type); i.value = typed; f.requestSubmit(); await wait(60); return f.querySelector(".err:not([hidden])"); };'
+                        'for (const [type, typed, saved] of [["month", "2026-9", "2026-09"], ["month", "2026년 9월", "2026-09"], ["month", "9/2026", "2026-09"], ["month", "202612", "2026-12"], ["date", "2026. 9. 5.", "2026-09-05"], ["time", "9:05", "09:05"]]) {'
+                        ' const f = make(type); if (!f.querySelector("[name=m]").placeholder) throw new Error("no example for " + type); if (await give(f, typed) || sent.at(-1) !== saved) throw new Error(type + " " + typed + " became " + sent.at(-1)); }'
+                        'const before = sent.length; for (const [type, typed] of [["month", "2026-13"], ["month", "Sept"], ["date", "2026-02-31"], ["date", "9/5/2026"], ["time", "오후 3:30"], ["time", "25:00"]]) {'
+                        ' const err = await give(make(type), typed); if (!err || sent.length !== before) throw new Error(type + " took " + typed); }')
         self.assertEqual((got["errors"], got["stopped"]), ([], None))
 
     def test_a_unit_price_keeps_the_digits_it_was_typed_with(self):

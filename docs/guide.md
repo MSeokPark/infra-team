@@ -6,13 +6,14 @@
 
 | The request | What happens | Messages |
 |---|---|---|
+| nothing, a question such as "should we use Kubernetes?", or a trouble going on now | an answer and no file: three sentences ready to send, a recommendation with its reason, or the likeliest cause with commands that only read | 1 to 2 |
 | review or validate a design or a configuration | one pass as an outsider, an operator, the people whose data it is and whoever relies on its results; the corrected file is written next to the original, then a short answer | 3 |
 | audit the security of a design | the same pass, with the threat model as its file | 3 |
 | build a page, or an app to try with a small server | the files one at a time, then a check that runs its test and opens it in a browser | 5 to 9 |
 | design from a goal, compare, migrate, analyse an incident, take a product to real operation | the document, then the files its first stage applies | 4 to 6 |
 | `--depth standard` or `deep`, `--with <lens>`, or words that ask for a team or an independent check | the team below | 6 or more |
 
-The first three are the default, `quick`: one pass with no agents and no internal record.
+All but the last are the default, `quick`: one pass with no agents and no internal record.
 
 The skill runs at low effort for the turn, whatever the session is set to, because its rules hold what a longer deliberation would have to work out; set the `CLAUDE_CODE_EFFORT_LEVEL` environment variable to choose another level.
 
@@ -169,11 +170,11 @@ At deep, a fresh auditor reads the same design without seeing the review, the ru
 
 A Critical or Blocker finding of the review decides G10 only when the auditor reaches the same check.
 
-`--audit` from 1.x means `--depth deep`.
-
 Measured cost and time per depth are in [VERIFICATION.md](../VERIFICATION.md).
 
 ### Modes and documents
+
+The mode is worked out from your sentence, so you need not give one; when the result is not what you meant, put it first, such as `/infra-team compare …`.
 
 | Mode | The request is | Document | It holds |
 |---|---|---|---|
@@ -186,7 +187,9 @@ Measured cost and time per depth are in [VERIFICATION.md](../VERIFICATION.md).
 | `migration` | a move from one system to another | `<topic>-migration-plan.md` | phases with their checks and stop or rollback triggers, and the point of no return |
 | `incident` | a failure to analyse | `<topic>-incident.md` | a timeline with its time zone, confirmed facts apart from hypotheses, recovery options with stop conditions |
 
-A plan is saved in the working directory and a revised design next to the design file, never over an existing file; run from the home directory, a plan goes to `~/infra-team/`, and the scratch directory holds the document only when none of these can be written.
+Everything one request makes lies in one folder: the one the request names or that already holds the product, otherwise a new folder `<topic>` in the working directory, that directory itself when it is empty, or `~/infra-team/<topic>` when run from the home directory.
+
+A revised design is saved next to the design file, and no existing file is ever overwritten.
 
 On the team path, every implementation check has a row with what to test or collect and the result that passes: in a verification table, or in a plan's failure and test table or build order.
 
