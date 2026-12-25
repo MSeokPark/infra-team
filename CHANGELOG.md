@@ -41,6 +41,8 @@ Fixed in the shared files of an app:
 
 - The keyboard stays in a list when its last entry is removed.
 
+Fewer interruptions on a computer that asks before a new file: a build into a new folder searches for its names right before it writes, and a design searches for the whole name of each file.
+
 An app made with 4.3.0 or later gets these when you stop it and replace its `app_base.py`, `app-team.js`, `app-base.js` and `app-base.css` with the files in `skills/infra-team/base/`; put `start.command` and `start.bat` beside them for the double click.
 
 ## 4.5.0 (2026-12-25)

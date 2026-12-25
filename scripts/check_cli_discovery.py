@@ -36,6 +36,14 @@ def executable(name):
     return native or shutil.which(name) or sys.exit(f"{name} CLI executable was not found on PATH")
 
 
+def strings_of(value):
+    """Every text in a parsed JSON value, as it reads and not as JSON escapes it."""
+    if isinstance(value, str):
+        return [value]
+    children = value.values() if isinstance(value, dict) else value if isinstance(value, list) else ()
+    return [text for child in children for text in strings_of(child)]
+
+
 def check_codex(project, home, env):
     codex_home = home / ".codex"
     codex_home.mkdir()
@@ -61,14 +69,14 @@ def check_codex(project, home, env):
     )
     if result.returncode:
         raise SystemExit(result.stderr or "Codex prompt preview failed")
-    json.loads(result.stdout)
+    prompt = "\n".join(strings_of(json.loads(result.stdout)))
     roles = {path.stem for path in (ROOT / "adapters/codex").glob("*.toml")}
-    missing = roles - {role for role in roles if role in result.stdout}
+    missing = roles - {role for role in roles if role in prompt}
     skill = ROOT / "skills/infra-team/SKILL.md"
     description = next(line.removeprefix("description: ") for line in skill.read_text(encoding="utf-8").splitlines()
                        if line.startswith("description: "))
-    if missing or description not in result.stdout:
-        raise SystemExit(f"Native Codex skill or roles missing: {sorted(missing)}")
+    if missing or description not in prompt:
+        raise SystemExit(f"Native Codex roles missing: {sorted(missing)}; skill description found: {description in prompt}")
     print(f"Native Codex discovered the skill and {len(roles)} roles in an isolated project.")
 
 

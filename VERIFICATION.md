@@ -20,7 +20,7 @@ These are development trials, not a fair measurement: the rules were changed aft
 
 A claim for 5.0.0 on requests it has never seen needs a new held-out set, which has not been run.
 
-All runs were made in a scratch folder with the computer's hooks and other plugins off.
+All runs were made in a scratch folder, with the computer's hooks and other plugins off except in the four runs named below.
 
 Seventeen runs with what a newcomer would send, such as "동호회 회비 관리하는 거 만들어줘", "서버가 자꾸 죽어요 어떻게 해야돼요" and `/infra-team` alone, ended without a failed command.
 
@@ -33,6 +33,19 @@ Seventeen runs with what a newcomer would send, such as "동호회 회비 관리
 | a feature for that app, and the same app onto a company server | the app changed in place, its deployment files and operations | 245k, 317k |
 | a worry: "one NAS holds everything" | a backup design | 151k |
 | a file server on a spare PC | a server design, since there is a machine for it | 234k |
+
+Two of these requests also ran with the computer's own hooks and plugins on, one of which asks before a new file and before the first command, once before and once after a change to the rules:
+
+| Sentence | Questions of the computer, before and after | Weighted tokens, before and after |
+|---|---|---|
+| a lunch vote for a team | 4, 1 | 453k, 369k |
+| "how do I back up a small shop's server?" | 2, 2 | 256k, 321k |
+
+No command failed in these four runs.
+
+The app's search for its new names had fallen out of the part of the conversation such a computer looks back on, so the rules now search again right before writing.
+
+The design was asked about because its search left out one full name each time, a policy file and then the document; the rule now asks for the whole names, and that last wording has not been run.
 
 **Against plain Claude Code** at its default setting, judged blind as a newcomer:
 
