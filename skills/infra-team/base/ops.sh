@@ -91,6 +91,11 @@ EOF
   if [ "$1" != local ] && command -v ufw >/dev/null && [[ "$(ufw status)" = *"Status: active"* ]]; then
     ufw allow from "$1" to any port 9100 proto tcp >/dev/null
   fi
+  if [ "$1" != local ] && [ -f /etc/host/firewall.nft ] && ! grep -qsxF "9100@$1" /etc/host/also; then # the firewall of host.sh
+    echo "9100@$1" >> /etc/host/also
+    sed -i "0,/^    iif lo accept$/s||&\n    ip$([[ "$1" != *:* ]] || echo 6) saddr $1 tcp dport 9100 accept|" /etc/host/firewall.nft
+    [ -z "$(nft list table inet host 2>/dev/null)" ] || nft -f /etc/host/firewall.nft
+  fi
   say "this server is measured"
 }
 

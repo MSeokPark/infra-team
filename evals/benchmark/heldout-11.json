@@ -1,0 +1,54 @@
+{
+ "version": 11,
+ "about": "An eleventh set, written after the 6.0.0 rules (commit 4a8966b) and never used to tune them. As in set 10 every request is one plain sentence a newcomer would send, with no folder, file name, mode or option, sent from the folder that holds the file to check and two unrelated files; the plugin gets it after its command, plain Claude Code gets the same sentence. One of the two designs is asked as a question, which the plugin answers in the chat, and one as a design to make. Each request runs twice on the plugin and twice on plain Claude Code at its default setting, every arm allowed to search the web, with this computer's own hooks and plugins on in both arms. The first pair is judged blind as a newcomer and the second as a senior engineer. Result = the judges' hours of work left, plain against plugin, both verdicts summed; cost = price-weighted tokens with a one-hour cache write at 2, plugin against plain, both runs summed; result for each token = result divided by cost. Error blocks are failed commands; the questions of the computer's own hooks are counted apart, for both arms.",
+ "criteria": {
+  "judge_win_rate": 0.7,
+  "min_median_result": 2.0,
+  "min_median_result_per_token": 1.5,
+  "max_error_blocks_per_run": 1
+ },
+ "personas": [
+  "newcomer",
+  "senior"
+ ],
+ "requests": [
+  {
+   "id": "wait-list",
+   "kind": "build",
+   "lang": "ko",
+   "request": "우리 식당에서 손님 대기 순서 받는 거 만들어줘"
+  },
+  {
+   "id": "pocket-money",
+   "kind": "build",
+   "lang": "en",
+   "request": "Make me something to keep track of my kids' chores and pocket money"
+  },
+  {
+   "id": "office-network",
+   "kind": "plan",
+   "lang": "ko",
+   "request": "직원 50명이 새 사무실로 이사해요. 인터넷이랑 와이파이는 어떻게 구성하면 돼요?"
+  },
+  {
+   "id": "data-jobs",
+   "kind": "plan",
+   "lang": "en",
+   "request": "Our nightly data jobs run on someone's laptop. Design a proper home for them."
+  },
+  {
+   "id": "review-exam",
+   "kind": "review",
+   "lang": "ko",
+   "request": "사내 시험 시스템 설계인데, 이대로 만들어도 괜찮을까요?",
+   "file": "exam-system.md"
+  },
+  {
+   "id": "review-nginx",
+   "kind": "review",
+   "lang": "en",
+   "request": "Is our nginx config okay to put live?",
+   "file": "nginx.conf"
+  }
+ ]
+}

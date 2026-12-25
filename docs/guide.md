@@ -7,6 +7,7 @@
 | The request | What happens | Messages |
 |---|---|---|
 | nothing, a question such as "should we use Kubernetes?", or a trouble going on now | an answer and no file: three sentences ready to send, a recommendation with its reason, or the likeliest cause with commands that only read | 1 to 2 |
+| how to set something up, asked as a question | the design in the answer and no file, with the sentence that turns it into files | 1 |
 | review or validate a design or a configuration | one pass as an outsider, an operator, the people whose data it is and whoever relies on its results; the corrected file is written next to the original, then a short answer | 3 |
 | audit the security of a design | the same pass, with the threat model as its file | 3 |
 | build a page, or an app to try with a small server | the files one at a time, then a check that runs its test and opens it in a browser | 5 to 9 |
@@ -621,5 +622,7 @@ Run `python3 scripts/set_version.py <version>` to write the version to `VERSION`
 Run `python3 scripts/update_versions.py` before a release as well: it fetches the supported versions of common software from endoflife.date and GitHub into `references/versions.md`, which a plan reads instead of searching the web, and `--check` fails when that table is more than 60 days old.
 
 When the operations files in `base/` or their versions change, run `python3 scripts/try_ops.py`, which installs them on two Ubuntu servers in Docker, breaks a site, a container, a server and a backup, and reads which alerts arrive; it takes about twenty minutes and removes what it started.
+
+When `base/host.sh` changes, run `python3 scripts/try_host.py`, which puts the example app on four Ubuntu and Debian servers in Docker and checks from a second computer which ports can be reached, that a broken new version is taken back and that everything runs again after a restart; it takes about fifteen minutes and removes what it started.
 
 The archive requires no release-specific build step.

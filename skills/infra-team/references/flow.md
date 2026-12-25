@@ -8,6 +8,12 @@ Use the `kubernetes` or `ai-infrastructure` profile when the request is clearly 
 
 Add a lens the goal centres on with `--with <lens>`, such as `--with database`.
 
+Write and change files only with the host's file-writing and editing tools, never through a shell command such as a redirect, a heredoc or a script, so that every hook or permission prompt sees each file; never force an overwrite.
+
+Write only your document, the files of its stage or product and the intermediate files.
+
+Run scripts as `python3 -B "<skill-dir>/scripts/policy.py" …` (`py -3` or `python` on Windows), never by a relative path.
+
 ## Team
 
 You are the principal, and each architect follows one kind of path through the design to see where it ends.

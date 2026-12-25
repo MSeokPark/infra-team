@@ -2031,6 +2031,11 @@ LABELS = {
         "opened_steps": "Opened in a real browser at phone and computer size and tried its main use, with no script error.",
         "not_opened": "Not opened in a browser.",
         "tried_files": "Checked: every file is complete{parsed}. Nothing was started or applied.",
+        "start_mac": "Start: double-click `start.command` in `{folder}`. The organiser's page opens in the browser, and closing the window that came with it stops the app.",
+        "start_win": "Start: double-click `start.bat` in `{folder}`. The organiser's page opens in the browser, and closing the window that came with it stops the app.",
+        "start_other": "Start: run `sh start.command` in `{folder}`. It prints the organiser's link to open, and Ctrl+C stops the app.",
+        "start_share": "Share: send the address or the QR code under “People” on the organiser's page. Phones and computers on the same Wi-Fi or office network then join with a name, which nobody has checked.",
+        "start_data": "Data: kept in `{folder}` under `data`, with a copy every day. The app works while this computer is on and the window is open, and nothing is encrypted until it runs at an https address.",
         "tried_parsed": " and correctly written",
         "tried_refs": "",
         "tests_passed": "its {n} tests pass",
@@ -2080,6 +2085,11 @@ LABELS = {
         "opened_steps": "실제 브라우저에서 휴대폰과 컴퓨터 화면 크기로 열고 주요 기능을 써 보아 오류가 없는 것을 확인했습니다.",
         "not_opened": "브라우저로 열어 보지는 않았습니다.",
         "tried_files": "확인: 파일 {n}개에 빠진 곳{parsed}이 없습니다. 실제로 띄우거나 적용해 보지는 않았습니다.",
+        "start_mac": "시작: `{folder}` 폴더의 `start.command`를 두 번 클릭합니다. 운영자 화면이 브라우저로 열리고, 함께 뜬 창을 닫으면 앱이 꺼집니다.",
+        "start_win": "시작: `{folder}` 폴더의 `start.bat`을 두 번 클릭합니다. 운영자 화면이 브라우저로 열리고, 함께 뜬 창을 닫으면 앱이 꺼집니다.",
+        "start_other": "시작: `{folder}` 폴더에서 `sh start.command`를 실행합니다. 화면에 나온 운영자 링크를 열고, 끌 때는 Ctrl+C를 누릅니다.",
+        "start_share": "함께 쓰기: 운영자 화면의 ‘사람’에 있는 주소나 QR 코드를 보냅니다. 같은 와이파이나 사내망의 휴대전화와 컴퓨터에서 이름을 적고 들어옵니다. 적은 이름이 본인인지는 확인되지 않습니다.",
+        "start_data": "데이터: `{folder}` 폴더의 `data`에 저장하고 매일 백업합니다. 이 컴퓨터가 켜져 있고 창이 열려 있는 동안만 쓸 수 있으며, https 주소로 옮기기 전에는 통신이 암호화되지 않습니다.",
         "tried_parsed": "이나 잘못 쓴 곳",
         "tried_refs": "",
         "tests_passed": "자동 시험 {n}개를 통과했습니다",
@@ -2672,7 +2682,8 @@ def run_built(args):
     print(f"Product check passed: {result['files']} files, {result['parsed']} parsed. {said}.")
     _print_seen(seen)
     opened = "not_opened" if not (seen and seen["ran"]) else "opened_steps" if args.steps or args.first else "opened"
-    print("Give this line in the answer as it is:")
+    started = start_lines(paths, labels)
+    print("Give these lines in the answer as they are, the way to start it first:" if started else "Give this line in the answer as it is:")
     kinds = {path.suffix.lower() for path in paths}
     code, applied = {".html", ".htm", ".py", ".js", ".mjs", ".cjs"}, {".tf", ".yaml", ".yml", ".sh"}
     if test is None and seen is None and not pages and (not kinds & code or kinds & applied):
@@ -2681,7 +2692,18 @@ def run_built(args):
         print(labels["tried_files"].format(n=result["files"], parsed=parsed))
         return 0
     print(labels["tried"].format(n=result["files"], parsed=parsed, refs=refs, tests=tests, opened=labels[opened]))
+    if started:
+        print("\n".join(started))
     return 0
+
+
+def start_lines(paths, labels):
+    """How an app on the base is started, shared and kept, for the computer this runs on."""
+    server = next((path for path in paths if path.name.endswith("_server.py")), None)
+    if server is None or not all((server.parent / name).is_file() for name in ("app_base.py", "start.command", "start.bat")):
+        return []
+    here = {"darwin": "start_mac", "win32": "start_win"}.get(sys.platform, "start_other")
+    return [labels[key].format(folder=server.parent) for key in (here, "start_share", "start_data")]
 
 
 def open_built(args, pages):

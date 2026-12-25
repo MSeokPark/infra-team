@@ -1,6 +1,6 @@
 # Verification / 검증 기록
 
-Environment: 2026-12-07 to 2026-12-25, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332 to 2.1.352, Codex CLI 0.171.0.
+Environment: 2026-12-07 to 2026-12-26, macOS, Python 3.14.7 and 3.9.6, Claude Code 2.1.332 to 2.1.352, Codex CLI 0.171.0.
 
 The change list for each release is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -13,6 +13,77 @@ The checker verifies structure and consistency.
 It does not verify that evidence is true.
 
 검사기는 구조와 일관성만 검증하며, 근거의 사실 여부는 검증하지 않는다.
+
+## Held-out set 11 at the 6.0.0 rules / 보류 세트 11, 6.0.0 규칙
+
+Six new requests in [heldout-11.json](evals/benchmark/heldout-11.json), written after the rules of 6.0.0 were frozen (commit `4a8966b`) and committed before the first run.
+
+Each is one plain sentence that names no folder, file, mode or option, and plain Claude Code got the same sentence at its default setting.
+
+The computer's hooks and other plugins were on in all 24 runs, and the measures and the targets are those of sets 9 and 10.
+
+| Request | Newcomer | Senior | Hours left, plugin / plain | Result | Cost, plugin / plain | Cost ratio | Result for each token |
+|---|---|---|---|---|---|---|---|
+| wait-list (ko, page) | plugin medium (8/6) | plugin medium (7/5) | 13 / 22 | 1.69 | 514k / 400k | 1.28 | 1.32 |
+| pocket-money (en, page) | **plain small (7/8)** | plugin small (7/6.5) | 3.25 / 3 | 0.92 | 557k / 693k | 0.80 | 1.15 |
+| office-network (ko, question) | plugin medium (8/6) | plugin medium (8/5.5) | 43 / 70 | 1.63 | 193k / 141k | 1.37 | 1.19 |
+| data-jobs (en, plan) | plugin large (8/5) | plugin large (8/5) | 38 / 90 | 2.37 | 606k / 172k | 3.52 | 0.67 |
+| review-exam (ko, review) | plugin medium (8.5/7.2) | plugin medium (8.5/7) | 10 / 25 | 2.50 | 316k / 195k | 1.62 | 1.54 |
+| review-nginx (en, review) | plugin medium (8.5/7.5) | plugin small (8/7) | 2.5 / 5.25 | 2.10 | 341k / 197k | 1.73 | 1.21 |
+
+| Criterion | Target | Got |
+|---|---|---|
+| Plugin preferred | 70% or more | 11 of 12 (pass) |
+| Median result | 2.0 times or more | 1.90 times (**missed**) |
+| Median result for each token | 1.5 times or more | 1.20 times (**missed**) |
+| Failed commands in one plugin run | 1 or fewer | 0 in 11 runs, 3 in one (**missed**) |
+| Mean score | | plugin 7.9, plain 6.3 |
+
+Read with care:
+
+- Three of four criteria are missed, and both medians are lower than in sets 9 and 10, whose requests were others: six requests are few, and one of them moves a median.
+- The one lost verdict and the smallest result belong to the same page: it promised a printed week for the fridge and printed it without its boxes, a fault of the shared style file.
+- A question answered in the chat costs 1.37 times plain Claude Code, where the two designs of set 10 cost 3.3 and 4.1 times, and its result stays below 2, since both sides recommend the same network.
+- A design with its files still costs 3.5 times, and about two thirds of its tokens go into writing the files and carrying them along.
+- Without the first message, which holds what the computer loads, the median for each token is 0.83.
+- The three failed commands belong to one review that looked for a web server and a container to test its corrected file, which nobody was there to allow; plain Claude Code had 15 failed commands in 12 runs, and the computer's own hook asked 10 questions of the plugin and 16 of plain.
+- The hours are a model's estimate, by a judge of the same model family as both sides, from two runs of each request.
+- The plugin took a median of 119 seconds and plain Claude Code 32.
+
+Problems found, fixed in 6.0.0 after the set was recorded as seen:
+
+- **Printing hid every button, also the boxes of a chart and the days of a calendar**; they stay now, and the browser check presses "print" and says when a sheet loses its ticks.
+- **A page at a restaurant's door showed the staff's notices to guests**: the reminder of a backup, whose button downloads everything, and an undo that removed a guest's entry; the base now has a guest screen that stands alone, with a staff number, and each page no longer builds its own.
+- A page left open overnight stayed on yesterday, what a guest was typing was wiped when another window saved, and two windows saving at once lost an entry.
+- A day after the last one allowed and an amount with three decimals were taken.
+- Reviews no longer start a program or a container to test the corrected file, and name what cannot be taken back, such as an HSTS header with `preload`.
+- The answer to a question began with the password of the old office's router; it now begins with what takes longest to get.
+- Rules were missing for a job that runs again for a day in the past, an account for each job, a payment larger than what is owed and what holds for one day only.
+
+The four pages of this set were given the new shared files, and they open and run without errors.
+
+These changes were made after the measurement and have not been measured on new requests.
+
+Two of the requests ran once more with the final rules, hooks on, to see that the changes are used, which is no measurement: neither had a failed command.
+
+| Request | Before, two runs | After, one run | Seen |
+|---|---|---|---|
+| wait-list | 266k and 248k | 256k | the page uses the guest screen of the base; tried by hand in a browser, a guest finds no list, setting, undo or phone number, and a wrong staff number is refused |
+| review-nginx | 157k and 184k | 153k | no container was looked for; the answer says that a year of HSTS cannot be taken back and that a wrong assumption about the load balancer ends in an endless redirect |
+
+## 6.0.0: a server from one file / 6.0.0, 파일 하나로 서버 구성
+
+`scripts/try_host.py` ran `host.sh` in containers with systemd on Ubuntu 24.04 and 26.04 and on Debian 12 and 13, with a second container as a visitor: 128 checks passed, 32 on each.
+
+They cover the firewall seen from outside, also for a port that Docker opens, SSH, an app that starts, is replaced by a new version, goes back when that one does not start, and keeps its data, a restart, and the port of the monitoring agent.
+
+A certificate from a public authority was not tried, since that needs a public address; the trials used one of their own.
+
+Development trials with hooks on, on requests already seen: the group purchase of set 10 took 569k weighted tokens, of which about 90k were a page written twice after a hook's question, and putting it on a server 330k; the rules for the search were changed after it.
+
+"How should we run our own company mail?", asked in the chat and followed by "turn the setup above into files", gave seven files with the same parts and numbers for 324k more.
+
+Four apps made with 4.4.0 and 5.0.0 were given the new shared files: their own tests pass and they open without errors.
 
 ## Held-out set 10 at the 5.0.0 rules / 보류 세트 10, 5.0.0 규칙
 

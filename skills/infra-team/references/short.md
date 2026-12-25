@@ -2,6 +2,12 @@
 
 This is the path for a build or a plan of a product that runs with no server of its own, and for a first build with a small server; `SKILL.md` says when to take it and what the first message does.
 
+Write and change files only with the host's file-writing and editing tools, never through a shell command such as a redirect, a heredoc or a script, so that every hook or permission prompt sees each file, but for the base files the check names after `--copy`; never force an overwrite.
+
+Write only the product's files and its document.
+
+Run scripts as `python3 -B "<skill-dir>/scripts/policy.py" …` (`py -3` or `python` on Windows), never by a relative path.
+
 ## Write
 
 Name the files after the topic, one short English word or two joined by a hyphen, as the first message searched for them: `contest.html`, `contest_server.py` or `contest_server.mjs`, `test_contest.py` or `contest.test.mjs`, `contest-rules.js` and `contest-design.md`, with names the listing shows are free, all in the one folder `SKILL.md` names and none in a folder inside it, so that the product is one folder to keep, copy or send.
@@ -18,11 +24,13 @@ A name the search shows in use by something else gets another name.
 
 From the third message, write one new file per message, in full, each message starting with one sentence that names the file it writes: the design document first when there is one, since it fixes the parts the others follow, then the rules or server file, its test, and the page last; without a server the page comes first and its test last, since the page fixes the names the test uses; change no existing file in these messages.
 
+With a server, the message that writes the document ends, after that write, with the same search for the name of the test file, and the one that writes the server file with that for the name of the page, since a host that looks back only so far has lost the first search by the time these two are written.
+
 Start writing the first of them at once: a document is itself where the parts are decided, so settle each route, table and screen in its text, not before it, and a page without one gets its screens, stored fields and helpers noted in at most ten short lines; before each later one think no more than that file's open points; never draft a file's code in thinking: each file is written once, straight into its write, since code drafted first is paid for twice, and a message that plans or holds several files leaves the user many minutes with nothing on the screen and can run out of room.
 
 After the new files, only when the folder holds files to change, in one message that starts with one sentence that says what is being changed, make every change to them as edits in place, never by writing a whole file again; when the request adds no new file, read the files to change in the third message instead of the second.
 
-A host that asks for facts before a new or changed file lets it pass without a question when the listing of its folder, or the search that names it, came two messages before or earlier and did not fail; a write sent sooner, or after a listing or search of a folder that is not there, is refused and costs the file again, so never write in a message that lists or searches, never change an existing file in the message right after the search, never create a file with only its first line, and use full paths with no `cd`.
+A host that asks for facts before a new or changed file lets it pass without a question when the listing of its folder, or the search that names it, came two messages before or earlier and did not fail; a write sent sooner, or after a listing or search of a folder that is not there, is refused and costs the file again, so never write a file in the message that searches for it or the one after, never change an existing file in the message right after the search, never create a file with only its first line, and use full paths with no `cd`.
 
 When the folder already holds the product's document, add the change to it as a section and correct the lines the change makes untrue, instead of writing a second document.
 
@@ -34,7 +42,7 @@ Write a Python test for `python3 -m unittest` or a JavaScript one for `node --te
 
 End the message that writes or changes the last file with this check, each path in full, never through a shell variable, which the host refuses, as that message's last call:
 
-`python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> --copy app-base.js,app-base.css,app-team.js,app_base.py,start.command,start.bat --test <the test file> --serve <the server file> --look <scratch>/look.png --first '<steps>' --try '<steps>' <every file written or changed>`
+`python3 -B "<skill-dir>/scripts/policy.py" built --lang <ko or en> --copy app-base.js,app-base.css,app-team.js,app_base.py,start.command,start.bat,host.sh --test <the test file> --serve <the server file> --look <scratch>/look.png --first '<steps>' --try '<steps>' <every file written or changed>`
 
 It puts the named files of the base next to the first file, never over one that is there, checks that the files are complete and parse, runs the test file once, then opens the page in a throwaway browser with no network, at phone and at computer size, carries out the steps, saves one picture, and presses every control, also as the organiser through the link a server prints; leave out `--copy` without the base and all but its first two files without a server, `--test` without a test file, `--serve` and `--first` without a server, and `--look` and `--try` without a page.
 
@@ -64,7 +72,7 @@ Keep the user's own state that a return visit needs, such as progress, scores or
 
 What could not be saved is never shown as saved: the form stays open and says why, what was saved before stays on the screen, and saved data that cannot be read is set aside, said so and offered as a download.
 
-Avoid the usual defects: a live region on anything that changes every second, text under 4.5:1 contrast, an error not tied to its field with `aria-describedby` and `aria-invalid` or focus left behind on a failed submit, the keyboard's place lost when an item is removed, anchors hidden under a sticky header, a skip link or other in-page anchor that a hash router takes for a route, a date-only input read as UTC, an event time without its time-zone offset, a countdown that runs past zero, a quiz whose right answer sits in the same place most of the time, a pass mark given as a count, not a share, stored state used without checking its shape on read, stored state thrown away, not carried over, when its format changes, migration code for a format that never shipped, and a rule or name changed that the request did not ask about.
+Avoid the usual defects: a live region on anything that changes every second, text under 4.5:1 contrast, an error not tied to its field with `aria-describedby` and `aria-invalid` or focus left behind on a failed submit, the keyboard's place lost when an item is removed, anchors hidden under a sticky header, a skip link or other in-page anchor that a hash router takes for a route, a date-only input read as UTC, an event time without its time-zone offset, a countdown that runs past zero, a quiz whose right answer sits in the same place most of the time, a pass mark given as a count, not a share, stored state used without checking its shape on read, stored state thrown away, not carried over, when its format changes, a total or an exported table that still counts what was cancelled, a payment of nothing or of more than is owed taken without a word, what holds for one day, such as "closed", still standing on the next, something due that is never named again once its week has passed, stored data with a wrong value inside, such as an unknown currency, that `clean` lets through, a date or a history lost when an entry goes back a stage or left wrong when it is corrected, a list of what is due that grows without end, migration code for a format that never shipped, and a rule or name changed that the request did not ask about.
 
 A page that keeps the user's progress or works out a result the user relies on, such as a quiz score or an order total, holds those rules as functions that touch no page element in one `<script id="logic">` block, and comes with `<name>.test.mjs`: a `node:test` file of about 25 lines that reads that block out of the page by its tag and tests the main rule, an edge and a refused value, thought out in no more than one line.
 
@@ -80,7 +88,7 @@ Let the device do what the user would otherwise do by hand: measure a distance, 
 
 Add nothing that is a second product, such as accounts, multiplayer, a leaderboard or a practice lab in a lesson app, and name those in the document as later.
 
-Give it the form people know the thing by, not a list that stands in for it: a seating chart is the room seen from above with tables that can be moved and names at the seats, a schedule a calendar, a floor or a route a map; and what is printed or handed on has that form too, starting at the top of the first sheet, and is one tap away from its form on a phone.
+Give it the form people know the thing by, not a list that stands in for it: a seating chart is the room seen from above with tables that can be moved and names at the seats, a schedule, bookings or what falls due a calendar, a floor or a route a map; and what is printed or handed on has that form too, starting at the top of the first sheet, and is one tap away from its form on a phone.
 
 Undo covers every change, also a typed title, with redo, and a pasted list may have a header row and quoted names.
 

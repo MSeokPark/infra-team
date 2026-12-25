@@ -299,6 +299,193 @@ class ServerBaseTests(unittest.TestCase):
             self.assertEqual(len(t.organiser.get("state")[1]["loans"]), 1)
             self.assertEqual(len(list(Path(data).glob("loans-before-*.db"))), 1)
 
+    def server(self, name, old="", new=""):
+        """The example's server under another name, with a part of it changed."""
+        body = example("base-server.md", "python")
+        self.assertIn(old, body)
+        (self.path / name).write_text(body.replace(old, new, 1), encoding="utf-8")
+        return self.base.Trial(name, team="IT")
+
+    def test_a_copy_is_kept_each_day_and_the_organiser_brings_one_back(self):
+        with self.trial() as t:
+            t.daily()
+            kept = t.organiser.get("state")[1]["backups"]
+            self.assertEqual([b["name"] for b in kept], [f"loans-{self.base.today()}.db"])
+            t.organiser.post("things", name="Camera", stock=2)
+            self.assertEqual(t.organiser.get("backup")[1][:15], b"SQLite format 3")
+            before = {p.name for p in Path(t.folder.name).iterdir()}
+            self.assertFalse([n for n in before if n.startswith("tmp")], "the copy that was sent stays behind")
+            t.daily()
+            t.organiser.post("things", name="Tripod", stock=1)
+            boss = t.person("Second boss", key=t.key, team="IT")
+            kim = t.person("Kim", team="Sales")
+            self.assertNotIn("backups", kim.get("state")[1])
+            self.assertEqual(kim.get("backup")[0], 403)
+            self.assertEqual(kim.post("bring-back", name=kept[0]["name"])[0], 403)
+            self.assertEqual(t.organiser.post("bring-back", name="../loans.db")[0], 400)
+            self.assertEqual(boss.post("bring-back", name=kept[0]["name"])[0], 200)
+            self.assertTrue(boss.get("state")[1]["me"]["organiser"], "who goes back to a copy of before their time is shut out")
+            state = t.organiser.get("state")[1]
+            self.assertEqual([x["name"] for x in state["things"]], ["Camera"])
+            self.assertIsNone(kim.get("state")[1]["me"], "someone who joined after the backup is not somebody else now")
+            self.assertEqual(t.person("Lee", team="IT").post("things/1/borrow")[0], 200)
+            undo = [b["name"] for b in state["backups"] if "-before-" in b["name"]]
+            self.assertEqual(len(undo), 1)
+            self.assertEqual(t.organiser.post("bring-back", name=undo[0])[0], 200)
+            self.assertEqual(len(t.organiser.get("state")[1]["things"]), 2)
+            self.assertEqual(kim.get("state")[1]["me"], None)
+            for _ in range(7):
+                last = [b["name"] for b in t.organiser.get("state")[1]["backups"] if "-before-" in b["name"]][-1]
+                self.assertEqual(t.organiser.post("bring-back", name=last)[0], 200, "the oldest copy is removed before it is used")
+            self.assertLessEqual(len(t.organiser.get("state")[1]["backups"]), 7)
+            t.organiser.post("things", name="Lens", stock=1)
+            t.restart()
+            self.assertIn("Lens", [x["name"] for x in t.organiser.get("state")[1]["things"]])
+
+    def test_a_password_guards_the_whole_data(self):
+        with self.trial() as t:
+            t.organiser.post("password", password="long enough")
+            self.assertEqual(t.organiser.get("backup")[0], 200)
+            with contextlib.closing(sqlite3.connect(Path(t.folder.name) / "loans.db")) as db:
+                db.execute("UPDATE devices SET signed=0")
+                db.commit()
+            self.assertEqual(t.organiser.get("backup")[1]["field"], "password")
+            self.assertEqual(t.organiser.post("bring-back", name="x")[0], 403)
+
+    def test_another_device_comes_in_when_the_organiser_lets_it(self):
+        with self.trial() as t:
+            kim = t.person("Kim Min", team="Sales")
+            invite = t.organiser.get("state")[1]["invite"]
+            phone, other = t.Person(t.port), t.Person(t.port)
+            self.assertEqual(phone.post("ask", name="Kim Min", invite="WRONG")[1]["field"], "invite")
+            self.assertEqual(phone.post("ask", name="Nobody", invite=invite)[1]["field"], "name")
+            self.assertEqual(phone.post("ask", name="kimmin", invite=invite)[0], 200)
+            asked = phone.get("state")[1]
+            self.assertEqual((asked["me"], asked["asked"]["name"]), (None, "Kim Min"))
+            self.assertIsNone(other.get("state")[1].get("asked"))
+            self.assertEqual(phone.post("things/1/borrow")[0], 401)
+            wait = t.organiser.get("state")[1]["asks"]
+            self.assertEqual([(a["name"], a["number"]) for a in wait], [("Kim Min", asked["asked"]["number"])])
+            self.assertNotIn("asks", kim.get("state")[1])
+            self.assertEqual(kim.post(f"asks/{wait[0]['id']}", ok=True)[0], 403)
+            self.assertEqual(t.organiser.post(f"asks/{wait[0]['id']}", ok=True)[0], 200)
+            self.assertEqual(phone.get("state")[1]["me"]["name"], "Kim Min")
+            self.assertEqual(kim.get("state")[1]["me"]["id"], phone.get("state")[1]["me"]["id"])
+            self.assertEqual(other.post("ask", name="Kim Min", invite=invite)[0], 200)
+            refused = t.organiser.get("state")[1]["asks"][0]["id"]
+            self.assertEqual(t.organiser.post(f"asks/{refused}", ok=False)[0], 200)
+            self.assertEqual((other.get("state")[1]["me"], other.get("state")[1]["asked"]), (None, None))
+            for _ in range(3):
+                self.assertEqual(t.Person(t.port).post("ask", name="Kim Min", invite=invite)[0], 200)
+            self.assertEqual(t.Person(t.port).post("ask", name="Kim Min", invite=invite)[0], 429)
+
+    def test_the_work_of_the_day_is_done_once_and_a_failure_ends_nothing(self):
+        # The example has a `remind` of its own at 09:00: one name for two would leave one of them out, by the hour.
+        work = """@app.daily("00:00")
+def greet(c):
+    c.note("day", "reminded " + today())
+    c.tell("late: <!channel> @all")
+
+
+@app.daily("00:00")
+def broken(c):
+    c.note("day", "half")
+    raise ValueError("no")
+
+
+if __name__ == "__main__":"""
+        with self.server("daily_server.py", 'if __name__ == "__main__":', "from app_base import today\n\n\n" + work) as t:
+            def said():
+                with contextlib.closing(sqlite3.connect(Path(t.folder.name) / "loans.db")) as db:
+                    return [r[0] for r in db.execute("SELECT what FROM history WHERE item='day'")]
+            for _ in range(100):
+                if said():
+                    break
+                time.sleep(0.1)
+            time.sleep(0.3)
+            self.assertEqual(said(), ["reminded " + self.base.today()])
+            t.restart()
+            time.sleep(1)
+            self.assertEqual(len(said()), 1, "a restart does the day's work again")
+            t.daily()
+            self.assertEqual(len(said()), 2)
+
+    def test_two_kinds_of_daily_work_with_one_name_are_refused(self):
+        app = self.base.App("twice", "twice.html", lang="en")
+        app.daily("00:00")(lambda c: None)
+        with self.assertRaisesRegex(ValueError, "one of them would never run"):
+            app.daily("09:00")(lambda c: None)
+
+    def test_the_time_is_that_of_the_people(self):
+        source = 'lang="en"', 'lang="ko"'
+        at = """@app.post("at")
+def at(c):
+    c.note("at", str(c.moment("at", "At")) + " " + clock().strftime("%z"))
+
+
+if __name__ == "__main__":"""
+        body = example("base-server.md", "python").replace(*source).replace('if __name__ == "__main__":', "from app_base import clock\n\n\n" + at, 1)
+        (self.path / "zone_server.py").write_text(body, encoding="utf-8")
+        with self.base.Trial("zone_server.py", team="IT") as t:
+            self.assertEqual(t.organiser.post("at", at="2027-01-05T21:00")[0], 200)
+            for wrong in ("2027-01-05", "20270-01-05T10:00", "2027-13-05T10:00", 5, None, "0027-01-05T10:00"):
+                self.assertEqual(t.organiser.post("at", at=wrong)[1]["field"], "at", wrong)
+            with contextlib.closing(sqlite3.connect(Path(t.folder.name) / "loans.db")) as db:
+                self.assertEqual(db.execute("SELECT what FROM history WHERE item='at'").fetchone()[0], "1799150400 +0900")
+
+    def test_a_line_goes_to_the_chat_room_in_the_form_it_takes(self):
+        sent = []
+
+        class Opened:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_):
+                return False
+
+            def read(self, _):
+                return b"ok"
+
+        opener = types.SimpleNamespace(open=lambda request, timeout: sent.append((request.full_url, self.base.json.loads(request.data), dict(request.header_items()))) or Opened())
+        real, self.base.urllib.request.build_opener = self.base.urllib.request.build_opener, lambda *_: opener
+        try:
+            for host in ("hooks.slack.com", "discord.com", "wh.jandi.com", "x.webhook.office.com"):
+                self.base._to_chat(f"https://{host}/a", "Kim <!channel> @here")
+        finally:
+            self.base.urllib.request.build_opener = real
+        safe = "Kim \u2039!channel\u203a @\u200bhere"
+        self.assertEqual(sent[0][1], {"text": safe})
+        self.assertEqual((sent[1][1]["content"], sent[1][1]["allowed_mentions"]), (safe, {"parse": []}))
+        self.assertEqual((sent[2][1], sent[2][2]["Accept"]), ({"body": safe}, "application/vnd.tosslab.jandi-v2+json"))
+        self.assertEqual(sent[3][1]["attachments"][0]["content"]["body"][0]["text"], safe)
+
+    def test_a_chat_room_that_does_not_answer_is_not_connected(self):
+        with self.trial() as t:
+            for wrong in ("http://hooks.example.com/x", "file:///etc/passwd", "https://", "https://me@x.example/"):
+                self.assertEqual(t.organiser.post("chat", address=wrong)[1]["field"], "address", wrong)
+            self.assertEqual(t.organiser.post("chat", address="https://127.0.0.1:9/x")[1]["field"], "address")
+            self.assertEqual(t.organiser.get("state")[1]["chat"], "")
+            kim = t.person("Kim", team="Sales")
+            self.assertNotIn("chat", kim.get("state")[1])
+            self.assertEqual(kim.post("chat", address="")[0], 403)
+
+    def test_data_of_an_earlier_version_gets_the_new_columns(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.trial() as t:
+                t.organiser.post("things", name="Camera", stock=2)
+                self.assertEqual(self.command("--data", t.folder.name, "--backup", str(Path(folder) / "old.db")).returncode, 0)
+            grown = example("base-server.md", "python").replace("photo INTEGER);", "photo INTEGER, place TEXT NOT NULL, price REAL NOT NULL DEFAULT 5, note TEXT);\nCREATE INDEX IF NOT EXISTS places ON things(place);", 1)
+            (self.path / "grown_server.py").write_text(grown, encoding="utf-8")
+            data = Path(folder) / "data"
+            data.mkdir()
+            shutil.copy(Path(folder) / "old.db", data / "loans.db")
+            for _ in range(2):
+                done = subprocess.run([sys.executable, "-B", str(self.path / "grown_server.py"), "--data", str(data), "--new-key"], capture_output=True, text=True, encoding="utf-8", timeout=30)
+                self.assertEqual(done.returncode, 0, done.stderr)
+            with contextlib.closing(sqlite3.connect(data / "loans.db")) as db:
+                self.assertEqual(db.execute("SELECT name, stock, place, price, note FROM things").fetchall(), [("Camera", 2, "", 5.0, None)])
+            self.assertEqual(len(list((data / "backups").glob("loans-*-before-*.db"))), 1, "one copy before the change, none after")
+
     def test_a_double_click_starts_it_and_opens_the_browser(self):
         # The starters of the base run the one server file beside them; BROWSER names what stands in for the browser.
         starter = ["cmd", "/c", str(self.path / "start.bat")] if os.name == "nt" else ["sh", str(self.path / "start.command")]
@@ -372,6 +559,41 @@ class ServerBaseTests(unittest.TestCase):
         lost = browser.look(self.path / "loans_server.py", serve=True, first='await click("Nowhere")')
         self.assertIn("as the organiser, ", lost["stopped"])
 
+    @unittest.skipIf(not browser.find_browser(), "no browser here")
+    def test_the_organiser_goes_back_a_day_and_a_known_name_asks_to_come_in(self):
+        got = browser.look(self.path / "loans_server.py", serve=True,
+            first='await fill("Name", "Boss"); await fill("Team", "IT"); await click("Start"); await click("Manage"); for (let i = 0; i < 60 && !s.v.backups.length; i++) { await wait(250); await s.load(); }'
+                  'await fill("form [name=name]", "Camera"); await fill("Pieces", "2"); await click("form button"); await see("Camera added");'
+                  'if (!document.querySelector("img.qr") && !/127/.test(s.v.share)) throw new Error("no QR code of the address");'
+                  'await see("Last copy"); await see("Messages to a chat room"); await click("Go back to an earlier day"); await click("dialog button[data-k=\\"Go back\\"]"); await see("leaves the screen"); await click("dialog button.bad"); await see("Went back.");'
+                  'if (s.v.things.length) throw new Error("the entry made after the copy is still there");'
+                  's.v.asks = [{id: 5, name: "Kim", number: 47, at: 0}]; page.draw(); await see("their number is 47"); await see("Let in"); s.v.asks = []; page.draw();',
+            steps='await fill("Name", "boss"); await fill("Team", "Sales"); await click("Start"); await see("This name is in use"); const door = document.querySelector(".door details"); if (!door.open || door.querySelector("[name=name]").value !== "boss") throw new Error("the way in for a known name is not shown");'
+                  'await click("Ask the organiser"); await see("Tell the organiser the number"); if (!/number \\d\\d\\./.test(document.body.innerText)) throw new Error("no number"); await click("Cancel"); await fill("Name", "Kim"); await fill("Team", "Sales"); await click("Start"); await see("Things");')
+        if not got["ran"]:
+            self.skipTest(got["why"])
+        self.assertEqual(([e for e in got["errors"] if "409" not in e], got["stopped"]), ([], None))
+
+    def test_the_qr_codes_are_those_another_reader_read(self):
+        # The four codes of these hashes were read back by the QR reader of macOS, with 20 more of every size, when this was written.
+        got = browser.look(self.path / "loans_server.py", serve=True, steps=
+            'const long = n => { let t = "https://a.example/".slice(0, 17); while (t.length < n) t += "abcdefghij0123456789KLMNOPQRST-_"[(t.length * 7 + n) % 32]; return t; };'
+            'for (const [text, want] of [["http://192.168.0.12:8420/#join=ABCDEFGH", "bfdd8cefa9429547"], ["\uac00\ub098\ub2e4 \ud55c\uae00 \uc8fc\uc18c", "f2421d0ac19ec6a1"], [long(107), "3c452be1f9526aee"], [long(271), "a3d953914c51e1be"]]) {'
+            'const rows = qr(text).map(r => r.join("")).join("\\n"), d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rows)), hex = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 16);'
+            'if (hex !== want) throw new Error(text.length + ": " + hex); } if (qr("y".repeat(272)) !== null) throw new Error("too long");')
+        if not got["ran"]:
+            self.skipTest(got["why"])
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_an_organiser_whose_browser_forgot_them_comes_back_with_the_link(self):
+        with self.trial() as t:
+            again = t.Person(t.port)
+            self.assertEqual(again.post("join", name=" organiser", key=t.key)[0], 200)
+            self.assertEqual(again.get("state")[1]["me"]["id"], t.organiser.get("state")[1]["me"]["id"])
+            kim = t.person("Kim", team="Sales")
+            self.assertEqual(t.Person(t.port).post("join", name="Kim", team="IT", key=t.key)[0], 409)
+            self.assertFalse(kim.get("state")[1]["me"]["organiser"])
+
     def test_the_page_lets_in_who_opens_the_invitation(self):
         got = browser.look(self.path / "loans_server.py", serve=True, steps=
             'if (location.hash) throw new Error("the code stays in the address"); if (document.querySelector(".door [name=invite]")) throw new Error("asks for what the address has");'
@@ -404,6 +626,19 @@ class CopyTests(unittest.TestCase):
             self.assertEqual((Path(folder) / "app-base.js").read_text(encoding="utf-8"), "// mine\n")
             self.assertIn("not a file of the base", self.built(folder, "--copy", "../scripts/policy.py"))
             self.assertEqual(sorted(p.name for p in Path(folder).iterdir()), ["app-base.css", "app-base.js", "list.html"])
+
+    def test_an_app_gets_the_lines_that_start_share_and_keep_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertNotIn("Start:", self.built(folder, "--copy", "app-base.js,app-base.css"))
+            server = Path(folder) / "loans_server.py"
+            server.write_text(example("base-server.md", "python"), encoding="utf-8")
+            files = "app-base.js,app-base.css,app-team.js,app_base.py,start.command,start.bat,host.sh"
+            said = self.built(folder, "--lang", "ko", "--copy", files, str(server))
+            self.assertIn("Give these lines in the answer as they are", said)
+            here = {"darwin": "`start.command`를 두 번 클릭", "win32": "`start.bat`을 두 번 클릭"}.get(sys.platform, "`sh start.command`")
+            for words in (here, "QR 코드", "`data`에 저장하고 매일 백업", str(Path(folder).resolve())):
+                self.assertIn(words, said)
+            self.assertIn("Share: send the address or the QR code", self.built(folder, "--lang", "en", "--copy", files, str(server)))
 
 
 class PageBaseTests(unittest.TestCase):
@@ -452,6 +687,120 @@ class PageBaseTests(unittest.TestCase):
                         'await click("Edit Red box"); await fill("Thing", "Red crate"); await click("Save"); await see("Red crate saved.");'
                         'if (names() !== "Blue box,Red crate") throw new Error("the filter is lost: " + names());')
         self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
+
+    def page(self, name, script):
+        """A small page on the base with a script of its own."""
+        (self.path / name).write_text('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Door</title>'
+                                      '<link rel="icon" href="data:,"><link rel="stylesheet" href="app-base.css"></head><body><script src="app-base.js"></script><script>' + script + '</script></body></html>', encoding="utf-8")
+        return self.path / name
+
+    DOOR = ('const s = local({key: "door", fresh: () => ({list: []}), clean: v => Array.isArray(v.list) ? v : null, draw: () => page.draw()});'
+            'const page = frame({title: "Door", guest: ["join", s], actions: () => s.buttons(), notes: () => s.note(), tabs: ['
+            '{id: "join", label: "Join", draw: () => [el("h2", {}, "Waiting: " + s.v.list.length), form({fields: [{name: "who", label: "Your name", need: true}], label: "Take a number", submit: v => { s.change(x => { x.list.push(v.who); return x; }, "You are on the list."); }})]},'
+            '{id: "list", label: "List", draw: () => el("ul", {class: "list"}, s.v.list.map(n => el("li", {}, n)))}, {id: "set", label: "Settings", draw: () => s.lock()}]}); page.draw();')
+
+    def test_a_guest_screen_shows_and_undoes_nothing_of_the_staff(self):
+        target = self.page("door.html", self.DOOR)
+        if not browser.find_browser() or os.name == "nt":
+            self.skipTest("no browser here")
+        gone = 'const hidden = w => { if ([...document.querySelectorAll("button")].some(b => b.textContent === w && b.getClientRects().length)) throw new Error(w + " shows to guests"); };'
+        got = browser.look(target, steps=gone + 'hidden("List"); hidden("Undo"); await fill("Your name", "Kim"); await click("Take a number"); await see("You are on the list."); await see("Waiting: 1"); hidden("Undo");'
+                           'document.body.dispatchEvent(new KeyboardEvent("keydown", {key: "z", ctrlKey: true, bubbles: true})); await wait(80); if (s.v.list.length !== 1) throw new Error("a guest undid an entry");'
+                           'await click("Staff"); await see("Guests can open the staff screens too."); await click("Settings"); await fill("New staff number", "12"); await click("Save"); await see("Please enter 4 to 12 digits.");'
+                           'await fill("New staff number", "4711"); await click("Save"); await see("Staff number set."); await click("Join"); hidden("Settings"); if (document.querySelector(".say").getClientRects().length) throw new Error("a staff message stays");'
+                           'await click("Staff"); await fill("Staff number", "0000"); await click("dialog button.main"); await see("That is not the number."); await fill("Staff number", "4711"); await click("dialog button.main"); await see("Kim");')
+        if not got["ran"]:
+            self.skipTest(got["why"])
+        self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
+
+    def test_an_entry_of_another_window_is_kept_and_nothing_is_drawn_over_what_is_typed(self):
+        target = self.page("door2.html", self.DOOR)
+        if not browser.find_browser() or os.name == "nt":
+            self.skipTest("no browser here")
+        got = browser.look(target, steps='localStorage.setItem("door", JSON.stringify({list: ["Lee"]})); await fill("Your name", "Kim"); await click("Take a number"); await see("Waiting: 2");'
+                           'if (s.v.list.join() !== "Lee,Kim") throw new Error("an entry is lost: " + s.v.list);'
+                           'await fill("Your name", "Park"); const v = JSON.stringify({list: ["Lee", "Kim", "Choi"]}); localStorage.setItem("door", v); dispatchEvent(new StorageEvent("storage", {key: "door", newValue: v})); await wait(100);'
+                           'if (document.querySelector("input[name=who]").value !== "Park") throw new Error("what is typed is wiped"); if (s.v.list.length !== 3) throw new Error("the other window is not heard");'
+                           'await click("Take a number"); await see("Waiting: 4");')
+        if not got["ran"]:
+            self.skipTest(got["why"])
+        self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
+
+    def test_a_page_left_open_goes_on_to_the_new_day(self):
+        got = self.look('const real = Date; const m = document.querySelector("main"); let drawn = 0; new MutationObserver(() => { drawn++; }).observe(m, {childList: true});'
+                        'Date = class extends real { constructor(...a) { super(...(a.length ? a : [real.now() + 864e5])); } static now() { return real.now() + 864e5; } };'
+                        'document.dispatchEvent(new Event("visibilitychange")); await wait(60); Date = real; if (!drawn) throw new Error("the page stays on yesterday");')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_days_and_amounts_out_of_their_bounds_are_refused(self):
+        got = self.look('let sent = null; const f = form({value: {old: "2020-01-01"}, fields: [{name: "d", label: "Day", type: "date", max: today()}, {name: "old", label: "Old day", type: "date", min: today()}, {name: "m", label: "Sum", type: "money"}, {name: "u", label: "Unit price", type: "money", step: 0.0001}], submit: v => { sent = v; }});'
+                        'document.querySelector("main").replaceChildren(f); await fill("Day", today(3)); await fill("Sum", "3.333"); await fill("Unit price", "0.0125"); await click("Save"); await see("or earlier."); await see("at most two decimals"); if (sent) throw new Error("sent anyway");'
+                        'await fill("Day", today()); await fill("Sum", "3,50"); await click("Save"); await wait(60); if (!sent || sent.m !== 3.5 || sent.u !== 0.0125 || sent.old !== "2020-01-01") throw new Error("not sent as typed: " + JSON.stringify(sent));')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_ticks_stay_on_the_printed_sheet_and_the_check_sees_when_they_do_not(self):
+        chart = ('document.body.append(el("main", {}, el("h1", {}, "Chores of this week"), el("table", {}, el("tr", {}, el("td", {}, "Dishes, every evening"), el("td", {}, el("button", {type: "button", class: "tick", "aria-pressed": "true", "aria-label": "Dishes, Mon"}, "\u2713")))),'
+                 'button("Print", () => window.print())));')
+        if not browser.find_browser() or os.name == "nt":
+            self.skipTest("no browser here")
+        good, bad = browser.look(self.page("chart.html", chart)), browser.look(self.page("chart2.html", 'document.head.append(el("style", {}, "@media print{.tick{display:none!important}}"));' + chart))
+        if not good["ran"]:
+            self.skipTest(good["why"])
+        self.assertEqual((good["errors"], good["looks"]), ([], []))
+        self.assertTrue(any("printed, the page loses 1 of its 1 boxes to tick" in line and "Dishes, Mon" in line for line in bad["looks"]), bad)
+
+    def test_a_calendar_shows_the_month_and_the_chosen_day(self):
+        got = self.look('const near = "2027-02-10"; let added = ""; const items = [{n: "Kim off", from: "2027-02-09", to: "2027-02-11"}, {n: "Visit", from: near}, {n: "Call", from: near}, {n: "Fair", from: near}];'
+                        'const month = calendar({items, key: "t", day: x => x.to ? [x.from, x.to] : x.from, label: x => x.n, show: x => el("h3", {}, x.n), add: d => { added = d; }, addLabel: "New"});'
+                        'document.querySelector("main").replaceChildren(month); const cell = d => month.querySelector(`[data-k="${d}"]`), shown = () => [...month.querySelectorAll("li h3")].map(e => e.textContent).join();'
+                        'while (!cell(near)) { await click(new Date() < new Date(2027, 1, 1) ? "Next month" : "Previous month"); }'
+                        'cell(near).click(); if (shown() !== "Kim off,Visit,Call,Fair") throw new Error("the day: " + shown());'
+                        'if (cell(near).querySelectorAll(".what").length !== 3 || !cell(near).textContent.includes("+2 more")) throw new Error("the cell: " + cell(near).textContent);'
+                        'if (document.activeElement !== cell(near)) { cell(near).focus(); }'
+                        'await key("ArrowLeft"); if (shown() !== "Kim off" || document.activeElement !== cell("2027-02-09")) throw new Error("arrow: " + shown());'
+                        'await key("ArrowUp"); await key("ArrowUp"); if (!cell("2027-01-26")) throw new Error("the arrows stop at the month");'
+                        'if (month.querySelectorAll("tr").length !== 7 || cell("2027-01-01").parentElement.cellIndex !== 5) throw new Error("January 2027 begins on a Friday");'
+                        'if (month.querySelectorAll("td button[tabindex=\\"0\\"]").length !== 1) throw new Error("more than one tab stop");'
+                        'await click("New"); if (added !== "2027-01-26") throw new Error("new on " + added);')
+        self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
+
+    def test_a_text_is_copied_also_where_the_browser_offers_no_clipboard(self):
+        got = self.look('Object.defineProperty(navigator, "clipboard", {value: undefined, configurable: true}); let taken = ""; const real = document.execCommand;'
+                        'document.execCommand = () => { taken = document.activeElement.value; return true; };'
+                        'dialog("Send", () => copy(() => "Order by 21:00\\nhttp://10.0.0.5:8420/#join=AB", "Copy the notice")); await click("Copy the notice"); await see("Copied");'
+                        'if (taken !== "Order by 21:00\\nhttp://10.0.0.5:8420/#join=AB") throw new Error("copied: " + taken);'
+                        'if (document.activeElement.textContent !== "Copy the notice" || document.querySelector("textarea.sr")) throw new Error("the keyboard or the helper stayed behind");'
+                        'document.execCommand = () => false; await click("Copy the notice"); await see("Select the text below");'
+                        'if (![...document.querySelectorAll("dialog textarea")].some(t => t.value.startsWith("Order by"))) throw new Error("nothing to select");')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_a_list_pasted_from_a_spreadsheet_becomes_rows(self):
+        got = self.look(r'''const same = (text, want, ...more) => { const got = JSON.stringify(table(text, ...more)); if (got !== JSON.stringify(want)) throw new Error(got); };
+            same("Name\tPhone\r\nKim\t010-1\r\n\r\nLee \t 010-2\n", [["Kim", "010-1"], ["Lee", "010-2"]], ["name"]);
+            same('"Kim, Ann","say ""hi""",3\nLee,,4', [["Kim, Ann", 'say "hi"', "3"], ["Lee", "", "4"]]);
+            same('"two\nlines"\tx', [["two\nlines", "x"]]); same("Kim\nLee", [["Kim"], ["Lee"]]); same("5' 11\" tall;x", [["5' 11\" tall", "x"]]); same("  \n", []);
+            same(csv([["Name", "Note"], ["Kim", 'a, "b"']]), [["Kim", 'a, "b"']], ["Name"]);''')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
+
+    def test_bars_are_as_long_as_their_values(self):
+        got = self.look('const b = bars([["This week", 40], ["Last week", 20, "20 h"], ["Before", 0]]); document.querySelector("main").replaceChildren(b);'
+                        'const w = [...b.querySelectorAll("i")].map(i => i.style.getPropertyValue("--w")).join(); if (w !== "100%,50%,0%" || !b.textContent.includes("20 h")) throw new Error(w);'
+                        'if (bars([]).children.length || bars([["a", 0]]).querySelector("i").style.getPropertyValue("--w") !== "0%") throw new Error("nothing to show");')
+        self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
+
+    def test_a_date_and_time_are_one_field_and_an_absurd_year_is_refused(self):
+        got = self.look('let sent = null; const at = Math.floor(new Date(2027, 0, 5, 21, 30).getTime() / 1000);'
+                        'const f = form({fields: [{name: "at", label: "Closes", type: "moment", need: true}, {name: "day", label: "Day", type: "date"}], value: {at}, submit: v => { sent = v; }});'
+                        'document.querySelector("main").replaceChildren(f); await click("Save"); if (!sent || sent.at !== "2027-01-05T21:30") throw new Error(JSON.stringify(sent));'
+                        'sent = null; const day = f.querySelector("[name=day]"); day.value = "20270-01-05"; if (!day.value) day.type = "text", day.value = "0027-01-05"; await click("Save"); if (sent) throw new Error("the year 27 is taken");'
+                        'day.value = "2027-01-05"; f.querySelector("[name=at]").value = ""; await click("Save"); if (sent) throw new Error("an empty time is taken");')
+        self.assertEqual((got["errors"], got["looks"], got["stopped"]), ([], [], None))
+
+    def test_the_keyboard_follows_an_entry_that_moves(self):
+        got = self.look('const place = document.createElement("section"); document.querySelector("main").append(place); let order = ["a", "b", "c"];'
+                        'const show = () => draw(place, el("h2", null, "Stages"), ...order.map(x => button("Next", () => { order = [...order.filter(y => y !== x), x]; show(); }, "", {"aria-label": "Next " + x})));'
+                        'show(); const b = place.querySelector("button"); b.focus(); b.click(); await wait(50); const now = document.activeElement.getAttribute("aria-label"); if (now !== "Next a") throw new Error("the keyboard is on " + now);')
+        self.assertEqual((got["errors"], got["stopped"]), ([], None))
 
     def test_the_keyboard_comes_back_to_the_entry_it_opened(self):
         got = self.look('for (const n of ["One", "Two"]) s.change(v => { v.items.push({id: Math.random(), name: n, place: "Shelf"}); return v; });'

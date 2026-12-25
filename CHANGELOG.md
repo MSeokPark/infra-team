@@ -4,6 +4,54 @@ All notable changes to infra-team are recorded here.
 
 Verification evidence for each release is in [VERIFICATION.md](VERIFICATION.md).
 
+## 6.0.0 (2026-12-26)
+
+A major release: a question of how to set something up is answered at once, an app a team shares goes from a double click to an HTTPS address with one command, and nobody loses data to a wrong click.
+
+What you will notice:
+
+- "How should we set it up?" gets the whole design in the answer, in about a minute and with nothing written to your computer: parts, cost, steps with their commands, backups and what to do on a bad day.
+
+  "Turn the setup above into files" then makes the files with the same parts and numbers, and "design it" makes them at once, as before.
+
+- An app a team shares keeps a copy of its data every day for 14 days, and the organiser goes back to a day, or downloads a copy, in the page.
+- People join with a QR code, and a second phone comes in with another one or when the organiser allows it.
+- News from an app, such as a new order or what is due today, goes to a chat room in Slack, Teams, Discord, Google Chat, Mattermost or JANDI.
+- An app can show a month, compare numbers as bars, take a list pasted from a spreadsheet, and hand out ready notices with a copy button.
+- The answer says how to start the app on the computer you are using, how to share it and where its data is.
+- A page others stand before, such as a waiting list at a door, opens on a guest screen of its own, and a staff number guards the way to the rest.
+
+Your own server:
+
+- `host.sh`, a tested file, sets up a new Ubuntu or Debian server: security updates, SSH with keys, a firewall that also covers the ports Docker opens, and HTTPS addresses that renew themselves.
+- `sudo bash host.sh app <address>` runs an app of this plugin there, takes its data along, and goes back to the version before when a new one does not start.
+- Before, each design wrote such a script anew, and Docker opened its ports around the firewall of one of them.
+
+Results:
+
+- A cancelled entry leaves the totals and the exported table, and a date survives when an entry goes back a stage.
+- A review follows the way people take when something fails, such as a paper order, names the greatest harm first, and marks numbers it chose as defaults.
+- An app reckons its days and closing times in the time zone of its users, whatever the server's is.
+- A review starts no program or container to test its file, and names what cannot be taken back once it is live.
+- What runs on a schedule can run again for a day in the past, and one that never started is noticed.
+
+Fixed in the shared files of an app:
+
+- The keyboard stays with the entry it was on when a list changes its order, and with a button after its work.
+- An organiser whose browser forgot them comes back with a new link instead of being told that the name is taken.
+- A date with an absurd year, a day outside the ones allowed and an amount with three decimals are refused.
+- A printed page keeps its boxes to tick and the days of its calendar, and the check says when a sheet loses them.
+- A page left open overnight goes on to the new day, and an entry saved in a second window is neither lost nor wipes what is being typed.
+- The page says why a moved file opens empty, and how to bring the data along.
+
+**If you use an app made with 4.3.0 or later**, stop it, copy the files of `skills/infra-team/base/` over the ones of the same name in its folder, and start it again; its data stays and gets the daily copies.
+
+Its page shows the new cards once it is asked for, such as "add the backup card and the chat room to this app".
+
+On six new requests, measured before the last fixes, blind judges preferred it in 11 of 12 verdicts; plain Claude Code left 1.9 times the work, and 1.2 times for each token, which misses the targets of 2 and 1.5 (`VERIFICATION.md`).
+
+For those who work on this repository: `scripts/try_host.py` tries `host.sh` on four systems in Docker, and a design given in the chat is graded as the design.
+
 ## 5.1.0 (2026-12-25)
 
 A minor release that closes two safety faults of the apps a team shares and mends what blind judges found in 5.0.0.

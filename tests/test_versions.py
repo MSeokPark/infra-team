@@ -39,7 +39,7 @@ class VersionTableTests(unittest.TestCase):
         self.assertLess(len(table), 3_600)
         for name in ("Ubuntu", "PostgreSQL", "MariaDB", "Kubernetes", "nginx", "Prometheus", "GitLab"):
             self.assertTrue(re.search(rf"\b{name} \d", table), name)
-        self.assertIn("`<skill-dir>/references/versions.md`", (skill / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("`base-ops.md` and `versions.md` in `<skill-dir>/references/`", (skill / "SKILL.md").read_text(encoding="utf-8"))
         plan = (skill / "references" / "plan.md").read_text(encoding="utf-8")
         self.assertIn("take versions from `versions.md`", plan)
         self.assertNotIn("at most one web search", plan)
